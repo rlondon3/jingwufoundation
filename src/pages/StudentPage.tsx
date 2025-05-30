@@ -41,7 +41,7 @@ const StudentPage = () => {
           <p className="text-gray-600">Logged in at {formatDate(loginTime)}</p>
         </div>
 
-        <div className="bg-primary-50 rounded-lg p-8 mb-8">
+        <div className="border-2 border-primary-200 rounded-lg p-8 mb-8">
           <div className="max-w-3xl">
             <p className="text-lg font-medium mb-3 text-primary-800">{currentQuote.text}</p>
             <p className="chinese-quote text-primary-600">{currentQuote.chinese}</p>
