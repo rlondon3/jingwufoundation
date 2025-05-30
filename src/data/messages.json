@@ -1,0 +1,20 @@
+{
+  "messages": [
+    {
+      "id": "msg-1",
+      "from": "student-1",
+      "to": "sifu-1",
+      "text": "Hello Sifu, I have a question about the Wing Chun stance.",
+      "timestamp": "2024-03-20T10:30:00Z",
+      "read": false
+    },
+    {
+      "id": "msg-2",
+      "from": "sifu-1",
+      "to": "student-1",
+      "text": "Of course! What would you like to know?",
+      "timestamp": "2024-03-20T10:31:00Z",
+      "read": true
+    }
+  ]
+}

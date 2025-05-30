@@ -1,0 +1,35 @@
+{
+  "resources": [
+    {
+      "id": "resource-1",
+      "title": "The Art of Chi Sao",
+      "type": "blog",
+      "content": "Chi Sao, or 'sticky hands,' is a fundamental practice in Wing Chun...",
+      "author": "Master Wong",
+      "createdAt": "2024-03-01",
+      "thumbnail": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1000&q=80",
+      "relatedCourses": ["course-1", "course-2"]
+    },
+    {
+      "id": "resource-2",
+      "type": "video",
+      "title": "Understanding Wing Chun Principles",
+      "videoUrl": "https://example.com/wing-chun-principles.mp4",
+      "thumbnail": "https://images.unsplash.com/photo-1517438322307-e67111335449?auto=format&fit=crop&w=1000&q=80",
+      "description": "A comprehensive guide to Wing Chun's core principles",
+      "author": "Sifu Chen",
+      "createdAt": "2024-03-10",
+      "relatedCourses": ["course-1", "course-3", "course-4"]
+    },
+    {
+      "id": "resource-3",
+      "type": "audio",
+      "title": "Meditation for Martial Artists",
+      "audioUrl": "https://www2.cs.uic.edu/~i101/SoundFiles/StarWars60.wav",
+      "duration": "15:30",
+      "author": "Master Lee",
+      "createdAt": "2024-03-15",
+      "relatedCourses": ["course-4"]
+    }
+  ]
+}

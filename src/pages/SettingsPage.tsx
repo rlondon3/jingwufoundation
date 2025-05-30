@@ -1,0 +1,333 @@
+import React, { useState } from 'react';
+import { User, Bell, Shield, ChevronRight, BookOpen, Eye, EyeOff } from 'lucide-react';
+import ProfileEditor from '../components/settings/ProfileEditor';
+import userData from '../data/users.json';
+import coursesData from '../data/courses.json';
+
+const SettingsPage = () => {
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [showRequestModal, setShowRequestModal] = useState(false);
+  const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [showSecuritySettings, setShowSecuritySettings] = useState(false);
+  const [courseSubject, setCourseSubject] = useState('');
+  const [subjectExperience, setSubjectExperience] = useState('');
+  const [requestReason, setRequestReason] = useState('');
+
+  const student = userData.users.find(user => !user.isAdmin);
+  const [privacySettings, setPrivacySettings] = useState(student?.privacy || {
+    profile: 'public',
+    progress: 'public',
+    courses: 'public'
+  });
+
+  const handleRequestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log('Course request submitted:', { 
+      courseSubject,
+      requestReason,
+      subjectExperience
+    });
+    setShowRequestModal(false);
+    setCourseSubject('');
+    setRequestReason('');
+    setSubjectExperience('');
+  };
+
+  const handleProfileSave = (updates: any) => {
+    console.log('Profile updates:', updates);
+    setShowProfileEditor(false);
+  };
+
+  const togglePrivacySetting = (setting: keyof typeof privacySettings) => {
+    setPrivacySettings(prev => ({
+      ...prev,
+      [setting]: prev[setting] === 'public' ? 'private' : 'public'
+    }));
+    console.log('Privacy setting updated:', { setting, value: privacySettings[setting] === 'public' ? 'private' : 'public' });
+  };
+
+  return (
+    <div className="p-6">
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-2xl font-bold mb-8">Settings</h1>
+
+        <div className="space-y-6">
+          {/* Account Settings */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold">Account Settings</h2>
+            </div>
+            <div className="p-4 space-y-4">
+              <div className="flex items-center gap-4">
+                <img
+                  src={student?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100"}
+                  alt="Profile"
+                  className="w-16 h-16 rounded-full object-cover"
+                />
+                <div>
+                  <h3 className="font-medium">{student?.name}</h3>
+                  <p className="text-sm text-gray-500">{student?.email}</p>
+                </div>
+              </div>
+            </div>
+            <div className="border-t border-gray-200">
+              <button
+                onClick={() => setShowProfileEditor(true)}
+                className="w-full p-4 text-left hover:bg-gray-50 flex items-center justify-between"
+              >
+                <div className="flex items-center gap-3">
+                  <User className="w-5 h-5 text-gray-400" />
+                  <span>Edit Profile Information</span>
+                </div>
+                <ChevronRight className="w-5 h-5 text-gray-400" />
+              </button>
+              <button 
+                onClick={() => setShowSecuritySettings(true)}
+                className="w-full p-4 text-left hover:bg-gray-50 flex items-center justify-between border-t border-gray-200"
+              >
+                <div className="flex items-center gap-3">
+                  <Shield className="w-5 h-5 text-gray-400" />
+                  <span>Security & Privacy Settings</span>
+                </div>
+                <ChevronRight className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+          </div>
+
+          {/* Security & Privacy Settings Modal */}
+          {showSecuritySettings && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div className="bg-white rounded-lg w-full max-w-md">
+                <div className="p-4 border-b border-gray-200">
+                  <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
+                </div>
+                <div className="p-4 space-y-6">
+                  <div>
+                    <h3 className="font-medium mb-4">Privacy Controls</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">Profile Visibility</p>
+                          <p className="text-sm text-gray-500">Control who can see your profile</p>
+                        </div>
+                        <button
+                          onClick={() => togglePrivacySetting('profile')}
+                          className="flex items-center gap-2 text-gray-600"
+                        >
+                          {privacySettings.profile === 'public' ? (
+                            <>
+                              <Eye className="w-5 h-5" />
+                              <span>Public</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-5 h-5" />
+                              <span>Private</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">Progress Visibility</p>
+                          <p className="text-sm text-gray-500">Control who can see your course progress</p>
+                        </div>
+                        <button
+                          onClick={() => togglePrivacySetting('progress')}
+                          className="flex items-center gap-2 text-gray-600"
+                        >
+                          {privacySettings.progress === 'public' ? (
+                            <>
+                              <Eye className="w-5 h-5" />
+                              <span>Public</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-5 h-5" />
+                              <span>Private</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">Enrolled Courses Visibility</p>
+                          <p className="text-sm text-gray-500">Control who can see your enrolled courses</p>
+                        </div>
+                        <button
+                          onClick={() => togglePrivacySetting('courses')}
+                          className="flex items-center gap-2 text-gray-600"
+                        >
+                          {privacySettings.courses === 'public' ? (
+                            <>
+                              <Eye className="w-5 h-5" />
+                              <span>Public</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-5 h-5" />
+                              <span>Private</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-gray-200">
+                    <h3 className="font-medium mb-4">Security Settings</h3>
+                    <div className="space-y-4">
+                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
+                        Change Password
+                      </button>
+                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
+                        Two-Factor Authentication
+                      </button>
+                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
+                        Login History
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-4 border-t border-gray-200 flex justify-end">
+                  <button
+                    onClick={() => setShowSecuritySettings(false)}
+                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Notifications */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold">Notifications</h2>
+            </div>
+            <div className="p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Bell className="w-5 h-5" />
+                  <span>Email Notifications</span>
+                </div>
+                <button
+                  onClick={() => setEmailNotifications(!emailNotifications)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    emailNotifications ? 'bg-red-500' : 'bg-gray-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      emailNotifications ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Course Requests */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold">Course Requests</h2>
+            </div>
+            <div className="p-4">
+              <button
+                onClick={() => setShowRequestModal(true)}
+                className="flex items-center gap-2 text-red-500 hover:text-red-600"
+              >
+                <BookOpen className="w-5 h-5" />
+                <span>Request New Course Access</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Course Request Modal */}
+        {showRequestModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg w-full max-w-md">
+              <div className="p-4 border-b border-gray-200">
+                <h2 className="text-lg font-semibold">Request Course Access</h2>
+              </div>
+              <form onSubmit={handleRequestSubmit} className="p-4 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Course Subject
+                  </label>
+                  <input
+                    type="text"
+                    value={courseSubject}
+                    onChange={(e) => setCourseSubject(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    placeholder="e.g., Wing Chun, Tai Chi, etc."
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Experience with Subject
+                  </label>
+                  <textarea
+                    value={subjectExperience}
+                    onChange={(e) => setSubjectExperience(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    rows={3}
+                    placeholder="Describe your previous experience with this martial art..."
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Reason for Interest
+                  </label>
+                  <textarea
+                    value={requestReason}
+                    onChange={(e) => setRequestReason(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    rows={3}
+                    placeholder="Why are you interested in learning this martial art?"
+                    required
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestModal(false)}
+                    className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                  >
+                    Submit Request
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Profile Editor Modal */}
+        {showProfileEditor && (
+          <ProfileEditor
+            user={student}
+            onSave={handleProfileSave}
+            onClose={() => setShowProfileEditor(false)}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default SettingsPage;

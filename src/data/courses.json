@@ -1,0 +1,183 @@
+{
+  "courses": [
+    {
+      "id": "course-1",
+      "title": "Wing Chun Fundamentals",
+      "description": "Master the basic principles and techniques of Wing Chun kung fu",
+      "thumbnail": "https://images.unsplash.com/photo-1555597673-b21d5c935865?auto=format&fit=crop&w=2000&q=80",
+      "instructor": "Master Wong",
+      "duration": "24h 30m",
+      "totalLessons": 48,
+      "completedLessons": 12,
+      "modules": [
+        {
+          "id": "m1",
+          "title": "Module 1: Fundamentals",
+          "description": "Learn the basic stances and movements",
+          "lessons": [
+            {
+              "id": "l1",
+              "title": "Introduction to Wing Chun",
+              "type": "video",
+              "duration": "10:30",
+              "completed": false,
+              "content": {
+                "videoUrl": "https://example.com/video1.mp4",
+                "description": "An overview of Wing Chun principles"
+              }
+            }
+          ]
+        }
+      ],
+      "skillLevel": "beginner",
+      "prerequisites": ["Basic fitness level", "No prior martial arts experience required"],
+      "learningObjectives": [
+        "Understand Wing Chun principles",
+        "Master basic stances",
+        "Learn fundamental hand techniques"
+      ],
+      "estimatedHours": 24,
+      "category": "Martial Arts",
+      "language": "English",
+      "lastUpdated": "2024-03-15",
+      "rating": 4.8,
+      "enrolledStudents": 1250
+    },
+    {
+      "id": "course-2",
+      "title": "Advanced Chi Sao",
+      "description": "Take your sticky hands practice to the next level",
+      "thumbnail": "https://images.unsplash.com/photo-1517438322307-e67111335449?auto=format&fit=crop&w=2000&q=80",
+      "instructor": "Sifu Chen",
+      "duration": "18h 45m",
+      "totalLessons": 36,
+      "completedLessons": 36,
+      "modules": [
+        {
+          "id": "m2",
+          "title": "Module 1: Advanced Techniques",
+          "description": "Master advanced Chi Sao movements",
+          "lessons": [
+            {
+              "id": "l2",
+              "title": "Advanced Energy Sensitivity",
+              "type": "video",
+              "duration": "15:45",
+              "completed": true,
+              "content": {
+                "videoUrl": "https://example.com/video2.mp4",
+                "description": "Learn to feel and respond to subtle energy changes"
+              }
+            }
+          ]
+        }
+      ],
+      "skillLevel": "advanced",
+      "prerequisites": [
+        "Wing Chun Fundamentals",
+        "1 year of Chi Sao practice",
+        "Yellow Belt or higher"
+      ],
+      "learningObjectives": [
+        "Advanced Chi Sao techniques",
+        "Energy sensitivity development",
+        "Combat applications"
+      ],
+      "estimatedHours": 18,
+      "category": "Martial Arts",
+      "language": "English",
+      "lastUpdated": "2024-03-10",
+      "rating": 4.9,
+      "enrolledStudents": 850
+    },
+    {
+      "id": "course-3",
+      "title": "Wooden Dummy Mastery",
+      "description": "Learn the complete wooden dummy form and applications",
+      "thumbnail": "https://images.unsplash.com/photo-1470468969717-61d5d54fd036?auto=format&fit=crop&w=2000&q=80",
+      "instructor": "Master Lee",
+      "duration": "30h 15m",
+      "totalLessons": 60,
+      "completedLessons": 0,
+      "modules": [
+        {
+          "id": "m3",
+          "title": "Module 1: Introduction",
+          "description": "Understanding the wooden dummy",
+          "lessons": [
+            {
+              "id": "l3",
+              "title": "History and Purpose",
+              "type": "video",
+              "duration": "12:30",
+              "completed": false,
+              "content": {
+                "videoUrl": "https://example.com/video3.mp4",
+                "description": "Learn about the history and importance of the wooden dummy"
+              }
+            }
+          ]
+        }
+      ],
+      "skillLevel": "intermediate",
+      "prerequisites": [
+        "Wing Chun Fundamentals",
+        "6 months of regular practice"
+      ],
+      "learningObjectives": [
+        "Master the complete dummy form",
+        "Understand applications",
+        "Develop power and precision"
+      ],
+      "estimatedHours": 30,
+      "category": "Martial Arts",
+      "language": "English",
+      "lastUpdated": "2024-03-01",
+      "rating": 4.7,
+      "enrolledStudents": 620
+    },
+    {
+      "id": "course-4",
+      "title": "Wing Chun Philosophy",
+      "description": "Explore the deeper principles and concepts of Wing Chun",
+      "thumbnail": "https://images.unsplash.com/photo-1528213049955-adbe6fe1dcef?auto=format&fit=crop&w=2000&q=80",
+      "instructor": "Sifu Zhang",
+      "duration": "15h 00m",
+      "totalLessons": 30,
+      "completedLessons": 0,
+      "modules": [
+        {
+          "id": "m4",
+          "title": "Module 1: Core Concepts",
+          "description": "Understanding the philosophy",
+          "lessons": [
+            {
+              "id": "l4",
+              "title": "The Way of Wing Chun",
+              "type": "video",
+              "duration": "20:00",
+              "completed": false,
+              "content": {
+                "videoUrl": "https://example.com/video4.mp4",
+                "description": "Explore the philosophical foundations"
+              }
+            }
+          ]
+        }
+      ],
+      "skillLevel": "all",
+      "prerequisites": ["Interest in martial arts philosophy"],
+      "learningObjectives": [
+        "Understand Wing Chun principles",
+        "Apply philosophy to training",
+        "Develop mental awareness"
+      ],
+      "estimatedHours": 15,
+      "category": "Martial Arts",
+      "language": "English",
+      "lastUpdated": "2024-02-15",
+      "rating": 4.6,
+      "enrolledStudents": 450
+    }
+  ]
+}

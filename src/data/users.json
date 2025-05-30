@@ -1,0 +1,30 @@
+{
+  "users": [
+    {
+      "id": "admin-1",
+      "email": "admin@kungfu.academy",
+      "password": "admin123",
+      "name": "Admin User",
+      "role": "admin",
+      "isAdmin": true,
+      "emailNotifications": true
+    },
+    {
+      "id": "student-1",
+      "email": "student@kungfu.academy",
+      "password": "student123",
+      "name": "John Doe",
+      "role": "student",
+      "isAdmin": false,
+      "currentCourse": "course-1",
+      "completedCourses": ["course-2"],
+      "progress": 78,
+      "privacy": {
+        "profile": "public",
+        "progress": "public",
+        "courses": "public"
+      },
+      "emailNotifications": true
+    }
+  ]
+}
