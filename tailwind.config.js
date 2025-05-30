@@ -45,8 +45,7 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Zen Old Mincho', 'system-ui', 'sans-serif'],
-        chinese: ['"Zhi Mang Xing"', '"Noto Sans SC"', 'cursive']
+        sans: ['Inter', 'system-ui', 'sans-serif'],
       }
     },
   },
