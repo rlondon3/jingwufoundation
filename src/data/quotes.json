@@ -1,0 +1,40 @@
+{
+  "quotes": [
+    {
+      "text": "The journey of a thousand miles begins with a single step",
+      "chinese": "千里之行，始於足下",
+      "author": "Laozi",
+      "source": "Dao De Jing"
+    },
+    {
+      "text": "Be still like a mountain and flow like a great river",
+      "chinese": "站如松，動如水",
+      "author": "Traditional",
+      "source": "Tai Chi Classics"
+    },
+    {
+      "text": "By three methods we may learn wisdom: by reflection, by imitation, and by experience",
+      "chinese": "生而知之者，上也；學而知之者，次也；困而學之，又其次也",
+      "author": "Confucius",
+      "source": "The Analects"
+    },
+    {
+      "text": "The soft and weak will overcome the hard and strong",
+      "chinese": "柔弱勝剛強",
+      "author": "Laozi",
+      "source": "Dao De Jing"
+    },
+    {
+      "text": "When the mind is tranquil, all things follow their natural course",
+      "chinese": "心靜則萬物皆靜",
+      "author": "Traditional",
+      "source": "Tai Chi Wisdom"
+    },
+    {
+      "text": "Everything has beauty, but not everyone sees it",
+      "chinese": "萬物皆有美，但並非人人可見",
+      "author": "Confucius",
+      "source": "The Analects"
+    }
+  ]
+}
