@@ -10,7 +10,7 @@ const StudentPage = () => {
   const student = userData.users.find(user => !user.isAdmin);
   const courses = coursesData.courses;
   const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [loginTime] = useState(new Date());
   
   const currentCourse = courses.find(course => course.id === student?.currentCourse);
   const completedCourses = courses.filter(course => 
@@ -21,13 +21,6 @@ const StudentPage = () => {
     // Update quote every day
     const randomQuote = quotesData.quotes[Math.floor(Math.random() * quotesData.quotes.length)];
     setCurrentQuote(randomQuote);
-
-    // Update time every minute
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 60000);
-
-    return () => clearInterval(timer);
   }, []);
 
   const formatDate = (date: Date) => {
@@ -46,7 +39,7 @@ const StudentPage = () => {
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-2xl font-bold mb-2">Welcome, {student?.name}</h1>
-          <p className="text-gray-600">{formatDate(currentTime)}</p>
+          <p className="text-gray-600">Logged in at {formatDate(loginTime)}</p>
         </div>
 
         <div className="bg-primary-50 rounded-lg p-6 mb-8">
