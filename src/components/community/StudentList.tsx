@@ -99,19 +99,21 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
 
     if (isAdminView) {
       return (
-        <div className="space-y-2">
+        <div className="space-y-4 min-w-[300px]">
           {student.enrolledCoursesDetails?.map((course, index) => (
             <motion.div 
-              key={course.courseId} 
-              className="text-right"
+              key={course.courseId}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.1 }}
+              className="w-full"
             >
-              <div className="text-sm font-medium">{course.courseName}</div>
-              <div className="text-sm text-gray-500">{course.progress}% Complete</div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-sm font-medium">{course.courseName}</span>
+                <span className="text-sm text-gray-500">{course.progress}%</span>
+              </div>
               <motion.div 
-                className="w-32 h-2 bg-gray-100 rounded-full mt-1 overflow-hidden"
+                className="w-full h-2 bg-gray-100 rounded-full overflow-hidden"
                 initial={{ opacity: 0, scaleX: 0 }}
                 animate={{ opacity: 1, scaleX: 1 }}
                 transition={{ duration: 0.5 }}
@@ -131,13 +133,16 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
 
     return student.progress !== undefined ? (
       <motion.div 
-        className="text-right"
+        className="min-w-[200px]"
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
       >
-        <div className="text-sm font-medium">{student.progress}% Complete</div>
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-sm font-medium">Overall Progress</span>
+          <span className="text-sm text-gray-500">{student.progress}%</span>
+        </div>
         <motion.div 
-          className="w-32 h-2 bg-gray-100 rounded-full mt-1 overflow-hidden"
+          className="w-full h-2 bg-gray-100 rounded-full overflow-hidden"
           initial={{ opacity: 0, scaleX: 0 }}
           animate={{ opacity: 1, scaleX: 1 }}
           transition={{ duration: 0.5 }}
@@ -205,8 +210,8 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
                 transition: { duration: 0.2 }
               }}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-4 min-w-[250px]">
                   <motion.div
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.95 }}
@@ -230,7 +235,8 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
                   </motion.div>
                   {renderStudentInfo(student)}
                 </div>
-                <div className="flex items-center gap-4">
+
+                <div className="flex items-center justify-between flex-1 gap-4">
                   {renderProgress(student)}
                   {student.id !== currentUserId && canStartChat(student) && (
                     <motion.button
