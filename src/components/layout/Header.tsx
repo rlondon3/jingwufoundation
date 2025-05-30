@@ -30,6 +30,8 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
   const searchRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
+  const notificationCount = 3; // This would normally come from a notifications context/state
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -135,8 +137,6 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
     }
   };
 
-  const notificationCount = 3; // This would normally come from a notifications context/state
-
   return (
     <header className={`fixed top-0 right-0 ${isSidebarCollapsed ? 'left-20' : 'left-64'} h-16 bg-primary-800 text-white px-6 flex items-center justify-between transition-all duration-300 z-50`}>
       <div className="flex items-center gap-4 flex-1">
@@ -203,14 +203,14 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setShowDropdown(!showDropdown)}
-            className="flex items-center gap-3"
+            className="flex items-center gap-3 group"
           >
             <img
               src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100"
               alt="User avatar"
-              className="w-8 h-8 rounded-full object-cover"
+              className="w-8 h-8 rounded-full object-cover transition-transform duration-300 group-hover:scale-110"
             />
-            <div>
+            <div className="transition-transform duration-300 group-hover:scale-105 origin-left">
               <p className="text-sm font-medium">{user.name}</p>
               <p className="text-xs text-primary-200">{user.role === 'admin' ? 'Administrator' : user.belt}</p>
             </div>
