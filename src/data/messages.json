@@ -15,6 +15,22 @@
       "text": "Of course! What would you like to know?",
       "timestamp": "2024-03-20T10:31:00Z",
       "read": true
+    },
+    {
+      "id": "msg-3",
+      "from": "student-1",
+      "to": "sifu-1",
+      "text": "I'm having trouble maintaining balance in the basic stance.",
+      "timestamp": "2024-03-20T10:32:00Z",
+      "read": false
+    },
+    {
+      "id": "msg-4",
+      "from": "sifu-1",
+      "to": "student-1",
+      "text": "This is a common challenge. Make sure your feet are shoulder-width apart and your weight is evenly distributed. Try practicing against a wall first.",
+      "timestamp": "2024-03-20T10:33:00Z",
+      "read": true
     }
   ]
 }
