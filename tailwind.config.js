@@ -46,6 +46,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        chinese: ['"Zhi Mang Xing"', 'cursive'],
       },
       keyframes: {
         shake: {
