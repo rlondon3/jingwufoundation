@@ -82,7 +82,7 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
             Jing Wu Foundation Online
           </h1>
           <div className="space-y-2">
-            <p className="text-3xl font-chinese text-white/90">功夫之道</p>
+            <p className="font-chinese text-white/90">功夫之道</p>
             <p className="text-lg text-white/80">Path of Kung Fu</p>
             <p className="text-lg text-white/80">Martial Arts & Mandarin Learning</p>
           </div>
