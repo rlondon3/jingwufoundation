@@ -42,10 +42,14 @@ const StudentPage = () => {
           <p className="text-gray-600">Logged in at {formatDate(loginTime)}</p>
         </div>
 
-        <div className="bg-primary-50 rounded-lg p-6 mb-8">
+        <div className="bg-primary-50 rounded-lg p-8 mb-8">
           <div className="max-w-3xl">
-            <p className="text-xl font-medium mb-2 text-primary-800">{currentQuote.text}</p>
-            <p className="text-3xl mb-4 text-primary-600 font-chinese leading-relaxed tracking-wider">{currentQuote.chinese}</p>
+            <p className="text-lg font-medium mb-3 text-primary-800">{currentQuote.text}</p>
+            <p className="text-4xl mb-4 text-primary-600 font-chinese" style={{ 
+              letterSpacing: '0.1em',
+              lineHeight: '1.8',
+              writingMode: 'horizontal-tb'
+            }}>{currentQuote.chinese}</p>
             <p className="text-sm text-primary-700">
               — {currentQuote.author}, <span className="italic">{currentQuote.source}</span>
             </p>
