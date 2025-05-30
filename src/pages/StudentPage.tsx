@@ -18,7 +18,6 @@ const StudentPage = () => {
   );
 
   useEffect(() => {
-    // Update quote every day
     const randomQuote = quotesData.quotes[Math.floor(Math.random() * quotesData.quotes.length)];
     setCurrentQuote(randomQuote);
   }, []);
@@ -45,12 +44,8 @@ const StudentPage = () => {
         <div className="bg-primary-50 rounded-lg p-8 mb-8">
           <div className="max-w-3xl">
             <p className="text-lg font-medium mb-3 text-primary-800">{currentQuote.text}</p>
-            <p className="text-4xl mb-4 text-primary-600 font-chinese" style={{ 
-              letterSpacing: '0.1em',
-              lineHeight: '1.8',
-              writingMode: 'horizontal-tb'
-            }}>{currentQuote.chinese}</p>
-            <p className="text-sm text-primary-700">
+            <p className="chinese-quote text-primary-600">{currentQuote.chinese}</p>
+            <p className="text-sm text-primary-700 mt-4">
               — {currentQuote.author}, <span className="italic">{currentQuote.source}</span>
             </p>
           </div>
