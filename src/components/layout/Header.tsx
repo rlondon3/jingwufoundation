@@ -135,6 +135,8 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
     }
   };
 
+  const notificationCount = 3; // This would normally come from a notifications context/state
+
   return (
     <header className={`fixed top-0 right-0 ${isSidebarCollapsed ? 'left-20' : 'left-64'} h-16 bg-primary-800 text-white px-6 flex items-center justify-between transition-all duration-300 z-50`}>
       <div className="flex items-center gap-4 flex-1">
@@ -188,10 +190,14 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
       
       <div className="flex items-center gap-4">
         <button className="relative">
-          <Bell className="w-6 h-6 text-white/80 hover:text-white transition-colors" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center">
-            3
-          </span>
+          <Bell className={`w-6 h-6 text-white/80 hover:text-white transition-colors ${
+            notificationCount > 0 ? 'animate-[shake_0.82s_cubic-bezier(.36,.07,.19,.97)_both] transform-gpu' : ''
+          }`} />
+          {notificationCount > 0 && (
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]">
+              {notificationCount}
+            </span>
+          )}
         </button>
         
         <div className="relative" ref={dropdownRef}>
