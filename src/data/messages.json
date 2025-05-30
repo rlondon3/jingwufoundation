@@ -31,6 +31,14 @@
       "text": "This is a common challenge. Make sure your feet are shoulder-width apart and your weight is evenly distributed. Try practicing against a wall first.",
       "timestamp": "2024-03-20T10:33:00Z",
       "read": true
+    },
+    {
+      "id": "msg-5",
+      "from": "student-1",
+      "to": "sifu-1",
+      "text": "Thank you, Sifu! I'll try that.",
+      "timestamp": "2024-03-20T10:34:00Z",
+      "read": false
     }
   ]
 }
