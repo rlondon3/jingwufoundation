@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bell, Search, LogOut, Settings, ChevronLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useMessages } from '../../contexts/MessageContext';
 import coursesData from '../../data/courses.json';
 import resourcesData from '../../data/resources.json';
 import newsData from '../../data/news.json';
@@ -29,8 +30,9 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { unreadCount } = useMessages();
 
-  const notificationCount = 3; // This would normally come from a notifications context/state
+  const notificationCount = unreadCount(user.id);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
