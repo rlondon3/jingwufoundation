@@ -18,13 +18,19 @@ const MessagesPage = () => {
     if (!acc.find(conv => conv.userId === otherUserId)) {
       const user = communityData.students.find(s => s.id === otherUserId);
       if (user) {
+        const unreadMessages = messages.filter(m => 
+          m.to === currentUser.id && 
+          m.from === otherUserId && 
+          !m.read
+        ).length;
+        
         acc.push({
           userId: otherUserId,
           name: user.name,
           avatar: user.avatar,
           lastMessage: msg.text,
           timestamp: msg.timestamp,
-          unread: msg.to === currentUser.id && !msg.read ? 1 : 0
+          unread: unreadMessages
         });
       }
     }
@@ -78,7 +84,7 @@ const MessagesPage = () => {
                 <p className="text-sm text-gray-600 truncate">{conv.lastMessage}</p>
               </div>
               {conv.unread > 0 && (
-                <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+                <span className="bg-secondary-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
                   {conv.unread}
                 </span>
               )}
