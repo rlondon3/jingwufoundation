@@ -37,6 +37,9 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [hoveredStudent, setHoveredStudent] = useState<string | null>(null);
 
+  const instructors = students.filter(student => student.role === 'admin');
+  const regularStudents = students.filter(student => student.role !== 'admin');
+
   const container = {
     hidden: { opacity: 0 },
     show: {
@@ -78,6 +81,8 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
   };
 
   const renderProgress = (student: Student) => {
+    if (student.role === 'admin') return null;
+
     if (!isAdminView && student.privacy.progress === 'private') {
       return (
         <motion.div 
@@ -156,9 +161,9 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
     );
   };
 
-  return (
+  const renderStudentList = (students: Student[], title: string) => (
     <motion.div 
-      className="bg-white rounded-lg border border-gray-200 overflow-hidden"
+      className="bg-white rounded-lg border border-gray-200 overflow-hidden mb-6"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
@@ -170,12 +175,10 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
         transition={{ delay: 0.2 }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">
-            {isAdminView ? 'All Students' : 'Course Students'}
-          </h2>
+          <h2 className="text-lg font-semibold">{title}</h2>
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Users className="w-4 h-4" />
-            <span>{students.length} students</span>
+            <span>{students.length}</span>
           </div>
         </div>
       </motion.div>
@@ -245,6 +248,13 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
           ))}
         </AnimatePresence>
       </motion.div>
+    </motion.div>
+  );
+
+  return (
+    <>
+      {instructors.length > 0 && renderStudentList(instructors, 'Instructors')}
+      {renderStudentList(regularStudents, isAdminView ? 'All Students' : 'Course Students')}
 
       {selectedStudent && (
         <ChatWindow
@@ -253,7 +263,7 @@ const StudentList = ({ students, isAdminView, currentUserId }: StudentListProps)
           onClose={() => setSelectedStudent(null)}
         />
       )}
-    </motion.div>
+    </>
   );
 };
 
