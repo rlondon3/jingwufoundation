@@ -156,12 +156,18 @@ const CoursesPage = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setSelectedCourse(null);
+                }
+              }}
             >
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
                 className="bg-white rounded-lg w-full max-w-2xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
               >
                 <div className="p-6 border-b border-gray-200">
                   <div className="flex items-center justify-between">
@@ -222,24 +228,26 @@ const CoursesPage = () => {
                         </p>
                       </button>
 
-                      <button
-                        onClick={() => setPaymentMethod('installments')}
-                        className={`w-full p-4 rounded-lg border ${
-                          paymentMethod === 'installments'
-                            ? 'border-secondary-500 bg-secondary-50'
-                            : 'border-gray-200 hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-medium">Pay monthly</span>
-                          <span className="text-xl font-bold text-secondary-500">
-                            {formatPrice(selectedCourse.pricing.installments.monthlyAmount, selectedCourse.pricing.currency)}/mo
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-500">
-                          {selectedCourse.pricing.installments.months} monthly payments, lifetime access
-                        </p>
-                      </button>
+                      {selectedCourse.pricing.installments.available && (
+                        <button
+                          onClick={() => setPaymentMethod('installments')}
+                          className={`w-full p-4 rounded-lg border ${
+                            paymentMethod === 'installments'
+                              ? 'border-secondary-500 bg-secondary-50'
+                              : 'border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-medium">Pay monthly</span>
+                            <span className="text-xl font-bold text-secondary-500">
+                              {formatPrice(selectedCourse.pricing.installments.monthlyAmount, selectedCourse.pricing.currency)}/mo
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500">
+                            {selectedCourse.pricing.installments.months} monthly payments, lifetime access
+                          </p>
+                        </button>
+                      )}
                     </div>
                   </div>
 
