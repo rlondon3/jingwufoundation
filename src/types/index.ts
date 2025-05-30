@@ -18,7 +18,7 @@ export interface Course {
   totalLessons: number;
   completedLessons: number;
   modules: Module[];
-  skillLevel: 'beginner' | 'intermediate' | 'advanced';
+  skillLevel: 'beginner' | 'intermediate' | 'advanced' | 'all';
   prerequisites: string[];
   learningObjectives: string[];
   estimatedHours: number;
@@ -27,6 +27,17 @@ export interface Course {
   lastUpdated: string;
   rating: number;
   enrolledStudents: number;
+  pricing: {
+    regular: number;
+    discounted: number;
+    currency: string;
+    installments: {
+      available: boolean;
+      months: number;
+      monthlyAmount: number;
+    };
+    features: string[];
+  };
 }
 
 export interface Module {

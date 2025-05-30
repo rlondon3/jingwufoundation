@@ -1,6 +1,6 @@
-import React from 'react';
-import { Clock, Users, Star } from 'lucide-react';
-import { motion } from 'framer-motion';
+import React, { useState } from 'react';
+import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import type { Course } from '../types';
 import coursesData from '../data/courses.json';
 import userData from '../data/users.json';
@@ -8,6 +8,8 @@ import userData from '../data/users.json';
 const CoursesPage = () => {
   const student = userData.users.find(user => !user.isAdmin);
   const courses = coursesData.courses;
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'full' | 'installments'>('full');
 
   const isEnrolled = (courseId: string) => {
     return student?.currentCourse === courseId;
@@ -18,22 +20,26 @@ const CoursesPage = () => {
   };
 
   const handleCourseClick = (courseId: string) => {
-    window.location.href = `/course/${courseId}`;
-  };
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
+    if (isEnrolled(courseId) || isCompleted(courseId)) {
+      window.location.href = `/course/${courseId}`;
     }
   };
 
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
+  const formatPrice = (price: number, currency: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency
+    }).format(price);
+  };
+
+  const handlePurchase = () => {
+    // In a real app, this would integrate with a payment processor
+    console.log('Processing purchase:', {
+      course: selectedCourse?.title,
+      amount: paymentMethod === 'full' ? selectedCourse?.pricing.discounted : selectedCourse?.pricing.installments.monthlyAmount,
+      paymentMethod
+    });
+    setSelectedCourse(null);
   };
 
   return (
@@ -115,15 +121,25 @@ const CoursesPage = () => {
                         Currently Enrolled
                       </span>
                     ) : (
-                      <button 
-                        className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Handle enrollment
-                        }}
-                      >
-                        Enroll Now
-                      </button>
+                      <div className="text-right">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-lg font-bold text-secondary-500">
+                            {formatPrice(course.pricing.discounted, course.pricing.currency)}
+                          </span>
+                          <span className="text-sm text-gray-500 line-through">
+                            {formatPrice(course.pricing.regular, course.pricing.currency)}
+                          </span>
+                        </div>
+                        <button 
+                          className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCourse(course);
+                          }}
+                        >
+                          Enroll Now
+                        </button>
+                      </div>
                     )}
                   </div>
                 </motion.div>
@@ -131,9 +147,136 @@ const CoursesPage = () => {
             </motion.div>
           ))}
         </motion.div>
+
+        {/* Purchase Modal */}
+        <AnimatePresence>
+          {selectedCourse && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className="bg-white rounded-lg w-full max-w-2xl overflow-hidden"
+              >
+                <div className="p-6 border-b border-gray-200">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-bold">Enroll in Course</h2>
+                    <button
+                      onClick={() => setSelectedCourse(null)}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <X className="w-6 h-6" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-6">
+                  <div className="flex items-center gap-4 mb-6">
+                    <img
+                      src={selectedCourse.thumbnail}
+                      alt={selectedCourse.title}
+                      className="w-24 h-24 rounded-lg object-cover"
+                    />
+                    <div>
+                      <h3 className="text-xl font-semibold">{selectedCourse.title}</h3>
+                      <p className="text-gray-600">{selectedCourse.instructor}</p>
+                    </div>
+                  </div>
+
+                  <div className="mb-8">
+                    <h4 className="font-medium mb-3">What's included:</h4>
+                    <ul className="space-y-2">
+                      {selectedCourse.pricing.features.map((feature, index) => (
+                        <li key={index} className="flex items-center gap-2 text-gray-600">
+                          <Check className="w-5 h-5 text-green-500" />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mb-8">
+                    <h4 className="font-medium mb-3">Payment Options:</h4>
+                    <div className="space-y-3">
+                      <button
+                        onClick={() => setPaymentMethod('full')}
+                        className={`w-full p-4 rounded-lg border ${
+                          paymentMethod === 'full'
+                            ? 'border-secondary-500 bg-secondary-50'
+                            : 'border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-medium">Pay in full</span>
+                          <span className="text-xl font-bold text-secondary-500">
+                            {formatPrice(selectedCourse.pricing.discounted, selectedCourse.pricing.currency)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          One-time payment, lifetime access
+                        </p>
+                      </button>
+
+                      <button
+                        onClick={() => setPaymentMethod('installments')}
+                        className={`w-full p-4 rounded-lg border ${
+                          paymentMethod === 'installments'
+                            ? 'border-secondary-500 bg-secondary-50'
+                            : 'border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-medium">Pay monthly</span>
+                          <span className="text-xl font-bold text-secondary-500">
+                            {formatPrice(selectedCourse.pricing.installments.monthlyAmount, selectedCourse.pricing.currency)}/mo
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          {selectedCourse.pricing.installments.months} monthly payments, lifetime access
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handlePurchase}
+                    className="w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium"
+                  >
+                    <CreditCard className="w-5 h-5" />
+                    {paymentMethod === 'full' ? 'Purchase Course' : 'Start Monthly Plan'}
+                  </button>
+
+                  <p className="text-sm text-gray-500 text-center mt-4">
+                    30-day money-back guarantee • Secure payment
+                  </p>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
+};
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const item = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0 }
 };
 
 export default CoursesPage;

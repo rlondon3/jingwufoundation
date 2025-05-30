@@ -41,7 +41,24 @@
       "language": "English",
       "lastUpdated": "2024-03-15",
       "rating": 4.8,
-      "enrolledStudents": 1250
+      "enrolledStudents": 1250,
+      "pricing": {
+        "regular": 199.99,
+        "discounted": 149.99,
+        "currency": "USD",
+        "installments": {
+          "available": true,
+          "months": 3,
+          "monthlyAmount": 49.99
+        },
+        "features": [
+          "Lifetime access to course content",
+          "Certificate of completion",
+          "1-on-1 feedback sessions",
+          "Access to student community",
+          "Mobile app access"
+        ]
+      }
     },
     {
       "id": "course-2",
@@ -88,7 +105,26 @@
       "language": "English",
       "lastUpdated": "2024-03-10",
       "rating": 4.9,
-      "enrolledStudents": 850
+      "enrolledStudents": 850,
+      "pricing": {
+        "regular": 299.99,
+        "discounted": 249.99,
+        "currency": "USD",
+        "installments": {
+          "available": true,
+          "months": 3,
+          "monthlyAmount": 83.33
+        },
+        "features": [
+          "Lifetime access to course content",
+          "Certificate of completion",
+          "Weekly live Q&A sessions",
+          "Personal technique review",
+          "Access to advanced community",
+          "Mobile app access",
+          "Bonus training materials"
+        ]
+      }
     },
     {
       "id": "course-3",
@@ -134,7 +170,26 @@
       "language": "English",
       "lastUpdated": "2024-03-01",
       "rating": 4.7,
-      "enrolledStudents": 620
+      "enrolledStudents": 620,
+      "pricing": {
+        "regular": 249.99,
+        "discounted": 199.99,
+        "currency": "USD",
+        "installments": {
+          "available": true,
+          "months": 3,
+          "monthlyAmount": 66.66
+        },
+        "features": [
+          "Lifetime access to course content",
+          "Certificate of completion",
+          "Bi-weekly live sessions",
+          "Form correction feedback",
+          "Access to student community",
+          "Mobile app access",
+          "Downloadable training guides"
+        ]
+      }
     },
     {
       "id": "course-4",
@@ -177,7 +232,25 @@
       "language": "English",
       "lastUpdated": "2024-02-15",
       "rating": 4.6,
-      "enrolledStudents": 450
+      "enrolledStudents": 450,
+      "pricing": {
+        "regular": 149.99,
+        "discounted": 99.99,
+        "currency": "USD",
+        "installments": {
+          "available": true,
+          "months": 3,
+          "monthlyAmount": 33.33
+        },
+        "features": [
+          "Lifetime access to course content",
+          "Certificate of completion",
+          "Monthly discussion groups",
+          "Access to student community",
+          "Mobile app access",
+          "Meditation guides"
+        ]
+      }
     }
   ]
 }
