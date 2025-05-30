@@ -13,12 +13,17 @@ const SettingsPage = () => {
   const [subjectExperience, setSubjectExperience] = useState('');
   const [requestReason, setRequestReason] = useState('');
 
-  const student = userData.users.find(user => !user.isAdmin);
-  const [privacySettings, setPrivacySettings] = useState(student?.privacy || {
-    profile: 'public',
-    progress: 'public',
-    courses: 'public'
-  });
+  // Get the correct user based on the email in the session storage
+  const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+  const user = userData.users.find(u => u.email === currentUser.email);
+  
+  const [privacySettings, setPrivacySettings] = useState(
+    user?.privacy || {
+      profile: 'public',
+      progress: 'public',
+      courses: 'public'
+    }
+  );
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,13 +65,13 @@ const SettingsPage = () => {
             <div className="p-4 space-y-4">
               <div className="flex items-center gap-4">
                 <img
-                  src={student?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100"}
+                  src={user?.avatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=100&h=100"}
                   alt="Profile"
                   className="w-16 h-16 rounded-full object-cover"
                 />
                 <div>
-                  <h3 className="font-medium">{student?.name}</h3>
-                  <p className="text-sm text-gray-500">{student?.email}</p>
+                  <h3 className="font-medium">{user?.name}</h3>
+                  <p className="text-sm text-gray-500">{user?.email}</p>
                 </div>
               </div>
             </div>
@@ -102,79 +107,81 @@ const SettingsPage = () => {
                   <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
                 </div>
                 <div className="p-4 space-y-6">
-                  <div>
-                    <h3 className="font-medium mb-4">Privacy Controls</h3>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Profile Visibility</p>
-                          <p className="text-sm text-gray-500">Control who can see your profile</p>
+                  {!user?.isAdmin && (
+                    <div>
+                      <h3 className="font-medium mb-4">Privacy Controls</h3>
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">Profile Visibility</p>
+                            <p className="text-sm text-gray-500">Control who can see your profile</p>
+                          </div>
+                          <button
+                            onClick={() => togglePrivacySetting('profile')}
+                            className="flex items-center gap-2 text-gray-600"
+                          >
+                            {privacySettings.profile === 'public' ? (
+                              <>
+                                <Eye className="w-5 h-5" />
+                                <span>Public</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-5 h-5" />
+                                <span>Private</span>
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <button
-                          onClick={() => togglePrivacySetting('profile')}
-                          className="flex items-center gap-2 text-gray-600"
-                        >
-                          {privacySettings.profile === 'public' ? (
-                            <>
-                              <Eye className="w-5 h-5" />
-                              <span>Public</span>
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-5 h-5" />
-                              <span>Private</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
 
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Progress Visibility</p>
-                          <p className="text-sm text-gray-500">Control who can see your course progress</p>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">Progress Visibility</p>
+                            <p className="text-sm text-gray-500">Control who can see your course progress</p>
+                          </div>
+                          <button
+                            onClick={() => togglePrivacySetting('progress')}
+                            className="flex items-center gap-2 text-gray-600"
+                          >
+                            {privacySettings.progress === 'public' ? (
+                              <>
+                                <Eye className="w-5 h-5" />
+                                <span>Public</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-5 h-5" />
+                                <span>Private</span>
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <button
-                          onClick={() => togglePrivacySetting('progress')}
-                          className="flex items-center gap-2 text-gray-600"
-                        >
-                          {privacySettings.progress === 'public' ? (
-                            <>
-                              <Eye className="w-5 h-5" />
-                              <span>Public</span>
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-5 h-5" />
-                              <span>Private</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
 
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Enrolled Courses Visibility</p>
-                          <p className="text-sm text-gray-500">Control who can see your enrolled courses</p>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">Enrolled Courses Visibility</p>
+                            <p className="text-sm text-gray-500">Control who can see your enrolled courses</p>
+                          </div>
+                          <button
+                            onClick={() => togglePrivacySetting('courses')}
+                            className="flex items-center gap-2 text-gray-600"
+                          >
+                            {privacySettings.courses === 'public' ? (
+                              <>
+                                <Eye className="w-5 h-5" />
+                                <span>Public</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-5 h-5" />
+                                <span>Private</span>
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <button
-                          onClick={() => togglePrivacySetting('courses')}
-                          className="flex items-center gap-2 text-gray-600"
-                        >
-                          {privacySettings.courses === 'public' ? (
-                            <>
-                              <Eye className="w-5 h-5" />
-                              <span>Public</span>
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff className="w-5 h-5" />
-                              <span>Private</span>
-                            </>
-                          )}
-                        </button>
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="pt-4 border-t border-gray-200">
                     <h3 className="font-medium mb-4">Security Settings</h3>
@@ -230,21 +237,23 @@ const SettingsPage = () => {
             </div>
           </div>
 
-          {/* Course Requests */}
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-            <div className="p-4 border-b border-gray-200">
-              <h2 className="text-lg font-semibold">Course Requests</h2>
+          {/* Course Requests - Only show for students */}
+          {!user?.isAdmin && (
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <div className="p-4 border-b border-gray-200">
+                <h2 className="text-lg font-semibold">Course Requests</h2>
+              </div>
+              <div className="p-4">
+                <button
+                  onClick={() => setShowRequestModal(true)}
+                  className="flex items-center gap-2 text-red-500 hover:text-red-600"
+                >
+                  <BookOpen className="w-5 h-5" />
+                  <span>Request New Course Access</span>
+                </button>
+              </div>
             </div>
-            <div className="p-4">
-              <button
-                onClick={() => setShowRequestModal(true)}
-                className="flex items-center gap-2 text-red-500 hover:text-red-600"
-              >
-                <BookOpen className="w-5 h-5" />
-                <span>Request New Course Access</span>
-              </button>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Course Request Modal */}
@@ -320,7 +329,7 @@ const SettingsPage = () => {
         {/* Profile Editor Modal */}
         {showProfileEditor && (
           <ProfileEditor
-            user={student}
+            user={user}
             onSave={handleProfileSave}
             onClose={() => setShowProfileEditor(false)}
           />
