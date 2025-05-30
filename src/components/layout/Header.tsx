@@ -222,10 +222,10 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
           </button>
 
           {showDropdown && (
-            <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+            <div className="absolute right-0 mt-2 w-48 bg-primary-50 rounded-lg shadow-lg border border-primary-200 py-1 z-50">
               <Link
                 to="/settings"
-                className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                className="flex items-center gap-2 px-3 py-2 text-primary-600 hover:bg-primary-100 hover:text-primary-800"
                 onClick={() => setShowDropdown(false)}
               >
                 <Settings className="w-4 h-4" />
@@ -236,7 +236,7 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
                   setShowDropdown(false);
                   onLogout?.();
                 }}
-                className="w-full flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                className="w-full flex items-center gap-2 px-3 py-2 text-primary-600 hover:bg-primary-100 hover:text-primary-800"
               >
                 <LogOut className="w-4 h-4" />
                 Sign Out
