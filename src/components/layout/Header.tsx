@@ -189,7 +189,10 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
       </div>
       
       <div className="flex items-center gap-4">
-        <button className="relative">
+        <button 
+          onClick={() => navigate('/messages')}
+          className="relative"
+        >
           <Bell className={`w-6 h-6 text-white/80 hover:text-white transition-colors ${
             notificationCount > 0 ? 'animate-shake' : ''
           }`} />
