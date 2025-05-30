@@ -191,10 +191,10 @@ const Header = ({ user, onLogout, onToggleSidebar, isSidebarCollapsed }: HeaderP
       <div className="flex items-center gap-4">
         <button className="relative">
           <Bell className={`w-6 h-6 text-white/80 hover:text-white transition-colors ${
-            notificationCount > 0 ? 'animate-[shake_0.82s_cubic-bezier(.36,.07,.19,.97)_both] transform-gpu' : ''
+            notificationCount > 0 ? 'animate-shake' : ''
           }`} />
           {notificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]">
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center animate-pulse">
               {notificationCount}
             </span>
           )}
