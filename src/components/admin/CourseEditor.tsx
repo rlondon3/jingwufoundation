@@ -37,3 +37,5 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
 };
 
 export default CourseEditor;
+
+export default CourseEditor
