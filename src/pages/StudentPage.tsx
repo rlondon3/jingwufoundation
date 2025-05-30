@@ -38,14 +38,14 @@ const StudentPage = () => {
     <div className="p-6">
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold mb-2">Welcome, {student?.name}</h1>
+          <h1 className="text-3xl font-bold mb-2">Welcome, {student?.name}</h1>
           <p className="text-gray-600">Logged in at {formatDate(loginTime)}</p>
         </div>
 
         <div className="bg-primary-50 rounded-lg p-6 mb-8">
           <div className="max-w-3xl">
             <p className="text-xl font-medium mb-2 text-primary-800">{currentQuote.text}</p>
-            <p className="text-lg mb-4 text-primary-600">{currentQuote.chinese}</p>
+            <p className="text-2xl mb-4 text-primary-600 font-chinese">{currentQuote.chinese}</p>
             <p className="text-sm text-primary-700">
               — {currentQuote.author}, <span className="italic">{currentQuote.source}</span>
             </p>
