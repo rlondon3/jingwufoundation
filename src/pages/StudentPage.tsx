@@ -45,7 +45,7 @@ const StudentPage = () => {
         <div className="bg-primary-50 rounded-lg p-6 mb-8">
           <div className="max-w-3xl">
             <p className="text-xl font-medium mb-2 text-primary-800">{currentQuote.text}</p>
-            <p className="text-2xl mb-4 text-primary-600 font-chinese">{currentQuote.chinese}</p>
+            <p className="text-3xl mb-4 text-primary-600 font-chinese leading-relaxed tracking-wider">{currentQuote.chinese}</p>
             <p className="text-sm text-primary-700">
               — {currentQuote.author}, <span className="italic">{currentQuote.source}</span>
             </p>

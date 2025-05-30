@@ -45,8 +45,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['East Sea Dokdo', 'system-ui', 'sans-serif'],
-        chinese: ['ZCOOL XiaoWei', 'Noto Sans SC', 'system-ui', 'sans-serif']
+        sans: ['Zen Old Mincho', 'system-ui', 'sans-serif'],
+        chinese: ['Zhi Mang Xing', 'Noto Sans SC', 'system-ui', 'sans-serif']
       }
     },
   },
