@@ -155,7 +155,7 @@ const CoursesPage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6 overflow-y-auto"
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   setSelectedCourse(null);
@@ -166,10 +166,10 @@ const CoursesPage = () => {
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
-                className="bg-white rounded-lg w-full max-w-2xl overflow-hidden"
+                className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="p-6 border-b border-gray-200">
+                <div className="sticky top-0 bg-white p-6 border-b border-gray-200 z-10">
                   <div className="flex items-center justify-between">
                     <h2 className="text-2xl font-bold">Enroll in Course</h2>
                     <button
