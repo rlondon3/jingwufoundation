@@ -9,10 +9,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Zen+Old+Mincho:wght@400;500;700;900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
     <style>
+      @font-face {
+        font-family: 'Zhi Mang Xing';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url(https://fonts.gstatic.com/s/zhimangxing/v15/f0Xw0ey79sErYFtWQ9a2rq-g0actfektIJ2.woff2) format('woff2');
+        unicode-range: U+4E00-9FFF;
+      }
       .chinese-quote {
-        font-family: "Zhi Mang Xing", cursive;
+        font-family: "Zhi Mang Xing", "Noto Sans SC", cursive;
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
         font-size: 2.5rem;
         line-height: 1.8;
         letter-spacing: 0.05em;
