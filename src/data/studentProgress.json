@@ -1,0 +1,66 @@
+{
+  "studentProgress": [
+    {
+      "studentId": "student-1",
+      "courseId": "course-1",
+      "lastLogin": "2024-03-20T15:30:00Z",
+      "lastModuleCompleted": "m1",
+      "rating": 4.5,
+      "quizzes": [
+        {
+          "quizId": "l3",
+          "score": 85,
+          "completedAt": "2024-03-19T14:20:00Z",
+          "answers": [
+            {
+              "questionId": "q1",
+              "selectedAnswer": 1,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q2",
+              "selectedAnswer": 2,
+              "isCorrect": false
+            },
+            {
+              "questionId": "q3",
+              "selectedAnswer": 2,
+              "isCorrect": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "studentId": "student-2",
+      "courseId": "course-1",
+      "lastLogin": "2024-03-21T09:15:00Z",
+      "lastModuleCompleted": "m2",
+      "rating": 5,
+      "quizzes": [
+        {
+          "quizId": "l3",
+          "score": 92,
+          "completedAt": "2024-03-20T10:45:00Z",
+          "answers": [
+            {
+              "questionId": "q1",
+              "selectedAnswer": 1,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q2",
+              "selectedAnswer": 2,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q3",
+              "selectedAnswer": 2,
+              "isCorrect": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
