@@ -162,7 +162,7 @@ const ResourceEditor = ({ resource, onSave, onClose }) => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-red-600 transition-colors"
             >
               {resource ? 'Save Changes' : 'Create Resource'}
             </button>
