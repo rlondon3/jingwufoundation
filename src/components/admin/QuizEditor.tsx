@@ -121,11 +121,10 @@ const QuizEditor = ({ content, onChange }: QuizEditorProps) => {
                 {question.options.map((option, optionIndex) => (
                   <div key={optionIndex} className="flex items-center gap-2">
                     <input
-                      type="radio"
-                      name={`correct-${question.id}`}
+                      type="checkbox"
                       checked={question.correctAnswer === optionIndex}
                       onChange={() => updateQuestion(questionIndex, { correctAnswer: optionIndex })}
-                      className="text-red-500 focus:ring-red-500"
+                      className="w-4 h-4 text-red-500 rounded focus:ring-red-500"
                     />
                     <input
                       type="text"
