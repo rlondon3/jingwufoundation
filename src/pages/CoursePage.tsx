@@ -67,7 +67,7 @@ const CoursePage = () => {
                   Review Course
                 </button>
               ) : (
-                <button className="px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium">
+                <button className="px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium">
                   Continue Learning
                 </button>
               )}
