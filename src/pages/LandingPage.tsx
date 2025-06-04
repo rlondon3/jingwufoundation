@@ -60,8 +60,6 @@ const LandingPage = () => {
             <div className="flex items-center gap-6">
               <Link to="/" className="text-white/80 hover:text-white">Home</Link>
               <Link to="/about" className="text-white/80 hover:text-white">About</Link>
-              <Link to="/research" className="text-white/80 hover:text-white">Research</Link>
-              <Link to="/app" className="text-white/80 hover:text-white">E-Learning</Link>
               <Link 
                 to="/app" 
                 className="bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
@@ -101,10 +99,10 @@ const LandingPage = () => {
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <Link
-                to="/research"
+                to="/workshops"
                 className="bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors"
               >
-                View Research
+                Book Workshop
               </Link>
             </div>
           </motion.div>
@@ -163,56 +161,46 @@ const LandingPage = () => {
         </div>
       </div>
 
-      {/* Vision Section */}
+      {/* Vision & Learning Section */}
       <div className="relative bg-black/80 backdrop-blur-sm text-white py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div 
-            className="max-w-3xl mx-auto text-center"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
-            <p className="text-xl text-white/80 mb-8">
-              To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
-            </p>
-            <p className="text-2xl font-chinese text-secondary-400">
-              功夫之道 - The Way of Kung Fu
-            </p>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* E-Learning Section */}
-      <div className="relative bg-black/80 backdrop-blur-sm py-24 border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div 
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl font-bold text-white mb-4">
-              Start Your Learning Journey
-            </h2>
-            <p className="text-xl text-white/80">
-              Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts.
-            </p>
-          </motion.div>
-          <motion.div 
-            className="flex justify-center"
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-          >
-            <Link
-              to="/app"
-              className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2 text-lg"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            {/* Vision */}
+            <motion.div 
+              className="text-left"
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
             >
-              <BookOpen className="w-6 h-6" />
-              Access E-Learning Platform
-            </Link>
-          </motion.div>
+              <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
+              <p className="text-xl text-white/80 mb-8">
+                To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
+              </p>
+              <p className="text-2xl font-chinese text-secondary-400">
+                功夫之道 - The Way of Kung Fu
+              </p>
+            </motion.div>
+
+            {/* Start Learning */}
+            <motion.div 
+              className="text-left"
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+            >
+              <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
+              <p className="text-xl text-white/80 mb-8">
+                Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
+              </p>
+              <Link
+                to="/app"
+                className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
+              >
+                <BookOpen className="w-6 h-6" />
+                Access E-Learning Platform
+              </Link>
+            </motion.div>
+          </div>
         </div>
       </div>
 
@@ -234,7 +222,7 @@ const LandingPage = () => {
               <ul className="space-y-2">
                 <li><Link to="/" className="text-white/60 hover:text-white">Home</Link></li>
                 <li><Link to="/about" className="text-white/60 hover:text-white">About</Link></li>
-                <li><Link to="/research" className="text-white/60 hover:text-white">Research</Link></li>
+                <li><Link to="/workshops" className="text-white/60 hover:text-white">Workshops</Link></li>
                 <li><Link to="/app" className="text-white/60 hover:text-white">E-Learning</Link></li>
               </ul>
             </div>
@@ -242,7 +230,6 @@ const LandingPage = () => {
               <h3 className="font-semibold mb-4">Resources</h3>
               <ul className="space-y-2">
                 <li><a href="#" className="text-white/60 hover:text-white">Publications</a></li>
-                <li><a href="#" className="text-white/60 hover:text-white">Research Papers</a></li>
                 <li><a href="#" className="text-white/60 hover:text-white">Documentation</a></li>
                 <li><a href="#" className="text-white/60 hover:text-white">Support</a></li>
               </ul>
