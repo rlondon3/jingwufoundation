@@ -64,7 +64,7 @@ const QuizPlayer = ({ questions, onComplete }: QuizPlayerProps) => {
         </p>
         <button
           onClick={handleRetry}
-          className="flex items-center justify-center gap-2 bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors mx-auto"
+          className="flex items-center justify-center gap-2 bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors mx-auto"
         >
           <RotateCcw className="w-5 h-5" />
           Try Again
