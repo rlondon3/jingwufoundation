@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus, Book, Pencil, Megaphone, X } from 'lucide-react';
+import { Plus, Book, Pencil, Megaphone, X, Star, Clock, Users, CheckCircle } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
 import type { Course, Module, Lesson } from '../types';
 import coursesData from '../data/courses.json';
 import newsData from '../data/news.json';
+import communityData from '../data/community.json';
+import studentProgressData from '../data/studentProgress.json';
 
 const AdminPage = () => {
   const [courses, setCourses] = useState<Course[]>(coursesData.courses);
@@ -16,6 +18,7 @@ const AdminPage = () => {
   const [showNewsModal, setShowNewsModal] = useState(false);
   const [editingNews, setEditingNews] = useState<any>(null);
   const [news, setNews] = useState(newsData.news);
+  const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -39,6 +42,46 @@ const AdminPage = () => {
         c.id === updatedCourse.id ? updatedCourse : c
       ));
     }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleString();
+  };
+
+  const getModuleName = (courseId: string, moduleId: string) => {
+    const course = courses.find(c => c.id === courseId);
+    const module = course?.modules.find(m => m.id === moduleId);
+    return module?.title || 'Unknown Module';
+  };
+
+  const getQuizzes = (courseId: string) => {
+    const course = courses.find(c => c.id === courseId);
+    return course?.modules.flatMap(module => 
+      module.lessons.filter(lesson => lesson.type === 'quiz')
+    ) || [];
+  };
+
+  const getStudentProgress = (courseId: string) => {
+    const students = communityData.students.filter(student => 
+      studentProgressData.studentProgress.some(p => 
+        p.courseId === courseId && p.studentId === student.id
+      )
+    );
+
+    return students.map(student => {
+      const progress = studentProgressData.studentProgress.find(p => 
+        p.courseId === courseId && p.studentId === student.id
+      );
+
+      return {
+        student,
+        progress,
+        lastModule: getModuleName(courseId, progress?.lastModuleCompleted || ''),
+        lastLogin: progress?.lastLogin ? formatDate(progress.lastLogin) : 'Never',
+        rating: progress?.rating || 0,
+        quizzes: progress?.quizzes || []
+      };
+    });
   };
 
   const handleSaveCourse = (course: Course) => {
@@ -205,7 +248,7 @@ const AdminPage = () => {
 
   return (
     <div className="p-6">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         {!selectedCourse ? (
           <>
             <div className="flex items-center justify-between mb-8">
@@ -226,7 +269,7 @@ const AdminPage = () => {
                     setEditingCourse(null);
                     setShowCourseModal(true);
                   }}
-                  className="flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors"
+                  className="flex items-center gap-2 bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
                 >
                   <Plus className="w-5 h-5" />
                   Add Course
@@ -274,44 +317,136 @@ const AdminPage = () => {
               </div>
             </div>
 
-            <h2 className="text-xl font-semibold mb-4">Courses</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {courses.map(course => (
-                <div
-                  key={course.id}
-                  className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
-                >
-                  <img
-                    src={course.thumbnail}
-                    alt={course.title}
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="p-4">
-                    <h3 className="font-semibold text-lg mb-2">{course.title}</h3>
-                    <p className="text-gray-600 text-sm mb-4 h-12 line-clamp-2">{course.description || 'No description'}</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm text-gray-500">
-                        <Book className="w-4 h-4" />
-                        <span>{course.modules.length} modules</span>
+            <h2 className="text-xl font-semibold mb-4">Course Management</h2>
+            <div className="space-y-6">
+              {courses.map(course => {
+                const studentProgress = getStudentProgress(course.id);
+                const quizzes = getQuizzes(course.id);
+                
+                return (
+                  <div key={course.id} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <div className="p-4 border-b border-gray-200">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="text-lg font-semibold">{course.title}</h3>
+                          <p className="text-sm text-gray-500">{course.instructor}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleEditCourse(course)}
+                            className="p-2 text-gray-500 hover:text-secondary-500 transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setSelectedCourse(course)}
+                            className="px-3 py-1 bg-secondary-500 text-white rounded hover:bg-secondary-600 transition-colors"
+                          >
+                            Manage Content
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleEditCourse(course)}
-                          className="p-2 text-gray-500 hover:text-secondary-500 transition-colors"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setSelectedCourse(course)}
-                          className="px-3 py-1 bg-secondary-500 text-white rounded hover:bg-secondary-600 transition-colors"
-                        >
-                          Manage
-                        </button>
+
+                      <div className="grid grid-cols-4 gap-4 mb-6">
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <div className="flex items-center gap-2 text-gray-600 mb-1">
+                            <Users className="w-4 h-4" />
+                            <span className="text-sm">Enrolled Students</span>
+                          </div>
+                          <span className="text-2xl font-bold">{studentProgress.length}</span>
+                        </div>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <div className="flex items-center gap-2 text-gray-600 mb-1">
+                            <Star className="w-4 h-4" />
+                            <span className="text-sm">Average Rating</span>
+                          </div>
+                          <span className="text-2xl font-bold">
+                            {(studentProgress.reduce((acc, curr) => acc + curr.rating, 0) / studentProgress.length || 0).toFixed(1)}
+                          </span>
+                        </div>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <div className="flex items-center gap-2 text-gray-600 mb-1">
+                            <CheckCircle className="w-4 h-4" />
+                            <span className="text-sm">Quizzes</span>
+                          </div>
+                          <span className="text-2xl font-bold">{quizzes.length}</span>
+                        </div>
+                        <div className="bg-gray-50 p-3 rounded-lg">
+                          <div className="flex items-center gap-2 text-gray-600 mb-1">
+                            <Clock className="w-4 h-4" />
+                            <span className="text-sm">Duration</span>
+                          </div>
+                          <span className="text-2xl font-bold">{course.duration}</span>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full">
+                          <thead>
+                            <tr className="text-left text-sm text-gray-500 border-b border-gray-200">
+                              <th className="pb-2">Student</th>
+                              <th className="pb-2">Last Module</th>
+                              <th className="pb-2">Last Login</th>
+                              <th className="pb-2">Rating</th>
+                              <th className="pb-2">Quiz Performance</th>
+                              <th className="pb-2"></th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {studentProgress.map(({ student, lastModule, lastLogin, rating, quizzes }) => (
+                              <tr key={student.id} className="text-sm">
+                                <td className="py-3">
+                                  <div className="flex items-center gap-2">
+                                    <img
+                                      src={student.avatar}
+                                      alt={student.name}
+                                      className="w-8 h-8 rounded-full object-cover"
+                                    />
+                                    <div>
+                                      <p className="font-medium">{student.name}</p>
+                                      <p className="text-gray-500">{student.email}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-3">{lastModule}</td>
+                                <td className="py-3">{lastLogin}</td>
+                                <td className="py-3">
+                                  <div className="flex items-center gap-1">
+                                    <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                                    <span>{rating}</span>
+                                  </div>
+                                </td>
+                                <td className="py-3">
+                                  {quizzes.length > 0 ? (
+                                    <div>
+                                      <span className="font-medium">
+                                        {(quizzes.reduce((acc, q) => acc + q.score, 0) / quizzes.length).toFixed(1)}%
+                                      </span>
+                                      <span className="text-gray-500 ml-1">
+                                        ({quizzes.length} completed)
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-gray-500">No quizzes taken</span>
+                                  )}
+                                </td>
+                                <td className="py-3">
+                                  <button
+                                    onClick={() => setSelectedQuiz({ student, quizzes })}
+                                    className="text-secondary-500 hover:text-secondary-600"
+                                  >
+                                    View Details
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {showCourseModal && (
@@ -325,7 +460,6 @@ const AdminPage = () => {
               />
             )}
 
-            {/* News Modal */}
             {showNewsModal && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
                 <div className="bg-white rounded-lg w-full max-w-lg">
@@ -417,6 +551,76 @@ const AdminPage = () => {
                       </button>
                     </div>
                   </form>
+                </div>
+              </div>
+            )}
+
+            {selectedQuiz && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <div className="p-4 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-semibold">
+                        Quiz Results - {selectedQuiz.student.name}
+                      </h2>
+                      <button
+                        onClick={() => setSelectedQuiz(null)}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4">
+                    {selectedQuiz.quizzes.map((quiz: any) => (
+                      <div key={quiz.quizId} className="mb-6 last:mb-0">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="font-medium">Quiz Score: {quiz.score}%</h3>
+                          <span className="text-sm text-gray-500">
+                            Completed: {formatDate(quiz.completedAt)}
+                          </span>
+                        </div>
+
+                        <div className="space-y-4">
+                          {quiz.answers.map((answer: any) => {
+                            const question = getQuizzes(selectedCourse?.id || '').find(q => 
+                              q.content.questions?.some(question => question.id === answer.questionId)
+                            )?.content.questions?.find(q => q.id === answer.questionId);
+
+                            return question ? (
+                              <div key={answer.questionId} className="bg-gray-50 p-4 rounded-lg">
+                                <p className="font-medium mb-2">{question.text}</p>
+                                <div className="space-y-2">
+                                  {question.options.map((option: string, index: number) => (
+                                    <div
+                                      key={index}
+                                      className={`p-2 rounded ${
+                                        index === answer.selectedAnswer
+                                          ? answer.isCorrect
+                                            ? 'bg-green-100 text-green-700'
+                                            : 'bg-red-100 text-red-700'
+                                          : index === question.correctAnswer
+                                          ? 'bg-green-100 text-green-700'
+                                          : 'bg-gray-100'
+                                      }`}
+                                    >
+                                      {option}
+                                    </div>
+                                  ))}
+                                </div>
+                                {!answer.isCorrect && (
+                                  <p className="mt-2 text-sm text-gray-600">
+                                    <span className="font-medium">Explanation:</span> {question.explanation}
+                                  </p>
+                                )}
+                              </div>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
