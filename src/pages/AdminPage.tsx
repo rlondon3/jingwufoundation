@@ -288,7 +288,7 @@ const AdminPage = () => {
                   />
                   <div className="p-4">
                     <h3 className="font-semibold text-lg mb-2">{course.title}</h3>
-                    <p className="text-gray-600 text-sm mb-4">{course.description || 'No description'}</p>
+                    <p className="text-gray-600 text-sm mb-4 h-12 line-clamp-2">{course.description || 'No description'}</p>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-sm text-gray-500">
                         <Book className="w-4 h-4" />
@@ -297,13 +297,13 @@ const AdminPage = () => {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleEditCourse(course)}
-                          className="p-2 text-gray-500 hover:text-red-500 transition-colors"
+                          className="p-2 text-gray-500 hover:text-secondary-500 transition-colors"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => setSelectedCourse(course)}
-                          className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                          className="px-3 py-1 bg-secondary-500 text-white rounded hover:bg-secondary-600 transition-colors"
                         >
                           Manage
                         </button>
