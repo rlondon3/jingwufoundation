@@ -59,16 +59,7 @@ const LandingPage = () => {
             </div>
             <div className="flex items-center gap-6">
               <Link to="/" className="text-white/80 hover:text-white">Home</Link>
-              <a 
-                href="#about"
-                className="text-white/80 hover:text-white cursor-pointer"
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              >
-                About
-              </a>
+              <Link to="/about" className="text-white/80 hover:text-white">About</Link>
               <Link 
                 to="/app" 
                 className="bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
@@ -119,7 +110,7 @@ const LandingPage = () => {
       </motion.div>
 
       {/* About Section */}
-      <div id="about" className="relative bg-black py-24">
+      <div className="relative bg-black/80 backdrop-blur-sm py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -342,18 +333,7 @@ const LandingPage = () => {
               <h3 className="font-semibold mb-4">Quick Links</h3>
               <ul className="space-y-2">
                 <li><Link to="/" className="text-white/60 hover:text-white">Home</Link></li>
-                <li>
-                  <a 
-                    href="#about"
-                    className="text-white/60 hover:text-white cursor-pointer"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                  >
-                    About
-                  </a>
-                </li>
+                <li><Link to="/about" className="text-white/60 hover:text-white">About</Link></li>
                 <li><Link to="/workshops" className="text-white/60 hover:text-white">Workshops</Link></li>
                 <li><Link to="/app" className="text-white/60 hover:text-white">E-Learning</Link></li>
               </ul>
