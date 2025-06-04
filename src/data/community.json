@@ -1,126 +1,126 @@
 {
-  "students": [
-    {
-      "id": "sifu-1",
-      "name": "Sifu Wong",
-      "email": "sifu@kungfu.academy",
-      "avatar": "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=100&h=100",
-      "role": "admin",
-      "privacy": {
-        "profile": "public",
-        "progress": "public",
-        "courses": "public"
-      }
-    },
-    {
-      "id": "student-1",
-      "name": "John Doe",
-      "email": "student@kungfu.academy",
-      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100",
-      "currentCourse": "course-1",
-      "progress": 78,
-      "privacy": {
-        "profile": "public",
-        "progress": "public",
-        "courses": "public"
-      },
-      "enrolledCourses": [
-        {
-          "courseId": "course-1",
-          "progress": 78,
-          "startDate": "2024-01-15"
-        }
-      ]
-    },
-    {
-      "id": "student-2",
-      "name": "Sarah Chen",
-      "email": "sarah@example.com",
-      "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&h=100",
-      "currentCourse": "course-2",
-      "progress": 92,
-      "privacy": {
-        "profile": "private",
-        "progress": "private",
-        "courses": "private"
-      },
-      "enrolledCourses": [
-        {
-          "courseId": "course-2",
-          "progress": 92,
-          "startDate": "2024-02-01"
-        }
-      ]
-    },
-    {
-      "id": "student-3",
-      "name": "Mike Johnson",
-      "email": "mike@example.com",
-      "avatar": "https://images.unsplash.com/photo-1599566150163-29194dcaad36?auto=format&fit=crop&w=100&h=100",
-      "currentCourse": "course-3",
-      "progress": 65,
-      "privacy": {
-        "profile": "public",
-        "progress": "public",
-        "courses": "public"
-      },
-      "enrolledCourses": [
-        {
-          "courseId": "course-3",
-          "progress": 65,
-          "startDate": "2024-02-15"
-        }
-      ]
-    },
-    {
-      "id": "student-4",
-      "name": "Emily Rodriguez",
-      "email": "emily@example.com",
-      "avatar": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&h=100",
-      "currentCourse": "course-1",
-      "progress": 45,
-      "privacy": {
-        "profile": "private",
-        "progress": "private",
-        "courses": "private"
-      },
-      "enrolledCourses": [
-        {
-          "courseId": "course-1",
-          "progress": 45,
-          "startDate": "2024-03-01"
-        }
-      ]
-    },
-    {
-      "id": "student-5",
-      "name": "David Kim",
-      "email": "david@example.com",
-      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100",
-      "currentCourse": "course-2",
-      "progress": 88,
-      "privacy": {
-        "profile": "public",
-        "progress": "public",
-        "courses": "public"
-      },
-      "enrolledCourses": [
-        {
-          "courseId": "course-2",
-          "progress": 88,
-          "startDate": "2024-02-10"
-        }
-      ]
-    }
-  ],
-  "messages": [
-    {
-      "id": "msg-1",
-      "from": "student-1",
-      "to": "sifu-1",
-      "text": "Hello Sifu, I have a question about the Wing Chun stance.",
-      "timestamp": "2024-03-20T10:30:00Z",
-      "read": false
-    }
-  ]
+	"students": [
+		{
+			"id": "sifu-1",
+			"name": "Sifu Wong",
+			"email": "sifuwong@kungfu.academy",
+			"avatar": "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=100&h=100",
+			"role": "admin",
+			"privacy": {
+				"profile": "public",
+				"progress": "public",
+				"courses": "public"
+			}
+		},
+		{
+			"id": "student-1",
+			"name": "John Doe",
+			"email": "student@kungfu.academy",
+			"avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100",
+			"currentCourse": "course-1",
+			"progress": 78,
+			"privacy": {
+				"profile": "public",
+				"progress": "public",
+				"courses": "public"
+			},
+			"enrolledCourses": [
+				{
+					"courseId": "course-1",
+					"progress": 78,
+					"startDate": "2024-01-15"
+				}
+			]
+		},
+		{
+			"id": "student-2",
+			"name": "Sarah Chen",
+			"email": "sarah@example.com",
+			"avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&h=100",
+			"currentCourse": "course-2",
+			"progress": 92,
+			"privacy": {
+				"profile": "private",
+				"progress": "private",
+				"courses": "private"
+			},
+			"enrolledCourses": [
+				{
+					"courseId": "course-2",
+					"progress": 92,
+					"startDate": "2024-02-01"
+				}
+			]
+		},
+		{
+			"id": "student-3",
+			"name": "Mike Johnson",
+			"email": "mike@example.com",
+			"avatar": "https://images.unsplash.com/photo-1599566150163-29194dcaad36?auto=format&fit=crop&w=100&h=100",
+			"currentCourse": "course-3",
+			"progress": 65,
+			"privacy": {
+				"profile": "public",
+				"progress": "public",
+				"courses": "public"
+			},
+			"enrolledCourses": [
+				{
+					"courseId": "course-3",
+					"progress": 65,
+					"startDate": "2024-02-15"
+				}
+			]
+		},
+		{
+			"id": "student-4",
+			"name": "Emily Rodriguez",
+			"email": "emily@example.com",
+			"avatar": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&h=100",
+			"currentCourse": "course-1",
+			"progress": 45,
+			"privacy": {
+				"profile": "private",
+				"progress": "private",
+				"courses": "private"
+			},
+			"enrolledCourses": [
+				{
+					"courseId": "course-1",
+					"progress": 45,
+					"startDate": "2024-03-01"
+				}
+			]
+		},
+		{
+			"id": "student-5",
+			"name": "David Kim",
+			"email": "david@example.com",
+			"avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100",
+			"currentCourse": "course-2",
+			"progress": 88,
+			"privacy": {
+				"profile": "public",
+				"progress": "public",
+				"courses": "public"
+			},
+			"enrolledCourses": [
+				{
+					"courseId": "course-2",
+					"progress": 88,
+					"startDate": "2024-02-10"
+				}
+			]
+		}
+	],
+	"messages": [
+		{
+			"id": "msg-1",
+			"from": "student-1",
+			"to": "sifu-1",
+			"text": "Hello Sifu, I have a question about the Wing Chun stance.",
+			"timestamp": "2024-03-20T10:30:00Z",
+			"read": false
+		}
+	]
 }
