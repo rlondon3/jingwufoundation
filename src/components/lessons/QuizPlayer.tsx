@@ -145,7 +145,7 @@ const QuizPlayer = ({ questions, onComplete }: QuizPlayerProps) => {
       {selectedAnswer !== null && (
         <button
           onClick={handleNext}
-          className="mt-6 flex items-center justify-center gap-2 bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors w-full"
+          className="mt-6 flex items-center justify-center gap-2 bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors w-full"
         >
           {currentQuestion < questions.length - 1 ? (
             <>
