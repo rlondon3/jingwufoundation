@@ -76,7 +76,7 @@ function App() {
                 element={user.isAdmin ? <AdminResourcesPage /> : <StudentResourcesPage />} 
               />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/\" replace />} />
             </Routes>
           </main>
           {!user.isAdmin && <AiSifu />}
