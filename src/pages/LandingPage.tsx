@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Scroll, BookOpen, Users, Brain, ArrowRight, GraduationCap } from 'lucide-react';
+import { Scroll, BookOpen, Users, Brain, ArrowRight, GraduationCap, Target, Layers, CheckCircle } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 
 const backgrounds = [
@@ -109,8 +109,120 @@ const LandingPage = () => {
         </div>
       </motion.div>
 
-      {/* Research Approach Section */}
+      {/* About Section */}
       <div className="relative bg-black/80 backdrop-blur-sm py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-3xl font-bold text-white mb-4">About the Jing Wu Foundation</h2>
+            <p className="text-xl text-white/80 max-w-3xl mx-auto">
+              Reclaiming Human Potential through authentic practice and rigorous research
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="prose prose-lg prose-invert mx-auto mb-16"
+          >
+            <p className="text-white/80">
+              The Jing Wu Foundation exists to demonstrate the remarkable human capacity to achieve extraordinary physical, mental, and spiritual feats—abilities that skeptics often dismiss as fake, phony, or fraudulent when associated with Chinese Internal Martial Arts. These skills, once celebrated despite their rarity, represent genuine human potential that shouldn't be diminished by others' inability to achieve them.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+            >
+              <h3 className="text-2xl font-bold text-white mb-4">Our Origin Story</h3>
+              <p className="text-white/80">
+                While officially founded in 2023, our journey began in 2014 when Director Raphael Smith witnessed extraordinary internal power from a little-known master. This encounter sparked a fundamental question that would shape our mission: "How does this practice (neigong) look for a beginner?"
+              </p>
+              <p className="text-white/80 mt-4">
+                After fifteen years of researching and studying with masters throughout Asia, Raphael recognized that access to these transformative arts was often hindered by unnecessary obstacles—master worship, doctrinal rigidity, and other barriers that prevented students from developing practical skills.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+            >
+              <h3 className="text-2xl font-bold text-white mb-4">The Jing Wu Method</h3>
+              <div className="space-y-4">
+                {[
+                  {
+                    icon: <Target className="w-6 h-6 text-secondary-500" />,
+                    title: "Questioning",
+                    description: "Critical inquiry drives understanding"
+                  },
+                  {
+                    icon: <Layers className="w-6 h-6 text-secondary-500" />,
+                    title: "Scaffolding",
+                    description: "Building skills systematically and accessibly"
+                  },
+                  {
+                    icon: <CheckCircle className="w-6 h-6 text-secondary-500" />,
+                    title: "Standardizing",
+                    description: "Creating reproducible, measurable outcomes"
+                  }
+                ].map((item, index) => (
+                  <div key={index} className="flex items-start gap-4">
+                    <div className="mt-1">{item.icon}</div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-white">{item.title}</h4>
+                      <p className="text-white/80">{item.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Leadership Team */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-16"
+          >
+            <h3 className="text-2xl font-bold text-white text-center mb-8">Our Leadership Team</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
+                <h4 className="text-xl font-bold text-white mb-2">Raphael Smith</h4>
+                <p className="text-secondary-500 mb-4">Director & Head Instructor</p>
+                <ul className="text-white/80 space-y-2">
+                  <li>MA, Fuller Theological Seminary</li>
+                  <li>BA, Andrews University</li>
+                  <li>5th Generation Song Family Boxing Lineage Holder</li>
+                  <li>5th Duan, China's Wushu Association</li>
+                  <li>Certified Coach, Beijing Xingyiquan Research Association</li>
+                </ul>
+              </div>
+              <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
+                <h4 className="text-xl font-bold text-white mb-2">Chang Linglin</h4>
+                <p className="text-secondary-500 mb-4">Chief Financial Officer & Chinese Culture Director</p>
+                <ul className="text-white/80 space-y-2">
+                  <li>BA, University of Colorado Denver</li>
+                  <li>BA, China Agricultural University</li>
+                  <li>Experienced Translator</li>
+                  <li>Artist in Chinese Brush Painting and Calligraphy</li>
+                </ul>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Research Approach Section */}
+      <div className="relative bg-black/80 backdrop-blur-sm py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.h2 
             className="text-3xl font-bold text-white text-center mb-16"
