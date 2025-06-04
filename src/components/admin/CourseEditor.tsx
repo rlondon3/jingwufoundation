@@ -24,12 +24,30 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
       lastUpdated: new Date().toISOString().split('T')[0],
       rating: 0,
       enrolledStudents: 0,
-      modules: []
+      modules: [],
+      pricing: {
+        regular: 199.99,
+        discounted: 149.99,
+        currency: 'USD',
+        installments: {
+          available: true,
+          months: 3,
+          monthlyAmount: 49.99
+        },
+        features: [
+          'Lifetime access to course content',
+          'Certificate of completion',
+          '1-on-1 feedback sessions',
+          'Access to student community',
+          'Mobile app access'
+        ]
+      }
     }
   );
 
   const [newPrerequisite, setNewPrerequisite] = useState('');
   const [newObjective, setNewObjective] = useState('');
+  const [newFeature, setNewFeature] = useState('');
 
   const handlePrerequisiteKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -42,6 +60,13 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
     if (e.key === 'Enter') {
       e.preventDefault();
       addObjective();
+    }
+  };
+
+  const handleFeatureKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addFeature();
     }
   };
 
@@ -83,6 +108,31 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
     }));
   };
 
+  const addFeature = () => {
+    if (newFeature.trim()) {
+      const updatedFeatures = [...(course.pricing?.features || []), newFeature.trim()];
+      setCourse(prev => ({
+        ...prev,
+        pricing: {
+          ...(prev.pricing || {}),
+          features: updatedFeatures
+        }
+      }));
+      setNewFeature('');
+    }
+  };
+
+  const removeFeature = (index: number) => {
+    const updatedFeatures = (course.pricing?.features || []).filter((_, i) => i !== index);
+    setCourse(prev => ({
+      ...prev,
+      pricing: {
+        ...(prev.pricing || {}),
+        features: updatedFeatures
+      }
+    }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
@@ -103,7 +153,24 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
       language: course.language || 'English',
       lastUpdated: new Date().toISOString().split('T')[0],
       rating: course.rating || 0,
-      enrolledStudents: course.enrolledStudents || 0
+      enrolledStudents: course.enrolledStudents || 0,
+      pricing: {
+        regular: course.pricing?.regular || 199.99,
+        discounted: course.pricing?.discounted || 149.99,
+        currency: course.pricing?.currency || 'USD',
+        installments: {
+          available: course.pricing?.installments?.available ?? true,
+          months: course.pricing?.installments?.months || 3,
+          monthlyAmount: course.pricing?.installments?.monthlyAmount || 49.99
+        },
+        features: course.pricing?.features || [
+          'Lifetime access to course content',
+          'Certificate of completion',
+          '1-on-1 feedback sessions',
+          'Access to student community',
+          'Mobile app access'
+        ]
+      }
     });
   };
 
@@ -235,6 +302,127 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
             </div>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Regular Price
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={course.pricing?.regular || 0}
+                  onChange={(e) => setCourse({
+                    ...course,
+                    pricing: {
+                      ...(course.pricing || {}),
+                      regular: parseFloat(e.target.value) || 0
+                    }
+                  })}
+                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Discounted Price
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={course.pricing?.discounted || 0}
+                  onChange={(e) => setCourse({
+                    ...course,
+                    pricing: {
+                      ...(course.pricing || {}),
+                      discounted: parseFloat(e.target.value) || 0
+                    }
+                  })}
+                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Installments Available
+              </label>
+              <select
+                value={course.pricing?.installments?.available ? 'true' : 'false'}
+                onChange={(e) => setCourse({
+                  ...course,
+                  pricing: {
+                    ...(course.pricing || {}),
+                    installments: {
+                      ...(course.pricing?.installments || {}),
+                      available: e.target.value === 'true'
+                    }
+                  }
+                })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              >
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Number of Months
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={course.pricing?.installments?.months || 3}
+                onChange={(e) => setCourse({
+                  ...course,
+                  pricing: {
+                    ...(course.pricing || {}),
+                    installments: {
+                      ...(course.pricing?.installments || {}),
+                      months: parseInt(e.target.value) || 3
+                    }
+                  }
+                })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Monthly Amount
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={course.pricing?.installments?.monthlyAmount || 0}
+                  onChange={(e) => setCourse({
+                    ...course,
+                    pricing: {
+                      ...(course.pricing || {}),
+                      installments: {
+                        ...(course.pricing?.installments || {}),
+                        monthlyAmount: parseFloat(e.target.value) || 0
+                      }
+                    }
+                  })}
+                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Prerequisites
@@ -300,6 +488,43 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
                   <button
                     type="button"
                     onClick={() => removeObjective(index)}
+                    className="text-gray-400 hover:text-red-500 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Course Features
+            </label>
+            <div className="flex gap-2 mb-2">
+              <input
+                type="text"
+                value={newFeature}
+                onChange={(e) => setNewFeature(e.target.value)}
+                onKeyDown={handleFeatureKeyDown}
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                placeholder="Add a course feature"
+              />
+              <button
+                type="button"
+                onClick={addFeature}
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {course.pricing?.features?.map((feature, index) => (
+                <div key={index} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg">
+                  <span>{feature}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeFeature(index)}
                     className="text-gray-400 hover:text-red-500 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
