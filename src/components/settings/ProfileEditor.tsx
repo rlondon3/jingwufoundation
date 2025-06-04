@@ -56,7 +56,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               />
               <label
                 htmlFor="avatar-upload"
-                className="absolute bottom-0 right-0 bg-red-500 text-white p-2 rounded-full cursor-pointer hover:bg-red-600 transition-colors"
+                className="absolute bottom-0 right-0 bg-secondary-500 text-white p-2 rounded-full cursor-pointer hover:bg-secondary-600 transition-colors"
               >
                 <Camera className="w-4 h-4" />
               </label>
@@ -78,7 +78,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
               required
             />
           </div>
@@ -91,7 +91,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
               required
             />
           </div>
@@ -104,7 +104,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               type="tel"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
             />
           </div>
 
@@ -116,7 +116,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               value={formData.bio}
               onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
               placeholder="Tell us about yourself..."
             />
           </div>
@@ -131,7 +131,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
             >
               Save Changes
             </button>
