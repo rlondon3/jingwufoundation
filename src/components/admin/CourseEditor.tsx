@@ -544,7 +544,7 @@ const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorPr
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
             >
               {initialCourse ? 'Save Changes' : 'Create Course'}
             </button>
