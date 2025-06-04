@@ -12,6 +12,10 @@ const SettingsPage = () => {
   const [courseSubject, setCourseSubject] = useState('');
   const [subjectExperience, setSubjectExperience] = useState('');
   const [requestReason, setRequestReason] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
   // Get the correct user based on the email in the session storage
   const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -41,6 +45,27 @@ const SettingsPage = () => {
   const handleProfileSave = (updates: any) => {
     console.log('Profile updates:', updates);
     setShowProfileEditor(false);
+  };
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError('Password must be at least 8 characters long');
+      return;
+    }
+
+    // In a real app, this would validate the current password and update it
+    console.log('Password updated');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
   };
 
   const togglePrivacySetting = (setting: keyof typeof privacySettings) => {
@@ -184,24 +209,60 @@ const SettingsPage = () => {
                   )}
 
                   <div className="pt-4 border-t border-gray-200">
-                    <h3 className="font-medium mb-4">Security Settings</h3>
-                    <div className="space-y-4">
-                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
-                        Change Password
+                    <h3 className="font-medium mb-4">Change Password</h3>
+                    <form onSubmit={handlePasswordChange} className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Current Password
+                        </label>
+                        <input
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          New Password
+                        </label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Confirm New Password
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                          required
+                        />
+                      </div>
+                      {passwordError && (
+                        <p className="text-red-500 text-sm">{passwordError}</p>
+                      )}
+                      <button
+                        type="submit"
+                        className="w-full px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
+                      >
+                        Update Password
                       </button>
-                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
-                        Two-Factor Authentication
-                      </button>
-                      <button className="w-full text-left hover:bg-gray-50 p-3 rounded-lg">
-                        Login History
-                      </button>
-                    </div>
+                    </form>
                   </div>
                 </div>
                 <div className="p-4 border-t border-gray-200 flex justify-end">
                   <button
                     onClick={() => setShowSecuritySettings(false)}
-                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                    className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
                   >
                     Close
                   </button>
@@ -224,7 +285,7 @@ const SettingsPage = () => {
                 <button
                   onClick={() => setEmailNotifications(!emailNotifications)}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    emailNotifications ? 'bg-red-500' : 'bg-gray-200'
+                    emailNotifications ? 'bg-secondary-500' : 'bg-gray-200'
                   }`}
                 >
                   <span
@@ -246,7 +307,7 @@ const SettingsPage = () => {
               <div className="p-4">
                 <button
                   onClick={() => setShowRequestModal(true)}
-                  className="flex items-center gap-2 text-red-500 hover:text-red-600"
+                  className="flex items-center gap-2 text-secondary-500 hover:text-secondary-600"
                 >
                   <BookOpen className="w-5 h-5" />
                   <span>Request New Course Access</span>
@@ -272,7 +333,7 @@ const SettingsPage = () => {
                     type="text"
                     value={courseSubject}
                     onChange={(e) => setCourseSubject(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                     placeholder="e.g., Wing Chun, Tai Chi, etc."
                     required
                   />
@@ -285,7 +346,7 @@ const SettingsPage = () => {
                   <textarea
                     value={subjectExperience}
                     onChange={(e) => setSubjectExperience(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                     rows={3}
                     placeholder="Describe your previous experience with this martial art..."
                     required
@@ -299,7 +360,7 @@ const SettingsPage = () => {
                   <textarea
                     value={requestReason}
                     onChange={(e) => setRequestReason(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                     rows={3}
                     placeholder="Why are you interested in learning this martial art?"
                     required
@@ -316,7 +377,7 @@ const SettingsPage = () => {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                    className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
                   >
                     Submit Request
                   </button>
