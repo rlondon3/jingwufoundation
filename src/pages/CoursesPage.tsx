@@ -5,12 +5,26 @@ import type { Course } from '../types';
 import coursesData from '../data/courses.json';
 import userData from '../data/users.json';
 import CourseProgressView from '../components/admin/CourseProgressView';
+import studentProgressData from '../data/studentProgress.json';
 
 const CoursesPage = () => {
   const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
   const isAdmin = currentUser.isAdmin;
   const student = userData.users.find(user => !user.isAdmin);
-  const courses = coursesData.courses;
+  const courses = coursesData.courses.map(course => {
+    const courseRatings = studentProgressData.studentProgress
+      .filter(progress => progress.courseId === course.id)
+      .map(progress => progress.rating || 0);
+    
+    const averageRating = courseRatings.length > 0
+      ? courseRatings.reduce((acc, rating) => acc + rating, 0) / courseRatings.length
+      : 0;
+
+    return {
+      ...course,
+      rating: Number(averageRating.toFixed(1))
+    };
+  });
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [showProgressView, setShowProgressView] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'full' | 'installments'>('full');
