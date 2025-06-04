@@ -39,7 +39,7 @@ const LandingPage = () => {
             className="absolute inset-0 transition-opacity duration-1000"
             style={{
               opacity: currentBg === index ? 1 : 0,
-              backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url(${bg})`,
+              backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.5)), url(${bg})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
@@ -110,7 +110,7 @@ const LandingPage = () => {
       </motion.div>
 
       {/* Research Approach Section */}
-      <div className="relative bg-black/80 backdrop-blur-sm py-24">
+      <div className="relative bg-black/50 backdrop-blur-sm py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.h2 
             className="text-3xl font-bold text-white text-center mb-16"
@@ -162,7 +162,7 @@ const LandingPage = () => {
       </div>
 
       {/* Vision & Learning Section */}
-      <div className="relative bg-black/80 backdrop-blur-sm text-white py-24 border-t border-white/10">
+      <div className="relative bg-black/50 backdrop-blur-sm text-white py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             {/* Vision */}
