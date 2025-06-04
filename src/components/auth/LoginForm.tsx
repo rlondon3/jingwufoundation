@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { LogIn, UserPlus } from 'lucide-react';
+import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import users from '../../data/users.json';
 
 interface LoginFormProps {
@@ -77,6 +78,14 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
       </div>
 
       <div className="relative w-full max-w-md mx-4">
+        <Link
+          to="/"
+          className="absolute top-0 -translate-y-16 text-white hover:text-secondary-200 transition-colors flex items-center gap-2"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Back to Home
+        </Link>
+
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-white mb-4">
             Jing Wu Foundation Online
