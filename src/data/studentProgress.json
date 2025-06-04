@@ -32,68 +32,6 @@
       ]
     },
     {
-      "studentId": "student-2",
-      "courseId": "course-1",
-      "lastLogin": "2024-03-21T09:15:00Z",
-      "lastModuleCompleted": "m2",
-      "rating": 5,
-      "quizzes": [
-        {
-          "quizId": "l3",
-          "score": 92,
-          "completedAt": "2024-03-20T10:45:00Z",
-          "answers": [
-            {
-              "questionId": "q1",
-              "selectedAnswer": 1,
-              "isCorrect": true
-            },
-            {
-              "questionId": "q2",
-              "selectedAnswer": 2,
-              "isCorrect": true
-            },
-            {
-              "questionId": "q3",
-              "selectedAnswer": 2,
-              "isCorrect": true
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "studentId": "student-3",
-      "courseId": "course-1",
-      "lastLogin": "2024-03-22T11:30:00Z",
-      "lastModuleCompleted": "m1",
-      "rating": 4.0,
-      "quizzes": [
-        {
-          "quizId": "l3",
-          "score": 78,
-          "completedAt": "2024-03-21T16:20:00Z",
-          "answers": [
-            {
-              "questionId": "q1",
-              "selectedAnswer": 1,
-              "isCorrect": true
-            },
-            {
-              "questionId": "q2",
-              "selectedAnswer": 3,
-              "isCorrect": false
-            },
-            {
-              "questionId": "q3",
-              "selectedAnswer": 2,
-              "isCorrect": true
-            }
-          ]
-        }
-      ]
-    },
-    {
       "studentId": "student-4",
       "courseId": "course-1",
       "lastLogin": "2024-03-23T14:45:00Z",
@@ -125,8 +63,39 @@
       ]
     },
     {
+      "studentId": "student-2",
+      "courseId": "course-2",
+      "lastLogin": "2024-03-21T09:15:00Z",
+      "lastModuleCompleted": "m2",
+      "rating": 5,
+      "quizzes": [
+        {
+          "quizId": "l3",
+          "score": 92,
+          "completedAt": "2024-03-20T10:45:00Z",
+          "answers": [
+            {
+              "questionId": "q1",
+              "selectedAnswer": 1,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q2",
+              "selectedAnswer": 2,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q3",
+              "selectedAnswer": 2,
+              "isCorrect": true
+            }
+          ]
+        }
+      ]
+    },
+    {
       "studentId": "student-5",
-      "courseId": "course-1",
+      "courseId": "course-2",
       "lastLogin": "2024-03-24T10:20:00Z",
       "lastModuleCompleted": "m1",
       "rating": 4.2,
@@ -150,6 +119,37 @@
               "questionId": "q3",
               "selectedAnswer": 1,
               "isCorrect": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "studentId": "student-3",
+      "courseId": "course-3",
+      "lastLogin": "2024-03-22T11:30:00Z",
+      "lastModuleCompleted": "m1",
+      "rating": 4.0,
+      "quizzes": [
+        {
+          "quizId": "l3",
+          "score": 78,
+          "completedAt": "2024-03-21T16:20:00Z",
+          "answers": [
+            {
+              "questionId": "q1",
+              "selectedAnswer": 1,
+              "isCorrect": true
+            },
+            {
+              "questionId": "q2",
+              "selectedAnswer": 3,
+              "isCorrect": false
+            },
+            {
+              "questionId": "q3",
+              "selectedAnswer": 2,
+              "isCorrect": true
             }
           ]
         }
