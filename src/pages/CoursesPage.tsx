@@ -6,6 +6,8 @@ import coursesData from '../data/courses.json';
 import userData from '../data/users.json';
 
 const CoursesPage = () => {
+  const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.isAdmin;
   const student = userData.users.find(user => !user.isAdmin);
   const courses = coursesData.courses;
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -20,6 +22,8 @@ const CoursesPage = () => {
   };
 
   const handleCourseClick = (courseId: string) => {
+    if (isAdmin) return; // Prevent navigation for admin users
+    
     if (isEnrolled(courseId) || isCompleted(courseId)) {
       window.location.href = `/course/${courseId}`;
     }
@@ -112,34 +116,36 @@ const CoursesPage = () => {
                       <span className="text-sm font-medium">{course.instructor}</span>
                     </div>
 
-                    {isCompleted(course.id) ? (
-                      <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
-                        Completed
-                      </span>
-                    ) : isEnrolled(course.id) ? (
-                      <span className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium">
-                        Currently Enrolled
-                      </span>
-                    ) : (
-                      <div className="text-right">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-lg font-bold text-secondary-500">
-                            {formatPrice(course.pricing.discounted, course.pricing.currency)}
-                          </span>
-                          <span className="text-sm text-gray-500 line-through">
-                            {formatPrice(course.pricing.regular, course.pricing.currency)}
-                          </span>
+                    {!isAdmin && (
+                      isCompleted(course.id) ? (
+                        <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
+                          Completed
+                        </span>
+                      ) : isEnrolled(course.id) ? (
+                        <span className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium">
+                          Currently Enrolled
+                        </span>
+                      ) : (
+                        <div className="text-right">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-lg font-bold text-secondary-500">
+                              {formatPrice(course.pricing.discounted, course.pricing.currency)}
+                            </span>
+                            <span className="text-sm text-gray-500 line-through">
+                              {formatPrice(course.pricing.regular, course.pricing.currency)}
+                            </span>
+                          </div>
+                          <button 
+                            className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedCourse(course);
+                            }}
+                          >
+                            Enroll Now
+                          </button>
                         </div>
-                        <button 
-                          className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCourse(course);
-                          }}
-                        >
-                          Enroll Now
-                        </button>
-                      </div>
+                      )
                     )}
                   </div>
                 </motion.div>
