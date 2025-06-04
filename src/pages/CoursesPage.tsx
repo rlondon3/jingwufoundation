@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { Course } from '../types';
 import coursesData from '../data/courses.json';
 import userData from '../data/users.json';
+import CourseProgressView from '../components/admin/CourseProgressView';
 
 const CoursesPage = () => {
   const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -11,6 +12,7 @@ const CoursesPage = () => {
   const student = userData.users.find(user => !user.isAdmin);
   const courses = coursesData.courses;
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [showProgressView, setShowProgressView] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'full' | 'installments'>('full');
 
   const isEnrolled = (courseId: string) => {
@@ -21,11 +23,15 @@ const CoursesPage = () => {
     return student?.completedCourses?.includes(courseId);
   };
 
-  const handleCourseClick = (courseId: string) => {
-    if (isAdmin) return; // Prevent navigation for admin users
+  const handleCourseClick = (course: Course) => {
+    if (isAdmin) {
+      setSelectedCourse(course);
+      setShowProgressView(true);
+      return;
+    }
     
-    if (isEnrolled(courseId) || isCompleted(courseId)) {
-      window.location.href = `/course/${courseId}`;
+    if (isEnrolled(course.id) || isCompleted(course.id)) {
+      window.location.href = `/course/${course.id}`;
     }
   };
 
@@ -62,7 +68,7 @@ const CoursesPage = () => {
               key={course.id}
               variants={item}
               whileHover={{ scale: 1.02 }}
-              onClick={() => handleCourseClick(course.id)}
+              onClick={() => handleCourseClick(course)}
               className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
             >
               <div className="flex">
@@ -156,7 +162,7 @@ const CoursesPage = () => {
 
         {/* Purchase Modal */}
         <AnimatePresence>
-          {selectedCourse && (
+          {selectedCourse && !isAdmin && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -273,6 +279,17 @@ const CoursesPage = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Progress View Modal */}
+        {showProgressView && selectedCourse && (
+          <CourseProgressView
+            course={selectedCourse}
+            onClose={() => {
+              setShowProgressView(false);
+              setSelectedCourse(null);
+            }}
+          />
+        )}
       </div>
     </div>
   );
