@@ -14,6 +14,7 @@ import MessagesPage from './pages/MessagesPage';
 import SettingsPage from './pages/SettingsPage';
 import LoginForm from './components/auth/LoginForm';
 import AiSifu from './components/ai/AiSifu';
+import LandingPage from './pages/LandingPage';
 import { MessageProvider } from './contexts/MessageContext';
 
 function App() {
@@ -40,12 +41,12 @@ function App() {
     sessionStorage.removeItem('user');
   };
 
-  if (!user) {
-    return <LoginForm onLogin={handleLogin} />;
-  }
+  const renderApp = () => {
+    if (!user) {
+      return <LoginForm onLogin={handleLogin} />;
+    }
 
-  return (
-    <BrowserRouter>
+    return (
       <MessageProvider>
         <div className="min-h-screen bg-gray-50">
           <Sidebar
@@ -75,12 +76,21 @@ function App() {
                 element={user.isAdmin ? <AdminResourcesPage /> : <StudentResourcesPage />} 
               />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/\" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
           {!user.isAdmin && <AiSifu />}
         </div>
       </MessageProvider>
+    );
+  };
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/app/*" element={renderApp()} />
+      </Routes>
     </BrowserRouter>
   );
 }
