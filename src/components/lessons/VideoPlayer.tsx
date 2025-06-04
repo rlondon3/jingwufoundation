@@ -91,7 +91,7 @@ const VideoPlayer = ({ src, title, onProgress }: VideoPlayerProps) => {
             onClick={seek}
           >
             <div
-              className="h-full bg-red-500 rounded-full relative"
+              className="h-full bg-secondary-500 rounded-full relative"
               style={{ width: `${progress}%` }}
             >
               <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-red-500 rounded-full transform scale-0 hover:scale-100 transition-transform" />
