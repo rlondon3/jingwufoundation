@@ -127,10 +127,17 @@ const SettingsPage = () => {
           {/* Security & Privacy Settings Modal */}
           {showSecuritySettings && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg w-full max-w-md max-h-[80vh] flex flex-col">
-                <div className="p-4 border-b border-gray-200">
+              <div className="bg-white rounded-lg w-full max-w-xl max-h-[80vh] overflow-hidden">
+                <div className="flex items-center justify-between p-4 border-b border-gray-200">
                   <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
+                  <button
+                    onClick={() => setShowSecuritySettings(false)}
+                    className="text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
+
                 <div className="p-4 space-y-6 overflow-y-auto">
                   {user?.role !== 'admin' && (
                     <div>
@@ -278,6 +285,7 @@ const SettingsPage = () => {
                     </form>
                   </div>
                 </div>
+
                 <div className="p-4 border-t border-gray-200">
                   <button
                     onClick={() => setShowSecuritySettings(false)}
