@@ -126,29 +126,34 @@ const LandingPage = () => {
       <div className="relative bg-black/80 backdrop-blur-sm py-16">
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-    >
-      <h3 className="text-2xl font-bold text-white mb-4">Our Origin Story</h3>
-      <p className="text-white/80">
-        While officially founded in 2023, our journey began in 2014 when Director Raphael Smith witnessed extraordinary internal power from a little-known master. This encounter sparked a fundamental question that would shape our mission: "How does this practice (neigong) look for a beginner?"
-        After fifteen years of researching and studying with masters throughout Asia, Raphael recognized that access to these transformative arts was often hindered by unnecessary obstacles—master worship, doctrinal rigidity, and other barriers that prevented students from developing practical skills.
-      </p>
-    </motion.div>
-  </div>
-</div>
-      <div className="relative bg-black/80 backdrop-blur-sm py-12">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="prose prose-lg prose-invert mx-auto"
     >
-      <p className="text-white/80">
-        The Jing Wu Foundation exists to demonstrate the remarkable human capacity to achieve extraordinary physical, mental, and spiritual feats—abilities that skeptics often dismiss as fake, phony, or fraudulent when associated with Chinese Internal Martial Arts. These skills, once celebrated despite their rarity, represent genuine human potential that shouldn't be diminished by others' inability to achieve them.
-      </p>
+      <h3 className="text-2xl font-bold text-white text-center mb-8">Our Leadership Team</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
+          <h4 className="text-xl font-bold text-white mb-2">Raphael Smith</h4>
+          <p className="text-secondary-500 mb-4">Director & Head Instructor</p>
+          <ul className="text-white/80 space-y-2">
+            <li>MA, Fuller Theological Seminary</li>
+            <li>BA, Andrews University</li>
+            <li>5th Generation Song Family Boxing Lineage Holder</li>
+            <li>5th Duan, China's Wushu Association</li>
+            <li>Certified Coach, Beijing Xingyiquan Research Association</li>
+          </ul>
+        </div>
+        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
+          <h4 className="text-xl font-bold text-white mb-2">Chang Linglin</h4>
+          <p className="text-secondary-500 mb-4">Chief Financial Officer & Chinese Culture Director</p>
+          <ul className="text-white/80 space-y-2">
+            <li>BA, University of Colorado Denver</li>
+            <li>BA, China Agricultural University</li>
+            <li>Experienced Translator</li>
+            <li>Artist in Chinese Brush Painting and Calligraphy</li>
+          </ul>
+        </div>
+      </div>
     </motion.div>
   </div>
 </div>
