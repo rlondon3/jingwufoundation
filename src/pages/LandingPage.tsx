@@ -123,7 +123,20 @@ const LandingPage = () => {
             </motion.div>
           </div>
         </div>
-      
+      <div className="relative bg-black/80 backdrop-blur-sm py-12">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="prose prose-lg prose-invert mx-auto"
+    >
+      <p className="text-white/80">
+        The Jing Wu Foundation exists to demonstrate the remarkable human capacity to achieve extraordinary physical, mental, and spiritual feats—abilities that skeptics often dismiss as fake, phony, or fraudulent when associated with Chinese Internal Martial Arts. These skills, once celebrated despite their rarity, represent genuine human potential that shouldn't be diminished by others' inability to achieve them.
+      </p>
+    </motion.div>
+  </div>
+</div>
       {/* Research Approach Section */}
       <div className="relative bg-black py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
