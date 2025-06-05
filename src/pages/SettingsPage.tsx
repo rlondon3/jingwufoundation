@@ -127,11 +127,11 @@ const SettingsPage = () => {
           {/* Security & Privacy Settings Modal */}
           {showSecuritySettings && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg w-full max-w-md max-h-[80vh] flex flex-col">
-                <div className="p-4 border-b border-gray-200">
+              <div className="bg-white rounded-lg w-full max-w-xl max-h-[90vh] overflow-hidden">
+                <div className="flex items-center justify-between p-4 border-b border-gray-200">
                   <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
                 </div>
-                <div className="p-4 space-y-6 overflow-y-auto">
+                <div className="p-4 space-y-6 overflow-y-auto max-h-[calc(90vh-8rem)]">
                   {user?.role !== 'admin' && (
                     <div>
                       <h3 className="font-medium mb-4">Privacy Controls</h3>
