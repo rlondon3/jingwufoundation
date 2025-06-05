@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import users from '../../data/users.json';
