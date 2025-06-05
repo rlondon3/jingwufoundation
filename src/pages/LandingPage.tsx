@@ -13,7 +13,7 @@ const backgrounds = [
 const LandingPage = () => {
   const { scrollYProgress } = useScroll();
   const [currentBg, setCurrentBg] = useState(0);
-const leadershipCardVariants = {
+const leadershipVariants = {
   hidden: { 
     opacity: 0, 
     scale: 0.8,
@@ -26,13 +26,6 @@ const leadershipCardVariants = {
     transition: {
       duration: 0.8,
       ease: "easeOut"
-    }
-  },
-  hover: {
-    scale: 1.02,
-    transition: {
-      duration: 0.3,
-      ease: "easeInOut"
     }
   }
 };
@@ -375,86 +368,96 @@ const leadershipCardVariants = {
     ].map((person, index) => (
       <motion.div 
         key={index}
-        className="relative group"
+        className="relative group h-64 cursor-pointer"
         variants={cardVariants}
-        whileHover="hover"
       >
         {/* Circle State - Default */}
         <motion.div
-          className="relative w-64 h-64 mx-auto rounded-full overflow-hidden cursor-pointer"
-          style={{
-            backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-          }}
-          initial={{ scale: 1 }}
-          whileHover={{ scale: 1.05 }}
-          transition={{ duration: 0.3 }}
+          className="absolute inset-0 flex items-center justify-center group-hover:opacity-0"
+          initial={{ opacity: 1 }}
+          whileHover={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
         >
-          {/* Name overlay on circle */}
-          <div className="absolute inset-0 flex items-end justify-center pb-8">
-            <motion.h4 
-              className="text-xl font-bold text-white text-center px-4"
-              initial={{ opacity: 1, y: 0 }}
-              whileHover={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              {person.name}
-            </motion.h4>
-          </div>
+          <motion.div
+            className="w-64 h-64 rounded-full overflow-hidden relative"
+            style={{
+              backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }}
+            whileHover={{ scale: 1.05 }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Name overlay on circle */}
+            <div className="absolute inset-0 flex items-end justify-center pb-8">
+              <h4 className="text-xl font-bold text-white text-center px-4">
+                {person.name}
+              </h4>
+            </div>
+          </motion.div>
         </motion.div>
 
-        {/* Expanded State - On Hover */}
+        {/* Card State - On Hover */}
         <motion.div
-          className="absolute inset-0 bg-white/5 backdrop-blur-sm rounded-lg p-6 opacity-0 pointer-events-none"
+          className="absolute inset-0 bg-white/5 backdrop-blur-sm rounded-lg p-6 opacity-0 group-hover:opacity-100"
           style={{
             backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url(${person.backgroundImage})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center'
           }}
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
+          initial={{ 
+            opacity: 0, 
+            scale: 0.8, 
+            borderRadius: "50%",
+            width: "256px",
+            height: "256px",
+            left: "50%",
+            top: "50%",
+            x: "-50%",
+            y: "-50%"
+          }}
           whileHover={{ 
             opacity: 1, 
-            scale: 1, 
-            y: 0,
-            pointerEvents: 'auto'
+            scale: 1,
+            borderRadius: "8px",
+            width: "100%",
+            height: "100%",
+            left: "0%",
+            top: "0%",
+            x: "0%",
+            y: "0%"
           }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
+          transition={{ 
+            duration: 0.5, 
+            ease: "easeOut",
+            borderRadius: { duration: 0.3 }
+          }}
         >
-          <motion.h4 
-            className="text-xl font-bold text-white mb-2"
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileHover={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.3 }}
-          >
-            {person.name}
-          </motion.h4>
-          <motion.p 
-            className="text-secondary-500 mb-4"
-            initial={{ opacity: 0, y: 20 }}
-            whileHover={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.3 }}
-          >
-            {person.title}
-          </motion.p>
-          <motion.ul 
-            className="text-white/80 space-y-2"
-            initial={{ opacity: 0 }}
-            whileHover={{ opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.3 }}
           >
-            {person.credentials.map((credential, credIndex) => (
-              <motion.li 
-                key={credIndex}
-                initial={{ opacity: 0, x: -20 }}
-                whileHover={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + (credIndex * 0.05), duration: 0.3 }}
-                className="text-sm"
-              >
-                {credential}
-              </motion.li>
-            ))}
-          </motion.ul>
+            <h4 className="text-xl font-bold text-white mb-2">
+              {person.name}
+            </h4>
+            <p className="text-secondary-500 mb-4">
+              {person.title}
+            </p>
+            <ul className="text-white/80 space-y-2">
+              {person.credentials.map((credential, credIndex) => (
+                <motion.li 
+                  key={credIndex}
+                  initial={{ opacity: 0, x: -20 }}
+                  whileHover={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 + (credIndex * 0.05), duration: 0.3 }}
+                  className="text-sm"
+                >
+                  {credential}
+                </motion.li>
+              ))}
+            </ul>
+          </motion.div>
         </motion.div>
       </motion.div>
     ))}
