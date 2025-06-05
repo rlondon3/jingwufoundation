@@ -180,8 +180,7 @@ const LandingPage = () => {
 								className='flex items-center gap-2'
 							>
 								<motion.div>
-									<span className='text-xl font-bold text-white'>
-										<span className='font-chinese'>內功</span>
+									<span className='font-chinese text-xl font-bold text-white'>
 										Jing Wu Foundation
 									</span>
 								</motion.div>
@@ -634,12 +633,12 @@ const LandingPage = () => {
 								clear transmission of authentic practices.
 							</p>
 							<motion.p
-								className='text-2xl text-secondary-400'
+								className='text-2xl font-chinese text-secondary-400'
 								initial={{ opacity: 0, scale: 0.8 }}
 								whileInView={{ opacity: 1, scale: 1 }}
 								transition={{ delay: 0.5, duration: 0.8 }}
 							>
-								<span className='font-chinese'>內功之道</span> - The Way of Internal Skill
+								內功之道 - The Way of Internal Skill
 							</motion.p>
 						</motion.div>
 
