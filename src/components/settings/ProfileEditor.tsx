@@ -9,13 +9,13 @@ interface ProfileEditorProps {
 
 const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
   const [formData, setFormData] = useState({
-    name: user.name || '',
-    email: user.email || '',
-    city: user.city || '',
-    country: user.country || '',
-    martialArt: user.martialArt || '',
-    experience: user.experience || '',
-    avatar: user.avatar || ''
+    name: user?.name || '',
+    email: user?.email || '',
+    city: user?.city || '',
+    country: user?.country || '',
+    martialArt: user?.martialArt || '',
+    experience: user?.experience || 0,
+    avatar: user?.avatar || ''
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -143,7 +143,7 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
               type="number"
               min="0"
               value={formData.experience}
-              onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, experience: parseInt(e.target.value) || 0 })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
               placeholder="Enter number of years"
             />
