@@ -11,8 +11,10 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
   const [formData, setFormData] = useState({
     name: user.name || '',
     email: user.email || '',
-    phone: user.phone || '',
-    bio: user.bio || '',
+    city: user.city || '',
+    country: user.country || '',
+    martialArt: user.martialArt || '',
+    experience: user.experience || '',
     avatar: user.avatar || ''
   });
 
@@ -98,26 +100,52 @@ const ProfileEditor = ({ user, onSave, onClose }: ProfileEditorProps) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number
+              City
             </label>
             <input
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              type="text"
+              value={formData.city}
+              onChange={(e) => setFormData({ ...formData, city: e.target.value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Bio
+              Country
             </label>
-            <textarea
-              value={formData.bio}
-              onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-              rows={4}
+            <input
+              type="text"
+              value={formData.country}
+              onChange={(e) => setFormData({ ...formData, country: e.target.value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
-              placeholder="Tell us about yourself..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Primary Martial Art
+            </label>
+            <input
+              type="text"
+              value={formData.martialArt}
+              onChange={(e) => setFormData({ ...formData, martialArt: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+              placeholder="e.g., Wing Chun, Tai Chi"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Years of Experience
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={formData.experience}
+              onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+              placeholder="Enter number of years"
             />
           </div>
 
