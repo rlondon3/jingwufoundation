@@ -400,9 +400,38 @@ const leadershipVariants = {
                   {/* Card State - On Hover */}
                   <motion.div
                     className="absolute inset-0 bg-black/90 backdrop-blur-sm rounded-lg p-6 opacity-0 group-hover:opacity-100"
-                    initial={{ opacity: 0 }}
-                    whileHover={{ opacity: 1 }}
-                    transition={{ duration: 0.3 }}
+                    style={{
+                      backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url(${person.backgroundImage})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center'
+                    }}
+                    initial={{ 
+                      opacity: 0, 
+                      scale: 0.8, 
+                      borderRadius: "50%",
+                      width: "256px",
+                      height: "256px",
+                      left: "50%",
+                      top: "50%",
+                      x: "-50%",
+                      y: "-50%"
+                    }}
+                    whileHover={{ 
+                      opacity: 1, 
+                      scale: 1,
+                      borderRadius: "8px",
+                      width: "100%",
+                      height: "100%",
+                      left: "0%",
+                      top: "0%",
+                      x: "0%",
+                      y: "0%"
+                    }}
+                    transition={{ 
+                      duration: 0.5, 
+                      ease: "easeOut",
+                      borderRadius: { duration: 0.3 }
+                    }}
                   >
                     <div className="h-full overflow-y-auto">
                       <h4 className="text-xl font-bold text-white mb-2">
