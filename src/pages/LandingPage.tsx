@@ -14,6 +14,30 @@ const LandingPage = () => {
   const { scrollYProgress } = useScroll();
   const [currentBg, setCurrentBg] = useState(0);
 
+  const leadershipCardVariants = {
+  hidden: { 
+    opacity: 0, 
+    scale: 0.8,
+    y: 50
+  },
+  visible: { 
+    opacity: 1, 
+    scale: 1,
+    y: 0,
+    transition: {
+      duration: 0.8,
+      ease: "easeOut"
+    }
+  },
+  hover: {
+    scale: 1.02,
+    transition: {
+      duration: 0.3,
+      ease: "easeInOut"
+    }
+  }
+};
+
   useEffect(() => {
     const unsubscribe = scrollYProgress.onChange(latest => {
       const index = Math.min(
@@ -311,70 +335,132 @@ const LandingPage = () => {
             </motion.div>
           </div>
 
-          {/* Leadership Team */}
           <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            variants={staggerContainer}
-            className="mb-16"
-          >
-            <motion.h3 
-              className="text-2xl font-bold text-white text-center mb-8"
-              variants={fadeInUp}
+  initial="hidden"
+  whileInView="visible"
+  viewport={{ once: true, amount: 0.3 }}
+  variants={staggerContainer}
+  className="mb-16"
+>
+  <motion.h3 
+    className="text-2xl font-bold text-white text-center mb-8"
+    variants={fadeInUp}
+  >
+    Our Leadership Team
+  </motion.h3>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto">
+    {[
+      {
+        name: "Raphael Smith",
+        title: "Director & Head Instructor",
+        backgroundImage: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&h=400",
+        credentials: [
+          "MA, Fuller Theological Seminary",
+          "BA, Andrews University",
+          "5th Generation Song Family Boxing Lineage Holder",
+          "5th Duan, China's Wushu Association",
+          "Certified Coach, Beijing Xingyiquan Research Association"
+        ]
+      },
+      {
+        name: "Chang Linglin",
+        title: "Chief Financial Officer & Chinese Culture Director",
+        backgroundImage: "https://images.unsplash.com/photo-1494790108755-2616b612b786?auto=format&fit=crop&w=400&h=400",
+        credentials: [
+          "BA, University of Colorado Denver",
+          "BA, China Agricultural University",
+          "Experienced Translator",
+          "Artist in Chinese Brush Painting and Calligraphy"
+        ]
+      }
+    ].map((person, index) => (
+      <motion.div 
+        key={index}
+        className="relative group"
+        variants={cardVariants}
+        whileHover="hover"
+      >
+        {/* Circle State - Default */}
+        <motion.div
+          className="relative w-64 h-64 mx-auto rounded-full overflow-hidden cursor-pointer"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }}
+          initial={{ scale: 1 }}
+          whileHover={{ scale: 1.05 }}
+          transition={{ duration: 0.3 }}
+        >
+          {/* Name overlay on circle */}
+          <div className="absolute inset-0 flex items-end justify-center pb-8">
+            <motion.h4 
+              className="text-xl font-bold text-white text-center px-4"
+              initial={{ opacity: 1, y: 0 }}
+              whileHover={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
             >
-              Our Leadership Team
-            </motion.h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {[
-                {
-                  name: "Raphael Smith",
-                  title: "Director & Head Instructor",
-                  credentials: [
-                    "MA, Fuller Theological Seminary",
-                    "BA, Andrews University",
-                    "5th Generation Song Family Boxing Lineage Holder",
-                    "5th Duan, China's Wushu Association",
-                    "Certified Coach, Beijing Xingyiquan Research Association"
-                  ]
-                },
-                {
-                  name: "Chang Linglin",
-                  title: "Chief Financial Officer & Chinese Culture Director",
-                  credentials: [
-                    "BA, University of Colorado Denver",
-                    "BA, China Agricultural University",
-                    "Experienced Translator",
-                    "Artist in Chinese Brush Painting and Calligraphy"
-                  ]
-                }
-              ].map((person, index) => (
-                <motion.div 
-                  key={index}
-                  className="bg-white/5 backdrop-blur-sm rounded-lg p-6"
-                  variants={cardVariants}
-                  whileHover="hover"
-                >
-                  <h4 className="text-xl font-bold text-white mb-2">{person.name}</h4>
-                  <p className="text-secondary-500 mb-4">{person.title}</p>
-                  <ul className="text-white/80 space-y-2">
-                    {person.credentials.map((credential, credIndex) => (
-                      <motion.li 
-                        key={credIndex}
-                        initial={{ opacity: 0, x: -20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        transition={{ delay: credIndex * 0.1 }}
-                      >
-                        {credential}
-                      </motion.li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-      </div>
+              {person.name}
+            </motion.h4>
+          </div>
+        </motion.div>
+
+        {/* Expanded State - On Hover */}
+        <motion.div
+          className="absolute inset-0 bg-white/5 backdrop-blur-sm rounded-lg p-6 opacity-0 pointer-events-none"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url(${person.backgroundImage})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }}
+          initial={{ opacity: 0, scale: 0.8, y: 20 }}
+          whileHover={{ 
+            opacity: 1, 
+            scale: 1, 
+            y: 0,
+            pointerEvents: 'auto'
+          }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+        >
+          <motion.h4 
+            className="text-xl font-bold text-white mb-2"
+            initial={{ opacity: 0, y: 20 }}
+            whileHover={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.3 }}
+          >
+            {person.name}
+          </motion.h4>
+          <motion.p 
+            className="text-secondary-500 mb-4"
+            initial={{ opacity: 0, y: 20 }}
+            whileHover={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.3 }}
+          >
+            {person.title}
+          </motion.p>
+          <motion.ul 
+            className="text-white/80 space-y-2"
+            initial={{ opacity: 0 }}
+            whileHover={{ opacity: 1 }}
+            transition={{ delay: 0.2, duration: 0.3 }}
+          >
+            {person.credentials.map((credential, credIndex) => (
+              <motion.li 
+                key={credIndex}
+                initial={{ opacity: 0, x: -20 }}
+                whileHover={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 + (credIndex * 0.05), duration: 0.3 }}
+                className="text-sm"
+              >
+                {credential}
+              </motion.li>
+            ))}
+          </motion.ul>
+        </motion.div>
+      </motion.div>
+    ))}
+  </div>
+</motion.div>
 
       {/* Research Approach Section */}
       <div className="relative bg-black py-24 border-t border-white/10">
