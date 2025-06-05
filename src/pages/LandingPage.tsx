@@ -29,6 +29,94 @@ const LandingPage = () => {
   const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
   const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
 
+  // Animation variants
+  const cardVariants = {
+    hidden: { 
+      opacity: 0, 
+      scale: 0.8,
+      y: 50
+    },
+    visible: { 
+      opacity: 1, 
+      scale: 1,
+      y: 0,
+      transition: {
+        duration: 0.8,
+        ease: "easeOut"
+      }
+    },
+    hover: {
+      scale: 1.05,
+      y: -10,
+      transition: {
+        duration: 0.3,
+        ease: "easeInOut"
+      }
+    }
+  };
+
+  const slideInLeft = {
+    hidden: { 
+      opacity: 0, 
+      x: -100,
+      scale: 0.9
+    },
+    visible: { 
+      opacity: 1, 
+      x: 0,
+      scale: 1,
+      transition: {
+        duration: 1,
+        ease: "easeOut"
+      }
+    }
+  };
+
+  const slideInRight = {
+    hidden: { 
+      opacity: 0, 
+      x: 100,
+      scale: 0.9
+    },
+    visible: { 
+      opacity: 1, 
+      x: 0,
+      scale: 1,
+      transition: {
+        duration: 1,
+        ease: "easeOut"
+      }
+    }
+  };
+
+  const fadeInUp = {
+    hidden: { 
+      opacity: 0, 
+      y: 60,
+      scale: 0.95
+    },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      scale: 1,
+      transition: {
+        duration: 0.8,
+        ease: "easeOut"
+      }
+    }
+  };
+
+  const staggerContainer = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+        delayChildren: 0.1
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen">
       {/* Fixed background images */}
@@ -48,28 +136,47 @@ const LandingPage = () => {
       </div>
 
       {/* Navigation */}
-      <nav className="bg-black/20 backdrop-blur-sm sticky top-0 z-50">
+      <motion.nav 
+        className="bg-black/20 backdrop-blur-sm sticky top-0 z-50"
+        initial={{ opacity: 0, y: -50 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8 }}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <div className="flex items-center">
+            <motion.div 
+              className="flex items-center"
+              whileHover={{ scale: 1.05 }}
+              transition={{ duration: 0.2 }}
+            >
               <Link to="/" className="flex items-center gap-2">
-                <GraduationCap className="w-8 h-8 text-secondary-500" />
+                <motion.div
+                  whileHover={{ rotate: 360 }}
+                  transition={{ duration: 0.8 }}
+                >
+                  <GraduationCap className="w-8 h-8 text-secondary-500" />
+                </motion.div>
                 <span className="text-xl font-bold text-white">Jing Wu Foundation</span>
               </Link>
-            </div>
+            </motion.div>
             <div className="flex items-center gap-6">
-              <Link to="/" className="text-white/80 hover:text-white">Home</Link>
-              <Link to="/about" className="text-white/80 hover:text-white">About</Link>
-              <Link 
-                to="/app" 
-                className="bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
+              <Link to="/" className="text-white/80 hover:text-white transition-colors">Home</Link>
+              <Link to="/about" className="text-white/80 hover:text-white transition-colors">About</Link>
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
               >
-                Start Learning
-              </Link>
+                <Link 
+                  to="/app" 
+                  className="bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
+                >
+                  Start Learning
+                </Link>
+              </motion.div>
             </div>
           </div>
         </div>
-      </nav>
+      </motion.nav>
 
       {/* Hero Section */}
       <motion.div 
@@ -79,129 +186,244 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
           <motion.div 
             className="text-center"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
+            initial="hidden"
+            animate="visible"
+            variants={staggerContainer}
           >
-            <h1 className="text-5xl font-bold text-white mb-6">
+            <motion.h1 
+              className="text-5xl font-bold text-white mb-6"
+              variants={fadeInUp}
+            >
               Advancing the Scientific Understanding of
-              <span className="block text-secondary-500 mt-2">Chinese Internal Martial Arts</span>
-            </h1>
-            <p className="text-xl text-white/90 mb-8 max-w-3xl mx-auto">
+              <motion.span 
+                className="block text-secondary-500 mt-2"
+                variants={fadeInUp}
+              >
+                Chinese Internal Martial Arts
+              </motion.span>
+            </motion.h1>
+            <motion.p 
+              className="text-xl text-white/90 mb-8 max-w-3xl mx-auto"
+              variants={fadeInUp}
+            >
               The Jing Wu Foundation is a nonprofit organization dedicated to preserving and advancing traditional Chinese culture through rigorous research into Chinese Internal Martial Arts.
-            </p>
-            <div className="flex justify-center gap-4">
-              <Link
-                to="/app"
-                className="bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2"
+            </motion.p>
+            <motion.div 
+              className="flex justify-center gap-4"
+              variants={fadeInUp}
+            >
+              <motion.div
+                whileHover={{ scale: 1.05, y: -5 }}
+                whileTap={{ scale: 0.95 }}
               >
-                Start Learning
-                <ArrowRight className="w-5 h-5" />
-              </Link>
-              <Link
-                to="/workshops"
-                className="bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors"
+                <Link
+                  to="/app"
+                  className="bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2"
+                >
+                  Start Learning
+                  <motion.div
+                    animate={{ x: [0, 5, 0] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    <ArrowRight className="w-5 h-5" />
+                  </motion.div>
+                </Link>
+              </motion.div>
+              <motion.div
+                whileHover={{ scale: 1.05, y: -5 }}
+                whileTap={{ scale: 0.95 }}
               >
-                Book Workshop
-              </Link>
-            </div>
+                <Link
+                  to="/workshops"
+                  className="bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors"
+                >
+                  Book Workshop
+                </Link>
+              </motion.div>
+            </motion.div>
           </motion.div>
         </div>
       </motion.div>
-        <div className="relative bg-black py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      {/* About Section */}
+      <div className="relative bg-black/80 backdrop-blur-sm py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={fadeInUp}
+            className="text-center mb-16"
+          >
+            <h2 className="text-3xl font-bold text-white mb-4">About the Jing Wu Foundation</h2>
+            <p className="text-xl text-white/80 max-w-3xl mx-auto">
+              Reclaiming Human Potential through authentic practice and rigorous research
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={fadeInUp}
+            className="prose prose-lg prose-invert mx-auto mb-16"
+          >
+            <p className="text-white/80 text-center">
+              The Jing Wu Foundation exists to demonstrate the remarkable human capacity to achieve extraordinary physical, mental, and spiritual feats—abilities that skeptics often dismiss as fake, phony, or fraudulent when associated with Chinese Internal Martial Arts. These skills, once celebrated despite their rarity, represent genuine human potential that shouldn't be diminished by others' inability to achieve them.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInLeft}
             >
-              <h2 className="text-3xl font-bold text-white mb-4">About the Jing Wu Foundation</h2>
-              <p className="text-xl text-white/80 max-w-3xl mx-auto">
-                Reclaiming Human Potential through authentic practice and rigorous research
+              <h3 className="text-2xl font-bold text-white mb-4">Our Origin Story</h3>
+              <p className="text-white/80">
+                While officially founded in 2023, our journey began in 2014 when Director Raphael Smith witnessed extraordinary internal power from a little-known master. This encounter sparked a fundamental question that would shape our mission: "How does this practice (neigong) look for a beginner?"
+              </p>
+              <p className="text-white/80 mt-4">
+                After fifteen years of researching and studying with masters throughout Asia, Raphael recognized that access to these transformative arts was often hindered by unnecessary obstacles—master worship, doctrinal rigidity, and other barriers that prevented students from developing practical skills.
               </p>
             </motion.div>
+
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInRight}
+            >
+              <h3 className="text-2xl font-bold text-white mb-4">The Jing Wu Method</h3>
+              <motion.div 
+                className="space-y-4"
+                variants={staggerContainer}
+              >
+                {[
+                  {
+                    icon: <Target className="w-6 h-6 text-secondary-500" />,
+                    title: "Questioning",
+                    description: "Critical inquiry drives understanding"
+                  },
+                  {
+                    icon: <Layers className="w-6 h-6 text-secondary-500" />,
+                    title: "Scaffolding",
+                    description: "Building skills systematically and accessibly"
+                  },
+                  {
+                    icon: <CheckCircle className="w-6 h-6 text-secondary-500" />,
+                    title: "Standardizing",
+                    description: "Creating reproducible, measurable outcomes"
+                  }
+                ].map((item, index) => (
+                  <motion.div 
+                    key={index} 
+                    className="flex items-start gap-4"
+                    variants={fadeInUp}
+                    whileHover={{ x: 10, transition: { duration: 0.2 } }}
+                  >
+                    <motion.div 
+                      className="mt-1"
+                      whileHover={{ scale: 1.2, rotate: 360 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      {item.icon}
+                    </motion.div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-white">{item.title}</h4>
+                      <p className="text-white/80">{item.description}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            </motion.div>
           </div>
-        </div>
-      <div className="relative bg-black/80 backdrop-blur-sm py-16">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-    >
-      <h3 className="text-2xl font-bold text-white text-center mb-8">Our Leadership Team</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
-          <h4 className="text-xl font-bold text-white mb-2">Raphael Smith</h4>
-          <p className="text-secondary-500 mb-4">Director & Head Instructor</p>
-          <ul className="text-white/80 space-y-2">
-            <li>MA, Fuller Theological Seminary</li>
-            <li>BA, Andrews University</li>
-            <li>5th Generation Song Family Boxing Lineage Holder</li>
-            <li>5th Duan, China's Wushu Association</li>
-            <li>Certified Coach, Beijing Xingyiquan Research Association</li>
-          </ul>
-        </div>
-        <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
-          <h4 className="text-xl font-bold text-white mb-2">Chang Linglin</h4>
-          <p className="text-secondary-500 mb-4">Chief Financial Officer & Chinese Culture Director</p>
-          <ul className="text-white/80 space-y-2">
-            <li>BA, University of Colorado Denver</li>
-            <li>BA, China Agricultural University</li>
-            <li>Experienced Translator</li>
-            <li>Artist in Chinese Brush Painting and Calligraphy</li>
-          </ul>
+
+          {/* Leadership Team */}
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={staggerContainer}
+            className="mb-16"
+          >
+            <motion.h3 
+              className="text-2xl font-bold text-white text-center mb-8"
+              variants={fadeInUp}
+            >
+              Our Leadership Team
+            </motion.h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {[
+                {
+                  name: "Raphael Smith",
+                  title: "Director & Head Instructor",
+                  credentials: [
+                    "MA, Fuller Theological Seminary",
+                    "BA, Andrews University",
+                    "5th Generation Song Family Boxing Lineage Holder",
+                    "5th Duan, China's Wushu Association",
+                    "Certified Coach, Beijing Xingyiquan Research Association"
+                  ]
+                },
+                {
+                  name: "Chang Linglin",
+                  title: "Chief Financial Officer & Chinese Culture Director",
+                  credentials: [
+                    "BA, University of Colorado Denver",
+                    "BA, China Agricultural University",
+                    "Experienced Translator",
+                    "Artist in Chinese Brush Painting and Calligraphy"
+                  ]
+                }
+              ].map((person, index) => (
+                <motion.div 
+                  key={index}
+                  className="bg-white/5 backdrop-blur-sm rounded-lg p-6"
+                  variants={cardVariants}
+                  whileHover="hover"
+                >
+                  <h4 className="text-xl font-bold text-white mb-2">{person.name}</h4>
+                  <p className="text-secondary-500 mb-4">{person.title}</p>
+                  <ul className="text-white/80 space-y-2">
+                    {person.credentials.map((credential, credIndex) => (
+                      <motion.li 
+                        key={credIndex}
+                        initial={{ opacity: 0, x: -20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        transition={{ delay: credIndex * 0.1 }}
+                      >
+                        {credential}
+                      </motion.li>
+                    ))}
+                  </ul>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
         </div>
       </div>
-    </motion.div>
-  </div>
-</div>
-      {/* About Introduction Section */}
-<div className="relative bg-black/80 backdrop-blur-sm py-12">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      className="prose prose-lg prose-invert mx-auto"
-    >
-      <p className="text-white/80">
-        The Jing Wu Foundation exists to demonstrate the remarkable human capacity to achieve extraordinary physical, mental, and spiritual feats—abilities that skeptics often dismiss as fake, phony, or fraudulent when associated with Chinese Internal Martial Arts. These skills, once celebrated despite their rarity, represent genuine human potential that shouldn't be diminished by others' inability to achieve them.
-      </p>
-    </motion.div>
-  </div>
-</div>
-      {/* Origin Story Section */}
-<div className="relative bg-black/80 backdrop-blur-sm py-16">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-    >
-      <h3 className="text-2xl font-bold text-white mb-4">Our Origin Story</h3>
-      <p className="text-white/80">
-        While officially founded in 2023, our journey began in 2014 when Director Raphael Smith witnessed extraordinary internal power from a little-known master. This encounter sparked a fundamental question that would shape our mission: "How does this practice (neigong) look for a beginner?"
-      </p>
-      <p className="text-white/80 mt-4">
-        After fifteen years of researching and studying with masters throughout Asia, Raphael recognized that access to these transformative arts was often hindered by unnecessary obstacles—master worship, doctrinal rigidity, and other barriers that prevented students from developing practical skills.
-      </p>
-    </motion.div>
-  </div>
-</div>
+
       {/* Research Approach Section */}
       <div className="relative bg-black py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.h2 
             className="text-3xl font-bold text-white text-center mb-16"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial="hidden"
+            whileInView="visible"
             viewport={{ once: true }}
+            variants={fadeInUp}
           >
             Our Research Approach
           </motion.h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+          <motion.div 
+            className="grid grid-cols-1 md:grid-cols-3 gap-12"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={staggerContainer}
+          >
             {[
               {
                 icon: <Scroll className="w-8 h-8 text-secondary-500" />,
@@ -222,14 +444,24 @@ const LandingPage = () => {
               <motion.div 
                 key={index}
                 className="text-center"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.2 }}
+                variants={cardVariants}
+                whileHover="hover"
               >
-                <div className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                  {item.icon}
-                </div>
+                <motion.div 
+                  className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
+                  whileHover={{ 
+                    scale: 1.1, 
+                    backgroundColor: "rgba(255, 255, 255, 0.2)",
+                    transition: { duration: 0.3 }
+                  }}
+                >
+                  <motion.div
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.6 }}
+                  >
+                    {item.icon}
+                  </motion.div>
+                </motion.div>
                 <h3 className="text-xl font-semibold text-white mb-4">
                   {item.title}
                 </h3>
@@ -238,7 +470,7 @@ const LandingPage = () => {
                 </p>
               </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </div>
 
@@ -249,86 +481,117 @@ const LandingPage = () => {
             {/* Vision */}
             <motion.div 
               className="text-left"
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInLeft}
             >
               <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
               <p className="text-xl text-white/80 mb-8">
                 To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
               </p>
-              <p className="text-2xl font-chinese text-secondary-400">
+              <motion.p 
+                className="text-2xl font-chinese text-secondary-400"
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.5, duration: 0.8 }}
+              >
                 功夫之道 - The Way of Kung Fu
-              </p>
+              </motion.p>
             </motion.div>
 
             {/* Start Learning */}
             <motion.div 
               className="text-left"
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInRight}
             >
               <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
               <p className="text-xl text-white/80 mb-8">
                 Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
               </p>
-              <Link
-                to="/app"
-                className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
+              <motion.div
+                whileHover={{ scale: 1.05, y: -5 }}
+                whileTap={{ scale: 0.95 }}
               >
-                <BookOpen className="w-6 h-6" />
-                Access E-Learning Platform
-              </Link>
+                <Link
+                  to="/app"
+                  className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
+                >
+                  <motion.div
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    <BookOpen className="w-6 h-6" />
+                  </motion.div>
+                  Access E-Learning Platform
+                </Link>
+              </motion.div>
             </motion.div>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="relative bg-black/90 backdrop-blur-sm text-white py-12 border-t border-white/10">
+      <motion.footer 
+        className="relative bg-black/90 backdrop-blur-sm text-white py-12 border-t border-white/10"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.3 }}
+        variants={staggerContainer}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div>
+            <motion.div variants={fadeInUp}>
               <div className="flex items-center gap-2 mb-4">
-                <GraduationCap className="w-8 h-8 text-secondary-500" />
+                <motion.div
+                  whileHover={{ rotate: 360 }}
+                  transition={{ duration: 0.8 }}
+                >
+                  <GraduationCap className="w-8 h-8 text-secondary-500" />
+                </motion.div>
                 <span className="text-xl font-bold">Jing Wu Foundation</span>
               </div>
               <p className="text-white/80">
                 Preserving tradition through scholarship, advancing understanding through science.
               </p>
-            </div>
-            <div>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
               <h3 className="font-semibold mb-4">Quick Links</h3>
               <ul className="space-y-2">
-                <li><Link to="/" className="text-white/60 hover:text-white">Home</Link></li>
-                <li><Link to="/about" className="text-white/60 hover:text-white">About</Link></li>
-                <li><Link to="/workshops" className="text-white/60 hover:text-white">Workshops</Link></li>
-                <li><Link to="/app" className="text-white/60 hover:text-white">E-Learning</Link></li>
+                <li><Link to="/" className="text-white/60 hover:text-white transition-colors">Home</Link></li>
+                <li><Link to="/about" className="text-white/60 hover:text-white transition-colors">About</Link></li>
+                <li><Link to="/workshops" className="text-white/60 hover:text-white transition-colors">Workshops</Link></li>
+                <li><Link to="/app" className="text-white/60 hover:text-white transition-colors">E-Learning</Link></li>
               </ul>
-            </div>
-            <div>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
               <h3 className="font-semibold mb-4">Resources</h3>
               <ul className="space-y-2">
-                <li><a href="#" className="text-white/60 hover:text-white">Publications</a></li>
-                <li><a href="#" className="text-white/60 hover:text-white">Documentation</a></li>
-                <li><a href="#" className="text-white/60 hover:text-white">Support</a></li>
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Publications</a></li>
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Documentation</a></li>
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Support</a></li>
               </ul>
-            </div>
-            <div>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
               <h3 className="font-semibold mb-4">Contact</h3>
               <ul className="space-y-2">
                 <li className="text-white/60">Email: info@jingwu.org</li>
                 <li className="text-white/60">Phone: (555) 123-4567</li>
                 <li className="text-white/60">Location: San Francisco, CA</li>
               </ul>
-            </div>
+            </motion.div>
           </div>
-          <div className="border-t border-white/10 mt-12 pt-8 text-center text-white/60">
+          <motion.div 
+            className="border-t border-white/10 mt-12 pt-8 text-center text-white/60"
+            variants={fadeInUp}
+          >
             <p>&copy; {new Date().getFullYear()} Jing Wu Foundation. All rights reserved.</p>
-          </div>
+          </motion.div>
         </div>
-      </footer>
+      </motion.footer>
     </div>
   );
 };
