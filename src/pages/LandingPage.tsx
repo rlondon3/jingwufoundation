@@ -172,6 +172,24 @@ const LandingPage = () => {
     </motion.div>
   </div>
 </div>
+      {/* Origin Story Section */}
+<div className="relative bg-black/80 backdrop-blur-sm py-16">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <motion.div
+      initial={{ opacity: 0, x: -20 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={{ once: true }}
+    >
+      <h3 className="text-2xl font-bold text-white mb-4">Our Origin Story</h3>
+      <p className="text-white/80">
+        While officially founded in 2023, our journey began in 2014 when Director Raphael Smith witnessed extraordinary internal power from a little-known master. This encounter sparked a fundamental question that would shape our mission: "How does this practice (neigong) look for a beginner?"
+      </p>
+      <p className="text-white/80 mt-4">
+        After fifteen years of researching and studying with masters throughout Asia, Raphael recognized that access to these transformative arts was often hindered by unnecessary obstacles—master worship, doctrinal rigidity, and other barriers that prevented students from developing practical skills.
+      </p>
+    </motion.div>
+  </div>
+</div>
       {/* Research Approach Section */}
       <div className="relative bg-black py-24 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
