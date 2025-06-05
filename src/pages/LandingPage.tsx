@@ -186,61 +186,32 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
           <motion.div 
             className="text-center"
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
           >
-            <motion.h1 
-              className="text-5xl font-bold text-white mb-6"
-              variants={fadeInUp}
-            >
+            <h1 className="text-5xl font-bold text-white mb-6">
               Advancing the Scientific Understanding of
-              <motion.span 
-                className="block text-secondary-500 mt-2"
-                variants={fadeInUp}
-              >
-                Chinese Internal Martial Arts
-              </motion.span>
-            </motion.h1>
-            <motion.p 
-              className="text-xl text-white/90 mb-8 max-w-3xl mx-auto"
-              variants={fadeInUp}
-            >
+              <span className="block text-secondary-500 mt-2">Chinese Internal Martial Arts</span>
+            </h1>
+            <p className="text-xl text-white/90 mb-8 max-w-3xl mx-auto">
               The Jing Wu Foundation is a nonprofit organization dedicated to preserving and advancing traditional Chinese culture through rigorous research into Chinese Internal Martial Arts.
-            </motion.p>
-            <motion.div 
-              className="flex justify-center gap-4"
-              variants={fadeInUp}
-            >
-              <motion.div
-                whileHover={{ scale: 1.05, y: -5 }}
-                whileTap={{ scale: 0.95 }}
+            </p>
+            <div className="flex justify-center gap-4">
+              <Link
+                to="/app"
+                className="bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2"
               >
-                <Link
-                  to="/app"
-                  className="bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2"
-                >
-                  Start Learning
-                  <motion.div
-                    animate={{ x: [0, 5, 0] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  >
-                    <ArrowRight className="w-5 h-5" />
-                  </motion.div>
-                </Link>
-              </motion.div>
-              <motion.div
-                whileHover={{ scale: 1.05, y: -5 }}
-                whileTap={{ scale: 0.95 }}
+                Start Learning
+                <ArrowRight className="w-5 h-5" />
+              </Link>
+              <Link
+                to="/workshops"
+                className="bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors"
               >
-                <Link
-                  to="/workshops"
-                  className="bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors"
-                >
-                  Book Workshop
-                </Link>
-              </motion.div>
-            </motion.div>
+                Book Workshop
+              </Link>
+            </div>
           </motion.div>
         </div>
       </motion.div>
