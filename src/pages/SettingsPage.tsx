@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { User, Bell, Shield, ChevronRight, BookOpen, Eye, EyeOff } from 'lucide-react';
 import ProfileEditor from '../components/settings/ProfileEditor';
-import userData from '../data/users.json';
+import communityData from '../data/community.json';
 import coursesData from '../data/courses.json';
 
 const SettingsPage = () => {
@@ -17,9 +17,9 @@ const SettingsPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
 
-  // Get the correct user based on the email in the session storage
+  // Get the correct user from community data
   const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-  const user = userData.users.find(u => u.email === currentUser.email);
+  const user = communityData.students.find(s => s.email === currentUser.email);
   
   const [privacySettings, setPrivacySettings] = useState(
     user?.privacy || {
@@ -61,7 +61,6 @@ const SettingsPage = () => {
       return;
     }
 
-    // In a real app, this would validate the current password and update it
     console.log('Password updated');
     setCurrentPassword('');
     setNewPassword('');
@@ -132,7 +131,7 @@ const SettingsPage = () => {
                   <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
                 </div>
                 <div className="p-4 space-y-6">
-                  {!user?.isAdmin && (
+                  {!user?.role === 'admin' && (
                     <div>
                       <h3 className="font-medium mb-4">Privacy Controls</h3>
                       <div className="space-y-4">
@@ -299,7 +298,7 @@ const SettingsPage = () => {
           </div>
 
           {/* Course Requests - Only show for students */}
-          {!user?.isAdmin && (
+          {!user?.role === 'admin' && (
             <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <div className="p-4 border-b border-gray-200">
                 <h2 className="text-lg font-semibold">Course Requests</h2>
