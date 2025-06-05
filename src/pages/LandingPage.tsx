@@ -110,7 +110,7 @@ const LandingPage = () => {
       </motion.div>
 
       {/* About Section */}
-      <div className="relative bg-black/80 backdrop-blur-sm py-24">
+      <div className="relative bg-black py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -185,7 +185,7 @@ const LandingPage = () => {
               </div>
             </motion.div>
           </div>
-</div>
+      </div>
           {/* Leadership Team */}
         <div>
           <motion.div
