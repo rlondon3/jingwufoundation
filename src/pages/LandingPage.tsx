@@ -13,22 +13,24 @@ const backgrounds = [
 const LandingPage = () => {
   const { scrollYProgress } = useScroll();
   const [currentBg, setCurrentBg] = useState(0);
-const leadershipVariants = {
-  hidden: { 
-    opacity: 0, 
-    scale: 0.8,
-    y: 50
-  },
-  visible: { 
-    opacity: 1, 
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.8,
-      ease: "easeOut"
+
+  const leadershipVariants = {
+    hidden: { 
+      opacity: 0, 
+      scale: 0.8,
+      y: 50
+    },
+    visible: { 
+      opacity: 1, 
+      scale: 1,
+      y: 0,
+      transition: {
+        duration: 0.8,
+        ease: "easeOut"
+      }
     }
-  }
-};
+  };
+
   useEffect(() => {
     const unsubscribe = scrollYProgress.onChange(latest => {
       const index = Math.min(
@@ -459,190 +461,194 @@ const leadershipVariants = {
               ))}
             </div>
           </motion.div>
+        </div>
+      </div>
 
-          {/* Research Approach Section */}
-          <div className="relative bg-black py-24 border-t border-white/10">
-            <motion.h2 
-              className="text-3xl font-bold text-white text-center mb-16"
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeInUp}
-            >
-              Our Research Approach
-            </motion.h2>
-            <motion.div 
-              className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.3 }}
-              variants={staggerContainer}
-            >
-              {[
-                {
-                  icon: <Scroll className="w-8 h-8 text-secondary-500" />,
-                  title: "Linguistic Analysis & Classical Context",
-                  description: "We examine historical texts and classical terminology to understand the authentic foundations of internal martial arts practices."
-                },
-                {
-                  icon: <Users className="w-8 h-8 text-secondary-500" />,
-                  title: "Lineage Documentation & Oral Transmission",
-                  description: "Through comprehensive interviews and study of established lineages, we document the clear transmission of neigong."
-                },
-                {
-                  icon: <Brain className="w-8 h-8 text-secondary-500" />,
-                  title: "Objective Measurement & Translation",
-                  description: "We work to demystify neigong by developing measurable, reproducible methods for modern practitioners."
-                }
-              ].map((item, index) => (
-                <motion.div 
-                  key={index}
-                  className="text-center"
-                  variants={cardVariants}
-                  whileHover="hover"
-                >
-                  <motion.div 
-                    className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
-                    whileHover={{ 
-                      scale: 1.1, 
-                      backgroundColor: "rgba(255, 255, 255, 0.2)",
-                      transition: { duration: 0.3 }
-                    }}
-                  >
-                    <motion.div
-                      whileHover={{ rotate: 360 }}
-                      transition={{ duration: 0.6 }}
-                    >
-                      {item.icon}
-                    </motion.div>
-                  </motion.div>
-                  <h3 className="text-xl font-semibold text-white mb-4">
-                    {item.title}
-                  </h3>
-                  <p className="text-white/80">
-                    {item.description}
-                  </p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Vision & Learning Section */}
-          <div className="relative bg-black/80 backdrop-blur-sm text-white py-24 border-t border-white/10">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <motion.div 
-                className="text-left"
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.3 }}
-                variants={slideInLeft}
-              >
-                <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
-                <p className="text-xl text-white/80 mb-8">
-                  To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
-                </p>
-                <motion.p 
-                  className="text-2xl font-chinese text-secondary-400"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.5, duration: 0.8 }}
-                >
-                  功夫之道 - The Way of Kung Fu
-                </motion.p>
-              </motion.div>
-
-              <motion.div 
-                className="text-left"
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.3 }}
-                variants={slideInRight}
-              >
-                <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
-                <p className="text-xl text-white/80 mb-8">
-                  Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
-                </p>
-                <motion.div
-                  whileHover={{ scale: 1.05, y: -5 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <Link
-                    to="/app"
-                    className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
-                  >
-                    <motion.div
-                      whileHover={{ rotate: 360 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <BookOpen className="w-6 h-6" />
-                    </motion.div>
-                    Access E-Learning Platform
-                  </Link>
-                </motion.div>
-              </motion.div>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <motion.footer 
-            className="relative bg-black/90 backdrop-blur-sm text-white py-12 border-t border-white/10"
+      {/* Research Approach Section */}
+      <div className="relative bg-black py-24 border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.h2 
+            className="text-3xl font-bold text-white text-center mb-16"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeInUp}
+          >
+            Our Research Approach
+          </motion.h2>
+          <motion.div 
+            className="grid grid-cols-1 md:grid-cols-3 gap-12"
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
             variants={staggerContainer}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <motion.div variants={fadeInUp}>
-                  <div className="flex items-center gap-2 mb-4">
-                    <motion.div
-                      whileHover={{ rotate: 360 }}
-                      transition={{ duration: 0.8 }}
-                    >
-                      <GraduationCap className="w-8 h-8 text-secondary-500" />
-                    </motion.div>
-                    <span className="text-xl font-bold">Jing Wu Foundation</span>
-                  </div>
-                  <p className="text-white/80">
-                    Preserving tradition through scholarship, advancing understanding through science.
-                  </p>
-                </motion.div>
-                <motion.div variants={fadeInUp}>
-                  <h3 className="font-semibold mb-4">Quick Links</h3>
-                  <ul className="space-y-2">
-                    <li><Link to="/" className="text-white/60 hover:text-white transition-colors">Home</Link></li>
-                    <li><Link to="/about" className="text-white/60 hover:text-white transition-colors">About</Link></li>
-                    <li><Link to="/workshops" className="text-white/60 hover:text-white transition-colors">Workshops</Link></li>
-                    <li><Link to="/app" className="text-white/60 hover:text-white transition-colors">E-Learning</Link></li>
-                  </ul>
-                </motion.div>
-                <motion.div variants={fadeInUp}>
-                  <h3 className="font-semibold mb-4">Resources</h3>
-                  <ul className="space-y-2">
-                    <li><a href="#" className="text-white/60 hover:text-white transition-colors">Publications</a></li>
-                    <li><a href="#" className="text-white/60 hover:text-white transition-colors">Documentation</a></li>
-                    <li><a href="#" className="text-white/60 hover:text-white transition-colors">Support</a></li>
-                  </ul>
-                </motion.div>
-                <motion.div variants={fadeInUp}>
-                  <h3 className="font-semibold mb-4">Contact</h3>
-                  <ul className="space-y-2">
-                    <li className="text-white/60">Email: info@jingwu.org</li>
-                    <li className="text-white/60">Phone: (555) 123-4567</li>
-                    <li className="text-white/60">Location: San Francisco, CA</li>
-                  </ul>
-                </motion.div>
-              </div>
+            {[
+              {
+                icon: <Scroll className="w-8 h-8 text-secondary-500" />,
+                title: "Linguistic Analysis & Classical Context",
+                description: "We examine historical texts and classical terminology to understand the authentic foundations of internal martial arts practices."
+              },
+              {
+                icon: <Users className="w-8 h-8 text-secondary-500" />,
+                title: "Lineage Documentation & Oral Transmission",
+                description: "Through comprehensive interviews and study of established lineages, we document the clear transmission of neigong."
+              },
+              {
+                icon: <Brain className="w-8 h-8 text-secondary-500" />,
+                title: "Objective Measurement & Translation",
+                description: "We work to demystify neigong by developing measurable, reproducible methods for modern practitioners."
+              }
+            ].map((item, index) => (
               <motion.div 
-                className="border-t border-white/10 mt-12 pt-8 text-center text-white/60"
-                variants={fadeInUp}
+                key={index}
+                className="text-center"
+                variants={cardVariants}
+                whileHover="hover"
               >
-                <p>&copy; {new Date().getFullYear()} Jing Wu Foundation. All rights reserved.</p>
+                <motion.div 
+                  className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
+                  whileHover={{ 
+                    scale: 1.1, 
+                    backgroundColor: "rgba(255, 255, 255, 0.2)",
+                    transition: { duration: 0.3 }
+                  }}
+                >
+                  <motion.div
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.6 }}
+                  >
+                    {item.icon}
+                  </motion.div>
+                </motion.div>
+                <h3 className="text-xl font-semibold text-white mb-4">
+                  {item.title}
+                </h3>
+                <p className="text-white/80">
+                  {item.description}
+                </p>
               </motion.div>
-            </div>
-          </motion.footer>
+            ))}
+          </motion.div>
         </div>
       </div>
+
+      {/* Vision & Learning Section */}
+      <div className="relative bg-black/80 backdrop-blur-sm text-white py-24 border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <motion.div 
+              className="text-left"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInLeft}
+            >
+              <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
+              <p className="text-xl text-white/80 mb-8">
+                To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
+              </p>
+              <motion.p 
+                className="text-2xl font-chinese text-secondary-400"
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.5, duration: 0.8 }}
+              >
+                功夫之道 - The Way of Kung Fu
+              </motion.p>
+            </motion.div>
+
+            <motion.div 
+              className="text-left"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={slideInRight}
+            >
+              <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
+              <p className="text-xl text-white/80 mb-8">
+                Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
+              </p>
+              <motion.div
+                whileHover={{ scale: 1.05, y: -5 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Link
+                  to="/app"
+                  className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
+                >
+                  <motion.div
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    <BookOpen className="w-6 h-6" />
+                  </motion.div>
+                  Access E-Learning Platform
+                </Link>
+              </motion.div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <motion.footer 
+        className="relative bg-black/90 backdrop-blur-sm text-white py-12 border-t border-white/10"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.3 }}
+        variants={staggerContainer}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <motion.div variants={fadeInUp}>
+              <div className="flex items-center gap-2 mb-4">
+                <motion.div
+                  whileHover={{ rotate: 360 }}
+                  transition={{ duration: 0.8 }}
+                >
+                  <GraduationCap className="w-8 h-8 text-secondary-500" />
+                </motion.div>
+                <span className="text-xl font-bold">Jing Wu Foundation</span>
+              </div>
+              <p className="text-white/80">
+                Preserving tradition through scholarship, advancing understanding through science.
+              </p>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
+              <h3 className="font-semibold mb-4">Quick Links</h3>
+              <ul className="space-y-2">
+                <li><Link to="/" className="text-white/60 hover:text-white transition-colors">Home</Link></li>
+                <li><Link to="/about" className="text-white/60 hover:text-white transition-colors">About</Link></li>
+                <li><Link to="/workshops" className="text-white/60 hover:text-white transition-colors">Workshops</Link></li>
+                <li><Link to="/app" className="text-white/60 hover:text-white transition-colors">E-Learning</Link></li>
+              </ul>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
+              <h3 className="font-semibold mb-4">Resources</h3>
+              <ul className="space-y-2">
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Publications</a></li>
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Documentation</a></li>
+                <li><a href="#" className="text-white/60 hover:text-white transition-colors">Support</a></li>
+              </ul>
+            </motion.div>
+            <motion.div variants={fadeInUp}>
+              <h3 className="font-semibold mb-4">Contact</h3>
+              <ul className="space-y-2">
+                <li className="text-white/60">Email: info@jingwu.org</li>
+                <li className="text-white/60">Phone: (555) 123-4567</li>
+                <li className="text-white/60">Location: San Francisco, CA</li>
+              </ul>
+            </motion.div>
+          </div>
+          <motion.div 
+            className="border-t border-white/10 mt-12 pt-8 text-center text-white/60"
+            variants={fadeInUp}
+          >
+            <p>&copy; {new Date().getFullYear()} Jing Wu Foundation. All rights reserved.</p>
+          </motion.div>
+        </div>
+      </motion.footer>
     </div>
   );
 };
