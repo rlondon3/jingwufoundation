@@ -399,9 +399,9 @@ const leadershipVariants = {
 
                   {/* Card State - On Hover */}
                   <motion.div
-                    className="absolute inset-0 bg-black/90 backdrop-blur-sm rounded-lg p-6 opacity-0 group-hover:opacity-100"
+                    className="absolute inset-0 rounded-lg p-6 opacity-0 group-hover:opacity-100"
                     style={{
-                      backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.8), rgba(0,0,0,0.9)), url(${person.backgroundImage})`,
+                      backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center'
                     }}
@@ -433,7 +433,7 @@ const leadershipVariants = {
                       borderRadius: { duration: 0.3 }
                     }}
                   >
-                    <div className="h-full overflow-y-auto">
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-200">
                       <h4 className="text-xl font-bold text-white mb-2">
                         {person.name}
                       </h4>
@@ -444,7 +444,10 @@ const leadershipVariants = {
                         {person.credentials.map((credential, credIndex) => (
                           <li 
                             key={credIndex}
-                            className="text-sm"
+                            className="text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                            style={{ 
+                              transitionDelay: `${300 + (credIndex * 50)}ms` 
+                            }}
                           >
                             {credential}
                           </li>
