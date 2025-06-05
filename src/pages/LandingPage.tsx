@@ -180,7 +180,7 @@ const LandingPage = () => {
 								className='flex items-center gap-2'
 							>
 								<motion.div>
-									<span className='text-xl font-bold text-white'>
+									<span className='font-chinese text-xl font-bold text-white'>
 										Jing Wu Foundation
 									</span>
 								</motion.div>
