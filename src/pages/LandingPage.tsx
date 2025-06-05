@@ -185,8 +185,9 @@ const LandingPage = () => {
               </div>
             </motion.div>
           </div>
-
+</div>
           {/* Leadership Team */}
+        <div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
