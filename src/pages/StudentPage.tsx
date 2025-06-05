@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import CourseCard from '../components/dashboard/CourseCard';
 import type { Course } from '../types';
 import coursesData from '../data/courses.json';
@@ -11,6 +13,7 @@ const StudentPage = () => {
   const courses = coursesData.courses;
   const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
   const [loginTime] = useState(new Date());
+  const [selectedNews, setSelectedNews] = useState<typeof newsData.news[0] | null>(null);
   
   const currentCourse = courses.find(course => course.id === student?.currentCourse);
   const completedCourses = courses.filter(course => 
@@ -81,7 +84,13 @@ const StudentPage = () => {
             <h2 className="text-xl font-semibold mb-6">News & Updates</h2>
             <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-200">
               {newsData.news.map(update => (
-                <div key={update.id} className="p-4">
+                <motion.button
+                  key={update.id}
+                  className="p-4 w-full text-left hover:bg-gray-50 transition-colors"
+                  onClick={() => setSelectedNews(update)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                >
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm text-gray-500">{update.date}</span>
                     {update.important && (
@@ -93,12 +102,59 @@ const StudentPage = () => {
                   <h3 className="font-medium mb-1">{update.title}</h3>
                   <p className="text-sm text-gray-600">{update.description}</p>
                   <p className="text-sm text-gray-500 mt-2">By {update.author}</p>
-                </div>
+                </motion.button>
               ))}
             </div>
           </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {selectedNews && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setSelectedNews(null);
+              }
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-lg w-full max-w-2xl"
+            >
+              <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm text-gray-500">{selectedNews.date}</span>
+                    {selectedNews.important && (
+                      <span className="px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full">
+                        Important
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-xl font-semibold">{selectedNews.title}</h2>
+                </div>
+                <button
+                  onClick={() => setSelectedNews(null)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="p-6">
+                <p className="text-gray-600 mb-4">{selectedNews.description}</p>
+                <p className="text-sm text-gray-500">Posted by {selectedNews.author}</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
