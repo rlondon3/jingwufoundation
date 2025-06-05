@@ -16,6 +16,7 @@ const SettingsPage = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [allowMessages, setAllowMessages] = useState(true);
 
   // Get the correct user from community data
   const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -131,7 +132,7 @@ const SettingsPage = () => {
                   <h2 className="text-lg font-semibold">Security & Privacy Settings</h2>
                 </div>
                 <div className="p-4 space-y-6">
-                  {!user?.role === 'admin' && (
+                  {user?.role !== 'admin' && (
                     <div>
                       <h3 className="font-medium mb-4">Privacy Controls</h3>
                       <div className="space-y-4">
@@ -201,6 +202,25 @@ const SettingsPage = () => {
                                 <span>Private</span>
                               </>
                             )}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-gray-200 pt-4">
+                          <div>
+                            <p className="font-medium">Allow Messages</p>
+                            <p className="text-sm text-gray-500">Allow other users to send you messages</p>
+                          </div>
+                          <button
+                            onClick={() => setAllowMessages(!allowMessages)}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                              allowMessages ? 'bg-secondary-500' : 'bg-gray-200'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                allowMessages ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
                           </button>
                         </div>
                       </div>
@@ -298,7 +318,7 @@ const SettingsPage = () => {
           </div>
 
           {/* Course Requests - Only show for students */}
-          {!user?.role === 'admin' && (
+          {user?.role !== 'admin' && (
             <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <div className="p-4 border-b border-gray-200">
                 <h2 className="text-lg font-semibold">Course Requests</h2>
