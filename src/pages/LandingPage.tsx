@@ -462,130 +462,124 @@ const leadershipVariants = {
 
           {/* Research Approach Section */}
           <div className="relative bg-black py-24 border-t border-white/10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <motion.h2 
-                className="text-3xl font-bold text-white text-center mb-16"
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeInUp}
-              >
-                Our Research Approach
-              </motion.h2>
-              <motion.div 
-                className="grid grid-cols-1 md:grid-cols-3 gap-12"
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.3 }}
-                variants={staggerContainer}
-              >
-                {[
-                  {
-                    icon: <Scroll className="w-8 h-8 text-secondary-500" />,
-                    title: "Linguistic Analysis & Classical Context",
-                    description: "We examine historical texts and classical terminology to understand the authentic foundations of internal martial arts practices."
-                  },
-                  {
-                    icon: <Users className="w-8 h-8 text-secondary-500" />,
-                    title: "Lineage Documentation & Oral Transmission",
-                    description: "Through comprehensive interviews and study of established lineages, we document the clear transmission of neigong."
-                  },
-                  {
-                    icon: <Brain className="w-8 h-8 text-secondary-500" />,
-                    title: "Objective Measurement & Translation",
-                    description: "We work to demystify neigong by developing measurable, reproducible methods for modern practitioners."
-                  }
-                ].map((item, index) => (
+            <motion.h2 
+              className="text-3xl font-bold text-white text-center mb-16"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeInUp}
+            >
+              Our Research Approach
+            </motion.h2>
+            <motion.div 
+              className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={staggerContainer}
+            >
+              {[
+                {
+                  icon: <Scroll className="w-8 h-8 text-secondary-500" />,
+                  title: "Linguistic Analysis & Classical Context",
+                  description: "We examine historical texts and classical terminology to understand the authentic foundations of internal martial arts practices."
+                },
+                {
+                  icon: <Users className="w-8 h-8 text-secondary-500" />,
+                  title: "Lineage Documentation & Oral Transmission",
+                  description: "Through comprehensive interviews and study of established lineages, we document the clear transmission of neigong."
+                },
+                {
+                  icon: <Brain className="w-8 h-8 text-secondary-500" />,
+                  title: "Objective Measurement & Translation",
+                  description: "We work to demystify neigong by developing measurable, reproducible methods for modern practitioners."
+                }
+              ].map((item, index) => (
+                <motion.div 
+                  key={index}
+                  className="text-center"
+                  variants={cardVariants}
+                  whileHover="hover"
+                >
                   <motion.div 
-                    key={index}
-                    className="text-center"
-                    variants={cardVariants}
-                    whileHover="hover"
+                    className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
+                    whileHover={{ 
+                      scale: 1.1, 
+                      backgroundColor: "rgba(255, 255, 255, 0.2)",
+                      transition: { duration: 0.3 }
+                    }}
                   >
-                    <motion.div 
-                      className="bg-white/10 backdrop-blur-sm w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
-                      whileHover={{ 
-                        scale: 1.1, 
-                        backgroundColor: "rgba(255, 255, 255, 0.2)",
-                        transition: { duration: 0.3 }
-                      }}
+                    <motion.div
+                      whileHover={{ rotate: 360 }}
+                      transition={{ duration: 0.6 }}
                     >
-                      <motion.div
-                        whileHover={{ rotate: 360 }}
-                        transition={{ duration: 0.6 }}
-                      >
-                        {item.icon}
-                      </motion.div>
+                      {item.icon}
                     </motion.div>
-                    <h3 className="text-xl font-semibold text-white mb-4">
-                      {item.title}
-                    </h3>
-                    <p className="text-white/80">
-                      {item.description}
-                    </p>
                   </motion.div>
-                ))}
-              </motion.div>
-            </div>
+                  <h3 className="text-xl font-semibold text-white mb-4">
+                    {item.title}
+                  </h3>
+                  <p className="text-white/80">
+                    {item.description}
+                  </p>
+                </motion.div>
+              ))}
+            </motion.div>
           </div>
 
           {/* Vision & Learning Section */}
           <div className="relative bg-black/80 backdrop-blur-sm text-white py-24 border-t border-white/10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-                {/* Vision */}
-                <motion.div 
-                  className="text-left"
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.3 }}
-                  variants={slideInLeft}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <motion.div 
+                className="text-left"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.3 }}
+                variants={slideInLeft}
+              >
+                <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
+                <p className="text-xl text-white/80 mb-8">
+                  To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
+                </p>
+                <motion.p 
+                  className="text-2xl font-chinese text-secondary-400"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.5, duration: 0.8 }}
                 >
-                  <h2 className="text-3xl font-bold mb-6">Our Vision</h2>
-                  <p className="text-xl text-white/80 mb-8">
-                    To bridge the gap between ancient wisdom and contemporary understanding, making the profound benefits of Chinese Internal Martial Arts accessible through evidence-based research and clear transmission of authentic practices.
-                  </p>
-                  <motion.p 
-                    className="text-2xl font-chinese text-secondary-400"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.5, duration: 0.8 }}
-                  >
-                    功夫之道 - The Way of Kung Fu
-                  </motion.p>
-                </motion.div>
+                  功夫之道 - The Way of Kung Fu
+                </motion.p>
+              </motion.div>
 
-                {/* Start Learning */}
-                <motion.div 
-                  className="text-left"
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.3 }}
-                  variants={slideInRight}
+              <motion.div 
+                className="text-left"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.3 }}
+                variants={slideInRight}
+              >
+                <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
+                <p className="text-xl text-white/80 mb-8">
+                  Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
+                </p>
+                <motion.div
+                  whileHover={{ scale: 1.05, y: -5 }}
+                  whileTap={{ scale: 0.95 }}
                 >
-                  <h2 className="text-3xl font-bold mb-6">Start Your Journey</h2>
-                  <p className="text-xl text-white/80 mb-8">
-                    Access our comprehensive e-learning platform and begin your journey into Chinese Internal Martial Arts with expert guidance and structured curriculum.
-                  </p>
-                  <motion.div
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    whileTap={{ scale: 0.95 }}
+                  <Link
+                    to="/app"
+                    className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
                   >
-                    <Link
-                      to="/app"
-                      className="bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg"
+                    <motion.div
+                      whileHover={{ rotate: 360 }}
+                      transition={{ duration: 0.5 }}
                     >
-                      <motion.div
-                        whileHover={{ rotate: 360 }}
-                        transition={{ duration: 0.5 }}
-                      >
-                        <BookOpen className="w-6 h-6" />
-                      </motion.div>
-                      Access E-Learning Platform
-                    </Link>
-                  </motion.div>
+                      <BookOpen className="w-6 h-6" />
+                    </motion.div>
+                    Access E-Learning Platform
+                  </Link>
                 </motion.div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
