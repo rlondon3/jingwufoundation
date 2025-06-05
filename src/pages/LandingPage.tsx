@@ -13,8 +13,7 @@ const backgrounds = [
 const LandingPage = () => {
   const { scrollYProgress } = useScroll();
   const [currentBg, setCurrentBg] = useState(0);
-
-  const leadershipCardVariants = {
+const leadershipCardVariants = {
   hidden: { 
     opacity: 0, 
     scale: 0.8,
@@ -37,7 +36,6 @@ const LandingPage = () => {
     }
   }
 };
-
   useEffect(() => {
     const unsubscribe = scrollYProgress.onChange(latest => {
       const index = Math.min(
@@ -335,6 +333,7 @@ const LandingPage = () => {
             </motion.div>
           </div>
 
+          {/* Leadership Team */}
           <motion.div
   initial="hidden"
   whileInView="visible"
@@ -461,6 +460,8 @@ const LandingPage = () => {
     ))}
   </div>
 </motion.div>
+        </div>
+      </div>
 
       {/* Research Approach Section */}
       <div className="relative bg-black py-24 border-t border-white/10">
