@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create axios instance with base configuration
 const api = axios.create({
-	baseURL: 'http://localhost:3000', // Your backend port
+	baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3051',
 	headers: {
 		'Content-Type': 'application/json',
 	},
@@ -29,7 +29,7 @@ api.interceptors.response.use(
 		if (error.response?.status === 401) {
 			// Token expired or invalid
 			localStorage.removeItem('authToken');
-			window.location.href = '/login';
+			window.location.href = '/app/login';
 		}
 		return Promise.reject(error);
 	}

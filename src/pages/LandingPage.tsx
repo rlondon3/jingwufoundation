@@ -16,7 +16,7 @@ import aboutImg from '../assets/aboutImg.jpeg';
 import visionImg from '../assets/visionImg.png';
 import raphael from '../assets/raphael.jpg';
 import logo from '../assets/logo.png';
-import lily from '../assets/lily.jpg';
+import lily from '../assets/lily.jpeg';
 const backgrounds = [visionImg, bannerImg, aboutImg];
 
 const LandingPage = () => {

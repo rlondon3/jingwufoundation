@@ -1,56 +1,106 @@
 import React, { useState } from 'react';
 import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import users from '../../data/users.json';
+import { userService } from '../../services/userService';
 import bannerImg from '../../assets/bannerImg.jpeg';
 
-interface LoginFormProps {
-	onLogin: (user: any) => void;
-}
-
-const LoginForm = ({ onLogin }: LoginFormProps) => {
+const LoginForm = ({ onLogin }) => {
 	const [isLogin, setIsLogin] = useState(true);
-	const [email, setEmail] = useState('');
-	const [password, setPassword] = useState('');
-	const [name, setName] = useState('');
+	const [formData, setFormData] = useState({
+		email: '',
+		username: '',
+		password: '',
+		name: '',
+		city: '',
+		country: '',
+		martial_art: '',
+	});
 	const [error, setError] = useState('');
+	const [loading, setLoading] = useState(false);
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
 	const backgroundImages = [bannerImg];
 
-	// useEffect(() => {
-	// 	const interval = setInterval(() => {
-	// 		setCurrentImageIndex((prev) => (prev + 1) % backgroundImages.length);
-	// 	}, 5000);
+	const handleInputChange = (field, value) => {
+		setFormData((prev) => ({
+			...prev,
+			[field]: value,
+		}));
+		// Clear error when user starts typing
+		if (error) setError('');
+	};
 
-	// 	return () => clearInterval(interval);
-	// }, []);
-
-	const handleSubmit = (e: React.FormEvent) => {
+	const handleSubmit = async (e) => {
 		e.preventDefault();
+		setLoading(true);
+		setError('');
 
-		if (isLogin) {
-			const user = users.users.find(
-				(u) => u.email === email && u.password === password
-			);
-			if (user) {
-				onLogin(user);
+		try {
+			if (isLogin) {
+				// Login with username/password
+				const response = await userService.login(
+					formData.username,
+					formData.password
+				);
+
+				// Transform backend response to match your frontend structure
+				const userForFrontend = {
+					id: response.user.id,
+					name: response.user.name,
+					email: response.user.email,
+					username: response.user.username,
+					isAdmin: response.user.is_admin,
+					role: response.user.is_admin ? 'admin' : 'student',
+					currentCourse: null, // Will be loaded separately if needed
+					completedCourses: [], // Will be loaded separately if needed
+					progress: 0, // Will be calculated from enrolled courses
+				};
+
+				onLogin(userForFrontend);
 			} else {
-				setError('Invalid email or password');
+				// Registration
+				const registrationData = {
+					name: formData.name,
+					email: formData.email,
+					username: formData.username,
+					password: formData.password,
+					city: formData.city,
+					country: formData.country,
+					martial_art: formData.martial_art,
+					experience: 0,
+					is_admin: false,
+					current_courses: [],
+					privacy: {
+						profile: 'public',
+						progress: 'public',
+						courses: 'public',
+					},
+				};
+
+				const response = await userService.register(registrationData);
+
+				// Transform backend response to match your frontend structure
+				const userForFrontend = {
+					id: response.user.id,
+					name: response.user.name,
+					email: response.user.email,
+					username: response.user.username,
+					isAdmin: response.user.is_admin,
+					role: response.user.is_admin ? 'admin' : 'student',
+					currentCourse: null,
+					completedCourses: [],
+					progress: 0,
+				};
+
+				onLogin(userForFrontend);
 			}
-		} else {
-			const newUser = {
-				id: `student-${Date.now()}`,
-				email,
-				password,
-				name,
-				role: 'student',
-				isAdmin: false,
-				currentCourse: null,
-				completedCourses: [],
-				progress: 0,
-			};
-			onLogin(newUser);
+		} catch (err) {
+			console.error('Authentication error:', err);
+			setError(
+				err.response?.data?.error || 'Authentication failed. Please try again.'
+			);
+		} finally {
+			setLoading(false);
 		}
 	};
 
@@ -107,24 +157,108 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
 						)}
 
 						{!isLogin && (
-							<div>
-								<label
-									htmlFor='name'
-									className='sr-only'
-								>
-									Full Name
-								</label>
-								<input
-									id='name'
-									name='name'
-									type='text'
-									required
-									value={name}
-									onChange={(e) => setName(e.target.value)}
-									className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
-									placeholder='Full Name'
-								/>
-							</div>
+							<>
+								<div>
+									<label
+										htmlFor='name'
+										className='sr-only'
+									>
+										Full Name
+									</label>
+									<input
+										id='name'
+										name='name'
+										type='text'
+										required
+										value={formData.name}
+										onChange={(e) => handleInputChange('name', e.target.value)}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='Full Name'
+									/>
+								</div>
+
+								<div>
+									<label
+										htmlFor='city'
+										className='sr-only'
+									>
+										City
+									</label>
+									<input
+										id='city'
+										name='city'
+										type='text'
+										required
+										value={formData.city}
+										onChange={(e) => handleInputChange('city', e.target.value)}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='City'
+									/>
+								</div>
+
+								<div>
+									<label
+										htmlFor='country'
+										className='sr-only'
+									>
+										Country
+									</label>
+									<input
+										id='country'
+										name='country'
+										type='text'
+										required
+										value={formData.country}
+										onChange={(e) =>
+											handleInputChange('country', e.target.value)
+										}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='Country'
+									/>
+								</div>
+
+								<div>
+									<label
+										htmlFor='martial_art'
+										className='sr-only'
+									>
+										Martial Art Interest
+									</label>
+									<input
+										id='martial_art'
+										name='martial_art'
+										type='text'
+										required
+										value={formData.martial_art}
+										onChange={(e) =>
+											handleInputChange('martial_art', e.target.value)
+										}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='Martial Art Interest (e.g., Wing Chun, Tai Chi)'
+									/>
+								</div>
+
+								<div>
+									<label
+										htmlFor='register-username'
+										className='sr-only'
+									>
+										Username
+									</label>
+									<input
+										id='register-username'
+										name='username'
+										type='text'
+										required
+										value={formData.username}
+										onChange={(e) =>
+											handleInputChange('username', e.target.value)
+										}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='Username'
+									/>
+								</div>
+							</>
 						)}
 
 						<div>
@@ -134,18 +268,41 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
 							>
 								Email address
 							</label>
-							<input
+							{/* <input
 								id='email'
 								name='email'
 								type='email'
 								autoComplete='email'
 								required
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
+								value={formData.email}
+								onChange={(e) => handleInputChange('email', e.target.value)}
 								className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
 								placeholder='Email address'
-							/>
+							/> */}
 						</div>
+
+						{isLogin && (
+							<div>
+								<label
+									htmlFor='login-username'
+									className='sr-only'
+								>
+									Username
+								</label>
+								<input
+									id='login-username'
+									name='username'
+									type='text'
+									required
+									value={formData.username}
+									onChange={(e) =>
+										handleInputChange('username', e.target.value)
+									}
+									className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+									placeholder='Username'
+								/>
+							</div>
+						)}
 
 						<div>
 							<label
@@ -160,25 +317,27 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
 								type='password'
 								autoComplete='current-password'
 								required
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
+								value={formData.password}
+								onChange={(e) => handleInputChange('password', e.target.value)}
 								className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
 								placeholder='Password'
+								minLength={isLogin ? undefined : 8}
 							/>
 						</div>
 
 						{isLogin && (
 							<div className='text-sm text-center text-white/80'>
 								<p className='mb-2'>Test Credentials:</p>
-								<p>Admin: admin@kungfu.academy / admin123</p>
-								<p>Student: student@kungfu.academy / student123</p>
+								<p>Admin: admin123 / AdminPass123!</p>
+								<p>Student: johndoe / password123</p>
 							</div>
 						)}
 
 						<div className='space-y-4'>
 							<button
 								type='submit'
-								className='group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-secondary-500 hover:bg-secondary-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-500'
+								disabled={loading}
+								className='group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-secondary-500 hover:bg-secondary-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-500 disabled:opacity-50 disabled:cursor-not-allowed'
 							>
 								<span className='absolute left-0 inset-y-0 flex items-center pl-3'>
 									{isLogin ? (
@@ -187,13 +346,20 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
 										<UserPlus className='h-5 w-5 text-secondary-300 group-hover:text-secondary-200' />
 									)}
 								</span>
-								{isLogin ? 'Sign in' : 'Create Account'}
+								{loading
+									? isLogin
+										? 'Signing in...'
+										: 'Creating Account...'
+									: isLogin
+									? 'Sign in'
+									: 'Create Account'}
 							</button>
 
 							<button
 								type='button'
 								onClick={() => setIsLogin(!isLogin)}
-								className='w-full text-center text-sm text-white hover:text-secondary-200'
+								disabled={loading}
+								className='w-full text-center text-sm text-white hover:text-secondary-200 disabled:opacity-50'
 							>
 								{isLogin
 									? 'Need an account? Sign up'
