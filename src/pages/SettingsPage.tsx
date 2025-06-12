@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
 	User,
 	Bell,
@@ -10,10 +10,14 @@ import {
 	X,
 } from 'lucide-react';
 import ProfileEditor from '../components/settings/ProfileEditor';
-import communityData from '../data/community.json';
 import coursesData from '../data/courses.json';
+import { useAuth } from '../contexts/AuthContext';
+import { userService } from '../services/userService';
 
 const SettingsPage = () => {
+	const { user } = useAuth();
+	// Add local state to hold user data and update the UI
+	const [localUser, setLocalUser] = useState(user);
 	const [emailNotifications, setEmailNotifications] = useState(true);
 	const [showRequestModal, setShowRequestModal] = useState(false);
 	const [showProfileEditor, setShowProfileEditor] = useState(false);
@@ -27,67 +31,194 @@ const SettingsPage = () => {
 	const [passwordError, setPasswordError] = useState('');
 	const [allowMessages, setAllowMessages] = useState(true);
 
-	// Get the correct user from community data
-	const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-	const user = communityData.students.find(
-		(s) => s.email === currentUser.email
-	);
+	const [privacySettings, setPrivacySettings] = useState({
+		profile: 'public',
+		progress: 'public',
+		courses: 'public',
+	});
 
-	const [privacySettings, setPrivacySettings] = useState(
-		user?.privacy || {
-			profile: 'public',
-			progress: 'public',
-			courses: 'public',
+	// Update localUser and privacy settings when user data changes
+	useEffect(() => {
+		setLocalUser(user); // Make sure localUser is always updated when user changes
+		if (user?.privacy) {
+			setPrivacySettings(user.privacy);
 		}
-	);
+	}, [user]);
 
 	const handleRequestSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		console.log('Course request submitted:', {
-			courseSubject,
-			requestReason,
-			subjectExperience,
-		});
 		setShowRequestModal(false);
 		setCourseSubject('');
 		setRequestReason('');
 		setSubjectExperience('');
 	};
 
-	const handleProfileSave = (updates: any) => {
-		console.log('Profile updates:', updates);
-		setShowProfileEditor(false);
+	// Handle saving profile information
+	const handleProfileSave = async (updates: any) => {
+		if (user?.id) {
+			try {
+				// Create update data object with all required fields from the current user
+				// We need to map the form field names to the API field names
+				const updateData: any = {
+					name: updates.name,
+					email: updates.email,
+					username: user.username, // Keep the existing username
+					password: updates.password, // Use the password provided in the form
+					avatar: updates.avatar || '',
+					is_admin:
+						typeof user.is_admin === 'boolean' ? user.is_admin : user.isAdmin, // Preserve admin status exactly as is
+					city: updates.city,
+					country: updates.country,
+					martial_art: updates.martialArt, // Note: Converting camelCase to snake_case
+					experience: updates.experience,
+					current_courses: user.current_courses || [],
+					privacy: user.privacy || {
+						profile: 'public',
+						progress: 'public',
+						courses: 'public',
+					},
+				};
+
+				// Send the update to the backend
+				await userService.updateUser(user.id.toString(), updateData);
+
+				// Fetch the updated user profile to ensure we have the latest data
+				const updatedProfile = await userService.getUserProfile(
+					user.id.toString()
+				);
+
+				// Show success indicator
+				setSaveIndicator(true);
+				setTimeout(() => setSaveIndicator(false), 2000);
+
+				// Close the editor
+				setShowProfileEditor(false);
+
+				// Update the local state to force a re-render
+				// This ensures the next time we open the editor, it will have fresh data
+				if (updatedProfile) {
+					// Update localUser with the changes immediately
+					setLocalUser((prev) =>
+						prev
+							? {
+									...prev,
+									name: updates.name,
+									email: updates.email,
+									avatar: updates.avatar || prev.avatar,
+									city: updates.city,
+									country: updates.country,
+									martial_art: updates.martialArt,
+									martialArt: updates.martialArt,
+									experience: updates.experience,
+							  }
+							: null
+					);
+					// Force a refresh of the userData in localStorage
+					const currentUserData = JSON.parse(
+						localStorage.getItem('userData') || '{}'
+					);
+					const updatedUserData = {
+						...currentUserData,
+						name: updates.name,
+						email: updates.email,
+						avatar: updates.avatar || currentUserData.avatar,
+						city: updates.city,
+						country: updates.country,
+						martial_art: updates.martialArt,
+						martialArt: updates.martialArt,
+						experience: updates.experience,
+					};
+					localStorage.setItem('userData', JSON.stringify(updatedUserData));
+				}
+			} catch (error) {
+				console.error('Failed to save profile:', error);
+				alert('Failed to save profile. Please try again.');
+
+				// Close the editor even if there's an error
+				setShowProfileEditor(false);
+			}
+		} else {
+			// Close the editor if no user ID
+			setShowProfileEditor(false);
+		}
 	};
 
-	const handlePasswordChange = (e: React.FormEvent) => {
-		e.preventDefault();
-		setPasswordError('');
+	// Display a temporary visual indicator when settings are saved
+	const [saveIndicator, setSaveIndicator] = useState(false);
 
-		if (newPassword !== confirmPassword) {
-			setPasswordError('New passwords do not match');
-			return;
-		}
-
-		if (newPassword.length < 8) {
-			setPasswordError('Password must be at least 8 characters long');
-			return;
-		}
-
-		console.log('Password updated');
-		setCurrentPassword('');
-		setNewPassword('');
-		setConfirmPassword('');
-	};
-
+	// Toggle privacy setting locally only (no API call until save)
 	const togglePrivacySetting = (setting: keyof typeof privacySettings) => {
 		setPrivacySettings((prev) => ({
 			...prev,
 			[setting]: prev[setting] === 'public' ? 'private' : 'public',
 		}));
-		console.log('Privacy setting updated:', {
-			setting,
-			value: privacySettings[setting] === 'public' ? 'private' : 'public',
-		});
+	};
+
+	// Save all security settings at once
+	const handleSecuritySettingsSave = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setPasswordError('');
+
+		// We always need a password to update user data
+		if (!currentPassword && !newPassword) {
+			setPasswordError('Current password is required to update settings');
+			return;
+		}
+
+		// Validate password fields if they are being changed
+		if (newPassword || confirmPassword) {
+			if (!currentPassword) {
+				setPasswordError('Current password is required to change password');
+				return;
+			}
+
+			if (newPassword !== confirmPassword) {
+				setPasswordError('New passwords do not match');
+				return;
+			}
+
+			if (newPassword.length < 8) {
+				setPasswordError('Password must be at least 8 characters long');
+				return;
+			}
+		}
+
+		if (user?.id) {
+			try {
+				// Create update data object with all required fields from the current user
+				const updateData: any = {
+					name: user.name,
+					email: user.email,
+					username: user.username,
+					password: newPassword || currentPassword || '', // Use new password or current password
+					avatar: user.avatar || '',
+					is_admin:
+						typeof user.is_admin === 'boolean' ? user.is_admin : user.isAdmin, // Preserve admin status exactly as is
+					city: user.city || '',
+					country: user.country || '',
+					martial_art: user.martial_art || '',
+					experience: user.experience || 0,
+					current_courses: user.current_courses || [],
+					privacy: privacySettings,
+				};
+
+				// Send update to backend
+				await userService.updateUser(user.id.toString(), updateData);
+
+				// Show success indicator
+				setSaveIndicator(true);
+				setTimeout(() => setSaveIndicator(false), 2000);
+
+				// Clear password fields
+				setCurrentPassword('');
+				setNewPassword('');
+				setConfirmPassword('');
+			} catch (error) {
+				console.error('Failed to save settings:', error);
+				// Handle error (could show different error messages based on the error)
+				setPasswordError('Failed to save settings. Please try again.');
+			}
+		}
 	};
 
 	return (
@@ -103,14 +234,28 @@ const SettingsPage = () => {
 						</div>
 						<div className='p-4 space-y-4'>
 							<div className='flex items-center gap-4'>
-								<img
-									src={
-										user?.avatar ||
-										'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=100&h=100'
-									}
-									alt='Profile'
-									className='w-16 h-16 rounded-full object-cover'
-								/>
+								{user?.avatar ? (
+									<img
+										src={user.avatar}
+										alt='Profile'
+										className='w-16 h-16 rounded-full object-cover'
+									/>
+								) : (
+									<div className='w-16 h-16 rounded-full bg-primary-600 flex items-center justify-center text-white'>
+										<svg
+											xmlns='http://www.w3.org/2000/svg'
+											viewBox='0 0 24 24'
+											fill='currentColor'
+											className='w-8 h-8'
+										>
+											<path
+												fillRule='evenodd'
+												d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z'
+												clipRule='evenodd'
+											/>
+										</svg>
+									</div>
+								)}
 								<div>
 									<h3 className='font-medium'>{user?.name}</h3>
 									<p className='text-sm text-gray-500'>{user?.email}</p>
@@ -156,8 +301,8 @@ const SettingsPage = () => {
 										<X className='w-5 h-5' />
 									</button>
 								</div>
-								<div className='p-4 space-y-6 overflow-y-auto max-h-[calc(90vh-8rem)]'>
-									{user?.role !== 'admin' && (
+								<form onSubmit={handleSecuritySettingsSave}>
+									<div className='p-4 space-y-6 overflow-y-auto max-h-[calc(90vh-12rem)]'>
 										<div>
 											<h3 className='font-medium mb-4'>Privacy Controls</h3>
 											<div className='space-y-4'>
@@ -169,6 +314,7 @@ const SettingsPage = () => {
 														</p>
 													</div>
 													<button
+														type='button'
 														onClick={() => togglePrivacySetting('profile')}
 														className='flex items-center gap-2 text-gray-600'
 													>
@@ -194,6 +340,7 @@ const SettingsPage = () => {
 														</p>
 													</div>
 													<button
+														type='button'
 														onClick={() => togglePrivacySetting('progress')}
 														className='flex items-center gap-2 text-gray-600'
 													>
@@ -221,6 +368,7 @@ const SettingsPage = () => {
 														</p>
 													</div>
 													<button
+														type='button'
 														onClick={() => togglePrivacySetting('courses')}
 														className='flex items-center gap-2 text-gray-600'
 													>
@@ -246,6 +394,7 @@ const SettingsPage = () => {
 														</p>
 													</div>
 													<button
+														type='button'
 														onClick={() => setAllowMessages(!allowMessages)}
 														className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
 															allowMessages ? 'bg-secondary-500' : 'bg-gray-200'
@@ -262,62 +411,65 @@ const SettingsPage = () => {
 												</div>
 											</div>
 										</div>
-									)}
 
-									<div className='pt-4 border-t border-gray-200'>
-										<h3 className='font-medium mb-4'>Change Password</h3>
-										<form
-											onSubmit={handlePasswordChange}
-											className='space-y-4'
-										>
-											<div>
-												<label className='block text-sm font-medium text-gray-700 mb-1'>
-													Current Password
-												</label>
-												<input
-													type='password'
-													value={currentPassword}
-													onChange={(e) => setCurrentPassword(e.target.value)}
-													className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-													required
-												/>
+										<div className='pt-4 border-t border-gray-200'>
+											<h3 className='font-medium mb-4'>Change Password</h3>
+											<div className='space-y-4'>
+												<div>
+													<label className='block text-sm font-medium text-gray-700 mb-1'>
+														Current Password
+													</label>
+													<input
+														type='password'
+														value={currentPassword}
+														onChange={(e) => setCurrentPassword(e.target.value)}
+														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+													/>
+												</div>
+												<div>
+													<label className='block text-sm font-medium text-gray-700 mb-1'>
+														New Password
+													</label>
+													<input
+														type='password'
+														value={newPassword}
+														onChange={(e) => setNewPassword(e.target.value)}
+														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+													/>
+												</div>
+												<div>
+													<label className='block text-sm font-medium text-gray-700 mb-1'>
+														Confirm New Password
+													</label>
+													<input
+														type='password'
+														value={confirmPassword}
+														onChange={(e) => setConfirmPassword(e.target.value)}
+														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+													/>
+												</div>
+												{passwordError && (
+													<p className='text-red-500 text-sm'>
+														{passwordError}
+													</p>
+												)}
 											</div>
-											<div>
-												<label className='block text-sm font-medium text-gray-700 mb-1'>
-													New Password
-												</label>
-												<input
-													type='password'
-													value={newPassword}
-													onChange={(e) => setNewPassword(e.target.value)}
-													className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-													required
-												/>
-											</div>
-											<div>
-												<label className='block text-sm font-medium text-gray-700 mb-1'>
-													Confirm New Password
-												</label>
-												<input
-													type='password'
-													value={confirmPassword}
-													onChange={(e) => setConfirmPassword(e.target.value)}
-													className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-													required
-												/>
-											</div>
-											{passwordError && (
-												<p className='text-red-500 text-sm'>{passwordError}</p>
-											)}
-											<button
-												type='submit'
-												className='w-full px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors'
-											>
-												Update Password
-											</button>
-										</form>
+										</div>
 									</div>
-								</div>
+									<div className='p-4 border-t border-gray-200'>
+										<button
+											type='submit'
+											className='w-full px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors relative'
+										>
+											{saveIndicator ? 'Settings Saved!' : 'Save All Settings'}
+											{saveIndicator && (
+												<span className='absolute inset-0 flex items-center justify-center bg-green-500 text-white rounded-lg'>
+													Settings Saved!
+												</span>
+											)}
+										</button>
+									</div>
+								</form>
 							</div>
 						</div>
 					)}
@@ -350,7 +502,7 @@ const SettingsPage = () => {
 					</div>
 
 					{/* Course Requests - Only show for students */}
-					{user?.role !== 'admin' && (
+					{user && !user.isAdmin && (
 						<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 							<div className='p-4 border-b border-gray-200'>
 								<h2 className='text-lg font-semibold'>Course Requests</h2>
@@ -444,7 +596,8 @@ const SettingsPage = () => {
 				{/* Profile Editor Modal */}
 				{showProfileEditor && (
 					<ProfileEditor
-						user={user}
+						key={new Date().getTime()} /* Force remount with fresh data */
+						user={localUser} /* Use localUser instead of user */
 						onSave={handleProfileSave}
 						onClose={() => setShowProfileEditor(false)}
 					/>

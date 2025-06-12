@@ -2,18 +2,19 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { Clock, Users, Star, CheckCircle, Play } from 'lucide-react';
 import coursesData from '../data/courses.json';
-import userData from '../data/users.json';
+import { useAuth } from '../contexts/AuthContext';
 
 const CoursePage = () => {
 	const { courseId } = useParams();
+	const { user } = useAuth();
 	const course = coursesData.courses.find((c) => c.id === courseId);
-	const student = userData.users.find((user) => !user.isAdmin);
 
 	if (!course) {
 		return <div>Course not found</div>;
 	}
 
-	const isCompleted = student?.completedCourses?.includes(course.id);
+	// Use the actual authenticated user instead of a hardcoded one
+	const isCompleted = user?.completedCourses?.includes(course.id);
 	const totalLessons = course.modules.reduce(
 		(acc, module) => acc + module.lessons.length,
 		0

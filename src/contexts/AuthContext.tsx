@@ -1,0 +1,363 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, {
+	createContext,
+	useState,
+	useEffect,
+	useContext,
+	ReactNode,
+} from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { userService } from '../services/userService';
+import { AUTH_ERROR_EVENT } from '../services/api';
+
+// Define types for our context
+export interface User {
+	id: number;
+	name: string;
+	email: string;
+	username: string;
+	isAdmin: boolean;
+	role: 'admin' | 'student';
+	city?: string;
+	country?: string;
+	martial_art?: string; // Note the snake_case from backend
+	martialArt?: string; // For frontend consistency
+	experience?: number;
+	avatar?: string;
+	currentCourse?: any;
+	completedCourses?: any[];
+	progress?: number;
+	privacy?: {
+		profile: string;
+		progress: string;
+		courses: string;
+	};
+}
+
+interface AuthContextType {
+	isAuthenticated: boolean;
+	user: User | null;
+	loading: boolean;
+	error: string | null;
+	login: (username: string, password: string) => Promise<void>;
+	register: (userData: any) => Promise<void>;
+	logout: () => void;
+	validateToken: () => Promise<boolean>;
+	updateUserData: (updates: Partial<User>) => void; // Add method to update user data
+}
+
+// Create the context with default values
+const AuthContext = createContext<AuthContextType>({
+	isAuthenticated: false,
+	user: null,
+	loading: false,
+	error: null,
+	login: async () => {},
+	register: async () => {},
+	logout: () => {},
+	validateToken: async () => false,
+	updateUserData: () => {}, // Add default implementation
+});
+
+interface AuthProviderProps {
+	children: ReactNode;
+}
+
+export const AuthProvider = ({ children }: AuthProviderProps) => {
+	// Initialize user from localStorage if available
+	const [user, setUser] = useState<User | null>(() => {
+		const token = localStorage.getItem('authToken');
+		const userId = localStorage.getItem('userId');
+		const savedUser = localStorage.getItem('userData');
+
+		// If we have both token and saved user data, restore the user
+		if (token && userId && savedUser) {
+			try {
+				return JSON.parse(savedUser);
+			} catch (e) {
+				console.error('Failed to parse saved user data', e);
+				return null;
+			}
+		}
+		return null;
+	});
+	const [loading, setLoading] = useState<boolean>(true);
+	const [error, setError] = useState<string | null>(null);
+	const location = useLocation();
+	const navigate = useNavigate();
+
+	// Check if the user is in the app routes
+	const isAppRoute = location.pathname.startsWith('/app');
+
+	// On mount and route change, validate token if in app routes
+	useEffect(() => {
+		const initialize = async () => {
+			if (isAppRoute) {
+				setLoading(true);
+				await validateToken();
+				setLoading(false);
+			} else {
+				// Not in app routes, don't need to validate
+				setLoading(false);
+			}
+		};
+
+		initialize();
+	}, [isAppRoute]);
+
+	// Listen for auth errors from the API service
+	useEffect(() => {
+		const handleAuthError = () => {
+			// Clear user state
+			setUser(null);
+
+			// Only redirect if we're in app routes
+			if (isAppRoute) {
+				navigate('/app/login', { replace: true });
+			}
+		};
+
+		// Add event listener
+		window.addEventListener(AUTH_ERROR_EVENT, handleAuthError);
+
+		// Remove event listener on cleanup
+		return () => {
+			window.removeEventListener(AUTH_ERROR_EVENT, handleAuthError);
+		};
+	}, [navigate, isAppRoute]);
+
+	// Transform API user data to frontend user format and save to localStorage
+	const transformUserData = (apiUser: any): User => {
+		// Convert snake_case to camelCase for consistency in frontend
+		const userForFrontend = {
+			id: apiUser.id,
+			name: apiUser.name,
+			email: apiUser.email,
+			username: apiUser.username,
+			isAdmin: apiUser.is_admin,
+			role: apiUser.is_admin ? 'admin' : 'student',
+
+			// Additional profile fields
+			city: apiUser.city,
+			country: apiUser.country,
+			martial_art: apiUser.martial_art, // Preserve original snake_case
+			martialArt: apiUser.martial_art, // Add camelCase for frontend consistency
+			experience: apiUser.experience,
+			avatar: apiUser.avatar,
+
+			// Privacy settings
+			privacy: apiUser.privacy,
+
+			// Course information
+			currentCourse: apiUser.current_course || null,
+			completedCourses: apiUser.completed_courses || [],
+			progress: apiUser.progress || 0,
+		};
+
+		// Persist user data in localStorage
+		localStorage.setItem('userData', JSON.stringify(userForFrontend));
+
+		return userForFrontend;
+	};
+
+	const login = async (username: string, password: string): Promise<void> => {
+		try {
+			setLoading(true);
+			setError(null);
+
+			// Use the existing userService login method
+			const response = await userService.login(username, password);
+
+			// Get the userId from the response
+			const userId = response.user.id;
+
+			// Store userId in localStorage so we can use it later
+			localStorage.setItem('userId', userId.toString());
+
+			// Immediately fetch the complete user profile after login
+			try {
+				// Get complete user profile after login to ensure we have all fields
+				const profileResponse = await userService.getUserProfile(
+					userId.toString()
+				);
+
+				// Use the complete profile data instead of the limited login response
+				const userForFrontend = transformUserData(profileResponse);
+				setUser(userForFrontend);
+			} catch (profileErr) {
+				console.error(
+					'Error fetching complete profile after login:',
+					profileErr
+				);
+
+				// Fall back to basic user data from login if profile fetch fails
+				const userForFrontend = transformUserData(response.user);
+				setUser(userForFrontend);
+			}
+		} catch (err: any) {
+			console.error('Login error:', err);
+			setError(err.response?.data?.error || 'Login failed. Please try again.');
+			throw err;
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const register = async (userData: any): Promise<void> => {
+		try {
+			setLoading(true);
+			setError(null);
+
+			// Use the existing userService register method
+			const response = await userService.register(userData);
+
+			// Get the userId from the response
+			const userId = response.user.id;
+
+			// Store userId in localStorage so we can use it later
+			localStorage.setItem('userId', userId.toString());
+
+			// Immediately fetch the complete user profile after registration
+			try {
+				// Get complete user profile after registration to ensure we have all fields
+				const profileResponse = await userService.getUserProfile(
+					userId.toString()
+				);
+
+				// Use the complete profile data instead of the limited registration response
+				const userForFrontend = transformUserData(profileResponse);
+				setUser(userForFrontend);
+			} catch (profileErr) {
+				console.error(
+					'Error fetching complete profile after registration:',
+					profileErr
+				);
+
+				// Fall back to basic user data from registration if profile fetch fails
+				const userForFrontend = transformUserData(response.user);
+				setUser(userForFrontend);
+			}
+		} catch (err: any) {
+			console.error('Registration error:', err);
+			setError(
+				err.response?.data?.error || 'Registration failed. Please try again.'
+			);
+			throw err;
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const logout = (): void => {
+		// Use the existing userService logout method to clear token
+		userService.logout();
+
+		// Also clear the user data
+		localStorage.removeItem('userData');
+
+		// Clear user state
+		setUser(null);
+
+		// Redirect to landing page
+		navigate('/');
+	};
+
+	const validateToken = async (): Promise<boolean> => {
+		// Check if we have a token in localStorage
+		const token = localStorage.getItem('authToken');
+
+		if (!token) {
+			setUser(null);
+			return false;
+		}
+
+		try {
+			// Get the current user profile with the token
+			const currentUserId = localStorage.getItem('userId');
+
+			// If userId is missing but we have a token, we should still try to validate
+			// We'll use a different endpoint or try to decode the token
+			if (!currentUserId) {
+				// We could call a "me" endpoint here if your API has one
+				// For now, we'll just maintain the user session to avoid logout on refresh
+				console.warn(
+					'User ID not found, but token exists. Maintaining session.'
+				);
+				// We return true to keep the user logged in
+				return true;
+			}
+
+			const response = await userService.getUserProfile(currentUserId);
+
+			if (response) {
+				// The getUserProfile endpoint returns the user data directly, not nested in a user object
+				// This is different from the login response structure
+				const userForFrontend = transformUserData(response);
+				setUser(userForFrontend);
+				return true;
+			} else {
+				// Invalid response but we don't logout immediately
+				console.warn('Invalid user data received. Maintaining session.');
+				return true;
+			}
+		} catch (err) {
+			// Check if it's a 401 error - only then we should logout
+			if (err?.response?.status === 401) {
+				console.error('Token expired or invalid:', err);
+				userService.logout(); // Clear the invalid token
+				setUser(null);
+				return false;
+			}
+
+			// For other errors (network issues, server problems, etc.),
+			// we maintain the session to avoid breaking the UX
+			console.error('Error validating token, but maintaining session:', err);
+			// Return true to keep the user logged in
+			return true;
+		}
+	};
+
+	// Function to update user data in context and localStorage
+	const updateUserData = (updates: Partial<User>) => {
+		if (!user) return;
+
+		// Update the user state with the new data
+		const updatedUser = {
+			...user,
+			...updates,
+		};
+		setUser(updatedUser);
+
+		// Update localStorage
+		localStorage.setItem('userData', JSON.stringify(updatedUser));
+	};
+
+	return (
+		<AuthContext.Provider
+			value={{
+				isAuthenticated: !!user,
+				user,
+				loading,
+				error,
+				login,
+				register,
+				logout,
+				validateToken,
+				updateUserData,
+			}}
+		>
+			{children}
+		</AuthContext.Provider>
+	);
+};
+
+// Custom hook to use the auth context
+export const useAuth = (): AuthContextType => {
+	const context = useContext(AuthContext);
+	if (!context) {
+		throw new Error('useAuth must be used within an AuthProvider');
+	}
+	return context;
+};
+
+export default AuthContext;

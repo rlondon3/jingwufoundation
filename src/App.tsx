@@ -1,5 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import {
+	BrowserRouter,
+	Routes,
+	Route,
+	Navigate,
+	Outlet,
+} from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import AdminPage from './pages/AdminPage';
@@ -12,131 +18,149 @@ import AdminResourcesPage from './pages/resources/AdminResourcesPage';
 import StudentResourcesPage from './pages/resources/StudentResourcesPage';
 import MessagesPage from './pages/MessagesPage';
 import SettingsPage from './pages/SettingsPage';
-import LoginForm from './components/auth/LoginForm';
+import LoginPage from './pages/LoginPage';
 import AiSifu from './components/ai/AiSifu';
 import LandingPage from './pages/LandingPage';
 import { MessageProvider } from './contexts/MessageContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
-function App() {
-	const [user, setUser] = useState<any>(() => {
-		const savedUser = sessionStorage.getItem('user');
-		return savedUser ? JSON.parse(savedUser) : null;
-	});
+// Dashboard component that renders the appropriate dashboard based on user role
+const Dashboard = () => {
+	const { user } = useAuth();
+	return user?.isAdmin ? <AdminPage /> : <StudentPage />;
+};
+
+// Component that renders the appropriate community page based on user role
+const CommunityPage = () => {
+	const { user } = useAuth();
+	return user?.isAdmin ? <AdminCommunityPage /> : <StudentCommunityPage />;
+};
+
+// Component that renders the appropriate resources page based on user role
+const ResourcesPage = () => {
+	const { user } = useAuth();
+	return user?.isAdmin ? <AdminResourcesPage /> : <StudentResourcesPage />;
+};
+
+// AppLayout component that contains the common layout elements
+const AppLayout = () => {
+	const { user, logout } = useAuth();
 	const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-	useEffect(() => {
-		if (user) {
-			sessionStorage.setItem('user', JSON.stringify(user));
-		} else {
-			sessionStorage.removeItem('user');
-		}
-	}, [user]);
+	if (!user) {
+		return null; // This should never happen due to ProtectedRoute
+	}
 
-	const handleLogin = (userData: any) => {
-		setUser(userData);
-	};
+	return (
+		<MessageProvider>
+			<div className='min-h-screen bg-gray-50'>
+				<Sidebar
+					user={user}
+					onLogout={logout}
+					currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
+					isCollapsed={isSidebarCollapsed}
+				/>
+				<Header
+					user={user}
+					onLogout={logout}
+					onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+					isSidebarCollapsed={isSidebarCollapsed}
+				/>
+				<main
+					className={`transition-all duration-300 ${
+						isSidebarCollapsed ? 'ml-20' : 'ml-64'
+					} pt-16`}
+				>
+					{/* Render the matched route component */}
+					<Outlet />
+				</main>
+				{user && !user.isAdmin && <AiSifu />}
+			</div>
+		</MessageProvider>
+	);
+};
 
-	const handleLogout = () => {
-		setUser(null);
-		sessionStorage.removeItem('user');
-		sessionStorage.removeItem('authToken');
-	};
-
-	const renderApp = () => {
-		if (!user) {
-			return <LoginForm onLogin={handleLogin} />;
-		}
-
-		return (
-			<MessageProvider>
-				<div className='min-h-screen bg-gray-50'>
-					<Sidebar
-						user={user}
-						onLogout={handleLogout}
-						currentPage={window.location.pathname.split('/')[1] || 'dashboard'}
-						isCollapsed={isSidebarCollapsed}
+function App() {
+	return (
+		<BrowserRouter>
+			<AuthProvider>
+				<Routes>
+					{/* Public route - no auth needed */}
+					<Route
+						path='/'
+						element={<LandingPage />}
 					/>
-					<Header
-						user={user}
-						onLogout={handleLogout}
-						onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-						isSidebarCollapsed={isSidebarCollapsed}
+
+					{/* Login route */}
+					<Route
+						path='/app/login'
+						element={<LoginPage />}
 					/>
-					<main
-						className={`transition-all duration-300 ${
-							isSidebarCollapsed ? 'ml-20' : 'ml-64'
-						} pt-16`}
+
+					{/* App routes - require authentication */}
+					<Route
+						path='/app'
+						element={<ProtectedRoute />}
 					>
-						<Routes>
+						<Route element={<AppLayout />}>
 							<Route
-								path='/'
-								element={user.isAdmin ? <AdminPage /> : <StudentPage />}
+								index
+								element={<Dashboard />}
 							/>
 							<Route
-								path='/courses'
+								path='courses'
 								element={<CoursesPage />}
 							/>
 							<Route
-								path='/course/:courseId'
+								path='course/:courseId'
 								element={<CoursePage />}
 							/>
 							<Route
-								path='/community'
-								element={
-									user.isAdmin ? (
-										<AdminCommunityPage />
-									) : (
-										<StudentCommunityPage />
-									)
-								}
+								path='community'
+								element={<CommunityPage />}
 							/>
 							<Route
-								path='/messages'
+								path='messages'
 								element={<MessagesPage />}
 							/>
 							<Route
-								path='/resources'
-								element={
-									user.isAdmin ? (
-										<AdminResourcesPage />
-									) : (
-										<StudentResourcesPage />
-									)
-								}
+								path='resources'
+								element={<ResourcesPage />}
 							/>
 							<Route
-								path='/settings'
+								path='settings'
 								element={<SettingsPage />}
 							/>
-							<Route
-								path='*'
-								element={
-									<Navigate
-										to='/\'
-										replace
-									/>
-								}
-							/>
-						</Routes>
-					</main>
-					{!user.isAdmin && <AiSifu />}
-				</div>
-			</MessageProvider>
-		);
-	};
+						</Route>
+					</Route>
 
-	return (
-		<BrowserRouter>
-			<Routes>
-				<Route
-					path='/'
-					element={<LandingPage />}
-				/>
-				<Route
-					path='/app/*'
-					element={renderApp()}
-				/>
-			</Routes>
+					{/* Admin-only routes */}
+					<Route
+						path='/app/admin'
+						element={<ProtectedRoute requireAdmin={true} />}
+					>
+						<Route element={<AppLayout />}>
+							<Route
+								index
+								element={<Dashboard />}
+							/>
+							{/* Other admin-specific routes can go here */}
+						</Route>
+					</Route>
+
+					{/* Fallback redirect */}
+					<Route
+						path='*'
+						element={
+							<Navigate
+								to='/'
+								replace
+							/>
+						}
+					/>
+				</Routes>
+			</AuthProvider>
 		</BrowserRouter>
 	);
 }

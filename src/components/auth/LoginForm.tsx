@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { userService } from '../../services/userService';
+import { Link, useNavigate } from 'react-router-dom';
 import bannerImg from '../../assets/bannerImg.jpeg';
+import { useAuth } from '../../contexts/AuthContext';
 
-const LoginForm = ({ onLogin }) => {
+const LoginForm: React.FC = () => {
 	const [isLogin, setIsLogin] = useState(true);
 	const [formData, setFormData] = useState({
 		email: '',
@@ -15,50 +15,38 @@ const LoginForm = ({ onLogin }) => {
 		country: '',
 		martial_art: '',
 	});
-	const [error, setError] = useState('');
-	const [loading, setLoading] = useState(false);
-	const [currentImageIndex, setCurrentImageIndex] = useState(0);
+	const [currentImageIndex] = useState(0);
+	const navigate = useNavigate();
+
+	// Use our auth context instead of props and local state
+	const { login, register, loading, error, isAuthenticated, user } = useAuth();
 
 	const backgroundImages = [bannerImg];
 
-	const handleInputChange = (field, value) => {
+	// Redirect if already authenticated
+	useEffect(() => {
+		if (isAuthenticated && user) {
+			// Redirect based on user role
+			navigate('/app', { replace: true });
+		}
+	}, [isAuthenticated, user, navigate]);
+
+	const handleInputChange = (field: string, value: string) => {
 		setFormData((prev) => ({
 			...prev,
 			[field]: value,
 		}));
-		// Clear error when user starts typing
-		if (error) setError('');
 	};
 
-	const handleSubmit = async (e) => {
+	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		setLoading(true);
-		setError('');
 
 		try {
 			if (isLogin) {
-				// Login with username/password
-				const response = await userService.login(
-					formData.username,
-					formData.password
-				);
-
-				// Transform backend response to match your frontend structure
-				const userForFrontend = {
-					id: response.user.id,
-					name: response.user.name,
-					email: response.user.email,
-					username: response.user.username,
-					isAdmin: response.user.is_admin,
-					role: response.user.is_admin ? 'admin' : 'student',
-					currentCourse: null, // Will be loaded separately if needed
-					completedCourses: [], // Will be loaded separately if needed
-					progress: 0, // Will be calculated from enrolled courses
-				};
-
-				onLogin(userForFrontend);
+				// Login with username/password using the auth context
+				await login(formData.username, formData.password);
 			} else {
-				// Registration
+				// Registration using the auth context
 				const registrationData = {
 					name: formData.name,
 					email: formData.email,
@@ -77,30 +65,11 @@ const LoginForm = ({ onLogin }) => {
 					},
 				};
 
-				const response = await userService.register(registrationData);
-
-				// Transform backend response to match your frontend structure
-				const userForFrontend = {
-					id: response.user.id,
-					name: response.user.name,
-					email: response.user.email,
-					username: response.user.username,
-					isAdmin: response.user.is_admin,
-					role: response.user.is_admin ? 'admin' : 'student',
-					currentCourse: null,
-					completedCourses: [],
-					progress: 0,
-				};
-
-				onLogin(userForFrontend);
+				await register(registrationData);
 			}
 		} catch (err) {
-			console.error('Authentication error:', err);
-			setError(
-				err.response?.data?.error || 'Authentication failed. Please try again.'
-			);
-		} finally {
-			setLoading(false);
+			// Error handling is now managed by the AuthContext
+			console.error('Form submission error:', err);
 		}
 	};
 
@@ -237,7 +206,25 @@ const LoginForm = ({ onLogin }) => {
 										placeholder='Martial Art Interest (e.g., Wing Chun, Tai Chi)'
 									/>
 								</div>
-
+								<div>
+									<label
+										htmlFor='email'
+										className='sr-only'
+									>
+										Email address
+									</label>
+									<input
+										id='email'
+										name='email'
+										type='email'
+										autoComplete='email'
+										required
+										value={formData.email}
+										onChange={(e) => handleInputChange('email', e.target.value)}
+										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+										placeholder='Email address'
+									/>
+								</div>
 								<div>
 									<label
 										htmlFor='register-username'
@@ -260,26 +247,6 @@ const LoginForm = ({ onLogin }) => {
 								</div>
 							</>
 						)}
-
-						<div>
-							<label
-								htmlFor='email'
-								className='sr-only'
-							>
-								Email address
-							</label>
-							{/* <input
-								id='email'
-								name='email'
-								type='email'
-								autoComplete='email'
-								required
-								value={formData.email}
-								onChange={(e) => handleInputChange('email', e.target.value)}
-								className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
-								placeholder='Email address'
-							/> */}
-						</div>
 
 						{isLogin && (
 							<div>

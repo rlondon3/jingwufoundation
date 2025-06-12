@@ -3,14 +3,13 @@ import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Course } from '../types';
 import coursesData from '../data/courses.json';
-import userData from '../data/users.json';
 import CourseProgressView from '../components/admin/CourseProgressView';
 import studentProgressData from '../data/studentProgress.json';
+import { useAuth } from '../contexts/AuthContext';
 
 const CoursesPage = () => {
-	const currentUser = JSON.parse(sessionStorage.getItem('user') || '{}');
-	const isAdmin = currentUser.isAdmin;
-	const student = userData.users.find((user) => !user.isAdmin);
+	const { user } = useAuth();
+	const isAdmin = user?.isAdmin || false;
 	const courses = coursesData.courses.map((course) => {
 		const courseRatings = studentProgressData.studentProgress
 			.filter((progress) => progress.courseId === course.id)
@@ -34,11 +33,11 @@ const CoursesPage = () => {
 	);
 
 	const isEnrolled = (courseId: string) => {
-		return student?.currentCourse === courseId;
+		return user?.currentCourse === courseId;
 	};
 
 	const isCompleted = (courseId: string) => {
-		return student?.completedCourses?.includes(courseId);
+		return user?.completedCourses?.includes(courseId);
 	};
 
 	const handleCourseClick = (course: Course) => {
