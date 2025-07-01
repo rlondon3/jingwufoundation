@@ -10,6 +10,7 @@ interface CourseCardProps {
 
 const CourseCard = ({ course }: CourseCardProps) => {
 	const isCompleted = course.completedLessons === course.totalLessons;
+	const hasContent = course.totalLessons > 0;
 
 	return (
 		<motion.div
@@ -96,12 +97,33 @@ const CourseCard = ({ course }: CourseCardProps) => {
 					</div>
 				</div>
 
+				<div className='flex items-center gap-2 mb-4'>
+					{course.instructorAvatar ? (
+						<img
+							src={course.instructorAvatar}
+							alt={course.instructor}
+							className='w-6 h-6 rounded-full object-cover'
+						/>
+					) : (
+						<div className='w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center'>
+							<span className='text-gray-600 font-semibold text-xs'>
+								{course.instructor?.charAt(0)?.toUpperCase() || '?'}
+							</span>
+						</div>
+					)}
+					<span className='text-sm text-gray-600'>{course.instructor}</span>
+				</div>
+
 				<Link
 					to={`/app/course/${course.id}`}
-					className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-2 rounded-lg hover:bg-secondary-600 transition-colors'
+					className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg transition-colors ${
+						hasContent 
+							? 'bg-secondary-500 text-white hover:bg-secondary-600' 
+							: 'bg-gray-400 text-white cursor-not-allowed'
+					}`}
 				>
 					<Play className='w-4 h-4' />
-					<span>{isCompleted ? 'Review Course' : 'Continue Learning'}</span>
+					<span>{hasContent ? 'Enter' : 'Under Construction'}</span>
 				</Link>
 			</motion.div>
 		</motion.div>

@@ -24,6 +24,7 @@ export interface User {
 	martialArt?: string; // For frontend consistency
 	experience?: number;
 	avatar?: string;
+	current_courses?: any[]; // Array of course IDs user is enrolled in
 	currentCourse?: any;
 	completedCourses?: any[];
 	progress?: number;
@@ -135,7 +136,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			email: apiUser.email,
 			username: apiUser.username,
 			isAdmin: apiUser.is_admin,
-			role: apiUser.is_admin ? 'admin' : 'student',
+			role: apiUser.is_admin ? ('admin' as const) : ('student' as const),
 
 			// Additional profile fields
 			city: apiUser.city,
@@ -148,7 +149,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			// Privacy settings
 			privacy: apiUser.privacy,
 
-			// Course information
+			// Course information - FIXED: Add current_courses array
+			current_courses: apiUser.current_courses || [], // This was missing!
 			currentCourse: apiUser.current_course || null,
 			completedCourses: apiUser.completed_courses || [],
 			progress: apiUser.progress || 0,

@@ -1,70 +1,133 @@
 export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'student' | 'instructor' | 'admin';
-  avatar?: string;
-  belt: string;
-  progress: number;
+	id: string;
+	name: string;
+	email: string;
+	role: 'student' | 'instructor' | 'admin';
+	avatar?: string;
+	belt: string;
+	progress: number;
 }
 
+export interface ApiCourse {
+	id: number;
+	title: string;
+	description: string;
+	category: string;
+	thumbnail_url: string;
+	instructor_name: string;
+	skill_level: string;
+	language: string;
+	estimated_hours: number;
+	regular_price: number;
+	prerequisites: string;
+	learning_objectives: string;
+	is_published: boolean;
+	is_series: boolean;
+	created_at: string;
+	updated_at: string;
+	features: CourseFeature[];
+	modules: ApiModule[];
+	module_count?: number;
+}
+
+export interface CourseFeature {
+	id: number;
+	name: string;
+	description: string;
+}
+
+// Selected feature for sending to API
+export interface SelectedFeature {
+	id: number;
+	name: string;
+}
+
+// Frontend Course representation (for UI compatibility)
 export interface Course {
-  id: string;
-  title: string;
-  description: string;
-  thumbnail: string;
-  instructor: string;
-  duration: string;
-  totalLessons: number;
-  completedLessons: number;
-  modules: Module[];
-  skillLevel: 'beginner' | 'intermediate' | 'advanced' | 'all';
-  prerequisites: string[];
-  learningObjectives: string[];
-  estimatedHours: number;
-  category: string;
-  language: string;
-  lastUpdated: string;
-  rating: number;
-  enrolledStudents: number;
-  pricing: {
-    regular: number;
-    discounted: number;
-    currency: string;
-    installments: {
-      available: boolean;
-      months: number;
-      monthlyAmount: number;
-    };
-    features: string[];
-  };
+	id: string;
+	title: string;
+	description: string;
+	thumbnail: string;
+	instructor: string;
+	instructorAvatar?: string;
+	duration: string;
+	totalLessons: number;
+	completedLessons: number;
+	modules: Module[];
+	skillLevel: 'beginner' | 'intermediate' | 'advanced' | 'all';
+	prerequisites: string[];
+	learningObjectives: string[];
+	estimatedHours: number;
+	category: string;
+	language: string;
+	lastUpdated: string;
+	rating: number;
+	enrolledStudents: number;
+	enrollmentData?: any[]; // Array of enrolled student data
+	isPublished?: boolean; // Added field to match backend's is_published
+	isSeries?: boolean; // Added field to match backend's is_series
+	pricing: {
+		regular: number;
+		currency: string;
+		features: SelectedFeature[];
+	};
+}
+
+export interface ApiModule {
+	id: number;
+	course_id: number;
+	title: string;
+	description: string;
+	order_sequence: number;
+	created_at: string;
+	updated_at: string;
+	lessons: ApiLesson[];
+}
+
+export interface ApiLesson {
+	id: number;
+	title: string;
+	lesson_type: 'video' | 'article' | 'quiz';
+	duration_minutes: number;
+	order_sequence: number;
+	is_required: boolean;
+	content_url?: string;
+	content_text?: string;
 }
 
 export interface Module {
-  id: string;
-  title: string;
-  description: string;
-  lessons: Lesson[];
+	id: string;
+	title: string;
+	description: string;
+	lessons: Lesson[];
 }
 
 export interface Question {
-  id: string;
-  text: string;
-  options: string[];
-  correctAnswer: number;
-  explanation: string;
+	id: string;
+	text: string;
+	options: string[];
+	correctAnswer: number;
+	explanation: string;
 }
 
 export interface Lesson {
-  id: string;
-  title: string;
-  type: 'video' | 'article' | 'quiz';
-  duration: string;
-  completed: boolean;
-  content: {
-    videoUrl?: string;
-    description?: string;
-    text?: string;
-    questions?: Question[];
-  };
+	id: string;
+	title: string;
+	type: 'video' | 'article' | 'quiz';
+	duration: string;
+	completed: boolean;
+	order_sequence?: number; // Add order sequence from backend
+	content: {
+		videoUrl?: string;
+		description?: string;
+		text?: string;
+		questions?: Question[];
+	};
+}
+
+export interface CourseProgress {
+	course_title: string;
+	total_lessons: number;
+	completed_lessons: number;
+	progress_percentage: number;
 }

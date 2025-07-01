@@ -1,40 +1,319 @@
 {
-  "quotes": [
-    {
-      "text": "The journey of a thousand miles begins with a single step",
-      "chinese": "千里之行，始於足下",
-      "author": "Laozi",
-      "source": "Dao De Jing"
-    },
-    {
-      "text": "Be still like a mountain and flow like a great river",
-      "chinese": "站如松，動如水",
-      "author": "Traditional",
-      "source": "Tai Chi Classics"
-    },
-    {
-      "text": "By three methods we may learn wisdom: by reflection, by imitation, and by experience",
-      "chinese": "生而知之者，上也；學而知之者，次也；困而學之，又其次也",
-      "author": "Confucius",
-      "source": "The Analects"
-    },
-    {
-      "text": "The soft and weak will overcome the hard and strong",
-      "chinese": "柔弱勝剛強",
-      "author": "Laozi",
-      "source": "Dao De Jing"
-    },
-    {
-      "text": "When the mind is tranquil, all things follow their natural course",
-      "chinese": "心靜則萬物皆靜",
-      "author": "Traditional",
-      "source": "Tai Chi Wisdom"
-    },
-    {
-      "text": "Everything has beauty, but not everyone sees it",
-      "chinese": "萬物皆有美，但並非人人可見",
-      "author": "Confucius",
-      "source": "The Analects"
-    }
-  ]
+	"quotes": [
+		{
+			"text": "The journey of a thousand miles begins with a single step",
+			"chinese": "千里之行，始於足下",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "transformation"
+		},
+		{
+			"text": "Be still like a mountain and flow like a great river",
+			"chinese": "站如松，動如水",
+			"author": "Traditional",
+			"source": "Tai Chi Classics",
+			"category": "martial_arts"
+		},
+		{
+			"text": "By three methods we may learn wisdom: by reflection, by imitation, and by experience",
+			"chinese": "生而知之者，上也；學而知之者，次也；困而學之，又其次也",
+			"author": "Confucius",
+			"source": "The Analects",
+			"category": "transformation"
+		},
+		{
+			"text": "The soft and weak will overcome the hard and strong",
+			"chinese": "柔弱勝剛強",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "combat"
+		},
+		{
+			"text": "When the mind is tranquil, all things follow their natural course",
+			"chinese": "心靜則萬物皆靜",
+			"author": "Traditional",
+			"source": "Tai Chi Wisdom",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Everything has beauty, but not everyone sees it",
+			"chinese": "萬物皆有美，但並非人人可見",
+			"author": "Confucius",
+			"source": "The Analects",
+			"category": "transformation"
+		},
+		{
+			"text": "The perfect man is like water, which nourishes all things but does not compete",
+			"chinese": "上善若水，水善利萬物而不爭",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Return to the original state, to the uncarved block",
+			"chinese": "復歸於樸",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The Dao that can be spoken is not the eternal Dao",
+			"chinese": "道可道，非常道",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Free from desire, you realize the mystery. Caught in desire, you see only the manifestations",
+			"chinese": "常無欲以觀其妙，常有欲以觀其徼",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Heaven is long-enduring and earth everlasting because they do not live for themselves",
+			"chinese": "天長地久。天地所以能長且久者，以其不自生，故能長生",
+			"author": "Laozi",
+			"source": "Dao De Jing",
+			"category": "transformation"
+		},
+		{
+			"text": "When you reach the goal, you are not there yet. When you reach there, you are not the goal",
+			"chinese": "至人無己，神人無功，聖人無名",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The perfect warrior is one who wins without fighting",
+			"chinese": "善戰者，不戰而屈人之兵",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "combat"
+		},
+		{
+			"text": "Flow with whatever may happen and let your mind be free. Stay centered by accepting whatever you are doing",
+			"chinese": "游刃有餘",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "martial_arts"
+		},
+		{
+			"text": "In the midst of winter, I found there was, within me, an invincible summer",
+			"chinese": "夏蟲不可語冰",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The fasting of the mind is better than the fasting of the body",
+			"chinese": "心齋",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Great knowledge is broad and unhurried, while small knowledge is cramped and busy",
+			"chinese": "大知閑閑，小知間間",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "transformation"
+		},
+		{
+			"text": "The useless tree survives while the useful one is cut down",
+			"chinese": "無用之用，是為大用",
+			"author": "Zhuangzi",
+			"source": "Zhuangzi",
+			"category": "transformation"
+		},
+		{
+			"text": "A gentleman must be slow to speak and quick to act",
+			"chinese": "君子欲訥於言而敏於行",
+			"author": "Confucius",
+			"source": "The Analects",
+			"category": "martial_arts"
+		},
+		{
+			"text": "The path of the warrior is to stop the trouble before it starts",
+			"chinese": "止戈為武",
+			"author": "Traditional",
+			"source": "Classical Chinese Wisdom",
+			"category": "combat"
+		},
+		{
+			"text": "If you would govern a state of a thousand chariots, you must pay strict attention to business, be true to your word, be economical in expenditure, and love the people",
+			"chinese": "道千乘之國，敬事而信，節用而愛人，使民以時",
+			"author": "Confucius",
+			"source": "The Analects",
+			"category": "war"
+		},
+		{
+			"text": "The benevolent find joy in mountains; the wise find joy in water",
+			"chinese": "仁者樂山，智者樂水",
+			"author": "Confucius",
+			"source": "The Analects",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The nature of man is good; what is bad is due to activity",
+			"chinese": "人性本善",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "When we have worthy men in positions of responsibility, the people are transformed",
+			"chinese": "得人者興，失人者崩",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "transformation"
+		},
+		{
+			"text": "A great man is he who does not lose his child's heart",
+			"chinese": "大人者，不失其赤子之心者也",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The ten thousand things arise and fall while the Self watches their return",
+			"chinese": "夫物芸芸，各復歸其根",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Cultivate the qi with righteousness and it will grow strong and fill the space between heaven and earth",
+			"chinese": "養吾浩然之氣",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The path is near, but people seek it far away",
+			"chinese": "道在邇而求諸遠",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "transformation"
+		},
+		{
+			"text": "When the ruler is benevolent, the people are also benevolent",
+			"chinese": "君仁莫不仁",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "transformation"
+		},
+		{
+			"text": "Those who follow the Dao of combat do not rely on force",
+			"chinese": "兵者不祥之器",
+			"author": "Mengzi",
+			"source": "Mencius",
+			"category": "combat"
+		},
+		{
+			"text": "In stillness, the muddy water clears",
+			"chinese": "靜而後能安，安而後能慮",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The highest skill is achieved without fighting",
+			"chinese": "不戰而屈人之兵，善之善者也",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "combat"
+		},
+		{
+			"text": "Govern the body like you would govern a nation - with wisdom and restraint",
+			"chinese": "治身如治國",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The way of heaven is to benefit others without harming",
+			"chinese": "天之道，利而不害",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "transformation"
+		},
+		{
+			"text": "When yin and yang are in harmony, the ten thousand things flourish",
+			"chinese": "陰陽調和，萬物生長",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The sage does not attempt anything very big, and thus achieves greatness",
+			"chinese": "聖人不為大，故能成其大",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "transformation"
+		},
+		{
+			"text": "In battle, the mind must be calm as still water",
+			"chinese": "心如止水",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "combat"
+		},
+		{
+			"text": "Victory is achieved by knowing when to fight and when not to fight",
+			"chinese": "知戰不戰，勝乃不殆",
+			"author": "Huangdi",
+			"source": "Yellow Emperor's Classic",
+			"category": "war"
+		},
+		{
+			"text": "The greatest victory is that which requires no battle",
+			"chinese": "不戰而勝",
+			"author": "Traditional",
+			"source": "Art of War Principles",
+			"category": "war"
+		},
+		{
+			"text": "Empty your mind, be formless, shapeless, like water",
+			"chinese": "無形無相，如水無常",
+			"author": "Traditional",
+			"source": "Martial Arts Wisdom",
+			"category": "martial_arts"
+		},
+		{
+			"text": "The immortal within is awakened through inner fire",
+			"chinese": "內丹成就，真人現前",
+			"author": "Traditional",
+			"source": "Daoist Alchemy",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "Refine the essence, transform the qi, nurture the spirit",
+			"chinese": "煉精化氣，煉氣化神",
+			"author": "Traditional",
+			"source": "Daoist Alchemy",
+			"category": "inner_alchemy"
+		},
+		{
+			"text": "The true warrior conquers himself before conquering others",
+			"chinese": "勝人者有力，自勝者強",
+			"author": "Traditional",
+			"source": "Martial Philosophy",
+			"category": "combat"
+		},
+		{
+			"text": "In combat, adapt like flowing water to overcome any obstacle",
+			"chinese": "兵無常勢，水無常形",
+			"author": "Traditional",
+			"source": "Strategic Classics",
+			"category": "combat"
+		},
+		{
+			"text": "The transformation of lead into gold begins within",
+			"chinese": "鉛汞相投，金丹大道",
+			"author": "Traditional",
+			"source": "Inner Alchemy Texts",
+			"category": "inner_alchemy"
+		}
+	]
 }

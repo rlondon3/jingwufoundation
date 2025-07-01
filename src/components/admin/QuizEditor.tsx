@@ -107,7 +107,18 @@ const QuizEditor = ({ content, onChange }: QuizEditorProps) => {
               <input
                 type="text"
                 value={question.text}
-                onChange={(e) => updateQuestion(questionIndex, { text: e.target.value })}
+                onChange={(e) => {
+                  // Update local state immediately for real-time typing
+                  const updatedQuestions = questions.map((q, i) => 
+                    i === questionIndex ? { ...q, text: e.target.value } : q
+                  );
+                  setQuestions(updatedQuestions);
+                }}
+                onBlur={(e) => {
+                  // Update parent state only when field loses focus
+                  console.log('QuizEditor question text onBlur:', e.target.value);
+                  onChange({ ...content, questions });
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 placeholder="Enter your question"
               />
@@ -129,7 +140,23 @@ const QuizEditor = ({ content, onChange }: QuizEditorProps) => {
                     <input
                       type="text"
                       value={option}
-                      onChange={(e) => updateOption(questionIndex, optionIndex, e.target.value)}
+                      onChange={(e) => {
+                        // Update local state immediately for real-time typing
+                        const updatedQuestions = questions.map((q, i) => {
+                          if (i === questionIndex) {
+                            const newOptions = [...q.options];
+                            newOptions[optionIndex] = e.target.value;
+                            return { ...q, options: newOptions };
+                          }
+                          return q;
+                        });
+                        setQuestions(updatedQuestions);
+                      }}
+                      onBlur={(e) => {
+                        // Update parent state only when field loses focus
+                        console.log('QuizEditor option onBlur:', e.target.value);
+                        onChange({ ...content, questions });
+                      }}
                       className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                       placeholder={`Option ${optionIndex + 1}`}
                     />
@@ -160,7 +187,18 @@ const QuizEditor = ({ content, onChange }: QuizEditorProps) => {
               </label>
               <textarea
                 value={question.explanation}
-                onChange={(e) => updateQuestion(questionIndex, { explanation: e.target.value })}
+                onChange={(e) => {
+                  // Update local state immediately for real-time typing
+                  const updatedQuestions = questions.map((q, i) => 
+                    i === questionIndex ? { ...q, explanation: e.target.value } : q
+                  );
+                  setQuestions(updatedQuestions);
+                }}
+                onBlur={(e) => {
+                  // Update parent state only when field loses focus
+                  console.log('QuizEditor explanation onBlur:', e.target.value);
+                  onChange({ ...content, questions });
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 rows={3}
                 placeholder="Explain why this answer is correct"

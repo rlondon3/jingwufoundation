@@ -24,11 +24,14 @@ export type ApiInstance = AxiosInstance;
 
 // Create axios instance with base configuration
 const api: AxiosInstance = axios.create({
-	baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3051',
+	baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000',
 	headers: {
 		'Content-Type': 'application/json',
 	},
 });
+
+// Log the base URL for debugging
+console.log('API base URL:', api.defaults.baseURL);
 
 // Add request interceptor to include auth token
 api.interceptors.request.use(
@@ -55,10 +58,17 @@ export const dispatchAuthError = (): void => {
 
 // Add response interceptor for error handling
 api.interceptors.response.use(
-	(response: AxiosResponse): AxiosResponse => response,
+	(response: AxiosResponse): AxiosResponse => {
+		console.log(`API Success [${response.config.method?.toUpperCase()}] ${response.config.url}:`, response.status);
+		return response;
+	},
 	(error: AxiosError): Promise<AxiosError> => {
-		if (error.response?.status === 401) {
-			// Handle unauthorized errors
+		const method = error.config?.method?.toUpperCase() || 'UNKNOWN';
+		const url = error.config?.url || 'UNKNOWN';
+		console.error(`API Error [${method}] ${url}:`, error.message);
+		
+		if (error.response?.status === 401 || error.code === 'ECONNABORTED' || error.message === 'Request aborted') {
+			// Handle unauthorized errors and connection issues
 			dispatchAuthError();
 			// Clear auth data
 			localStorage.removeItem('authToken');

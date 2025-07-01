@@ -1,558 +1,702 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2 } from 'lucide-react';
-import type { Course } from '../../types';
+import { X, Plus, Trash2, Camera } from 'lucide-react';
+import type { Course, SelectedFeature } from '../../types';
+
+// Available course features from the database
+const AVAILABLE_FEATURES = [
+	{ id: 1, name: 'Video Content' },
+	{ id: 2, name: 'Downloadable Resources' },
+	{ id: 3, name: 'Community Access' },
+	{ id: 4, name: 'Certificate of Completion' },
+	{ id: 5, name: 'Lifetime Access' },
+	{ id: 6, name: 'Mobile Compatible' },
+	{ id: 7, name: 'Subtitles Available' },
+	{ id: 8, name: 'Interactive Quizzes' },
+];
 
 interface CourseEditorProps {
-  course?: Course;
-  onSave: (course: Course) => void;
-  onClose: () => void;
+	course?: Course;
+	onSave: (course: Course) => void;
+	onClose: () => void;
 }
 
-const CourseEditor = ({ course: initialCourse, onSave, onClose }: CourseEditorProps) => {
-  const [course, setCourse] = useState<Partial<Course>>(
-    initialCourse || {
-      title: '',
-      description: '',
-      thumbnail: '',
-      instructor: '',
-      skillLevel: 'beginner',
-      prerequisites: [],
-      learningObjectives: [],
-      estimatedHours: 0,
-      category: '',
-      language: 'English',
-      lastUpdated: new Date().toISOString().split('T')[0],
-      rating: 0,
-      enrolledStudents: 0,
-      modules: [],
-      pricing: {
-        regular: 199.99,
-        discounted: 149.99,
-        currency: 'USD',
-        installments: {
-          available: true,
-          months: 3,
-          monthlyAmount: 49.99
-        },
-        features: [
-          'Lifetime access to course content',
-          'Certificate of completion',
-          '1-on-1 feedback sessions',
-          'Access to student community',
-          'Mobile app access'
-        ]
-      }
-    }
-  );
+const CourseEditor = ({
+	course: initialCourse,
+	onSave,
+	onClose,
+}: CourseEditorProps) => {
+	const [course, setCourse] = useState<Partial<Course>>(
+		initialCourse || {
+			title: '',
+			description: '',
+			thumbnail: '',
+			instructor: '',
+			skillLevel: 'beginner',
+			prerequisites: [],
+			learningObjectives: [],
+			estimatedHours: 0,
+			category: '',
+			language: 'English',
+			lastUpdated: new Date().toISOString().split('T')[0],
+			rating: 0,
+			enrolledStudents: 0,
+			isPublished: true, // Default to published
+			isSeries: false, // Default to single course
+			modules: [],
+			pricing: {
+				regular: 199.99,
+				currency: 'USD',
+				features: [
+					{ id: 5, name: 'Lifetime Access' },
+					{ id: 4, name: 'Certificate of Completion' },
+					{ id: 3, name: 'Community Access' },
+				],
+			},
+		}
+	);
 
-  const [newPrerequisite, setNewPrerequisite] = useState('');
-  const [newObjective, setNewObjective] = useState('');
-  const [newFeature, setNewFeature] = useState('');
+	const [newPrerequisite, setNewPrerequisite] = useState('');
+	const [newObjective, setNewObjective] = useState('');
+	const [selectedFeatureId, setSelectedFeatureId] = useState<number>(0);
+	const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  const handlePrerequisiteKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addPrerequisite();
-    }
-  };
+	const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
 
-  const handleObjectiveKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addObjective();
-    }
-  };
+		// File validation
+		if (file.size > 5 * 1024 * 1024) { // 5MB limit
+			alert('Please choose an image smaller than 5MB');
+			return;
+		}
 
-  const handleFeatureKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addFeature();
-    }
-  };
+		if (!file.type.startsWith('image/')) {
+			alert('Please choose an image file');
+			return;
+		}
 
-  const addPrerequisite = () => {
-    if (newPrerequisite.trim()) {
-      const updatedPrerequisites = [...(course.prerequisites || []), newPrerequisite.trim()];
-      setCourse(prev => ({
-        ...prev,
-        prerequisites: updatedPrerequisites
-      }));
-      setNewPrerequisite('');
-    }
-  };
+		try {
+			setIsUploadingImage(true);
 
-  const removePrerequisite = (index: number) => {
-    const updatedPrerequisites = (course.prerequisites || []).filter((_, i) => i !== index);
-    setCourse(prev => ({
-      ...prev,
-      prerequisites: updatedPrerequisites
-    }));
-  };
+			// Prepare FormData for Cloudinary
+			const uploadData = new FormData();
+			uploadData.append('file', file);
+			uploadData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+			uploadData.append('folder', 'course-thumbnails');
 
-  const addObjective = () => {
-    if (newObjective.trim()) {
-      const updatedObjectives = [...(course.learningObjectives || []), newObjective.trim()];
-      setCourse(prev => ({
-        ...prev,
-        learningObjectives: updatedObjectives
-      }));
-      setNewObjective('');
-    }
-  };
+			// Upload to Cloudinary
+			const response = await fetch(
+				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
+				{
+					method: 'POST',
+					body: uploadData,
+				}
+			);
 
-  const removeObjective = (index: number) => {
-    const updatedObjectives = (course.learningObjectives || []).filter((_, i) => i !== index);
-    setCourse(prev => ({
-      ...prev,
-      learningObjectives: updatedObjectives
-    }));
-  };
+			if (!response.ok) {
+				throw new Error('Upload failed');
+			}
 
-  const addFeature = () => {
-    if (newFeature.trim()) {
-      const updatedFeatures = [...(course.pricing?.features || []), newFeature.trim()];
-      setCourse(prev => ({
-        ...prev,
-        pricing: {
-          ...(prev.pricing || {}),
-          features: updatedFeatures
-        }
-      }));
-      setNewFeature('');
-    }
-  };
+			const data = await response.json();
+			
+			// Update with Cloudinary URL
+			const thumbnailUrl = data.secure_url;
+			setCourse({ ...course, thumbnail: thumbnailUrl });
+		} catch (error) {
+			console.error('Upload error:', error);
+			alert('Failed to upload image. Please try again.');
+		} finally {
+			setIsUploadingImage(false);
+		}
+	};
 
-  const removeFeature = (index: number) => {
-    const updatedFeatures = (course.pricing?.features || []).filter((_, i) => i !== index);
-    setCourse(prev => ({
-      ...prev,
-      pricing: {
-        ...(prev.pricing || {}),
-        features: updatedFeatures
-      }
-    }));
-  };
+	const handlePrerequisiteKeyDown = (e: React.KeyboardEvent) => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			addPrerequisite();
+		}
+	};
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({
-      id: course.id || `course-${Date.now()}`,
-      title: course.title || 'Untitled Course',
-      description: course.description || '',
-      thumbnail: course.thumbnail || 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1000&q=80',
-      instructor: course.instructor || 'Instructor Name',
-      duration: `${course.estimatedHours || 0}h 0m`,
-      totalLessons: course.totalLessons || 0,
-      completedLessons: course.completedLessons || 0,
-      modules: course.modules || [],
-      skillLevel: course.skillLevel || 'beginner',
-      prerequisites: course.prerequisites || [],
-      learningObjectives: course.learningObjectives || [],
-      estimatedHours: course.estimatedHours || 0,
-      category: course.category || 'General',
-      language: course.language || 'English',
-      lastUpdated: new Date().toISOString().split('T')[0],
-      rating: course.rating || 0,
-      enrolledStudents: course.enrolledStudents || 0,
-      pricing: {
-        regular: course.pricing?.regular || 199.99,
-        discounted: course.pricing?.discounted || 149.99,
-        currency: course.pricing?.currency || 'USD',
-        installments: {
-          available: course.pricing?.installments?.available ?? true,
-          months: course.pricing?.installments?.months || 3,
-          monthlyAmount: course.pricing?.installments?.monthlyAmount || 49.99
-        },
-        features: course.pricing?.features || [
-          'Lifetime access to course content',
-          'Certificate of completion',
-          '1-on-1 feedback sessions',
-          'Access to student community',
-          'Mobile app access'
-        ]
-      }
-    });
-  };
+	const handleObjectiveKeyDown = (e: React.KeyboardEvent) => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			addObjective();
+		}
+	};
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-          <h2 className="text-lg font-semibold">
-            {initialCourse ? 'Edit Course' : 'Create New Course'}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+	const addPrerequisite = () => {
+		if (newPrerequisite.trim()) {
+			const updatedPrerequisites = [
+				...(course.prerequisites || []),
+				newPrerequisite.trim(),
+			];
+			setCourse((prev) => ({
+				...prev,
+				prerequisites: updatedPrerequisites,
+			}));
+			setNewPrerequisite('');
+		}
+	};
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Course Title
-              </label>
-              <input
-                type="text"
-                value={course.title}
-                onChange={(e) => setCourse({ ...course, title: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Enter course title"
-              />
-            </div>
+	const removePrerequisite = (index: number) => {
+		const updatedPrerequisites = (course.prerequisites || []).filter(
+			(_, i) => i !== index
+		);
+		setCourse((prev) => ({
+			...prev,
+			prerequisites: updatedPrerequisites,
+		}));
+	};
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Category
-              </label>
-              <input
-                type="text"
-                value={course.category}
-                onChange={(e) => setCourse({ ...course, category: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="e.g., Martial Arts, Self Defense"
-              />
-            </div>
-          </div>
+	const addObjective = () => {
+		if (newObjective.trim()) {
+			const updatedObjectives = [
+				...(course.learningObjectives || []),
+				newObjective.trim(),
+			];
+			setCourse((prev) => ({
+				...prev,
+				learningObjectives: updatedObjectives,
+			}));
+			setNewObjective('');
+		}
+	};
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Description
-            </label>
-            <textarea
-              value={course.description}
-              onChange={(e) => setCourse({ ...course, description: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              rows={4}
-              placeholder="Enter course description"
-            />
-          </div>
+	const removeObjective = (index: number) => {
+		const updatedObjectives = (course.learningObjectives || []).filter(
+			(_, i) => i !== index
+		);
+		setCourse((prev) => ({
+			...prev,
+			learningObjectives: updatedObjectives,
+		}));
+	};
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Thumbnail URL
-              </label>
-              <input
-                type="url"
-                value={course.thumbnail}
-                onChange={(e) => setCourse({ ...course, thumbnail: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Enter thumbnail URL"
-              />
-            </div>
+	const addFeature = () => {
+		if (selectedFeatureId <= 0) return;
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Instructor Name
-              </label>
-              <input
-                type="text"
-                value={course.instructor}
-                onChange={(e) => setCourse({ ...course, instructor: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Enter instructor name"
-              />
-            </div>
-          </div>
+		// Find the selected feature
+		const featureToAdd = AVAILABLE_FEATURES.find(
+			(f) => f.id === selectedFeatureId
+		);
+		if (!featureToAdd) return;
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Skill Level
-              </label>
-              <select
-                value={course.skillLevel}
-                onChange={(e) => setCourse({ ...course, skillLevel: e.target.value as Course['skillLevel'] })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-            </div>
+		// Create a copy of the current features array or empty array if undefined
+		const currentFeatures = Array.isArray(course.pricing?.features)
+			? [...course.pricing.features]
+			: [];
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Language
-              </label>
-              <input
-                type="text"
-                value={course.language}
-                onChange={(e) => setCourse({ ...course, language: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="e.g., English"
-              />
-            </div>
+		// Check if feature is already added
+		if (currentFeatures.some((f) => f.id === featureToAdd.id)) {
+			console.log('Feature already added:', featureToAdd.name);
+			return;
+		}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Estimated Hours
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={course.estimatedHours}
-                onChange={(e) => setCourse({ ...course, estimatedHours: parseInt(e.target.value) || 0 })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              />
-            </div>
-          </div>
+		// Add the new feature to the copy
+		const updatedFeatures = [
+			...currentFeatures,
+			{ id: featureToAdd.id, name: featureToAdd.name },
+		];
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Regular Price
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={course.pricing?.regular || 0}
-                  onChange={(e) => setCourse({
-                    ...course,
-                    pricing: {
-                      ...(course.pricing || {}),
-                      regular: parseFloat(e.target.value) || 0
-                    }
-                  })}
-                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                />
-              </div>
-            </div>
+		// Update the course state with the new features array
+		setCourse((prev) => ({
+			...prev,
+			pricing: {
+				...(prev.pricing || {}),
+				features: updatedFeatures,
+			},
+		}));
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Discounted Price
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={course.pricing?.discounted || 0}
-                  onChange={(e) => setCourse({
-                    ...course,
-                    pricing: {
-                      ...(course.pricing || {}),
-                      discounted: parseFloat(e.target.value) || 0
-                    }
-                  })}
-                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-          </div>
+		// Reset the dropdown
+		setSelectedFeatureId(0);
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Installments Available
-              </label>
-              <select
-                value={course.pricing?.installments?.available ? 'true' : 'false'}
-                onChange={(e) => setCourse({
-                  ...course,
-                  pricing: {
-                    ...(course.pricing || {}),
-                    installments: {
-                      ...(course.pricing?.installments || {}),
-                      available: e.target.value === 'true'
-                    }
-                  }
-                })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              >
-                <option value="true">Yes</option>
-                <option value="false">No</option>
-              </select>
-            </div>
+		console.log('Feature added:', featureToAdd.name);
+		console.log('Updated features:', updatedFeatures);
+	};
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Number of Months
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={course.pricing?.installments?.months || 3}
-                onChange={(e) => setCourse({
-                  ...course,
-                  pricing: {
-                    ...(course.pricing || {}),
-                    installments: {
-                      ...(course.pricing?.installments || {}),
-                      months: parseInt(e.target.value) || 3
-                    }
-                  }
-                })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-              />
-            </div>
+	const removeFeature = (featureId: number) => {
+		// Make sure features array exists
+		if (!course.pricing?.features) return;
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Monthly Amount
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={course.pricing?.installments?.monthlyAmount || 0}
-                  onChange={(e) => setCourse({
-                    ...course,
-                    pricing: {
-                      ...(course.pricing || {}),
-                      installments: {
-                        ...(course.pricing?.installments || {}),
-                        monthlyAmount: parseFloat(e.target.value) || 0
-                      }
-                    }
-                  })}
-                  className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-          </div>
+		// Create a copy of the current features array
+		const currentFeatures = [...course.pricing.features];
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Prerequisites
-            </label>
-            <div className="flex gap-2 mb-2">
-              <input
-                type="text"
-                value={newPrerequisite}
-                onChange={(e) => setNewPrerequisite(e.target.value)}
-                onKeyDown={handlePrerequisiteKeyDown}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Add a prerequisite"
-              />
-              <button
-                type="button"
-                onClick={addPrerequisite}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                <Plus className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              {course.prerequisites?.map((prerequisite, index) => (
-                <div key={index} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg">
-                  <span>{prerequisite}</span>
-                  <button
-                    type="button"
-                    onClick={() => removePrerequisite(index)}
-                    className="text-gray-400 hover:text-red-500 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+		// Get the feature being removed (for logging)
+		const removedFeature = currentFeatures.find((f) => f.id === featureId);
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Learning Objectives
-            </label>
-            <div className="flex gap-2 mb-2">
-              <input
-                type="text"
-                value={newObjective}
-                onChange={(e) => setNewObjective(e.target.value)}
-                onKeyDown={handleObjectiveKeyDown}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Add a learning objective"
-              />
-              <button
-                type="button"
-                onClick={addObjective}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                <Plus className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              {course.learningObjectives?.map((objective, index) => (
-                <div key={index} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg">
-                  <span>{objective}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeObjective(index)}
-                    className="text-gray-400 hover:text-red-500 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+		// Remove the feature with the specified id
+		const updatedFeatures = currentFeatures.filter(
+			(feature) => feature.id !== featureId
+		);
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Course Features
-            </label>
-            <div className="flex gap-2 mb-2">
-              <input
-                type="text"
-                value={newFeature}
-                onChange={(e) => setNewFeature(e.target.value)}
-                onKeyDown={handleFeatureKeyDown}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Add a course feature"
-              />
-              <button
-                type="button"
-                onClick={addFeature}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-              >
-                <Plus className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              {course.pricing?.features?.map((feature, index) => (
-                <div key={index} className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg">
-                  <span>{feature}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeFeature(index)}
-                    className="text-gray-400 hover:text-red-500 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+		// Update the course state with the new features array
+		setCourse((prev) => ({
+			...prev,
+			pricing: {
+				...(prev.pricing || {}),
+				features: updatedFeatures,
+			},
+		}));
 
-          <div className="flex justify-end gap-2 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
-            >
-              {initialCourse ? 'Save Changes' : 'Create Course'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+		console.log('Feature removed:', removedFeature?.name);
+		console.log('Updated features:', updatedFeatures);
+	};
+
+	const handleSubmit = (e: React.FormEvent) => {
+		e.preventDefault();
+
+		// Ensure course features are properly handled
+		const courseFeatures = Array.isArray(course.pricing?.features)
+			? [...course.pricing.features]
+			: [
+					{ id: 5, name: 'Lifetime Access' },
+					{ id: 4, name: 'Certificate of Completion' },
+					{ id: 3, name: 'Community Access' },
+			  ];
+
+		console.log('Course features at submit:', courseFeatures);
+
+		const courseToSave = {
+			id: course.id || `course-${Date.now()}`,
+			title: course.title || 'Untitled Course',
+			description: course.description || '',
+			thumbnail:
+				course.thumbnail ||
+				'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=1000&q=80',
+			instructor: course.instructor || 'Instructor Name',
+			duration: `${course.estimatedHours || 0}h 0m`,
+			totalLessons: course.totalLessons || 0,
+			completedLessons: course.completedLessons || 0,
+			modules: course.modules || [],
+			skillLevel: course.skillLevel || 'beginner',
+			prerequisites: course.prerequisites || [],
+			learningObjectives: course.learningObjectives || [],
+			estimatedHours: course.estimatedHours || 0,
+			category: course.category || 'General',
+			language: course.language || 'English',
+			lastUpdated: new Date().toISOString().split('T')[0],
+			rating: course.rating || 0,
+			enrolledStudents: course.enrolledStudents || 0,
+			isPublished: course.isPublished !== undefined ? course.isPublished : true,
+			isSeries: course.isSeries || false,
+			pricing: {
+				regular: course.pricing?.regular || 199.99,
+				currency: 'USD',
+				features: courseFeatures,
+			},
+		};
+
+		console.log('Saving course with data:', courseToSave);
+		onSave(courseToSave);
+	};
+
+	return (
+		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
+			<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto'>
+				<div className='flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white'>
+					<h2 className='text-lg font-semibold'>
+						{initialCourse ? 'Edit Course' : 'Create New Course'}
+					</h2>
+					<button
+						onClick={onClose}
+						className='text-gray-400 hover:text-gray-600 transition-colors'
+					>
+						<X className='w-5 h-5' />
+					</button>
+				</div>
+
+				<form
+					onSubmit={handleSubmit}
+					className='p-4 space-y-4'
+				>
+					<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Course Title
+							</label>
+							<input
+								type='text'
+								value={course.title}
+								onChange={(e) =>
+									setCourse({ ...course, title: e.target.value })
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='Enter course title'
+							/>
+						</div>
+
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Category
+							</label>
+							<input
+								type='text'
+								value={course.category}
+								onChange={(e) =>
+									setCourse({ ...course, category: e.target.value })
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='e.g., Martial Arts, Self Defense'
+							/>
+						</div>
+					</div>
+
+					<div>
+						<label className='block text-sm font-medium text-gray-700 mb-1'>
+							Description
+						</label>
+						<textarea
+							value={course.description}
+							onChange={(e) =>
+								setCourse({ ...course, description: e.target.value })
+							}
+							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							rows={4}
+							placeholder='Enter course description'
+						/>
+					</div>
+
+					<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Course Thumbnail
+							</label>
+							<div className='relative inline-block'>
+								{course.thumbnail && !isUploadingImage ? (
+									<img
+										src={course.thumbnail}
+										alt='Course thumbnail'
+										className='w-32 h-20 rounded-lg object-cover border border-gray-300'
+									/>
+								) : isUploadingImage ? (
+									<div className='w-32 h-20 rounded-lg bg-gray-100 border border-gray-300 flex items-center justify-center'>
+										<div className='text-sm text-gray-500'>Uploading...</div>
+									</div>
+								) : (
+									<div className='w-32 h-20 rounded-lg bg-gray-100 border border-gray-300 flex items-center justify-center'>
+										<div className='text-sm text-gray-500'>No image</div>
+									</div>
+								)}
+								
+								<label
+									htmlFor='thumbnail-upload'
+									className='absolute bottom-0 right-0 bg-secondary-500 text-white p-2 rounded-full cursor-pointer hover:bg-secondary-600 transition-colors'
+								>
+									<Camera className='w-4 h-4' />
+								</label>
+								
+								<input
+									type='file'
+									id='thumbnail-upload'
+									accept='image/*'
+									onChange={handleImageChange}
+									className='hidden'
+									disabled={isUploadingImage}
+								/>
+							</div>
+						</div>
+
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Instructor Name
+							</label>
+							<input
+								type='text'
+								value={course.instructor}
+								onChange={(e) =>
+									setCourse({ ...course, instructor: e.target.value })
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='Enter instructor name'
+							/>
+						</div>
+					</div>
+
+					<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Skill Level
+							</label>
+							<select
+								value={course.skillLevel}
+								onChange={(e) =>
+									setCourse({
+										...course,
+										skillLevel: e.target.value as Course['skillLevel'],
+									})
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							>
+								<option value='beginner'>Beginner</option>
+								<option value='intermediate'>Intermediate</option>
+								<option value='advanced'>Advanced</option>
+							</select>
+						</div>
+
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Language
+							</label>
+							<input
+								type='text'
+								value={course.language}
+								onChange={(e) =>
+									setCourse({ ...course, language: e.target.value })
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='e.g., English'
+							/>
+						</div>
+
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Estimated Hours
+							</label>
+							<input
+								type='number'
+								min='0'
+								value={course.estimatedHours}
+								onChange={(e) =>
+									setCourse({
+										...course,
+										estimatedHours: parseInt(e.target.value) || 0,
+									})
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							/>
+						</div>
+					</div>
+
+					<div className='flex items-center gap-6 py-2'>
+						<div className='flex items-center gap-2'>
+							<input
+								type='checkbox'
+								id='is_published'
+								checked={course.isPublished}
+								onChange={(e) =>
+									setCourse({ ...course, isPublished: e.target.checked })
+								}
+								className='rounded text-red-500 focus:ring-red-500'
+							/>
+							<label
+								htmlFor='is_published'
+								className='text-sm font-medium text-gray-700'
+							>
+								Publish Course
+							</label>
+						</div>
+
+						<div className='flex items-center gap-2'>
+							<input
+								type='checkbox'
+								id='is_series'
+								checked={course.isSeries}
+								onChange={(e) =>
+									setCourse({ ...course, isSeries: e.target.checked })
+								}
+								className='rounded text-blue-500 focus:ring-blue-500'
+							/>
+							<label
+								htmlFor='is_series'
+								className='text-sm font-medium text-gray-700'
+							>
+								This is a Series
+							</label>
+						</div>
+					</div>
+
+					<div className='grid grid-cols-1 md:grid-cols-1 gap-4'>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Regular Price
+							</label>
+							<div className='relative'>
+								<span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-500'>
+									$
+								</span>
+								<input
+									type='number'
+									min='0'
+									step='0.01'
+									value={course.pricing?.regular || 0}
+									onChange={(e) =>
+										setCourse({
+											...course,
+											pricing: {
+												...(course.pricing || {}),
+												regular: parseFloat(e.target.value) || 0,
+											},
+										})
+									}
+									className='w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								/>
+							</div>
+						</div>
+					</div>
+
+					<div>
+						<label className='block text-sm font-medium text-gray-700 mb-1'>
+							Prerequisites
+						</label>
+						<div className='flex gap-2 mb-2'>
+							<input
+								type='text'
+								value={newPrerequisite}
+								onChange={(e) => setNewPrerequisite(e.target.value)}
+								onKeyDown={handlePrerequisiteKeyDown}
+								className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='Add a prerequisite'
+							/>
+							<button
+								type='button'
+								onClick={addPrerequisite}
+								className='px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors'
+							>
+								<Plus className='w-5 h-5' />
+							</button>
+						</div>
+						<div className='space-y-2'>
+							{course.prerequisites?.map((prerequisite, index) => (
+								<div
+									key={index}
+									className='flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg'
+								>
+									<span>{prerequisite}</span>
+									<button
+										type='button'
+										onClick={() => removePrerequisite(index)}
+										className='text-gray-400 hover:text-red-500 transition-colors'
+									>
+										<Trash2 className='w-4 h-4' />
+									</button>
+								</div>
+							))}
+						</div>
+					</div>
+
+					<div>
+						<label className='block text-sm font-medium text-gray-700 mb-1'>
+							Learning Objectives
+						</label>
+						<div className='flex gap-2 mb-2'>
+							<input
+								type='text'
+								value={newObjective}
+								onChange={(e) => setNewObjective(e.target.value)}
+								onKeyDown={handleObjectiveKeyDown}
+								className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='Add a learning objective'
+							/>
+							<button
+								type='button'
+								onClick={addObjective}
+								className='px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors'
+							>
+								<Plus className='w-5 h-5' />
+							</button>
+						</div>
+						<div className='space-y-2'>
+							{course.learningObjectives?.map((objective, index) => (
+								<div
+									key={index}
+									className='flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg'
+								>
+									<span>{objective}</span>
+									<button
+										type='button'
+										onClick={() => removeObjective(index)}
+										className='text-gray-400 hover:text-red-500 transition-colors'
+									>
+										<Trash2 className='w-4 h-4' />
+									</button>
+								</div>
+							))}
+						</div>
+					</div>
+
+					<div>
+						<label className='block text-sm font-medium text-gray-700 mb-1'>
+							Course Features
+						</label>
+						<div className='flex gap-2 mb-2'>
+							<select
+								value={selectedFeatureId}
+								onChange={(e) => setSelectedFeatureId(Number(e.target.value))}
+								className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							>
+								<option value='0'>-- Select a feature to add --</option>
+								{AVAILABLE_FEATURES.map((feature) => (
+									<option
+										key={feature.id}
+										value={feature.id}
+										disabled={
+											Array.isArray(course.pricing?.features) &&
+											course.pricing.features.some((f) => f.id === feature.id)
+										}
+									>
+										{feature.name}
+									</option>
+								))}
+							</select>
+							<button
+								type='button'
+								onClick={addFeature}
+								disabled={selectedFeatureId <= 0}
+								className={`px-4 py-2 rounded-lg ${
+									selectedFeatureId <= 0
+										? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+										: 'bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors'
+								}`}
+							>
+								<Plus className='w-5 h-5' />
+							</button>
+						</div>
+						<div className='space-y-2'>
+							{Array.isArray(course.pricing?.features) &&
+							course.pricing.features.length > 0 ? (
+								course.pricing.features.map((feature) => (
+									<div
+										key={feature.id}
+										className='flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg'
+									>
+										<span>{feature.name}</span>
+										<button
+											type='button'
+											onClick={() => removeFeature(feature.id)}
+											className='text-gray-400 hover:text-red-500 transition-colors'
+										>
+											<Trash2 className='w-4 h-4' />
+										</button>
+									</div>
+								))
+							) : (
+								<div className='text-sm text-gray-500 italic p-2'>
+									No features added yet. Select features from the dropdown to
+									highlight what's included in the course.
+								</div>
+							)}
+						</div>
+					</div>
+
+					<div className='flex justify-end gap-2 pt-4'>
+						<button
+							type='button'
+							onClick={onClose}
+							className='px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors'
+						>
+							Cancel
+						</button>
+						<button
+							type='submit'
+							className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors'
+						>
+							{initialCourse ? 'Save Changes' : 'Create Course'}
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	);
 };
 
 export default CourseEditor;

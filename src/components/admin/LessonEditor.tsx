@@ -4,33 +4,85 @@ import type { Lesson } from '../../types';
 import VideoEditor from './VideoEditor';
 import ArticleEditor from './ArticleEditor';
 import QuizEditor from './QuizEditor';
+import courseService from '../../services/courseService';
 
 interface LessonEditorProps {
   lesson: Lesson;
+  moduleId: string;
   onUpdate: (updates: Partial<Lesson>) => void;
   onClose: () => void;
 }
 
-const LessonEditor = ({ lesson, onUpdate, onClose }: LessonEditorProps) => {
+const LessonEditor = ({ lesson, moduleId, onUpdate, onClose }: LessonEditorProps) => {
+  const [title, setTitle] = React.useState(lesson.title);
+  const [duration, setDuration] = React.useState(lesson.duration);
+  const [currentContent, setCurrentContent] = React.useState(lesson.content);
   const renderContentEditor = () => {
     const handleContentUpdate = (content: Lesson['content']) => {
-      onUpdate({ content });
+      console.log('Content updated:', content);
+      setCurrentContent(content); // Update local state with current content
     };
 
     switch (lesson.type) {
       case 'video':
-        return <VideoEditor content={lesson.content} onChange={handleContentUpdate} />;
+        return <VideoEditor content={currentContent} onChange={handleContentUpdate} />;
       case 'article':
-        return <ArticleEditor content={lesson.content} onChange={handleContentUpdate} />;
+        return <ArticleEditor content={currentContent} onChange={handleContentUpdate} />;
       case 'quiz':
-        return <QuizEditor content={lesson.content} onChange={handleContentUpdate} />;
+        return <QuizEditor content={currentContent} onChange={handleContentUpdate} />;
       default:
         return null;
     }
   };
 
-  const handleSave = () => {
-    onClose();
+  const handleSave = async () => {
+    try {
+      // Map content based on lesson type - use CURRENT content from editors
+      let content_url = '';
+      let content_text = '';
+      
+      if (lesson.type === 'video') {
+        content_url = currentContent?.videoUrl || '';
+        content_text = currentContent?.description || ''; // Video description goes to content_text
+      } else if (lesson.type === 'article') {
+        content_url = ''; // Articles don't have URLs
+        content_text = currentContent?.text || ''; // Article content goes to content_text
+      } else if (lesson.type === 'quiz') {
+        content_url = '';
+        content_text = JSON.stringify(currentContent?.questions || []); // Quiz questions as JSON
+      }
+
+      // Prepare lesson updates for API call with all required fields
+      const updates = {
+        module_id: parseInt(moduleId), // Required by backend validation
+        title,
+        lesson_type: lesson.type, // Required by backend validation
+        content_url,
+        content_text,
+        duration_minutes: lesson.type === 'video' ? parseInt(duration.split(' ')[0]) || 0 : 0,
+        order_sequence: lesson.order_sequence || 1, // Use existing order sequence from lesson
+        is_required: true,
+      };
+
+      console.log('Saving lesson updates:', updates);
+      console.log('Lesson object for debugging:', lesson);
+      
+      // Call the API to update the lesson
+      await courseService.updateLesson(lesson.id, updates);
+      
+      // Call parent onUpdate to update local state with all changes
+      onUpdate({ 
+        title, 
+        duration: lesson.type === 'video' ? duration : lesson.duration,
+        content: currentContent
+      });
+      
+      console.log('Lesson saved successfully');
+      onClose();
+    } catch (error) {
+      console.error('Error saving lesson:', error);
+      alert('Failed to save lesson. Please try again.');
+    }
   };
 
   return (
@@ -53,8 +105,11 @@ const LessonEditor = ({ lesson, onUpdate, onClose }: LessonEditorProps) => {
             </label>
             <input
               type="text"
-              value={lesson.title}
-              onChange={(e) => onUpdate({ title: e.target.value })}
+              value={title}
+              onChange={(e) => {
+                console.log('LessonEditor title onChange:', e.target.value);
+                setTitle(e.target.value);
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
             />
           </div>
@@ -66,8 +121,11 @@ const LessonEditor = ({ lesson, onUpdate, onClose }: LessonEditorProps) => {
               </label>
               <input
                 type="text"
-                value={lesson.duration}
-                onChange={(e) => onUpdate({ duration: e.target.value })}
+                value={duration}
+                onChange={(e) => {
+                  console.log('LessonEditor duration onChange:', e.target.value);
+                  setDuration(e.target.value);
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 placeholder="e.g., 10:30"
               />

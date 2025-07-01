@@ -1,29 +1,299 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Clock, Users, Star, CheckCircle, Play } from 'lucide-react';
-import coursesData from '../data/courses.json';
+import courseService from '../services/courseService';
 import { useAuth } from '../contexts/AuthContext';
+import LessonViewer from '../components/course/LessonViewer';
+import type { Lesson } from '../types';
 
 const CoursePage = () => {
 	const { courseId } = useParams();
 	const { user } = useAuth();
-	const course = coursesData.courses.find((c) => c.id === courseId);
+	const [course, setCourse] = useState<any>(null);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [currentLesson, setCurrentLesson] = useState<Lesson | null>(null);
+	const [allLessons, setAllLessons] = useState<Lesson[]>([]);
+	const [isEnrolled, setIsEnrolled] = useState<boolean>(false);
+	const [checkingEnrollment, setCheckingEnrollment] = useState<boolean>(true);
 
-	if (!course) {
-		return <div>Course not found</div>;
+	// Fetch course data from API
+	useEffect(() => {
+		const fetchCourse = async () => {
+			try {
+				setLoading(true);
+
+				// Get the course details
+				const courseData = await courseService.getCourse(courseId!);
+
+				// Get enrollment data using the dedicated enrollments endpoint
+				try {
+					const allEnrollments = await courseService.getAllEnrollments();
+					console.log('All enrollments fetched:', allEnrollments.length);
+
+					// Filter enrollments for this specific course
+					const courseEnrollments = allEnrollments.filter(
+						(enrollment: any) =>
+							String(enrollment.course_id) === String(courseId)
+					);
+
+					console.log(
+						`Course ${courseId} enrollments:`,
+						courseEnrollments.length
+					);
+
+					// Add enrollment data to course
+					courseData.enrolledStudents = courseEnrollments.length;
+					courseData.enrollmentData = courseEnrollments;
+				} catch (enrollmentError) {
+					console.error('Error fetching enrollment data:', enrollmentError);
+					courseData.enrolledStudents = 0;
+					courseData.enrollmentData = [];
+				}
+
+				// Fetch user's lesson completion status if enrolled
+				if (user?.id && courseId) {
+					try {
+						const completedLessons = await courseService.getUserLessonProgress(
+							user.id.toString(),
+							courseId
+						);
+						const completedLessonIds = new Set(
+							completedLessons.map((cl) => cl.lesson_id.toString())
+						);
+
+						// Update course data with completion status
+						courseData.modules = courseData.modules.map((module: any) => ({
+							...module,
+							lessons: module.lessons.map((lesson: any) => ({
+								...lesson,
+								completed: completedLessonIds.has(lesson.id.toString()),
+							})),
+						}));
+
+						console.log(
+							`Applied completion status to ${completedLessons.length} lessons`
+						);
+					} catch (error) {
+						console.error('Error fetching lesson progress:', error);
+					}
+				}
+
+				setCourse(courseData);
+				setError(null);
+
+				// Check if current user is enrolled in this course
+				if (user?.id && courseId) {
+					try {
+						setCheckingEnrollment(true);
+						const enrollmentStatus = await courseService.checkUserEnrollment(
+							user.id.toString(),
+							courseId
+						);
+						setIsEnrolled(enrollmentStatus);
+						console.log('User enrollment status:', enrollmentStatus);
+					} catch (enrollmentError) {
+						console.error('Error checking user enrollment:', enrollmentError);
+						setIsEnrolled(false);
+					} finally {
+						setCheckingEnrollment(false);
+					}
+				} else {
+					setIsEnrolled(false);
+					setCheckingEnrollment(false);
+				}
+
+				// Build flattened lessons array for navigation
+				if (courseData && courseData.modules) {
+					const lessons: Lesson[] = [];
+					courseData.modules.forEach((module: any) => {
+						if (module.lessons) {
+							lessons.push(...module.lessons);
+						}
+					});
+					setAllLessons(lessons);
+				}
+			} catch (err) {
+				console.error('Failed to fetch course:', err);
+				setError('Failed to load course. Please try again later.');
+				setCheckingEnrollment(false);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		if (courseId) {
+			fetchCourse();
+		}
+	}, [courseId, user?.id]);
+
+	const handleLessonClick = (lesson: Lesson) => {
+		setCurrentLesson(lesson);
+	};
+
+	const handleLessonClose = () => {
+		setCurrentLesson(null);
+	};
+
+	const handleNextLesson = () => {
+		if (!currentLesson) return;
+		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
+		if (currentIndex < allLessons.length - 1) {
+			setCurrentLesson(allLessons[currentIndex + 1]);
+		}
+	};
+
+	const handlePreviousLesson = () => {
+		if (!currentLesson) return;
+		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
+		if (currentIndex > 0) {
+			setCurrentLesson(allLessons[currentIndex - 1]);
+		}
+	};
+
+	const handleMarkComplete = async (lessonId: string) => {
+		try {
+			// Call API to mark lesson complete
+			await courseService.markLessonComplete(
+				user?.id?.toString() || '',
+				lessonId
+			);
+
+			// Update local state
+			let updatedCourse: any;
+			setCourse((prevCourse: any) => {
+				updatedCourse = {
+					...prevCourse,
+					modules: prevCourse.modules.map((module: any) => ({
+						...module,
+						lessons: module.lessons.map((lesson: any) =>
+							lesson.id === lessonId ? { ...lesson, completed: true } : lesson
+						),
+					})),
+				};
+				return updatedCourse;
+			});
+
+			// Update allLessons array
+			setAllLessons((prevLessons) =>
+				prevLessons.map((lesson) =>
+					lesson.id === lessonId ? { ...lesson, completed: true } : lesson
+				)
+			);
+
+			// Update current lesson if it's the one being marked complete
+			if (currentLesson && currentLesson.id === lessonId) {
+				setCurrentLesson({ ...currentLesson, completed: true });
+			}
+
+			// Calculate and update course progress
+			if (updatedCourse && user?.id && courseId) {
+				const totalLessons = updatedCourse.modules.reduce(
+					(acc: number, module: any) =>
+						acc + (module.lessons ? module.lessons.length : 0),
+					0
+				);
+				const completedLessons = updatedCourse.modules.reduce(
+					(acc: number, module: any) =>
+						acc +
+						(module.lessons
+							? module.lessons.filter((lesson: any) => lesson.completed).length
+							: 0),
+					0
+				);
+
+				if (totalLessons > 0) {
+					const progressPercentage = Math.round(
+						(completedLessons / totalLessons) * 100
+					);
+					console.log(
+						`Updating course progress: ${completedLessons}/${totalLessons} lessons = ${progressPercentage}%`
+					);
+
+					// Update course progress
+					await courseService.updateCourseProgress(
+						user.id.toString(),
+						courseId,
+						progressPercentage
+					);
+				}
+			}
+
+			console.log('Lesson marked as complete and course progress updated');
+		} catch (error) {
+			console.error('Error marking lesson complete:', error);
+			alert('Failed to mark lesson as complete. Please try again.');
+		}
+	};
+
+	const getCurrentLessonIndex = () => {
+		if (!currentLesson) return -1;
+		return allLessons.findIndex((l) => l.id === currentLesson.id);
+	};
+
+	const handleEnrollment = async () => {
+		if (!user?.id || !courseId) {
+			alert('Please log in to enroll in this course.');
+			return;
+		}
+
+		try {
+			await courseService.enrollInCourse(user.id.toString(), courseId);
+
+			// Update enrollment status immediately
+			setIsEnrolled(true);
+
+			console.log('Successfully enrolled in course');
+		} catch (error) {
+			console.error('Error enrolling in course:', error);
+			alert('Failed to enroll in course. Please try again.');
+		}
+	};
+
+	if (loading) {
+		return (
+			<div className='ml-0 pt-16 p-6'>
+				<div className='max-w-6xl mx-auto flex justify-center items-center h-64'>
+					<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500'></div>
+				</div>
+			</div>
+		);
+	}
+
+	if (error || !course) {
+		return (
+			<div className='ml-0 pt-16 p-6'>
+				<div className='max-w-6xl mx-auto'>
+					<div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative'>
+						<span className='block sm:inline'>
+							{error || 'Course not found'}
+						</span>
+					</div>
+				</div>
+			</div>
+		);
 	}
 
 	// Use the actual authenticated user instead of a hardcoded one
 	const isCompleted = user?.completedCourses?.includes(course.id);
-	const totalLessons = course.modules.reduce(
-		(acc, module) => acc + module.lessons.length,
-		0
-	);
-	const completedLessons = course.modules.reduce(
-		(acc, module) =>
-			acc + module.lessons.filter((lesson) => lesson.completed).length,
-		0
-	);
+	const hasModules = course.modules && course.modules.length > 0;
+	const totalLessons = hasModules
+		? course.modules.reduce(
+				(acc: number, module: any) =>
+					acc + (module.lessons ? module.lessons.length : 0),
+				0
+		  )
+		: 0;
+	const completedLessons = hasModules
+		? course.modules.reduce(
+				(acc: number, module: any) =>
+					acc +
+					(module.lessons
+						? module.lessons.filter((lesson: any) => lesson.completed).length
+						: 0),
+				0
+		  )
+		: 0;
 
 	return (
 		<div className='ml-0 pt-16 p-6'>
@@ -58,24 +328,50 @@ const CoursePage = () => {
 					<div className='p-6'>
 						<div className='flex items-center justify-between mb-8'>
 							<div className='flex items-center gap-4'>
-								<img
-									src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=64&h=64'
-									alt={course.instructor}
-									className='w-16 h-16 rounded-full'
-								/>
+								{course.instructorAvatar ? (
+									<img
+										src={course.instructorAvatar}
+										alt={course.instructor}
+										className='w-16 h-16 rounded-full object-cover'
+									/>
+								) : (
+									<div className='w-16 h-16 rounded-full bg-gray-300 flex items-center justify-center'>
+										<span className='text-gray-600 font-semibold text-lg'>
+											{course.instructor?.charAt(0)?.toUpperCase() || '?'}
+										</span>
+									</div>
+								)}
 								<div>
 									<h3 className='font-medium text-lg'>{course.instructor}</h3>
 									<p className='text-gray-500'>Lead Instructor</p>
 								</div>
 							</div>
-							{isCompleted ? (
-								<button className='px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-medium'>
-									Review Course
-								</button>
+							{!hasModules || totalLessons === 0 ? (
+								<div className='text-center'>
+									<div
+										className='px-6 py-3 bg-gray-400 text-white rounded-lg cursor-not-allowed font-medium'
+										disabled
+									>
+										Under Construction
+									</div>
+								</div>
+							) : isEnrolled ? (
+								<div className='text-center'></div>
 							) : (
-								<button className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'>
-									Continue Learning
-								</button>
+								<div className='text-center'>
+									<div className='mb-2'>
+										<span className='text-2xl font-bold text-secondary-600'>
+											${course.regular_price || 'N/A'}
+										</span>
+									</div>
+									<button
+										onClick={handleEnrollment}
+										className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
+										disabled={checkingEnrollment}
+									>
+										{checkingEnrollment ? 'Checking...' : 'Enroll Now'}
+									</button>
+								</div>
 							)}
 						</div>
 
@@ -121,48 +417,82 @@ const CoursePage = () => {
 
 						<div>
 							<h2 className='text-xl font-semibold mb-4'>Course Content</h2>
-							<div className='space-y-4'>
-								{course.modules.map((module, index) => (
-									<div
-										key={module.id}
-										className='border border-gray-200 rounded-lg overflow-hidden'
-									>
-										<div className='p-4 bg-gray-50 flex items-center justify-between'>
-											<h3 className='font-medium'>
-												Module {index + 1}: {module.title}
-											</h3>
-											<span className='text-sm text-gray-500'>
-												{module.lessons.filter((l) => l.completed).length} /{' '}
-												{module.lessons.length} lessons
-											</span>
-										</div>
-										<div className='divide-y divide-gray-200'>
-											{module.lessons.map((lesson) => (
-												<div
-													key={lesson.id}
-													className='p-4 flex items-center gap-4'
-												>
-													{lesson.completed ? (
-														<CheckCircle className='w-5 h-5 text-green-500' />
-													) : (
-														<Play className='w-5 h-5 text-gray-400' />
-													)}
-													<div className='flex-1'>
-														<h4 className='font-medium'>{lesson.title}</h4>
-														<p className='text-sm text-gray-500'>
-															{lesson.duration}
-														</p>
-													</div>
-												</div>
-											))}
-										</div>
+							{!hasModules || totalLessons === 0 ? (
+								<div className='bg-gray-50 border border-gray-200 rounded-lg p-8 text-center'>
+									<div className='text-gray-400 mb-4'>
+										<Play className='w-16 h-16 mx-auto' />
 									</div>
-								))}
-							</div>
+									<h3 className='text-lg font-medium text-gray-600 mb-2'>
+										Course Under Construction
+									</h3>
+									<p className='text-gray-500'>
+										This course content is currently being developed. Please
+										check back later for updates.
+									</p>
+								</div>
+							) : (
+								<div className='space-y-4'>
+									{course.modules.map((module: any, index: number) => (
+										<div
+											key={module.id}
+											className='border border-gray-200 rounded-lg overflow-hidden'
+										>
+											<div className='p-4 bg-gray-50 flex items-center justify-between'>
+												<h3 className='font-medium'>
+													Module {index + 1}: {module.title}
+												</h3>
+												<span className='text-sm text-gray-500'>
+													{module.lessons
+														? module.lessons.filter((l: any) => l.completed)
+																.length
+														: 0}{' '}
+													/ {module.lessons ? module.lessons.length : 0} lessons
+												</span>
+											</div>
+											{module.lessons && module.lessons.length > 0 && (
+												<div className='divide-y divide-gray-200'>
+													{module.lessons.map((lesson: any) => (
+														<div
+															key={lesson.id}
+															onClick={() => handleLessonClick(lesson)}
+															className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
+														>
+															{lesson.completed ? (
+																<CheckCircle className='w-5 h-5 text-green-500' />
+															) : (
+																<Play className='w-5 h-5 text-gray-400' />
+															)}
+															<div className='flex-1'>
+																<h4 className='font-medium'>{lesson.title}</h4>
+																<p className='text-sm text-gray-500'>
+																	{lesson.duration} • {lesson.type}
+																</p>
+															</div>
+														</div>
+													))}
+												</div>
+											)}
+										</div>
+									))}
+								</div>
+							)}
 						</div>
 					</div>
 				</div>
 			</div>
+
+			{/* Lesson Viewer Modal */}
+			{currentLesson && (
+				<LessonViewer
+					lesson={currentLesson}
+					onClose={handleLessonClose}
+					onNext={handleNextLesson}
+					onPrevious={handlePreviousLesson}
+					onMarkComplete={handleMarkComplete}
+					hasNext={getCurrentLessonIndex() < allLessons.length - 1}
+					hasPrevious={getCurrentLessonIndex() > 0}
+				/>
+			)}
 		</div>
 	);
 };

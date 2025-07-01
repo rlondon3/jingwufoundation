@@ -1,39 +1,55 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Course } from '../types';
-import coursesData from '../data/courses.json';
 import CourseProgressView from '../components/admin/CourseProgressView';
-import studentProgressData from '../data/studentProgress.json';
 import { useAuth } from '../contexts/AuthContext';
+import courseService from '../services/courseService';
 
 const CoursesPage = () => {
 	const { user } = useAuth();
 	const isAdmin = user?.isAdmin || false;
-	const courses = coursesData.courses.map((course) => {
-		const courseRatings = studentProgressData.studentProgress
-			.filter((progress) => progress.courseId === course.id)
-			.map((progress) => progress.rating || 0);
-
-		const averageRating =
-			courseRatings.length > 0
-				? courseRatings.reduce((acc, rating) => acc + rating, 0) /
-				  courseRatings.length
-				: 0;
-
-		return {
-			...course,
-			rating: Number(averageRating.toFixed(1)),
-		};
-	});
+	const [courses, setCourses] = useState<Course[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 	const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 	const [showProgressView, setShowProgressView] = useState(false);
-	const [paymentMethod, setPaymentMethod] = useState<'full' | 'installments'>(
-		'full'
-	);
+
+	useEffect(() => {
+		const fetchCourses = async () => {
+			try {
+				setLoading(true);
+				const coursesData = await courseService.getAllCourses();
+				console.log(
+					'CoursesPage - enrollment data:',
+					coursesData.map((c) => ({
+						title: c.title,
+						enrolledStudents: c.enrolledStudents,
+					}))
+				);
+				setCourses(coursesData);
+				setError(null);
+			} catch (err) {
+				console.error('Failed to fetch courses:', err);
+				setError('Failed to load courses. Please try again later.');
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchCourses();
+	}, []);
 
 	const isEnrolled = (courseId: string) => {
-		return user?.currentCourse === courseId;
+		// Check if user is enrolled by looking at current_courses array
+		return (
+			user?.current_courses?.some(
+				(enrolledCourse: any) =>
+					String(
+						enrolledCourse.id || enrolledCourse.course_id || enrolledCourse
+					) === String(courseId)
+			) || false
+		);
 	};
 
 	const isCompleted = (courseId: string) => {
@@ -63,11 +79,8 @@ const CoursesPage = () => {
 		// In a real app, this would integrate with a payment processor
 		console.log('Processing purchase:', {
 			course: selectedCourse?.title,
-			amount:
-				paymentMethod === 'full'
-					? selectedCourse?.pricing.discounted
-					: selectedCourse?.pricing.installments.monthlyAmount,
-			paymentMethod,
+			amount: selectedCourse?.pricing.regular,
+			currency: selectedCourse?.pricing.currency,
 		});
 		setSelectedCourse(null);
 	};
@@ -77,117 +90,135 @@ const CoursesPage = () => {
 			<div className='max-w-6xl mx-auto'>
 				<h1 className='text-2xl font-bold mb-8'>Available Courses</h1>
 
-				<motion.div
-					className='grid grid-cols-1 gap-6'
-					variants={container}
-					initial='hidden'
-					animate='show'
-				>
-					{courses.map((course) => (
-						<motion.div
-							key={course.id}
-							variants={item}
-							whileHover={{ scale: 1.02 }}
-							onClick={() => handleCourseClick(course)}
-							className='bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer'
-						>
-							<div className='flex'>
-								<motion.div
-									className='w-64 h-48 overflow-hidden'
-									whileHover={{ scale: 1.1 }}
-								>
-									<img
-										src={course.thumbnail}
-										alt={course.title}
-										className='w-full h-full object-cover'
-									/>
-								</motion.div>
-								<motion.div
-									className='flex-1 p-6'
-									initial={{ opacity: 0.9, y: 5 }}
-									whileHover={{ opacity: 1, y: 0 }}
-								>
-									<div className='flex items-start justify-between'>
-										<div>
-											<h2 className='text-xl font-semibold mb-2'>
-												{course.title}
-											</h2>
-											<p className='text-gray-600 mb-4'>{course.description}</p>
-										</div>
-										<div className='flex items-center gap-1'>
-											<Star className='w-5 h-5 text-accent-400 fill-current' />
-											<span className='font-medium'>{course.rating}</span>
-										</div>
-									</div>
+				{loading && (
+					<div className='flex justify-center items-center h-64'>
+						<div className='animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500'></div>
+					</div>
+				)}
 
-									<div className='flex items-center gap-6 text-sm text-gray-500 mb-6'>
-										<div className='flex items-center gap-1'>
-											<Clock className='w-4 h-4' />
-											<span>{course.duration}</span>
-										</div>
-										<div className='flex items-center gap-1'>
-											<Users className='w-4 h-4' />
-											<span>{course.enrolledStudents} students</span>
-										</div>
-										<div className='px-2 py-1 bg-gray-100 rounded text-gray-700'>
-											{course.skillLevel}
-										</div>
-									</div>
+				{error && (
+					<div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6'>
+						<span className='block sm:inline'>{error}</span>
+					</div>
+				)}
 
-									<div className='flex items-center justify-between'>
-										<div className='flex items-center gap-2'>
-											<img
-												src='https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=32&h=32'
-												alt={course.instructor}
-												className='w-8 h-8 rounded-full'
-											/>
-											<span className='text-sm font-medium'>
-												{course.instructor}
-											</span>
+				{!loading && !error && (
+					<motion.div
+						className='grid grid-cols-1 gap-6'
+						variants={container}
+						initial='hidden'
+						animate='show'
+					>
+						{courses.map((course) => (
+							<motion.div
+								key={course.id}
+								variants={item}
+								whileHover={{ scale: 1.02 }}
+								onClick={() => handleCourseClick(course)}
+								className='bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer'
+							>
+								<div className='flex'>
+									<motion.div
+										className='w-64 h-48 overflow-hidden'
+										whileHover={{ scale: 1.1 }}
+									>
+										<img
+											src={course.thumbnail}
+											alt={course.title}
+											className='w-full h-full object-cover'
+										/>
+									</motion.div>
+									<motion.div
+										className='flex-1 p-6'
+										initial={{ opacity: 0.9, y: 5 }}
+										whileHover={{ opacity: 1, y: 0 }}
+									>
+										<div className='flex items-start justify-between'>
+											<div>
+												<h2 className='text-xl font-semibold mb-2'>
+													{course.title}
+												</h2>
+												<p className='text-gray-600 mb-4'>
+													{course.description}
+												</p>
+											</div>
+											<div className='flex items-center gap-1'>
+												<Star className='w-5 h-5 text-accent-400 fill-current' />
+												<span className='font-medium'>{course.rating}</span>
+											</div>
 										</div>
 
-										{!isAdmin &&
-											(isCompleted(course.id) ? (
-												<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
-													Completed
-												</span>
-											) : isEnrolled(course.id) ? (
-												<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
-													Currently Enrolled
-												</span>
-											) : (
-												<div className='text-right'>
-													<div className='flex items-center gap-2 mb-1'>
-														<span className='text-lg font-bold text-secondary-500'>
-															{formatPrice(
-																course.pricing.discounted,
-																course.pricing.currency
-															)}
-														</span>
-														<span className='text-sm text-gray-500 line-through'>
-															{formatPrice(
-																course.pricing.regular,
-																course.pricing.currency
-															)}
+										<div className='flex items-center gap-6 text-sm text-gray-500 mb-6'>
+											<div className='flex items-center gap-1'>
+												<Clock className='w-4 h-4' />
+												<span>{course.duration}</span>
+											</div>
+											<div className='flex items-center gap-1'>
+												<Users className='w-4 h-4' />
+												<span>{course.enrolledStudents} students</span>
+											</div>
+											<div className='px-2 py-1 bg-gray-100 rounded text-gray-700'>
+												{course.skillLevel}
+											</div>
+										</div>
+
+										<div className='flex items-center justify-between'>
+											<div className='flex items-center gap-2'>
+												{course.instructorAvatar ? (
+													<img
+														src={course.instructorAvatar}
+														alt={course.instructor}
+														className='w-8 h-8 rounded-full object-cover'
+													/>
+												) : (
+													<div className='w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center'>
+														<span className='text-gray-600 font-semibold text-xs'>
+															{course.instructor?.charAt(0)?.toUpperCase() || '?'}
 														</span>
 													</div>
-													<button
-														className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-														onClick={(e) => {
-															e.stopPropagation();
-															setSelectedCourse(course);
-														}}
-													>
-														Enroll Now
-													</button>
-												</div>
-											))}
-									</div>
-								</motion.div>
-							</div>
-						</motion.div>
-					))}
-				</motion.div>
+												)}
+												<span className='text-sm font-medium'>
+													{course.instructor}
+												</span>
+											</div>
+
+											{!isAdmin &&
+												(isCompleted(course.id) ? (
+													<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
+														Completed
+													</span>
+												) : isEnrolled(course.id) ? (
+													<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
+														Currently Enrolled
+													</span>
+												) : (
+													<div className='text-right'>
+														<div className='mb-2'>
+															<span className='text-lg font-bold text-secondary-500'>
+																{formatPrice(
+																	course.pricing.regular,
+																	course.pricing.currency
+																)}
+															</span>
+														</div>
+														<button
+															className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+															onClick={(e) => {
+																e.stopPropagation();
+																setSelectedCourse(course);
+															}}
+														>
+															Enroll Now
+														</button>
+													</div>
+												))}
+										</div>
+									</motion.div>
+								</div>
+							</motion.div>
+						))}
+					</motion.div>
+				)}
 
 				{/* Purchase Modal */}
 				<AnimatePresence>
@@ -255,56 +286,18 @@ const CoursesPage = () => {
 									</div>
 
 									<div className='mb-8'>
-										<h4 className='font-medium mb-3'>Payment Options:</h4>
-										<div className='space-y-3'>
-											<button
-												onClick={() => setPaymentMethod('full')}
-												className={`w-full p-4 rounded-lg border ${
-													paymentMethod === 'full'
-														? 'border-secondary-500 bg-secondary-50'
-														: 'border-gray-200 hover:bg-gray-50'
-												}`}
-											>
-												<div className='flex items-center justify-between mb-1'>
-													<span className='font-medium'>Pay in full</span>
-													<span className='text-xl font-bold text-secondary-500'>
-														{formatPrice(
-															selectedCourse.pricing.discounted,
-															selectedCourse.pricing.currency
-														)}
-													</span>
-												</div>
-												<p className='text-sm text-gray-500'>
-													One-time payment, lifetime access
-												</p>
-											</button>
-
-											{selectedCourse.pricing.installments.available && (
-												<button
-													onClick={() => setPaymentMethod('installments')}
-													className={`w-full p-4 rounded-lg border ${
-														paymentMethod === 'installments'
-															? 'border-secondary-500 bg-secondary-50'
-															: 'border-gray-200 hover:bg-gray-50'
-													}`}
-												>
-													<div className='flex items-center justify-between mb-1'>
-														<span className='font-medium'>Pay monthly</span>
-														<span className='text-xl font-bold text-secondary-500'>
-															{formatPrice(
-																selectedCourse.pricing.installments
-																	.monthlyAmount,
-																selectedCourse.pricing.currency
-															)}
-															/mo
-														</span>
-													</div>
-													<p className='text-sm text-gray-500'>
-														{selectedCourse.pricing.installments.months} monthly
-														payments, lifetime access
-													</p>
-												</button>
-											)}
+										<div className='text-center p-6 bg-gray-50 rounded-lg'>
+											<div className='mb-4'>
+												<span className='text-3xl font-bold text-secondary-500'>
+													{formatPrice(
+														selectedCourse.pricing.regular,
+														selectedCourse.pricing.currency
+													)}
+												</span>
+											</div>
+											<p className='text-gray-600'>
+												One-time payment, lifetime access
+											</p>
 										</div>
 									</div>
 
@@ -313,9 +306,7 @@ const CoursesPage = () => {
 										className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium'
 									>
 										<CreditCard className='w-5 h-5' />
-										{paymentMethod === 'full'
-											? 'Purchase Course'
-											: 'Start Monthly Plan'}
+										Purchase Course
 									</button>
 
 									<p className='text-sm text-gray-500 text-center mt-4'>

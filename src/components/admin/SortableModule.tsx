@@ -4,9 +4,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ChevronDown, ChevronRight, Plus, Trash2, Video, FileText, HelpCircle } from 'lucide-react';
 import type { Module, Lesson } from '../../types';
 import LessonEditor from './LessonEditor';
+import courseService from '../../services/courseService';
 
 interface SortableModuleProps {
   module: Module;
+  courseId: string;
   onUpdate: (moduleId: string, updates: Partial<Module>) => void;
   onDelete: (moduleId: string) => void;
   onAddLesson: (moduleId: string, type: Lesson['type']) => void;
@@ -16,6 +18,7 @@ interface SortableModuleProps {
 
 const SortableModule = ({
   module,
+  courseId,
   onUpdate,
   onDelete,
   onAddLesson,
@@ -26,6 +29,7 @@ const SortableModule = ({
   const [isEditing, setIsEditing] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+  const [title, setTitle] = useState(module.title);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -56,6 +60,45 @@ const SortableModule = ({
     if (!isEditing) setIsExpanded(!isExpanded);
   };
 
+  const handleTitleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsEditing(true);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    console.log('handleChange called:', e.target.value);
+    setTitle(e.target.value);
+  };
+
+  const handleSave = async () => {
+    try {
+      // Prepare module updates for API call with all required fields
+      const updates = {
+        course_id: parseInt(courseId), // Required by backend validation
+        title,
+        description: module.description || '', // Keep existing description
+        order_sequence: 1, // TODO: This should be managed properly
+      };
+
+      console.log('Saving module updates:', updates);
+      
+      // Call the API to update the module
+      await courseService.updateModule(module.id, updates);
+      
+      // Call parent onUpdate to update local state
+      onUpdate(module.id, { title });
+      
+      console.log('Module saved successfully');
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Error saving module:', error);
+      alert('Failed to save module. Please try again.');
+      // Reset title to original value on error
+      setTitle(module.title);
+      setIsEditing(false);
+    }
+  };
+
   const handleLessonClick = (lesson: Lesson) => {
     setEditingLesson(lesson);
   };
@@ -73,23 +116,41 @@ const SortableModule = ({
 
         <button onClick={handleTitleClick} className="flex-1">
           {isEditing ? (
-            <input
-              type="text"
-              value={module.title}
-              onChange={(e) => onUpdate(module.id, { title: e.target.value })}
-              onBlur={() => setIsEditing(false)}
-              onKeyDown={(e) => e.key === 'Enter' && setIsEditing(false)}
-              className="w-full px-2 py-1 border border-gray-300 rounded"
-              autoFocus
-            />
-          ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
               {isExpanded ? (
                 <ChevronDown className="w-5 h-5" />
               ) : (
                 <ChevronRight className="w-5 h-5" />
               )}
-              <h3 className="font-medium">{module.title}</h3>
+              <input
+                type="text"
+                value={title}
+                onChange={handleChange}
+                onBlur={handleSave}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSave();
+                  }
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setTitle(module.title);
+                    setIsEditing(false);
+                  }
+                }}
+                className="flex-1 px-2 py-1 border border-gray-300 rounded font-medium"
+                autoFocus
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2" onDoubleClick={handleTitleDoubleClick}>
+              {isExpanded ? (
+                <ChevronDown className="w-5 h-5" />
+              ) : (
+                <ChevronRight className="w-5 h-5" />
+              )}
+              <h3 className="font-medium">{title}</h3>
             </div>
           )}
         </button>
@@ -150,7 +211,7 @@ const SortableModule = ({
       </div>
 
       {isExpanded && (
-        <div className="border-t border-gray-200 p-4 space-y-3">
+        <div className="border-t border-gray-200 p-4 space-y-3">{/* Lessons */}
           {module.lessons.map((lesson) => (
             <button
               key={lesson.id}
@@ -181,6 +242,7 @@ const SortableModule = ({
       {editingLesson && (
         <LessonEditor
           lesson={editingLesson}
+          moduleId={module.id}
           onUpdate={(updates) => {
             onUpdateLesson(module.id, editingLesson.id, updates);
           }}

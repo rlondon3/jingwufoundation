@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMessages } from '../../contexts/MessageContext';
 import coursesData from '../../data/courses.json';
 import resourcesData from '../../data/resources.json';
-import newsData from '../../data/news.json';
+import newsService, { NewsItem } from '../../services/newsService';
 
 interface HeaderProps {
 	user: any;
@@ -32,12 +32,26 @@ const Header = ({
 	const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
 	const [showResults, setShowResults] = useState(false);
 	const [selectedIndex, setSelectedIndex] = useState(-1);
+	const [newsData, setNewsData] = useState<NewsItem[]>([]);
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLDivElement>(null);
 	const navigate = useNavigate();
 	const { unreadCount } = useMessages();
 
 	const notificationCount = unreadCount(user.id);
+
+	// Load news data on component mount
+	useEffect(() => {
+		const loadNews = async () => {
+			try {
+				const news = await newsService.getAllNews();
+				setNewsData(news);
+			} catch (error) {
+				console.error('Failed to load news for search:', error);
+			}
+		};
+		loadNews();
+	}, []);
 
 	useEffect(() => {
 		const handleClickOutside = (event: MouseEvent) => {
@@ -96,14 +110,15 @@ const Header = ({
 				}));
 
 			// Search news
-			const newsResults = newsData.news
+			const newsResults = newsData
 				.filter(
 					(news) =>
 						news.title.toLowerCase().includes(query) ||
-						news.description.toLowerCase().includes(query)
+						news.description.toLowerCase().includes(query) ||
+						news.body.toLowerCase().includes(query)
 				)
 				.map((news) => ({
-					id: news.id,
+					id: news.id.toString(),
 					title: news.title,
 					type: 'news' as const,
 					url: '/#news',

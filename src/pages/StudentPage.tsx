@@ -3,24 +3,96 @@ import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CourseCard from '../components/dashboard/CourseCard';
 import type { Course } from '../types';
-import coursesData from '../data/courses.json';
-import newsData from '../data/news.json';
+import newsService, { NewsItem } from '../services/newsService';
 import quotesData from '../data/quotes.json';
 import { useAuth } from '../contexts/AuthContext';
+import courseService from '../services/courseService';
 
 const StudentPage = () => {
 	const { user } = useAuth(); // Get user from AuthContext
-	const courses = coursesData.courses;
+	const [courses, setCourses] = useState<Course[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
-	const [selectedNews, setSelectedNews] = useState<
-		(typeof newsData.news)[0] | null
-	>(null);
+	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+	const [newsData, setNewsData] = useState<NewsItem[]>([]);
+	const [loadingNews, setLoadingNews] = useState(true);
+	const [currentNewsPage, setCurrentNewsPage] = useState(0);
+	const newsPerPage = 3;
 
-	// Get user's current courses from AuthContext user data
-	const userCourses = user?.current_courses 
-		? courses.filter(course => user.current_courses.includes(course.id))
-		: [];
+	// Fetch courses and news from API
+	useEffect(() => {
+		const fetchData = async () => {
+			try {
+				setLoading(true);
+				setLoadingNews(true);
+				const [coursesData, news] = await Promise.all([
+					courseService.getAllCourses(),
+					newsService.getAllNews()
+				]);
+				setCourses(coursesData);
+				setNewsData(news);
+				setCurrentNewsPage(0); // Reset to first page when news data updates
+				setError(null);
+			} catch (err) {
+				console.error('Failed to fetch data:', err);
+				setError('Failed to load data. Please try again later.');
+			} finally {
+				setLoading(false);
+				setLoadingNews(false);
+			}
+		};
+
+		fetchData();
+	}, []);
+
+	// Get user's current courses from AuthContext user data - fix type mismatch
+	const [userCourses, setUserCourses] = useState<Course[]>([]);
+
+	// Update user courses when courses or user data changes
+	useEffect(() => {
+		const updateUserCoursesWithProgress = async () => {
+			if (user?.current_courses && courses.length > 0 && user.id) {
+				// Filter enrolled courses
+				const enrolledCourses = courses.filter(course => 
+					user.current_courses!.some(userCourseId => 
+						String(userCourseId) === String(course.id)
+					)
+				);
+
+				// Fetch progress data for each enrolled course
+				const coursesWithProgress = await Promise.all(
+					enrolledCourses.map(async (course) => {
+						try {
+							// Get user's lesson progress for this course
+							const completedLessons = await courseService.getUserLessonProgress(user.id!.toString(), course.id);
+							const totalLessons = course.totalLessons;
+							
+							console.log(`Dashboard - Course ${course.title}: ${completedLessons.length}/${totalLessons} lessons completed`);
+							
+							// Update course with real progress data
+							return {
+								...course,
+								completedLessons: completedLessons.length,
+								totalLessons: totalLessons
+							};
+						} catch (error) {
+							console.error(`Error fetching progress for course ${course.id}:`, error);
+							// Return course with default progress if API fails
+							return course;
+						}
+					})
+				);
+
+				setUserCourses(coursesWithProgress);
+			} else {
+				setUserCourses([]);
+			}
+		};
+
+		updateUserCoursesWithProgress();
+	}, [courses, user?.current_courses, user?.id]);
 
 	useEffect(() => {
 		const randomQuote =
@@ -37,6 +109,24 @@ const StudentPage = () => {
 			hour: '2-digit',
 			minute: '2-digit',
 		}).format(date);
+	};
+
+	// Calculate pagination for news
+	const totalNewsPages = Math.ceil(newsData.length / newsPerPage);
+	const startIndex = currentNewsPage * newsPerPage;
+	const endIndex = startIndex + newsPerPage;
+	const currentNewsItems = newsData.slice(startIndex, endIndex);
+
+	const goToNextNewsPage = () => {
+		if (currentNewsPage < totalNewsPages - 1) {
+			setCurrentNewsPage(currentNewsPage + 1);
+		}
+	};
+
+	const goToPrevNewsPage = () => {
+		if (currentNewsPage > 0) {
+			setCurrentNewsPage(currentNewsPage - 1);
+		}
 	};
 
 	return (
@@ -75,12 +165,24 @@ const StudentPage = () => {
 								</h2>
 							</div>
 
-							{userCourses.length === 0 ? (
+							{loading && (
+								<div className='flex justify-center items-center h-32'>
+									<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500'></div>
+								</div>
+							)}
+
+							{error && (
+								<div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6'>
+									<span className='block sm:inline'>{error}</span>
+								</div>
+							)}
+
+							{!loading && !error && userCourses.length === 0 ? (
 								<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
 									<p className='text-gray-500 mb-4'>You are not currently enrolled in any courses.</p>
 									<p className='text-sm text-gray-600'>Explore our course catalog to start your journey.</p>
 								</div>
-							) : (
+							) : !loading && !error && (
 								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
 									{userCourses.map(course => (
 										<CourseCard
@@ -94,32 +196,86 @@ const StudentPage = () => {
 					</div>
 
 					<div>
-						<h2 className='text-xl font-semibold mb-6'>News & Updates</h2>
-						<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
-							{newsData.news.map((update) => (
-								<motion.button
-									key={update.id}
-									className='p-4 w-full text-left hover:bg-gray-50 transition-colors'
-									onClick={() => setSelectedNews(update)}
-									whileHover={{ scale: 1.02 }}
-									whileTap={{ scale: 0.98 }}
-								>
-									<div className='flex items-center gap-2 mb-1'>
-										<span className='text-sm text-gray-500'>{update.date}</span>
-										{update.important && (
-											<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>
-												Important
-											</span>
-										)}
+						<div className='flex items-center justify-between mb-6'>
+							<h2 className='text-xl font-semibold'>News & Updates</h2>
+							{newsData.length > newsPerPage && (
+								<div className='flex items-center gap-2 text-sm text-gray-600'>
+									<span>
+										{startIndex + 1}-{Math.min(endIndex, newsData.length)} of {newsData.length}
+									</span>
+									<div className='flex gap-1'>
+										<button
+											onClick={goToPrevNewsPage}
+											disabled={currentNewsPage === 0}
+											className='p-1 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed'
+											title='Previous news'
+										>
+											<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+												<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 19l-7-7 7-7' />
+											</svg>
+										</button>
+										<button
+											onClick={goToNextNewsPage}
+											disabled={currentNewsPage >= totalNewsPages - 1}
+											className='p-1 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed'
+											title='Next news'
+										>
+											<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+												<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
+											</svg>
+										</button>
 									</div>
-									<h3 className='font-medium mb-1'>{update.title}</h3>
-									<p className='text-sm text-gray-600'>{update.description}</p>
-									<p className='text-sm text-gray-500 mt-2'>
-										By {update.author}
-									</p>
-								</motion.button>
-							))}
+								</div>
+							)}
 						</div>
+						{loadingNews ? (
+							<div className='bg-white rounded-lg border border-gray-200 p-4'>
+								<div className='flex justify-center items-center h-16'>
+									<div className='animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-primary-500'></div>
+								</div>
+							</div>
+						) : (
+							<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
+								{currentNewsItems.map((update) => (
+									<motion.button
+										key={update.id}
+										className='p-4 w-full text-left hover:bg-gray-50 transition-colors'
+										onClick={() => setSelectedNews(update)}
+										whileHover={{ scale: 1.02 }}
+										whileTap={{ scale: 0.98 }}
+									>
+										<div className='flex items-center gap-2 mb-2'>
+											<span className='text-sm text-gray-500'>
+												{new Date(update.created_at).toLocaleDateString()}
+											</span>
+											{update.is_important && (
+												<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>
+													Important
+												</span>
+											)}
+										</div>
+										<div className='flex gap-3'>
+											{update.thumbnail_url && (
+												<img
+													src={update.thumbnail_url}
+													alt={update.title}
+													className='w-12 h-12 object-cover rounded border flex-shrink-0'
+												/>
+											)}
+											<div className='flex-1'>
+												<h3 className='font-medium mb-1'>{update.title}</h3>
+												<p className='text-sm text-gray-600'>
+													{update.description.length > 100 ? update.description.substring(0, 100) + '...' : update.description}
+												</p>
+												<p className='text-sm text-gray-500 mt-2'>
+													By {update.author_name}
+												</p>
+											</div>
+										</div>
+									</motion.button>
+								))}
+							</div>
+						)}
 					</div>
 				</div>
 			</div>
@@ -147,9 +303,9 @@ const StudentPage = () => {
 								<div>
 									<div className='flex items-center gap-2 mb-1'>
 										<span className='text-sm text-gray-500'>
-											{selectedNews.date}
+											{new Date(selectedNews.created_at).toLocaleDateString()}
 										</span>
-										{selectedNews.important && (
+										{selectedNews.is_important && (
 											<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>
 												Important
 											</span>
@@ -167,9 +323,32 @@ const StudentPage = () => {
 								</button>
 							</div>
 							<div className='p-6'>
-								<p className='text-gray-600 mb-4'>{selectedNews.description}</p>
+								{selectedNews.thumbnail_url && (
+									<div className='mb-4'>
+										<img
+											src={selectedNews.thumbnail_url}
+											alt={selectedNews.title}
+											className='w-full max-w-md mx-auto rounded-lg border'
+										/>
+									</div>
+								)}
+								<div className='mb-4'>
+									<p className='text-gray-700 mb-3'>{selectedNews.description}</p>
+									<div className='text-gray-600 whitespace-pre-wrap'>{selectedNews.body}</div>
+								</div>
+								{selectedNews.tags && selectedNews.tags.length > 0 && (
+									<div className='mb-4'>
+										<div className='flex flex-wrap gap-2'>
+											{selectedNews.tags.map((tag, index) => (
+												<span key={index} className='px-2 py-1 bg-primary-100 text-primary-800 text-xs rounded-full'>
+													{tag}
+												</span>
+											))}
+										</div>
+									</div>
+								)}
 								<p className='text-sm text-gray-500'>
-									Posted by {selectedNews.author}
+									Posted by {selectedNews.author_name}
 								</p>
 							</div>
 						</motion.div>
