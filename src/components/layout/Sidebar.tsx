@@ -25,7 +25,6 @@ const Sidebar = ({
 	isCollapsed,
 }: SidebarProps) => {
 	const { unreadCount } = useMessages();
-	const unreadMessages = unreadCount(user.id);
 	const location = useLocation();
 
 	return (
@@ -72,7 +71,7 @@ const Sidebar = ({
 					icon={<MessageSquare />}
 					label='Messages'
 					active={location.pathname === '/app/messages'}
-					badge={unreadMessages > 0 ? unreadMessages : undefined}
+					badge={unreadCount > 0 ? unreadCount : undefined}
 					isCollapsed={isCollapsed}
 				/>
 				<NavItem

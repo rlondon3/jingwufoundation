@@ -38,7 +38,7 @@ const Header = ({
 	const navigate = useNavigate();
 	const { unreadCount } = useMessages();
 
-	const notificationCount = unreadCount(user.id);
+	const notificationCount = unreadCount;
 
 	// Load news data on component mount
 	useEffect(() => {

@@ -48,6 +48,8 @@ const AdminPage = () => {
 	const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 	const [currentThumbnail, setCurrentThumbnail] = useState<string>('');
 	const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
+	const [completedLessons, setCompletedLessons] = useState<any[]>([]);
+	const [loadingLessons, setLoadingLessons] = useState(false);
 	const [confirmDialog, setConfirmDialog] = useState({
 		isOpen: false,
 		course: null as Course | null,
@@ -97,6 +99,51 @@ const AdminPage = () => {
 
 		fetchData();
 	}, []);
+
+	// Fetch completed lessons when student details modal opens
+	useEffect(() => {
+		const fetchCompletedLessons = async () => {
+			if (!selectedQuiz?.student?.id || !selectedQuiz?.courseId) return;
+			
+			try {
+				setLoadingLessons(true);
+				const token = localStorage.getItem('authToken');
+				console.log('🔥 Token from localStorage:', token);
+				console.log('🔥 Token length:', token?.length);
+				console.log('🔥 API URL:', `${import.meta.env.VITE_API_BASE_URL}/user/${selectedQuiz.student.id}/course/${selectedQuiz.courseId}/lessons/progress`);
+				
+				const response = await fetch(
+					`${import.meta.env.VITE_API_BASE_URL}/user/${selectedQuiz.student.id}/course/${selectedQuiz.courseId}/lessons/progress`,
+					{
+						headers: {
+							'Authorization': `Bearer ${token}`,
+							'Content-Type': 'application/json',
+						},
+					}
+				);
+
+				if (response.ok) {
+					const lessons = await response.json();
+					console.log('🔥 API Response - Completed Lessons:', lessons);
+					console.log('🔥 Response type:', typeof lessons);
+					console.log('🔥 Is array?', Array.isArray(lessons));
+					console.log('🔥 Length:', lessons?.length);
+					setCompletedLessons(lessons);
+				} else {
+					const errorText = await response.text();
+					console.error('Failed to fetch completed lessons:', response.status, errorText);
+					setCompletedLessons([]);
+				}
+			} catch (error) {
+				console.error('Error fetching completed lessons:', error);
+				setCompletedLessons([]);
+			} finally {
+				setLoadingLessons(false);
+			}
+		};
+
+		fetchCompletedLessons();
+	}, [selectedQuiz]);
 
 	const sensors = useSensors(
 		useSensor(PointerSensor),
@@ -927,6 +974,7 @@ const AdminPage = () => {
 																					setSelectedQuiz({
 																						student,
 																						progress,
+																						courseId: course.id,
 																						enrollment:
 																							course.enrollmentData?.find(
 																								(e) => e.user_id === student.id
@@ -1241,6 +1289,59 @@ const AdminPage = () => {
 													</p>
 												</div>
 											</div>
+										</div>
+
+										{/* Completed Lessons */}
+										<div className='bg-gray-50 p-4 rounded-lg'>
+											<h3 className='font-medium mb-3'>Completed Lessons</h3>
+											{loadingLessons ? (
+												<div className='text-center py-4'>
+													<div className='animate-spin rounded-full h-6 w-6 border-b-2 border-secondary-500 mx-auto'></div>
+													<p className='text-sm text-gray-600 mt-2'>Loading lessons...</p>
+												</div>
+											) : completedLessons.length > 0 ? (
+												<div className='space-y-3 max-h-60 overflow-y-auto'>
+													{completedLessons.map((lesson) => (
+														<div key={lesson.lesson_id} className='bg-white p-3 rounded border'>
+															<div className='flex items-start justify-between'>
+																<div className='flex-1'>
+																	<div className='flex items-center gap-2 mb-1'>
+																		<span className='font-medium text-sm'>
+																			{lesson.lesson_title}
+																		</span>
+																		<span className='px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full'>
+																			{lesson.lesson_type}
+																		</span>
+																	</div>
+																	<p className='text-xs text-gray-600 mb-1'>
+																		Module: {lesson.module_title}
+																	</p>
+																	<p className='text-xs text-gray-500'>
+																		Completed: {new Date(lesson.completed_at).toLocaleDateString()}
+																	</p>
+																	{lesson.quiz_score && (
+																		<p className='text-xs text-green-600 font-medium'>
+																			Quiz Score: {lesson.quiz_score}%
+																		</p>
+																	)}
+																</div>
+																<div className='text-green-500 ml-2'>
+																	<svg className='w-4 h-4' fill='currentColor' viewBox='0 0 20 20'>
+																		<path fillRule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clipRule='evenodd' />
+																	</svg>
+																</div>
+															</div>
+														</div>
+													))}
+												</div>
+											) : (
+												<div className='text-center py-6 text-gray-500'>
+													<svg className='w-8 h-8 mx-auto mb-2 text-gray-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+														<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
+													</svg>
+													<p className='text-sm'>No lessons completed yet</p>
+												</div>
+											)}
 										</div>
 									</div>
 								</div>

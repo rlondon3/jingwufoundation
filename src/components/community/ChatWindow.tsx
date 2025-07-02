@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, MessageCircle } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Message } from '../../services/messageService';
 
 interface ChatWindowProps {
   recipient: {
@@ -14,29 +17,72 @@ interface ChatWindowProps {
 
 const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
   const [message, setMessage] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [initialized, setInitialized] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { getConversation, sendMessage, markAsRead } = useMessages();
-  const conversation = getConversation(currentUserId, recipient.id);
+  const initializingRef = useRef(false);
+  const { sendMessage: sendMessageAPI, getOrCreateConversation, getConversation, markConversationRead } = useMessages();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const initializeConversation = async () => {
+      // Prevent multiple simultaneous initialization calls
+      if (initializingRef.current || initialized) return;
+      
+      try {
+        initializingRef.current = true;
+        setLoading(true);
+        
+        const convId = await getOrCreateConversation(parseInt(currentUserId), parseInt(recipient.id));
+        setConversationId(convId);
+        
+        // Load existing messages
+        const conversationMessages = await getConversation(convId);
+        setMessages(conversationMessages);
+        
+        // Mark conversation as read (don't await to prevent blocking)
+        markConversationRead(convId).catch(error => {
+          console.error('Failed to mark conversation as read:', error);
+        });
+        
+        setInitialized(true);
+      } catch (error) {
+        console.error('Failed to initialize conversation:', error);
+      } finally {
+        setLoading(false);
+        initializingRef.current = false;
+      }
+    };
+
+    initializeConversation();
+  }, [currentUserId, recipient.id]); // Removed functions from dependency array to prevent re-runs
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    
-    // Mark unread messages as read
-    const unreadMessages = conversation
-      .filter(msg => msg.to === currentUserId && !msg.read)
-      .map(msg => msg.id);
-    
-    if (unreadMessages.length > 0) {
-      markAsRead(unreadMessages);
-    }
-  }, [conversation, currentUserId, markAsRead]);
+  }, [messages]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim() || !conversationId || sendingMessage || !initialized) return;
 
-    sendMessage(currentUserId, recipient.id, message.trim());
-    setMessage('');
+    const messageText = message.trim();
+    setMessage(''); // Clear input immediately for better UX
+    setSendingMessage(true);
+
+    try {
+      const newMessage = await sendMessageAPI(parseInt(recipient.id), messageText);
+      setMessages(prev => [...prev, newMessage]);
+    } catch (error) {
+      console.error('Failed to send message:', error);
+      // Restore message text on error
+      setMessage(messageText);
+    } finally {
+      setSendingMessage(false);
+    }
   };
 
   const formatTime = (timestamp: string) => {
@@ -60,36 +106,58 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
               <h3 className="font-medium">{recipient.name}</h3>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-6 h-6" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                onClose();
+                navigate('/messages');
+              }}
+              className="text-gray-400 hover:text-blue-600 transition-colors"
+              title="Open in Messages"
+            >
+              <MessageCircle className="w-5 h-5" />
+            </button>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {conversation.map(msg => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.from === currentUserId ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[70%] rounded-lg p-3 ${
-                  msg.from === currentUserId
-                    ? 'bg-secondary-500 text-white'
-                    : 'bg-gray-100 text-gray-900'
-                }`}
-              >
-                <p>{msg.text}</p>
-                <p className={`text-xs mt-1 ${
-                  msg.from === currentUserId ? 'text-secondary-100' : 'text-gray-500'
-                }`}>
-                  {formatTime(msg.timestamp)}
-                </p>
-              </div>
+          {loading ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             </div>
-          ))}
+          ) : messages.length === 0 ? (
+            <div className="flex items-center justify-center h-full text-gray-500">
+              <p>No messages yet. Start the conversation!</p>
+            </div>
+          ) : (
+            messages.map(msg => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.sender_id === parseInt(currentUserId) ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[70%] rounded-lg p-3 ${
+                    msg.sender_id === parseInt(currentUserId)
+                      ? 'bg-secondary-500 text-white'
+                      : 'bg-gray-100 text-gray-900'
+                  }`}
+                >
+                  <p>{msg.text}</p>
+                  <p className={`text-xs mt-1 ${
+                    msg.sender_id === parseInt(currentUserId) ? 'text-secondary-100' : 'text-gray-500'
+                  }`}>
+                    {formatTime(msg.sent_at)}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
           <div ref={messagesEndRef} />
         </div>
 
@@ -100,13 +168,19 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type your message..."
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+              disabled={sendingMessage || !initialized}
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent disabled:opacity-50"
             />
             <button
               type="submit"
-              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors"
+              disabled={sendingMessage || !initialized || !message.trim()}
+              className="px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Send className="w-5 h-5" />
+              {sendingMessage ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : (
+                <Send className="w-5 h-5" />
+              )}
             </button>
           </div>
         </form>

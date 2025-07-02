@@ -1,0 +1,290 @@
+import api from './api';
+
+export interface Message {
+	id: number;
+	sender_id: number;
+	recipient_id: number;
+	conversation_id: number;
+	text: string;
+	is_read: boolean;
+	sent_at: string;
+	sender_name?: string;
+	sender_avatar?: string;
+	recipient_name?: string;
+	recipient_avatar?: string;
+}
+
+export interface Conversation {
+	id: number;
+	user1_id: number;
+	user2_id: number;
+	created_at: string;
+	updated_at: string;
+	last_message?: Message;
+	other_user?: {
+		id: number;
+		name: string;
+		avatar: string;
+	};
+	unread_count?: number;
+}
+
+export interface MessageStats {
+	total_messages: number;
+	total_conversations: number;
+	active_conversations: number;
+	unread_messages: number;
+}
+
+class MessageService {
+	/**
+	 * Get user's conversations
+	 */
+	async getUserConversations(userId: number): Promise<Conversation[]> {
+		try {
+			const response = await api.get(`/users/${userId}/conversations`);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching user conversations:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get or create conversation between two users
+	 */
+	async getOrCreateConversation(user1Id: number, user2Id: number): Promise<{ conversation_id: number }> {
+		try {
+			const response = await api.post('/conversations', {
+				user1_id: user1Id,
+				user2_id: user2Id
+			});
+			return response.data;
+		} catch (error) {
+			console.error('Error getting/creating conversation:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get conversation details
+	 */
+	async getConversation(conversationId: number): Promise<Conversation> {
+		try {
+			const response = await api.get(`/conversations/${conversationId}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching conversation:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get messages in a conversation
+	 */
+	async getConversationMessages(
+		conversationId: number, 
+		limit: number = 50, 
+		offset: number = 0
+	): Promise<Message[]> {
+		try {
+			const response = await api.get(
+				`/conversations/${conversationId}/messages?limit=${limit}&offset=${offset}`
+			);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching conversation messages:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Send a new message
+	 */
+	async sendMessage(recipientId: number, text: string): Promise<Message> {
+		try {
+			const response = await api.post('/messages', {
+				recipient_id: recipientId,
+				text: text
+			});
+			return response.data;
+		} catch (error) {
+			console.error('Error sending message:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Mark message as read
+	 */
+	async markMessageRead(messageId: number): Promise<Message> {
+		try {
+			const response = await api.put(`/messages/${messageId}/read`);
+			return response.data;
+		} catch (error) {
+			console.error('Error marking message as read:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Mark all messages in conversation as read
+	 */
+	async markConversationRead(conversationId: number): Promise<any> {
+		try {
+			const response = await api.put(`/conversations/${conversationId}/read`);
+			return response.data;
+		} catch (error) {
+			console.error('Error marking conversation as read:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Delete a message
+	 */
+	async deleteMessage(messageId: number): Promise<any> {
+		try {
+			const response = await api.delete(`/messages/${messageId}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error deleting message:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Delete a conversation for current user only
+	 */
+	async deleteConversationForMe(conversationId: number): Promise<any> {
+		try {
+			const response = await api.delete(`/conversations/${conversationId}/delete-for-me`);
+			return response.data;
+		} catch (error) {
+			console.error('Error deleting conversation for user:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Delete a conversation for everyone (global)
+	 */
+	async deleteConversation(conversationId: number): Promise<any> {
+		try {
+			const response = await api.delete(`/conversations/${conversationId}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error deleting conversation:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Delete a message for current user only
+	 */
+	async deleteMessageForMe(messageId: number): Promise<any> {
+		try {
+			const response = await api.delete(`/messages/${messageId}/delete-for-me`);
+			return response.data;
+		} catch (error) {
+			console.error('Error deleting message for user:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Restore a previously deleted message
+	 */
+	async restoreMessage(messageId: number): Promise<any> {
+		try {
+			const response = await api.post(`/messages/${messageId}/restore`);
+			return response.data;
+		} catch (error) {
+			console.error('Error restoring message:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get user's deleted messages
+	 */
+	async getUserDeletedMessages(userId: number, limit: number = 50): Promise<Message[]> {
+		try {
+			const response = await api.get(`/users/${userId}/messages/deleted?limit=${limit}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching deleted messages:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get unread message count for user
+	 */
+	async getUnreadCount(userId: number): Promise<{ unread_count: number }> {
+		try {
+			const response = await api.get(`/users/${userId}/messages/unread-count`);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching unread count:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get recent messages for user
+	 */
+	async getRecentMessages(userId: number, limit: number = 10): Promise<Message[]> {
+		try {
+			const response = await api.get(`/users/${userId}/messages/recent?limit=${limit}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching recent messages:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Search messages
+	 */
+	async searchMessages(userId: number, searchTerm: string, limit: number = 20): Promise<Message[]> {
+		try {
+			const response = await api.get(
+				`/users/${userId}/messages/search?q=${encodeURIComponent(searchTerm)}&limit=${limit}`
+			);
+			return response.data;
+		} catch (error) {
+			console.error('Error searching messages:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get all conversations (admin only)
+	 */
+	async getAllConversations(): Promise<Conversation[]> {
+		try {
+			const response = await api.get('/admin/conversations');
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching all conversations:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get message statistics (admin only)
+	 */
+	async getMessageStats(): Promise<MessageStats> {
+		try {
+			const response = await api.get('/admin/messages/stats');
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching message stats:', error);
+			throw error;
+		}
+	}
+}
+
+const messageService = new MessageService();
+export default messageService;

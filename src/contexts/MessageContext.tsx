@@ -1,69 +1,189 @@
-import React, { createContext, useContext, useState } from 'react';
-import messagesData from '../data/messages.json';
-
-interface Message {
-  id: string;
-  from: string;
-  to: string;
-  text: string;
-  timestamp: string;
-  read: boolean;
-}
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import messageService, { Message, Conversation } from '../services/messageService';
+import { useAuth } from './AuthContext';
 
 interface MessageContextType {
-  messages: Message[];
-  sendMessage: (from: string, to: string, text: string) => void;
-  getConversation: (user1: string, user2: string) => Message[];
-  unreadCount: (userId: string) => number;
-  markAsRead: (messageIds: string[]) => void;
+  conversations: Conversation[];
+  unreadCount: number;
+  loading: boolean;
+  sendMessage: (recipientId: number, text: string) => Promise<Message>;
+  getConversation: (conversationId: number) => Promise<Message[]>;
+  getOrCreateConversation: (user1Id: number, user2Id: number) => Promise<number>;
+  markConversationRead: (conversationId: number) => Promise<void>;
+  deleteConversation: (conversationId: number) => Promise<void>;
+  deleteConversationForMe: (conversationId: number) => Promise<void>;
+  deleteMessageForMe: (messageId: number) => Promise<void>;
+  restoreMessage: (messageId: number) => Promise<void>;
+  refreshUnreadCount: () => Promise<void>;
+  refreshConversations: () => Promise<void>;
 }
 
 const MessageContext = createContext<MessageContextType | undefined>(undefined);
 
 export const MessageProvider = ({ children }: { children: React.ReactNode }) => {
-  const [messages, setMessages] = useState<Message[]>(messagesData.messages);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(false);
+  const { user } = useAuth();
 
-  const sendMessage = (from: string, to: string, text: string) => {
-    const newMessage: Message = {
-      id: `msg-${Date.now()}`,
-      from,
-      to,
-      text,
-      timestamp: new Date().toISOString(),
-      read: false
-    };
-    setMessages(prev => [...prev, newMessage]);
+  // Fetch unread count for current user
+  const refreshUnreadCount = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const response = await messageService.getUnreadCount(user.id);
+      setUnreadCount(response.unread_count);
+    } catch (error) {
+      console.error('Failed to fetch unread count:', error);
+    }
   };
 
-  const getConversation = (user1: string, user2: string) => {
-    return messages.filter(
-      msg => 
-        (msg.from === user1 && msg.to === user2) ||
-        (msg.from === user2 && msg.to === user1)
-    ).sort((a, b) => 
-      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-    );
+  // Fetch user's conversations
+  const refreshConversations = async () => {
+    if (!user?.id) return;
+    
+    try {
+      setLoading(true);
+      const userConversations = await messageService.getUserConversations(user.id);
+      console.log('DEBUG: Fetched conversations for user', user.id, ':', userConversations);
+      setConversations(userConversations);
+    } catch (error) {
+      console.error('Failed to fetch conversations:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const unreadCount = (userId: string) => {
-    return messages.filter(msg => msg.to === userId && !msg.read).length;
+  // Send a new message
+  const sendMessage = async (recipientId: number, text: string): Promise<Message> => {
+    try {
+      const message = await messageService.sendMessage(recipientId, text);
+      // Small delay to allow database triggers to complete
+      setTimeout(async () => {
+        await Promise.all([refreshConversations(), refreshUnreadCount()]);
+      }, 100);
+      return message;
+    } catch (error) {
+      console.error('Failed to send message:', error);
+      throw error;
+    }
   };
 
-  const markAsRead = (messageIds: string[]) => {
-    setMessages(prev =>
-      prev.map(msg =>
-        messageIds.includes(msg.id) ? { ...msg, read: true } : msg
-      )
-    );
+  // Get messages in a conversation
+  const getConversation = async (conversationId: number): Promise<Message[]> => {
+    try {
+      return await messageService.getConversationMessages(conversationId);
+    } catch (error) {
+      console.error('Failed to fetch conversation messages:', error);
+      throw error;
+    }
   };
+
+  // Get or create conversation between users
+  const getOrCreateConversation = async (user1Id: number, user2Id: number): Promise<number> => {
+    try {
+      const response = await messageService.getOrCreateConversation(user1Id, user2Id);
+      // Refresh conversations after creating/getting
+      await refreshConversations();
+      return response.conversation_id;
+    } catch (error) {
+      console.error('Failed to get/create conversation:', error);
+      throw error;
+    }
+  };
+
+  // Mark conversation as read
+  const markConversationRead = async (conversationId: number): Promise<void> => {
+    try {
+      await messageService.markConversationRead(conversationId);
+      // Refresh unread count after marking as read
+      await refreshUnreadCount();
+    } catch (error) {
+      console.error('Failed to mark conversation as read:', error);
+      throw error;
+    }
+  };
+
+  // Delete conversation for everyone
+  const deleteConversation = async (conversationId: number): Promise<void> => {
+    try {
+      await messageService.deleteConversation(conversationId);
+      // Refresh conversations and unread count after deletion
+      await Promise.all([refreshConversations(), refreshUnreadCount()]);
+    } catch (error) {
+      console.error('Failed to delete conversation:', error);
+      throw error;
+    }
+  };
+
+  // Delete conversation for current user only
+  const deleteConversationForMe = async (conversationId: number): Promise<void> => {
+    try {
+      await messageService.deleteConversationForMe(conversationId);
+      // Refresh conversations and unread count after deletion
+      await Promise.all([refreshConversations(), refreshUnreadCount()]);
+    } catch (error) {
+      console.error('Failed to delete conversation for user:', error);
+      throw error;
+    }
+  };
+
+  // Delete message for current user only
+  const deleteMessageForMe = async (messageId: number): Promise<void> => {
+    try {
+      await messageService.deleteMessageForMe(messageId);
+      // No need to refresh everything, just let parent component handle UI update
+    } catch (error) {
+      console.error('Failed to delete message for user:', error);
+      throw error;
+    }
+  };
+
+  // Restore deleted message
+  const restoreMessage = async (messageId: number): Promise<void> => {
+    try {
+      await messageService.restoreMessage(messageId);
+      // No need to refresh everything, just let parent component handle UI update
+    } catch (error) {
+      console.error('Failed to restore message:', error);
+      throw error;
+    }
+  };
+
+  // Load initial data when user changes
+  useEffect(() => {
+    if (user?.id) {
+      refreshUnreadCount();
+      refreshConversations();
+    }
+  }, [user?.id]);
+
+  // Refresh unread count periodically (every 30 seconds)
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const interval = setInterval(() => {
+      refreshUnreadCount();
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [user?.id]);
 
   return (
     <MessageContext.Provider value={{ 
-      messages, 
+      conversations,
+      unreadCount,
+      loading,
       sendMessage, 
       getConversation, 
-      unreadCount,
-      markAsRead 
+      getOrCreateConversation,
+      markConversationRead,
+      deleteConversation,
+      deleteConversationForMe,
+      deleteMessageForMe,
+      restoreMessage,
+      refreshUnreadCount,
+      refreshConversations
     }}>
       {children}
     </MessageContext.Provider>
