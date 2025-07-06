@@ -139,8 +139,7 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 			if (modalMode === 'create') {
 				await bookingService.createBooking(formData);
 			} else if (modalMode === 'edit' && selectedBooking) {
-				// Note: We'll need to add an update endpoint to the booking service
-				console.log('Update booking:', selectedBooking.id, formData);
+				await bookingService.updateBooking(selectedBooking.id, formData);
 			}
 
 			setShowModal(false);

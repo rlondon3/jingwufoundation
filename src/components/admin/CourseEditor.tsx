@@ -65,7 +65,8 @@ const CourseEditor = ({
 		if (!file) return;
 
 		// File validation
-		if (file.size > 5 * 1024 * 1024) { // 5MB limit
+		if (file.size > 5 * 1024 * 1024) {
+			// 5MB limit
 			alert('Please choose an image smaller than 5MB');
 			return;
 		}
@@ -81,12 +82,17 @@ const CourseEditor = ({
 			// Prepare FormData for Cloudinary
 			const uploadData = new FormData();
 			uploadData.append('file', file);
-			uploadData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+			uploadData.append(
+				'upload_preset',
+				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+			);
 			uploadData.append('folder', 'course-thumbnails');
 
 			// Upload to Cloudinary
 			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
+				`https://api.cloudinary.com/v1_1/${
+					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+				}/image/upload`,
 				{
 					method: 'POST',
 					body: uploadData,
@@ -98,7 +104,7 @@ const CourseEditor = ({
 			}
 
 			const data = await response.json();
-			
+
 			// Update with Cloudinary URL
 			const thumbnailUrl = data.secure_url;
 			setCourse({ ...course, thumbnail: thumbnailUrl });
@@ -188,7 +194,6 @@ const CourseEditor = ({
 
 		// Check if feature is already added
 		if (currentFeatures.some((f) => f.id === featureToAdd.id)) {
-			console.log('Feature already added:', featureToAdd.name);
 			return;
 		}
 
@@ -209,9 +214,6 @@ const CourseEditor = ({
 
 		// Reset the dropdown
 		setSelectedFeatureId(0);
-
-		console.log('Feature added:', featureToAdd.name);
-		console.log('Updated features:', updatedFeatures);
 	};
 
 	const removeFeature = (featureId: number) => {
@@ -237,9 +239,6 @@ const CourseEditor = ({
 				features: updatedFeatures,
 			},
 		}));
-
-		console.log('Feature removed:', removedFeature?.name);
-		console.log('Updated features:', updatedFeatures);
 	};
 
 	const handleSubmit = (e: React.FormEvent) => {
@@ -253,8 +252,6 @@ const CourseEditor = ({
 					{ id: 4, name: 'Certificate of Completion' },
 					{ id: 3, name: 'Community Access' },
 			  ];
-
-		console.log('Course features at submit:', courseFeatures);
 
 		const courseToSave = {
 			id: course.id || `course-${Date.now()}`,
@@ -285,8 +282,6 @@ const CourseEditor = ({
 				features: courseFeatures,
 			},
 		};
-
-		console.log('Saving course with data:', courseToSave);
 		onSave(courseToSave);
 	};
 
@@ -377,14 +372,14 @@ const CourseEditor = ({
 										<div className='text-sm text-gray-500'>No image</div>
 									</div>
 								)}
-								
+
 								<label
 									htmlFor='thumbnail-upload'
 									className='absolute bottom-0 right-0 bg-secondary-500 text-white p-2 rounded-full cursor-pointer hover:bg-secondary-600 transition-colors'
 								>
 									<Camera className='w-4 h-4' />
 								</label>
-								
+
 								<input
 									type='file'
 									id='thumbnail-upload'

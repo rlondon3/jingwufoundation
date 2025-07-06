@@ -9,6 +9,7 @@ import React, {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { userService } from '../services/userService';
 import { AUTH_ERROR_EVENT } from '../services/api';
+import passwordResetService from '../services/passwordResetService';
 
 // Define types for our context
 export interface User {
@@ -33,6 +34,7 @@ export interface User {
 		progress: string;
 		courses: string;
 	};
+	requiresPasswordChange?: boolean;
 }
 
 interface AuthContextType {
@@ -41,6 +43,7 @@ interface AuthContextType {
 	loading: boolean;
 	error: string | null;
 	login: (username: string, password: string) => Promise<void>;
+	loginWithTempPassword: (username: string, tempPassword: string) => Promise<void>;
 	register: (userData: any) => Promise<void>;
 	logout: () => void;
 	validateToken: () => Promise<boolean>;
@@ -55,6 +58,7 @@ const AuthContext = createContext<AuthContextType>({
 	loading: false,
 	error: null,
 	login: async () => {},
+	loginWithTempPassword: async () => {},
 	register: async () => {},
 	logout: () => {},
 	validateToken: async () => false,
@@ -156,6 +160,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			currentCourse: apiUser.current_course || null,
 			completedCourses: apiUser.completed_courses || [],
 			progress: apiUser.progress || 0,
+			
+			// Password change requirement (for temp password users)
+			requiresPasswordChange: apiUser.requiresPasswordChange || false,
 		};
 
 		// Persist user data in localStorage
@@ -201,6 +208,35 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		} catch (err: any) {
 			console.error('Login error:', err);
 			setError(err.response?.data?.error || 'Login failed. Please try again.');
+			throw err;
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const loginWithTempPassword = async (username: string, tempPassword: string): Promise<void> => {
+		try {
+			setLoading(true);
+			setError(null);
+
+			// Use the temp password authentication endpoint
+			const response = await passwordResetService.authenticateWithTempPassword(username, tempPassword);
+
+			// Store temp password temporarily for settings page pre-fill
+			sessionStorage.setItem('tempPassword', tempPassword);
+
+			// The temp auth response includes the token and user data
+			// Store the token directly since the service handles it
+			localStorage.setItem('userId', response.user.id.toString());
+
+			// Transform the user data (temp auth returns similar structure)
+			const userForFrontend = transformUserData(response.user);
+			setUser(userForFrontend);
+
+			// Note: User will need to change password, this is handled by requiresPasswordChange flag
+		} catch (err: any) {
+			console.error('Temp login error:', err);
+			setError(err.response?.data?.error || 'Authentication failed. Please check your temporary password.');
 			throw err;
 		} finally {
 			setLoading(false);
@@ -364,6 +400,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				loading,
 				error,
 				login,
+				loginWithTempPassword,
 				register,
 				logout,
 				validateToken,

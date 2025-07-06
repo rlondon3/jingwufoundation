@@ -30,7 +30,6 @@ const StudentCommunityPage = () => {
 				const currentUserData = await userService.getUserProfile(
 					currentUserId!
 				);
-				console.log('Current user data response:', currentUserData);
 				const currentUserWithCourses = currentUserData.user || currentUserData;
 
 				// Filter out admin users and current user to show only fellow students
@@ -40,48 +39,19 @@ const StudentCommunityPage = () => {
 				);
 
 				// Get detailed profiles for each fellow student
-				console.log(
-					'DEBUG: About to fetch detailed profiles for fellowStudents:',
-					fellowStudents.map((u) => ({ id: u.id, name: u.name }))
-				);
 				const studentsWithDetails = await Promise.all(
 					fellowStudents.map(async (user: any) => {
 						try {
-							console.log(
-								`DEBUG: Fetching profile for user ${user.id} (${user.name})`
-							);
 							const profileResponse = await userService.getUserProfile(user.id);
-							console.log(
-								`DEBUG: Profile response for user ${user.id}:`,
-								profileResponse
-							);
 
 							let coursesResponse;
 							try {
 								coursesResponse = await userService.getUserCourses(user.id);
 							} catch (coursesError) {
-								console.log(
-									`DEBUG: Courses request failed for user ${user.id}:`,
-									coursesError
-								);
 								coursesResponse = { courses: [] };
 							}
 
 							const userProfile = profileResponse.user || profileResponse;
-
-							console.log(
-								`DEBUG: User ${user.id} (${user.name}) profile response:`,
-								profileResponse
-							);
-							console.log(
-								`DEBUG: User ${user.id} raw privacy data:`,
-								userProfile.privacy
-							);
-							console.log(`DEBUG: User ${user.id} individual privacy fields:`, {
-								privacy_profile: userProfile.privacy_profile,
-								privacy_progress: userProfile.privacy_progress,
-								privacy_courses: userProfile.privacy_courses,
-							});
 
 							// Ensure privacy object exists - check both formats
 							const privacy = (userProfile as any).privacy || {
@@ -89,11 +59,6 @@ const StudentCommunityPage = () => {
 								progress: userProfile.privacy_progress || 'public',
 								courses: userProfile.privacy_courses || 'public',
 							};
-
-							console.log(
-								`DEBUG: User ${user.id} final privacy object:`,
-								privacy
-							);
 
 							return {
 								...user,
@@ -119,15 +84,6 @@ const StudentCommunityPage = () => {
 							};
 						}
 					})
-				);
-
-				console.log(
-					'DEBUG: Final studentsWithDetails with privacy:',
-					studentsWithDetails.map((s) => ({
-						id: s.id,
-						name: s.name,
-						privacy: s.privacy,
-					}))
 				);
 
 				setUsers(studentsWithDetails);
@@ -189,10 +145,6 @@ const StudentCommunityPage = () => {
 	const currentUserEnrollments = enrollments.filter(
 		(enrollment) => String(enrollment.user_id) === String(currentUserId)
 	);
-	console.log(
-		'Community Page - Current user enrollments:',
-		currentUserEnrollments
-	);
 
 	// Create students by course using enrollments data
 	const studentsByCourse = currentUserEnrollments
@@ -218,28 +170,11 @@ const StudentCommunityPage = () => {
 				})
 				.filter(Boolean) // Remove any undefined entries
 				.filter((student) => {
-					console.log(
-						`DEBUG: Filtering student ${student.id} (${student.name})`
-					);
-					console.log(`DEBUG: Student privacy object:`, student.privacy);
-					console.log(
-						`DEBUG: Student privacy.profile: "${student.privacy?.profile}"`
-					);
-
 					// Only include students with public profiles
 					const isPublic = student.privacy?.profile === 'public';
 
-					console.log(
-						`DEBUG: Student ${student.id} is ${
-							isPublic ? 'INCLUDED' : 'EXCLUDED'
-						} from community view`
-					);
 					return isPublic;
 				}); // Only include students with public profiles
-
-			console.log(
-				`Community Page - Course ${course.title} (${course.id}): Found ${fellowStudents.length} fellow students`
-			);
 
 			return {
 				courseId: course.id,
@@ -249,8 +184,6 @@ const StudentCommunityPage = () => {
 		})
 		.filter(Boolean)
 		.filter((course) => course.students.length > 0); // Remove null entries and courses with no students
-
-	console.log('Community Page - Final studentsByCourse:', studentsByCourse);
 
 	const container = {
 		hidden: { opacity: 0 },

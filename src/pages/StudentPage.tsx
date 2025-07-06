@@ -29,7 +29,7 @@ const StudentPage = () => {
 				setLoadingNews(true);
 				const [coursesData, news] = await Promise.all([
 					courseService.getAllCourses(),
-					newsService.getAllNews()
+					newsService.getAllNews(),
 				]);
 				setCourses(coursesData);
 				setNewsData(news);
@@ -55,9 +55,9 @@ const StudentPage = () => {
 		const updateUserCoursesWithProgress = async () => {
 			if (user?.current_courses && courses.length > 0 && user.id) {
 				// Filter enrolled courses
-				const enrolledCourses = courses.filter(course => 
-					user.current_courses!.some(userCourseId => 
-						String(userCourseId) === String(course.id)
+				const enrolledCourses = courses.filter((course) =>
+					user.current_courses!.some(
+						(userCourseId) => String(userCourseId) === String(course.id)
 					)
 				);
 
@@ -66,19 +66,24 @@ const StudentPage = () => {
 					enrolledCourses.map(async (course) => {
 						try {
 							// Get user's lesson progress for this course
-							const completedLessons = await courseService.getUserLessonProgress(user.id!.toString(), course.id);
+							const completedLessons =
+								await courseService.getUserLessonProgress(
+									user.id!.toString(),
+									course.id
+								);
 							const totalLessons = course.totalLessons;
-							
-							console.log(`Dashboard - Course ${course.title}: ${completedLessons.length}/${totalLessons} lessons completed`);
-							
+
 							// Update course with real progress data
 							return {
 								...course,
 								completedLessons: completedLessons.length,
-								totalLessons: totalLessons
+								totalLessons: totalLessons,
 							};
 						} catch (error) {
-							console.error(`Error fetching progress for course ${course.id}:`, error);
+							console.error(
+								`Error fetching progress for course ${course.id}:`,
+								error
+							);
 							// Return course with default progress if API fails
 							return course;
 						}
@@ -157,11 +162,11 @@ const StudentPage = () => {
 						<div className='mb-8'>
 							<div className='flex items-center justify-between mb-6'>
 								<h2 className='text-xl font-semibold'>
-									{userCourses.length === 0 
+									{userCourses.length === 0
 										? 'Currently Not Enrolled'
-										: userCourses.length === 1 
-											? 'Current Course' 
-											: 'Current Courses'}
+										: userCourses.length === 1
+										? 'Current Course'
+										: 'Current Courses'}
 								</h2>
 							</div>
 
@@ -179,18 +184,25 @@ const StudentPage = () => {
 
 							{!loading && !error && userCourses.length === 0 ? (
 								<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
-									<p className='text-gray-500 mb-4'>You are not currently enrolled in any courses.</p>
-									<p className='text-sm text-gray-600'>Explore our course catalog to start your journey.</p>
+									<p className='text-gray-500 mb-4'>
+										You are not currently enrolled in any courses.
+									</p>
+									<p className='text-sm text-gray-600'>
+										Explore our course catalog to start your journey.
+									</p>
 								</div>
-							) : !loading && !error && (
-								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-									{userCourses.map(course => (
-										<CourseCard
-											key={course.id}
-											course={course}
-										/>
-									))}
-								</div>
+							) : (
+								!loading &&
+								!error && (
+									<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+										{userCourses.map((course) => (
+											<CourseCard
+												key={course.id}
+												course={course}
+											/>
+										))}
+									</div>
+								)
 							)}
 						</div>
 					</div>
@@ -201,7 +213,8 @@ const StudentPage = () => {
 							{newsData.length > newsPerPage && (
 								<div className='flex items-center gap-2 text-sm text-gray-600'>
 									<span>
-										{startIndex + 1}-{Math.min(endIndex, newsData.length)} of {newsData.length}
+										{startIndex + 1}-{Math.min(endIndex, newsData.length)} of{' '}
+										{newsData.length}
 									</span>
 									<div className='flex gap-1'>
 										<button
@@ -210,8 +223,18 @@ const StudentPage = () => {
 											className='p-1 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed'
 											title='Previous news'
 										>
-											<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-												<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 19l-7-7 7-7' />
+											<svg
+												className='w-4 h-4'
+												fill='none'
+												stroke='currentColor'
+												viewBox='0 0 24 24'
+											>
+												<path
+													strokeLinecap='round'
+													strokeLinejoin='round'
+													strokeWidth={2}
+													d='M15 19l-7-7 7-7'
+												/>
 											</svg>
 										</button>
 										<button
@@ -220,8 +243,18 @@ const StudentPage = () => {
 											className='p-1 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed'
 											title='Next news'
 										>
-											<svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-												<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
+											<svg
+												className='w-4 h-4'
+												fill='none'
+												stroke='currentColor'
+												viewBox='0 0 24 24'
+											>
+												<path
+													strokeLinecap='round'
+													strokeLinejoin='round'
+													strokeWidth={2}
+													d='M9 5l7 7-7 7'
+												/>
 											</svg>
 										</button>
 									</div>
@@ -265,7 +298,9 @@ const StudentPage = () => {
 											<div className='flex-1'>
 												<h3 className='font-medium mb-1'>{update.title}</h3>
 												<p className='text-sm text-gray-600'>
-													{update.description.length > 100 ? update.description.substring(0, 100) + '...' : update.description}
+													{update.description.length > 100
+														? update.description.substring(0, 100) + '...'
+														: update.description}
 												</p>
 												<p className='text-sm text-gray-500 mt-2'>
 													By {update.author_name}
@@ -333,14 +368,21 @@ const StudentPage = () => {
 									</div>
 								)}
 								<div className='mb-4'>
-									<p className='text-gray-700 mb-3'>{selectedNews.description}</p>
-									<div className='text-gray-600 whitespace-pre-wrap'>{selectedNews.body}</div>
+									<p className='text-gray-700 mb-3'>
+										{selectedNews.description}
+									</p>
+									<div className='text-gray-600 whitespace-pre-wrap'>
+										{selectedNews.body}
+									</div>
 								</div>
 								{selectedNews.tags && selectedNews.tags.length > 0 && (
 									<div className='mb-4'>
 										<div className='flex flex-wrap gap-2'>
 											{selectedNews.tags.map((tag, index) => (
-												<span key={index} className='px-2 py-1 bg-primary-100 text-primary-800 text-xs rounded-full'>
+												<span
+													key={index}
+													className='px-2 py-1 bg-primary-100 text-primary-800 text-xs rounded-full'
+												>
 													{tag}
 												</span>
 											))}

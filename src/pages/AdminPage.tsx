@@ -293,14 +293,6 @@ const AdminPage = () => {
 			try {
 				setLoadingLessons(true);
 				const token = localStorage.getItem('authToken');
-				console.log('🔥 Token from localStorage:', token);
-				console.log('🔥 Token length:', token?.length);
-				console.log(
-					'🔥 API URL:',
-					`${import.meta.env.VITE_API_BASE_URL}/user/${
-						selectedQuiz.student.id
-					}/course/${selectedQuiz.courseId}/lessons/progress`
-				);
 
 				const response = await fetch(
 					`${import.meta.env.VITE_API_BASE_URL}/user/${
@@ -316,10 +308,7 @@ const AdminPage = () => {
 
 				if (response.ok) {
 					const lessons = await response.json();
-					console.log('🔥 API Response - Completed Lessons:', lessons);
-					console.log('🔥 Response type:', typeof lessons);
-					console.log('🔥 Is array?', Array.isArray(lessons));
-					console.log('🔥 Length:', lessons?.length);
+
 					setCompletedLessons(lessons);
 				} else {
 					const errorText = await response.text();
@@ -659,8 +648,6 @@ const AdminPage = () => {
 				order_sequence: selectedCourse.modules.length + 1, // Set order to be last
 			};
 
-			console.log('Creating module with placeholder data:', placeholderData);
-
 			// Call API to create the module
 			const createdModule = await courseService.createModule(
 				selectedCourse.id,
@@ -675,8 +662,6 @@ const AdminPage = () => {
 				lessons: [], // New module starts with no lessons
 			};
 
-			console.log('Created module transformed to frontend format:', newModule);
-
 			// Update local state with the new module
 			const updatedCourse = {
 				...selectedCourse,
@@ -687,16 +672,18 @@ const AdminPage = () => {
 			setCourses(
 				courses.map((c) => (c.id === selectedCourse.id ? updatedCourse : c))
 			);
-
-			console.log('Module created successfully and added to course');
 		} catch (error) {
 			console.error('Error creating module:', error);
-			alert('Failed to create module. Please try again.');
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Module Creation Failed',
+				message: 'Failed to create module. Please try again.',
+			});
 		}
 	};
 
 	const updateModule = (moduleId: string, updates: Partial<Module>) => {
-		console.log('updateModule called:', moduleId, updates);
 		if (!selectedCourse) return;
 
 		const updatedCourse = {
@@ -706,7 +693,6 @@ const AdminPage = () => {
 			),
 		};
 
-		console.log('updatedCourse:', updatedCourse);
 		setSelectedCourse(updatedCourse);
 		setCourses(
 			courses.map((c) => (c.id === selectedCourse.id ? updatedCourse : c))
@@ -748,11 +734,14 @@ const AdminPage = () => {
 
 			// Close dialog
 			setModuleDeleteDialog({ isOpen: false, moduleId: '', moduleTitle: '' });
-
-			console.log('Module deleted successfully');
 		} catch (error) {
 			console.error('Error deleting module:', error);
-			alert('Failed to delete module. Please try again.');
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Delete Failed',
+				message: 'Failed to delete module. Please try again.',
+			});
 		}
 	};
 
@@ -776,8 +765,6 @@ const AdminPage = () => {
 				duration_minutes: 0,
 				is_required: true,
 			};
-
-			console.log('Creating lesson with placeholder data:', placeholderData);
 
 			// Call API to create the lesson
 			const createdLesson = await courseService.createLesson(
@@ -812,8 +799,6 @@ const AdminPage = () => {
 				},
 			};
 
-			console.log('Created lesson transformed to frontend format:', newLesson);
-
 			// Update local state with the new lesson
 			const updatedCourse = {
 				...selectedCourse,
@@ -828,11 +813,14 @@ const AdminPage = () => {
 			setCourses(
 				courses.map((c) => (c.id === selectedCourse.id ? updatedCourse : c))
 			);
-
-			console.log('Lesson created successfully and added to course');
 		} catch (error) {
 			console.error('Error creating lesson:', error);
-			alert('Failed to create lesson. Please try again.');
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Lesson Creation Failed',
+				message: 'Failed to create lesson. Please try again.',
+			});
 		}
 	};
 
@@ -919,11 +907,14 @@ const AdminPage = () => {
 				lessonId: '',
 				lessonTitle: '',
 			});
-
-			console.log('Lesson deleted successfully');
 		} catch (error) {
 			console.error('Error deleting lesson:', error);
-			alert('Failed to delete lesson. Please try again.');
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Delete Failed',
+				message: 'Failed to delete lesson. Please try again.',
+			});
 		}
 	};
 

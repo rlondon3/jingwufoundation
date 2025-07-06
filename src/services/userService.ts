@@ -49,7 +49,6 @@ export const userService = {
 			username,
 			password,
 		});
-		console.log('Login API response:', JSON.stringify(response.data, null, 2));
 
 		if (response.data.token) {
 			localStorage.setItem('authToken', response.data.token);
@@ -89,10 +88,6 @@ export const userService = {
 
 	getUserProfile: async (id: string): Promise<UserProfileResponse> => {
 		const response = await api.get(`/user/${id}/profile`);
-		console.log(
-			'getUserProfile API response:',
-			JSON.stringify(response.data, null, 2)
-		);
 		return response.data;
 	},
 

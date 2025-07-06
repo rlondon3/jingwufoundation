@@ -114,9 +114,6 @@ const WorkshopsPage = () => {
 				.toISOString()
 				.split('T')[0];
 
-			console.log(`Fetching bookings for ${currentMonth + 1}/${currentYear}`);
-			console.log(`Date range: ${startDate} to ${endDate}`);
-
 			// Fetch bookings and try to fetch classes
 			const monthBookings = await bookingService.getBookingsByDateRange(
 				startDate,
@@ -134,16 +131,6 @@ const WorkshopsPage = () => {
 				publishedClasses = [];
 			}
 
-			console.log('Fetched bookings:', monthBookings);
-			console.log('Fetched classes:', publishedClasses);
-			console.log(
-				'Workshop bookings:',
-				monthBookings.filter((b) => b.appointment_type === 'workshop')
-			);
-			console.log(
-				'Private class bookings:',
-				monthBookings.filter((b) => b.appointment_type === 'private_class')
-			);
 			setBookings(monthBookings);
 			setClasses(publishedClasses);
 		} catch (error) {
@@ -200,13 +187,6 @@ const WorkshopsPage = () => {
 				booking.status !== 'cancelled'
 		);
 
-		if (dayBookings.length > 0) {
-			console.log(
-				`Found ${dayBookings.length} bookings for ${dateStr}:`,
-				dayBookings
-			);
-		}
-
 		return dayBookings;
 	};
 
@@ -216,29 +196,19 @@ const WorkshopsPage = () => {
 			.toLocaleDateString('en-US', { weekday: 'long' })
 			.toLowerCase();
 
-		console.log(`Checking classes for ${dayOfWeek}, day ${day}:`);
-		console.log('All classes:', classes);
-		console.log(
-			'Published classes:',
-			classes.filter((c) => c.is_published)
-		);
-
 		const dayClasses = classes.filter((classItem) => {
 			if (!classItem.is_published) return false;
-			
+
 			// Check if class has sessions (new format)
 			if (classItem.sessions && classItem.sessions.length > 0) {
-				return classItem.sessions.some(session => session.day_of_week === dayOfWeek);
+				return classItem.sessions.some(
+					(session) => session.day_of_week === dayOfWeek
+				);
 			}
-			
+
 			// Check old format (single day_of_week)
 			return classItem.day_of_week === dayOfWeek;
 		});
-
-		console.log(
-			`Found ${dayClasses.length} classes for ${dayOfWeek}:`,
-			dayClasses
-		);
 
 		return dayClasses;
 	};

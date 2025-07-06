@@ -295,8 +295,8 @@ const LandingPage = () => {
 							About the Jing Wu Foundation
 						</h2>
 						<p className='text-xl text-white/80 max-w-3xl mx-auto'>
-							Reclaiming Human Potential through authentic practice and rigorous
-							research
+							Exploring Human Potential through Authentic Practice and Rigorous
+							Research
 						</p>
 					</motion.div>
 
@@ -308,13 +308,20 @@ const LandingPage = () => {
 						className='prose prose-lg prose-invert mx-auto mb-16'
 					>
 						<p className='text-white/80 text-center'>
-							The Jing Wu Foundation exists to demonstrate the remarkable human
-							capacity to achieve extraordinary physical, mental, and spiritual
-							feats—abilities that skeptics often dismiss as fake, phony, or
-							fraudulent when associated with Chinese Internal Martial Arts.
-							These skills, once celebrated despite their rarity, represent
-							genuine human potential that shouldn't be diminished by others'
-							inability to achieve them.
+							The Jing Wu Foundation is dedicated to exploring and sharing the
+							remarkable possibilities of human development through traditional
+							Chinese Internal Martial Arts. We believe that extraordinary
+							physical, mental, and spiritual abilities represent natural human
+							potential waiting to be awakened through dedicated practice and
+							proper guidance. Our mission is to preserve, study, and teach
+							these time-honored methods while bridging ancient wisdom with
+							modern understanding. Through careful research and authentic
+							training, we invite practitioners to discover what becomes
+							possible when mind, body, and spirit work in harmony. Whether
+							you're a curious beginner or an experienced practitioner, we
+							welcome you to explore these profound arts that have quietly
+							transformed lives for generations. Join us in rediscovering what
+							humans are truly capable of achieving.
 						</p>
 					</motion.div>
 
@@ -644,7 +651,7 @@ const LandingPage = () => {
 								whileInView={{ opacity: 1, scale: 1 }}
 								transition={{ delay: 0.5, duration: 0.8 }}
 							>
-								內功之道 - The Way of Internal Skill
+								劲功之道- The Path of Internal Power Training
 							</motion.p>
 						</motion.div>
 

@@ -30,14 +30,25 @@ const api: AxiosInstance = axios.create({
 	},
 });
 
-// Log the base URL for debugging
-console.log('API base URL:', api.defaults.baseURL);
+
+// Define public endpoints that should not include auth headers
+const publicEndpoints = [
+	'/user/auth-temp',
+	'/user/authenticate', 
+	'/create/user',
+	'/user/request-reset',
+	'/user/security-questions'
+];
 
 // Add request interceptor to include auth token
 api.interceptors.request.use(
 	(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
 		const token = localStorage.getItem('authToken');
-		if (token) {
+		const isPublicEndpoint = publicEndpoints.some(endpoint => 
+			config.url?.includes(endpoint)
+		);
+		
+		if (token && !isPublicEndpoint) {
 			config.headers.Authorization = `Bearer ${token}`;
 		}
 		return config;
@@ -59,18 +70,9 @@ export const dispatchAuthError = (): void => {
 // Add response interceptor for error handling
 api.interceptors.response.use(
 	(response: AxiosResponse): AxiosResponse => {
-		console.log(
-			`API Success [${response.config.method?.toUpperCase()}] ${
-				response.config.url
-			}:`,
-			response.status
-		);
 		return response;
 	},
 	(error: AxiosError): Promise<AxiosError> => {
-		const method = error.config?.method?.toUpperCase() || 'UNKNOWN';
-		const url = error.config?.url || 'UNKNOWN';
-		console.error(`API Error [${method}] ${url}:`, error.message);
 
 		if (
 			error.response?.status === 401 ||

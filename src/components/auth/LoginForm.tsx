@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import bannerImg from '../../assets/bannerImg.jpeg';
 import { useAuth } from '../../contexts/AuthContext';
+import PasswordResetModal from './PasswordResetModal';
+import passwordResetService, {
+	ResetRequestResult,
+} from '../../services/passwordResetService';
 
 const LoginForm: React.FC = () => {
 	const [isLogin, setIsLogin] = useState(true);
@@ -16,18 +20,32 @@ const LoginForm: React.FC = () => {
 		martial_art: '',
 	});
 	const [currentImageIndex] = useState(0);
+	const [showPasswordReset, setShowPasswordReset] = useState(false);
 	const navigate = useNavigate();
 
 	// Use our auth context instead of props and local state
-	const { login, register, loading, error, isAuthenticated, user } = useAuth();
+	const {
+		login,
+		loginWithTempPassword,
+		register,
+		loading,
+		error,
+		isAuthenticated,
+		user,
+	} = useAuth();
 
 	const backgroundImages = [bannerImg];
 
 	// Redirect if already authenticated
 	useEffect(() => {
 		if (isAuthenticated && user) {
-			// Redirect based on user role
-			navigate('/app', { replace: true });
+			// If user needs to change password (temp password login), redirect to settings
+			if (user.requiresPasswordChange) {
+				navigate('/app/settings?openSecurity=true', { replace: true });
+			} else {
+				// Normal redirect based on user role
+				navigate('/app', { replace: true });
+			}
 		}
 	}, [isAuthenticated, user, navigate]);
 
@@ -43,8 +61,26 @@ const LoginForm: React.FC = () => {
 
 		try {
 			if (isLogin) {
-				// Login with username/password using the auth context
-				await login(formData.username, formData.password);
+				// First try regular login, if it fails with invalid credentials, try temp password
+				try {
+					await login(formData.username, formData.password);
+				} catch (loginErr: any) {
+					// If regular login fails with invalid credentials, try temp password authentication
+					if (
+						loginErr.response?.data?.error?.includes(
+							'Invalid username or password'
+						) ||
+						loginErr.response?.data?.error?.includes('invalid') ||
+						loginErr.response?.status === 401
+					) {
+						// Store temp password for settings page pre-fill
+						sessionStorage.setItem('tempPassword', formData.password);
+						await loginWithTempPassword(formData.username, formData.password);
+					} else {
+						// Re-throw the error if it's not related to invalid credentials
+						throw loginErr;
+					}
+				}
 			} else {
 				// Registration using the auth context
 				const registrationData = {
@@ -69,7 +105,35 @@ const LoginForm: React.FC = () => {
 			}
 		} catch (err) {
 			// Error handling is now managed by the AuthContext
-			console.error('Form submission error:', err);
+		}
+	};
+
+	const handleTempPasswordReceived = (result: ResetRequestResult) => {
+		// Auto-fill the login form with the username from the reset result
+		setFormData((prev) => ({
+			...prev,
+			username: result.user.username,
+			password: result.tempPassword, // Pre-fill with temp password
+		}));
+		// Don't close the modal - let user see the temp password and manually close
+	};
+
+	const handleAutoLogin = async (username: string, tempPassword: string) => {
+		try {
+			// Store temp password for settings page pre-fill
+			sessionStorage.setItem('tempPassword', tempPassword);
+			// Use the auth context's temp password login method
+			await loginWithTempPassword(username, tempPassword);
+			// User will be redirected automatically by the auth context
+		} catch (err) {
+			// Remove temp password on error
+			sessionStorage.removeItem('tempPassword');
+			// Fallback: Pre-fill the form so user can try manually
+			setFormData((prev) => ({
+				...prev,
+				username: username,
+				password: tempPassword,
+			}));
 		}
 	};
 
@@ -106,9 +170,9 @@ const LoginForm: React.FC = () => {
 				<div className='text-center mb-8'>
 					<div className='space-y-2'>
 						<div className='font-chinese text-white/90'>
-							內功之道{' '}
+							劲功之道{' '}
 							<p className='font-chinese text-white/90 text-[2rem]'>
-								The Way of Internal Skill
+								The Path of Internal Power Training
 							</p>
 						</div>
 					</div>
@@ -120,7 +184,7 @@ const LoginForm: React.FC = () => {
 						onSubmit={handleSubmit}
 					>
 						{error && (
-							<div className='bg-red-50/90 text-red-500 p-3 rounded-lg text-sm text-center'>
+							<div className='text-red-500 p-3 rounded-lg text-sm text-center'>
 								{error}
 							</div>
 						)}
@@ -293,11 +357,31 @@ const LoginForm: React.FC = () => {
 						</div>
 
 						{isLogin && (
-							<div className='text-sm text-center text-white/80'>
-								<p className='mb-2'>Test Credentials:</p>
-								<p>Admin: admin123 / AdminPass123!</p>
-								<p>Student: johndoe / password123</p>
-							</div>
+							<>
+								<div className='flex justify-between items-center'>
+									<button
+										type='button'
+										onClick={() => setIsLogin(!isLogin)}
+										disabled={loading}
+										className='text-sm text-white/80 hover:text-secondary-200 transition-colors disabled:opacity-50'
+									>
+										Need an account? Sign up
+									</button>
+									<button
+										type='button'
+										onClick={() => setShowPasswordReset(true)}
+										className='text-sm text-white/80 hover:text-secondary-200 transition-colors'
+									>
+										Forgot Password?
+									</button>
+								</div>
+
+								{/* <div className='text-sm text-center text-white/80'>
+									<p className='mb-2'>Test Credentials:</p>
+									<p>Admin: admin123 / AdminPass123!</p>
+									<p>Student: johndoe / password123</p>
+								</div> */}
+							</>
 						)}
 
 						<div className='space-y-4'>
@@ -322,20 +406,27 @@ const LoginForm: React.FC = () => {
 									: 'Create Account'}
 							</button>
 
-							<button
-								type='button'
-								onClick={() => setIsLogin(!isLogin)}
-								disabled={loading}
-								className='w-full text-center text-sm text-white hover:text-secondary-200 disabled:opacity-50'
-							>
-								{isLogin
-									? 'Need an account? Sign up'
-									: 'Already have an account? Sign in'}
-							</button>
+							{!isLogin && (
+								<button
+									type='button'
+									onClick={() => setIsLogin(!isLogin)}
+									disabled={loading}
+									className='w-full text-center text-sm text-white hover:text-secondary-200 disabled:opacity-50'
+								>
+									Already have an account? Sign in
+								</button>
+							)}
 						</div>
 					</form>
 				</div>
 			</div>
+
+			<PasswordResetModal
+				isOpen={showPasswordReset}
+				onClose={() => setShowPasswordReset(false)}
+				onTempPasswordReceived={handleTempPasswordReceived}
+				onAutoLogin={handleAutoLogin}
+			/>
 		</div>
 	);
 };

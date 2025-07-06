@@ -36,21 +36,12 @@ const AdminCommunityPage = () => {
 					courseService.getAllCourses(),
 				]);
 
-				console.log('Users response:', usersResponse);
-				console.log('Current user ID:', currentUserId);
-
 				// Filter out admin users to show only regular users
 				const allUsers = usersResponse.users || usersResponse || [];
-				console.log('All users:', allUsers);
 
 				const nonAdminUsers = allUsers.filter((user: any) => {
-					console.log(
-						`User ${user.id}: is_admin=${user.is_admin}, currentUserId=${currentUserId}`
-					);
 					return !user.is_admin && user.id.toString() !== currentUserId;
 				});
-
-				console.log('Non-admin users:', nonAdminUsers);
 
 				// Get detailed user profiles for each user
 				const usersWithDetails = await Promise.all(
@@ -148,7 +139,7 @@ const AdminCommunityPage = () => {
 	const handleSaveUser = async (updatedUser: any) => {
 		try {
 			// Find the original user to compare courses
-			const originalUser = users.find(u => u.id === updatedUser.id);
+			const originalUser = users.find((u) => u.id === updatedUser.id);
 			const originalCourses = originalUser?.current_courses || [];
 			const newCourses = updatedUser.current_courses || [];
 
@@ -156,22 +147,25 @@ const AdminCommunityPage = () => {
 			await userService.updateUser(updatedUser.id, updatedUser);
 
 			// Find newly added and removed courses
-			const addedCourses = newCourses.filter(courseId => !originalCourses.includes(courseId));
-			const removedCourses = originalCourses.filter(courseId => !newCourses.includes(courseId));
-			
-			console.log('DEBUG: Original courses:', originalCourses);
-			console.log('DEBUG: New courses:', newCourses);
-			console.log('DEBUG: Added courses:', addedCourses);
-			console.log('DEBUG: Removed courses:', removedCourses);
-			
+			const addedCourses = newCourses.filter(
+				(courseId) => !originalCourses.includes(courseId)
+			);
+			const removedCourses = originalCourses.filter(
+				(courseId) => !newCourses.includes(courseId)
+			);
+
 			// Create enrollments for newly added courses
 			for (const courseId of addedCourses) {
 				try {
-					console.log(`DEBUG: Attempting to enroll user ${updatedUser.id} in course ${courseId}`);
-					const result = await courseService.enrollInCourse(updatedUser.id.toString(), courseId.toString());
-					console.log(`DEBUG: Enrollment successful for user ${updatedUser.id} in course ${courseId}:`, result);
+					await courseService.enrollInCourse(
+						updatedUser.id.toString(),
+						courseId.toString()
+					);
 				} catch (enrollError) {
-					console.error(`DEBUG: Failed to enroll user ${updatedUser.id} in course ${courseId}:`, enrollError);
+					console.error(
+						`Failed to enroll user ${updatedUser.id} in course ${courseId}:`,
+						enrollError
+					);
 					// Continue with other enrollments even if one fails
 				}
 			}
@@ -179,11 +173,15 @@ const AdminCommunityPage = () => {
 			// Remove enrollments for removed courses
 			for (const courseId of removedCourses) {
 				try {
-					console.log(`DEBUG: Attempting to unenroll user ${updatedUser.id} from course ${courseId}`);
-					const result = await courseService.unenrollFromCourse(updatedUser.id.toString(), courseId.toString());
-					console.log(`DEBUG: Unenrollment successful for user ${updatedUser.id} from course ${courseId}:`, result);
+					await courseService.unenrollFromCourse(
+						updatedUser.id.toString(),
+						courseId.toString()
+					);
 				} catch (unenrollError) {
-					console.error(`DEBUG: Failed to unenroll user ${updatedUser.id} from course ${courseId}:`, unenrollError);
+					console.error(
+						`Failed to unenroll user ${updatedUser.id} from course ${courseId}:`,
+						unenrollError
+					);
 					// Continue with other unenrollments even if one fails
 				}
 			}
@@ -199,7 +197,11 @@ const AdminCommunityPage = () => {
 				isOpen: true,
 				type: 'success',
 				title: 'User Updated',
-				message: `"${updatedUser.name}" has been successfully updated.${addedCourses.length > 0 ? ` Enrolled in ${addedCourses.length} new course(s).` : ''}`,
+				message: `"${updatedUser.name}" has been successfully updated.${
+					addedCourses.length > 0
+						? ` Enrolled in ${addedCourses.length} new course(s).`
+						: ''
+				}`,
 			});
 			setTimeout(() => {
 				setAlert((prev) => ({ ...prev, isOpen: false }));

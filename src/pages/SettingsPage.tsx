@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
 	User,
 	Bell,
@@ -15,7 +16,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { userService } from '../services/userService';
 
 const SettingsPage = () => {
-	const { user } = useAuth();
+	const { user, updateUserData } = useAuth();
+	const [searchParams, setSearchParams] = useSearchParams();
 	// Add local state to hold user data and update the UI
 	const [localUser, setLocalUser] = useState(user);
 	const [emailNotifications, setEmailNotifications] = useState(true);
@@ -44,6 +46,57 @@ const SettingsPage = () => {
 			setPrivacySettings(user.privacy);
 		}
 	}, [user]);
+
+	// Check for URL parameters to auto-open security modal
+	useEffect(() => {
+		const openSecurity = searchParams.get('openSecurity');
+		if (openSecurity === 'true') {
+			// If user requires password change, fetch complete user data first
+			if (user?.requiresPasswordChange && user.id) {
+				const fetchCompleteUserData = async () => {
+					try {
+						const completeUserData = await userService.getUserProfile(
+							user.id.toString()
+						);
+
+						// Update the user context with complete data
+						if (completeUserData) {
+							updateUserData(completeUserData);
+							setLocalUser(completeUserData);
+						}
+
+						// Now open the security modal
+						setShowSecuritySettings(true);
+
+						// Pre-fill current password
+						const tempPassword = sessionStorage.getItem('tempPassword');
+						if (tempPassword) {
+							setCurrentPassword(tempPassword);
+							// Clear temp password from session storage for security
+							sessionStorage.removeItem('tempPassword');
+						}
+					} catch (error) {
+						setPasswordError('Failed to load user profile. Please try again.');
+					}
+				};
+
+				fetchCompleteUserData();
+			} else {
+				// Regular user, just open the modal
+				setShowSecuritySettings(true);
+			}
+
+			// Clean up URL parameter
+			searchParams.delete('openSecurity');
+			setSearchParams(searchParams, { replace: true });
+		}
+	}, [
+		searchParams,
+		setSearchParams,
+		user?.requiresPasswordChange,
+		user?.id,
+		updateUserData,
+	]);
 
 	const handleRequestSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
@@ -131,7 +184,6 @@ const SettingsPage = () => {
 					localStorage.setItem('userData', JSON.stringify(updatedUserData));
 				}
 			} catch (error) {
-				console.error('Failed to save profile:', error);
 				alert('Failed to save profile. Please try again.');
 
 				// Close the editor even if there's an error
@@ -185,20 +237,38 @@ const SettingsPage = () => {
 
 		if (user?.id) {
 			try {
-				// Create update data object with all required fields from the current user
+				// Use localUser which should have complete data from backend fetch
+				const userData = localUser || user;
+
+				// Validate that we have all required user data before attempting update
+				if (
+					!userData.name ||
+					!userData.email ||
+					!userData.username ||
+					!userData.city ||
+					!userData.country ||
+					!userData.martial_art
+				) {
+					setPasswordError(
+						'User profile data is incomplete. Please refresh the page and try again.'
+					);
+					return;
+				}
+
+				// Create update data object with ALL required fields from the current user
+				// Use actual user data - no fallbacks to maintain data integrity
 				const updateData: any = {
-					name: user.name,
-					email: user.email,
-					username: user.username,
-					password: newPassword || currentPassword || '', // Use new password or current password
-					avatar: user.avatar || '',
-					is_admin:
-						typeof user.is_admin === 'boolean' ? user.is_admin : user.isAdmin, // Preserve admin status exactly as is
-					city: user.city || '',
-					country: user.country || '',
-					martial_art: user.martial_art || '',
-					experience: user.experience || 0,
-					current_courses: user.current_courses || [],
+					name: userData.name,
+					email: userData.email,
+					username: userData.username,
+					password: newPassword || currentPassword,
+					avatar: userData.avatar || '',
+					is_admin: userData.is_admin,
+					city: userData.city,
+					country: userData.country,
+					martial_art: userData.martial_art,
+					experience: userData.experience || 0,
+					current_courses: userData.current_courses || [],
 					privacy: privacySettings,
 				};
 
@@ -209,14 +279,24 @@ const SettingsPage = () => {
 				setSaveIndicator(true);
 				setTimeout(() => setSaveIndicator(false), 2000);
 
+				// If password was changed, clear the requiresPasswordChange flag
+				if (newPassword) {
+					updateUserData({ requiresPasswordChange: false });
+					// Clear any temp password from session storage
+					sessionStorage.removeItem('tempPassword');
+				}
+
 				// Clear password fields
 				setCurrentPassword('');
 				setNewPassword('');
 				setConfirmPassword('');
-			} catch (error) {
-				console.error('Failed to save settings:', error);
-				// Handle error (could show different error messages based on the error)
-				setPasswordError('Failed to save settings. Please try again.');
+			} catch (error: any) {
+				// Use the actual error message from the backend for better UX
+				const errorMessage =
+					error.response?.data?.error ||
+					error.message ||
+					'Failed to save settings. Please try again.';
+				setPasswordError(errorMessage);
 			}
 		}
 	};
@@ -301,7 +381,10 @@ const SettingsPage = () => {
 										<X className='w-5 h-5' />
 									</button>
 								</div>
-								<form onSubmit={handleSecuritySettingsSave}>
+								<form
+									onSubmit={handleSecuritySettingsSave}
+									autoComplete='off'
+								>
 									<div className='p-4 space-y-6 overflow-y-auto max-h-[calc(90vh-12rem)]'>
 										<div>
 											<h3 className='font-medium mb-4'>Privacy Controls</h3>
@@ -421,6 +504,8 @@ const SettingsPage = () => {
 													</label>
 													<input
 														type='password'
+														name='current-password'
+														autoComplete='current-password'
 														value={currentPassword}
 														onChange={(e) => setCurrentPassword(e.target.value)}
 														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
@@ -432,6 +517,8 @@ const SettingsPage = () => {
 													</label>
 													<input
 														type='password'
+														name='new-password'
+														autoComplete='new-password'
 														value={newPassword}
 														onChange={(e) => setNewPassword(e.target.value)}
 														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
@@ -443,6 +530,8 @@ const SettingsPage = () => {
 													</label>
 													<input
 														type='password'
+														name='confirm-password'
+														autoComplete='new-password'
 														value={confirmPassword}
 														onChange={(e) => setConfirmPassword(e.target.value)}
 														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
@@ -502,7 +591,7 @@ const SettingsPage = () => {
 					</div>
 
 					{/* Course Requests - Only show for students */}
-					{user && !user.isAdmin && (
+					{/* {user && !user.isAdmin && (
 						<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 							<div className='p-4 border-b border-gray-200'>
 								<h2 className='text-lg font-semibold'>Course Requests</h2>
@@ -517,7 +606,7 @@ const SettingsPage = () => {
 								</button>
 							</div>
 						</div>
-					)}
+					)} */}
 				</div>
 
 				{/* Course Request Modal */}

@@ -30,20 +30,16 @@ const SeriesPage = () => {
 	const fetchCourses = async () => {
 		try {
 			setLoading(true);
-			
+
 			// Refresh user data to get latest enrollment status
 			await refreshUserData();
-			
+
 			const coursesData = await courseService.getAllCourses();
 			// Filter to show only series (isSeries = true)
-			const seriesData = coursesData.filter(course => course.isSeries === true);
-			console.log(
-				'SeriesPage - enrollment data:',
-				seriesData.map((c) => ({
-					title: c.title,
-					enrolledStudents: c.enrolledStudents,
-				}))
+			const seriesData = coursesData.filter(
+				(course) => course.isSeries === true
 			);
+
 			setCourses(seriesData);
 			setError(null);
 
@@ -77,7 +73,9 @@ const SeriesPage = () => {
 	useEffect(() => {
 		if (highlightedCourseId && courses.length > 0) {
 			const timer = setTimeout(() => {
-				const element = document.getElementById(`course-${highlightedCourseId}`);
+				const element = document.getElementById(
+					`course-${highlightedCourseId}`
+				);
 				if (element) {
 					element.scrollIntoView({ behavior: 'smooth', block: 'center' });
 				}
@@ -132,16 +130,10 @@ const SeriesPage = () => {
 			return;
 		}
 
-		console.log('Processing purchase:', {
-			course: selectedCourse?.title,
-			amount: selectedCourse?.pricing.regular,
-			currency: selectedCourse?.pricing.currency,
-		});
-
 		try {
 			// Redirect to Stripe checkout for payment
 			await stripeService.purchaseCourse(
-				parseInt(selectedCourse.id), 
+				parseInt(selectedCourse.id),
 				selectedCourse.pricing.regular
 			);
 			// Modal will close when user returns from Stripe

@@ -100,12 +100,9 @@ const MessagesPage = () => {
 		if (!selectedConversation) return;
 
 		try {
-			console.log('Attempting to hide conversation:', selectedConversation.id);
-			console.log('Conversations before hide:', conversations.length);
 			await deleteConversationForMe(selectedConversation.id);
 			// Force refresh to ensure UI updates immediately
 			await refreshConversations();
-			console.log('Conversations after hide:', conversations.length);
 			setSelectedConversation(null);
 			setMessages([]);
 			setShowHideAlert(false);
@@ -126,15 +123,9 @@ const MessagesPage = () => {
 		if (!selectedConversation) return;
 
 		try {
-			console.log(
-				'Attempting to permanently delete conversation:',
-				selectedConversation.id
-			);
-			console.log('Conversations before delete:', conversations.length);
 			await deleteConversation(selectedConversation.id);
 			// Force refresh to ensure UI updates immediately
 			await refreshConversations();
-			console.log('Conversations after delete:', conversations.length);
 			setSelectedConversation(null);
 			setMessages([]);
 			setShowDeleteAlert(false);

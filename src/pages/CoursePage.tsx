@@ -18,7 +18,12 @@ const CoursePage = () => {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const { user, refreshUserData } = useAuth();
-	const { fetchCourseReviews, fetchCourseRatingSummary, createReview, updateReview } = useReviews();
+	const {
+		fetchCourseReviews,
+		fetchCourseRatingSummary,
+		createReview,
+		updateReview,
+	} = useReviews();
 	const [course, setCourse] = useState<any>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -51,7 +56,7 @@ const CoursePage = () => {
 			// Get user's specific rating if logged in
 			if (user?.id) {
 				const reviews = await fetchCourseReviews(parseInt(courseId));
-				const userReview = reviews.find(review => review.user_id === user.id);
+				const userReview = reviews.find((review) => review.user_id === user.id);
 				if (userReview) {
 					setUserRating(userReview.rating);
 					setUserReviewText(userReview.review_text || '');
@@ -76,7 +81,7 @@ const CoursePage = () => {
 			if (hasUserReviewed) {
 				// Update existing review - need to find the review ID first
 				const reviews = await fetchCourseReviews(parseInt(courseId));
-				const userReview = reviews.find(review => review.user_id === user.id);
+				const userReview = reviews.find((review) => review.user_id === user.id);
 				if (userReview) {
 					await updateReview(userReview.id, {
 						rating: newRating,
@@ -111,7 +116,7 @@ const CoursePage = () => {
 			if (hasUserReviewed) {
 				// Update existing review - need to find the review ID first
 				const reviews = await fetchCourseReviews(parseInt(courseId));
-				const userReview = reviews.find(review => review.user_id === user.id);
+				const userReview = reviews.find((review) => review.user_id === user.id);
 				if (userReview) {
 					await updateReview(userReview.id, {
 						rating: rating,
@@ -150,16 +155,9 @@ const CoursePage = () => {
 			// Get enrollment data using the dedicated enrollments endpoint
 			try {
 				const allEnrollments = await courseService.getAllEnrollments();
-				console.log('All enrollments fetched:', allEnrollments.length);
-
 				// Filter enrollments for this specific course
 				const courseEnrollments = allEnrollments.filter(
 					(enrollment: any) => String(enrollment.course_id) === String(courseId)
-				);
-
-				console.log(
-					`Course ${courseId} enrollments:`,
-					courseEnrollments.length
 				);
 
 				// Add enrollment data to course
@@ -190,10 +188,6 @@ const CoursePage = () => {
 							completed: completedLessonIds.has(lesson.id.toString()),
 						})),
 					}));
-
-					console.log(
-						`Applied completion status to ${completedLessons.length} lessons`
-					);
 				} catch (error) {
 					console.error('Error fetching lesson progress:', error);
 				}
@@ -215,7 +209,9 @@ const CoursePage = () => {
 				// Check if there's a lesson parameter in the URL
 				const lessonParam = searchParams.get('lesson');
 				if (lessonParam) {
-					const targetLesson = lessons.find(lesson => lesson.id === lessonParam);
+					const targetLesson = lessons.find(
+						(lesson) => lesson.id === lessonParam
+					);
 					if (targetLesson) {
 						setCurrentLesson(targetLesson);
 					}
@@ -226,16 +222,15 @@ const CoursePage = () => {
 			if (user?.id && courseId) {
 				try {
 					setCheckingEnrollment(true);
-					
+
 					// Refresh user data to get latest enrollment status
 					await refreshUserData();
-					
+
 					const enrollmentStatus = await courseService.checkUserEnrollment(
 						user.id.toString(),
 						courseId
 					);
 					setIsEnrolled(enrollmentStatus);
-					console.log('User enrollment status:', enrollmentStatus);
 				} catch (enrollmentError) {
 					console.error('Error checking user enrollment:', enrollmentError);
 					setIsEnrolled(false);
@@ -351,10 +346,6 @@ const CoursePage = () => {
 					const progressPercentage = Math.round(
 						(completedLessons / totalLessons) * 100
 					);
-					console.log(
-						`Updating course progress: ${completedLessons}/${totalLessons} lessons = ${progressPercentage}%`
-					);
-
 					// Update course progress
 					await courseService.updateCourseProgress(
 						user.id.toString(),
@@ -363,8 +354,6 @@ const CoursePage = () => {
 					);
 				}
 			}
-
-			console.log('Lesson marked as complete and course progress updated');
 		} catch (error) {
 			console.error('Error marking lesson complete:', error);
 			alert('Failed to mark lesson as complete. Please try again.');
@@ -389,7 +378,10 @@ const CoursePage = () => {
 
 		try {
 			// Redirect to Stripe checkout for payment
-			await stripeService.purchaseCourse(parseInt(courseId), course.pricing.regular);
+			await stripeService.purchaseCourse(
+				parseInt(courseId),
+				course.pricing.regular
+			);
 		} catch (error) {
 			console.error('Error initiating course purchase:', error);
 			alert('Failed to start payment process. Please try again.');
