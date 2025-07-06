@@ -1,0 +1,394 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+	ArrowLeft,
+	Clock,
+	MapPin,
+	Users,
+	Star,
+	Calendar,
+	BookOpen,
+} from 'lucide-react';
+import classService, { Class } from '../services/classService';
+import visionImg from '../assets/visionImg.png';
+
+const ClassesPage: React.FC = () => {
+	const navigate = useNavigate();
+	const [classes, setClasses] = useState<Class[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		const fetchClasses = async () => {
+			try {
+				setLoading(true);
+				const publishedClasses = await classService.getPublishedClasses();
+				setClasses(publishedClasses);
+			} catch (error) {
+				console.error('Error fetching classes:', error);
+				setError('Failed to load classes. Please try again.');
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchClasses();
+	}, []);
+
+	const formatDay = (day: string) => {
+		return day.charAt(0).toUpperCase() + day.slice(1);
+	};
+
+	const formatTime = (time: string) => {
+		const [hours, minutes] = time.split(':');
+		const hour = parseInt(hours);
+		const ampm = hour >= 12 ? 'PM' : 'AM';
+		const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+		return `${displayHour}:${minutes} ${ampm}`;
+	};
+
+	const getClassTypeColor = (type: string) => {
+		switch (type) {
+			case 'beginner':
+				return 'bg-green-500 text-white';
+			case 'intermediate':
+				return 'bg-yellow-500 text-white';
+			case 'advanced':
+				return 'bg-red-500 text-white';
+			case 'open_level':
+				return 'bg-blue-500 text-white';
+			default:
+				return 'bg-gray-500 text-white';
+		}
+	};
+
+	if (loading) {
+		return (
+			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<div className='text-center'>
+					<div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4'></div>
+					<p className='text-gray-600'>Loading classes...</p>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className='min-h-screen bg-gray-50'>
+			{/* Hero Section */}
+			<div className='relative h-64 overflow-hidden'>
+				<div
+					className='absolute inset-0 bg-cover bg-center'
+					style={{
+						backgroundImage: `url(${visionImg})`,
+					}}
+				/>
+				<div className='absolute inset-0 bg-black/60' />
+
+				{/* Back to Home Button */}
+				<div className='absolute top-6 left-6 z-10'>
+					<motion.button
+						initial={{ opacity: 0, x: -20 }}
+						animate={{ opacity: 1, x: 0 }}
+						transition={{ duration: 0.6 }}
+						onClick={() => navigate('/')}
+						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
+					>
+						<ArrowLeft className='w-4 h-4' />
+						<span className='font-medium'>Back to Home</span>
+					</motion.button>
+				</div>
+
+				<div className='relative h-full flex items-center justify-center'>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.8 }}
+						className='text-center text-white'
+					>
+						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
+							Regular Classes
+						</h1>
+						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
+							Join our weekly traditional kung fu classes
+						</p>
+					</motion.div>
+				</div>
+			</div>
+
+			{/* Main Content */}
+			<div className='max-w-7xl mx-auto px-4 py-12'>
+				<div className='grid grid-cols-1 lg:grid-cols-4 gap-8'>
+					{/* Classes Section */}
+					<div className='lg:col-span-3'>
+						<motion.div
+							initial={{ opacity: 0, y: 20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8, delay: 0.2 }}
+							className='bg-white rounded-xl shadow-lg p-6'
+						>
+							<div className='flex items-center justify-between mb-6'>
+								<h2 className='text-2xl font-bold text-gray-900'>
+									Available Classes
+								</h2>
+								<div className='flex items-center gap-2 text-sm text-gray-600'>
+									<BookOpen className='w-4 h-4' />
+									<span>{classes.length} classes available</span>
+								</div>
+							</div>
+
+							{/* Error State */}
+							{error && (
+								<div className='bg-red-50 border border-red-200 rounded-lg p-4 mb-6'>
+									<p className='text-red-800 text-center'>{error}</p>
+								</div>
+							)}
+
+							{/* Classes Grid */}
+							{classes.length === 0 && !error ? (
+								<div className='text-center py-12'>
+									<Calendar className='h-16 w-16 text-gray-300 mx-auto mb-4' />
+									<h3 className='text-xl font-semibold text-gray-900 mb-2'>
+										No Classes Available
+									</h3>
+									<p className='text-gray-600'>
+										Check back soon for upcoming class schedules.
+									</p>
+								</div>
+							) : (
+								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+									{classes.map((classItem) => (
+										<motion.div
+											key={classItem.id}
+											initial={{ opacity: 0, y: 20 }}
+											animate={{ opacity: 1, y: 0 }}
+											transition={{ duration: 0.5 }}
+											className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden'
+										>
+											{/* Class Header */}
+											<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white'>
+												<div className='flex items-center justify-between mb-2'>
+													<span
+														className={`px-2 py-1 rounded-full text-xs font-medium ${getClassTypeColor(
+															classItem.class_type
+														)}`}
+													>
+														{classItem.class_type.replace('_', ' ')}
+													</span>
+													<span className='text-xl font-bold'>
+														${classItem.price}
+													</span>
+												</div>
+												<h3 className='text-lg font-bold mb-1'>
+													{classItem.class_name}
+												</h3>
+												<p className='text-blue-100 text-sm'>
+													{classItem.skill_focus}
+												</p>
+											</div>
+
+											{/* Class Details */}
+											<div className='p-4'>
+												<div className='space-y-3'>
+													{/* Instructor */}
+													<div className='flex items-center space-x-3'>
+														<Star className='h-4 w-4 text-yellow-500' />
+														<div>
+															<p className='font-medium text-gray-900 text-sm'>
+																{classItem.instructor_name}
+															</p>
+															<p className='text-gray-500 text-xs'>
+																Instructor
+															</p>
+														</div>
+													</div>
+
+													{/* Sessions */}
+													<div className='flex items-start space-x-3'>
+														<Clock className='h-4 w-4 text-blue-500 mt-0.5' />
+														<div className='flex-1'>
+															{classItem.sessions &&
+															classItem.sessions.length > 0 ? (
+																<div className='space-y-1'>
+																	{classItem.sessions.map((session, idx) => (
+																		<div
+																			key={idx}
+																			className='text-sm'
+																		>
+																			<p className='font-medium text-gray-900'>
+																				{formatDay(session.day_of_week)}s
+																			</p>
+																			<p className='text-gray-500'>
+																				{formatTime(session.start_time)} -{' '}
+																				{formatTime(session.end_time)} (
+																				{classItem.class_duration} min)
+																			</p>
+																		</div>
+																	))}
+																</div>
+															) : (
+																classItem.day_of_week &&
+																classItem.start_time &&
+																classItem.end_time && (
+																	<div className='text-sm'>
+																		<p className='font-medium text-gray-900'>
+																			{formatDay(classItem.day_of_week)}s
+																		</p>
+																		<p className='text-gray-500'>
+																			{formatTime(classItem.start_time)} -{' '}
+																			{formatTime(classItem.end_time)} (
+																			{classItem.class_duration} min)
+																		</p>
+																	</div>
+																)
+															)}
+														</div>
+													</div>
+
+													{/* Location */}
+													<div className='flex items-center space-x-3'>
+														<MapPin className='h-4 w-4 text-green-500' />
+														<div>
+															<p className='font-medium text-gray-900 text-sm'>
+																{classItem.location}
+															</p>
+															<p className='text-gray-500 text-xs'>Location</p>
+														</div>
+													</div>
+
+													{/* Capacity */}
+													<div className='flex items-center space-x-3'>
+														<Users className='h-4 w-4 text-purple-500' />
+														<div>
+															<p className='font-medium text-gray-900 text-sm'>
+																{classItem.current_enrollment || 0}/
+																{classItem.max_capacity} enrolled
+															</p>
+															<p className='text-gray-500 text-xs'>
+																Class size
+															</p>
+														</div>
+													</div>
+												</div>
+
+												{/* Description */}
+												{classItem.description && (
+													<div className='mt-4 pt-4 border-t border-gray-100'>
+														<p className='text-gray-600 text-sm leading-relaxed'>
+															{classItem.description}
+														</p>
+													</div>
+												)}
+
+												{/* Additional Info */}
+												<div className='mt-4 pt-4 border-t border-gray-100'>
+													<div className='flex flex-wrap gap-2'>
+														{classItem.age_restrictions && (
+															<span className='px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded'>
+																{classItem.age_restrictions}
+															</span>
+														)}
+														{classItem.requires_membership && (
+															<span className='px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded'>
+																Membership Required
+															</span>
+														)}
+														{classItem.waitlist_enabled && (
+															<span className='px-2 py-1 bg-green-100 text-green-700 text-xs rounded'>
+																Waitlist Available
+															</span>
+														)}
+													</div>
+												</div>
+											</div>
+										</motion.div>
+									))}
+								</div>
+							)}
+						</motion.div>
+					</div>
+
+					{/* Info Sidebar */}
+					<div className='lg:col-span-1'>
+						<motion.div
+							initial={{ opacity: 0, x: 20 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ duration: 0.8, delay: 0.4 }}
+							className='bg-white rounded-xl shadow-lg p-6 sticky top-6'
+						>
+							<h3 className='text-xl font-bold text-gray-900 mb-4'>
+								Class Information
+							</h3>
+
+							<div className='space-y-4'>
+								<div>
+									<h4 className='font-semibold text-gray-900 mb-2'>
+										Weekly Classes
+									</h4>
+									<p className='text-sm text-gray-600 mb-2'>
+										Regular training sessions for consistent skill development
+									</p>
+									<ul className='text-sm text-gray-600 space-y-1'>
+										<li>• Weekly recurring schedule</li>
+										<li>• Structured curriculum</li>
+										<li>• Community environment</li>
+										<li>• Progress tracking</li>
+									</ul>
+								</div>
+
+								<div>
+									<h4 className='font-semibold text-gray-900 mb-2'>
+										Skill Levels
+									</h4>
+									<div className='space-y-2'>
+										<div className='flex items-center gap-2'>
+											<span className='w-3 h-3 bg-green-500 rounded-full'></span>
+											<span className='text-sm text-gray-600'>Beginner</span>
+										</div>
+										<div className='flex items-center gap-2'>
+											<span className='w-3 h-3 bg-yellow-500 rounded-full'></span>
+											<span className='text-sm text-gray-600'>
+												Intermediate
+											</span>
+										</div>
+										<div className='flex items-center gap-2'>
+											<span className='w-3 h-3 bg-red-500 rounded-full'></span>
+											<span className='text-sm text-gray-600'>Advanced</span>
+										</div>
+										<div className='flex items-center gap-2'>
+											<span className='w-3 h-3 bg-blue-500 rounded-full'></span>
+											<span className='text-sm text-gray-600'>Open Level</span>
+										</div>
+									</div>
+								</div>
+
+								<div className='pt-4 border-t border-gray-200'>
+									<h4 className='font-semibold text-gray-900 mb-2'>
+										Enrollment
+									</h4>
+									<p className='text-sm text-gray-800 mb-3'>
+										Ready to start your martial arts journey?
+									</p>
+									<ul className='space-y-2'>
+										<li className='text-sm text-gray-600 '>
+											Email: admin@jingwupai.org
+										</li>
+										<li className='text-sm text-gray-600 '>
+											Phone: (916) 707-4373
+										</li>
+										<li className='text-sm text-gray-600 '>
+											Location: Shasta Lake, CA
+										</li>
+									</ul>
+								</div>
+							</div>
+						</motion.div>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+};
+
+export default ClassesPage;

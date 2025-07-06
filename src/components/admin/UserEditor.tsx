@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Camera } from 'lucide-react';
+import ConfirmDialog from '../ui/ConfirmDialog';
 
 interface User {
 	id: string;
@@ -54,6 +55,17 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 	);
 	const [password, setPassword] = useState('');
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
+	const [confirmRemove, setConfirmRemove] = useState<{
+		isOpen: boolean;
+		courseId: string | number;
+		courseName: string;
+		index: number;
+	}>({
+		isOpen: false,
+		courseId: '',
+		courseName: '',
+		index: -1,
+	});
 
 	const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -110,6 +122,27 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 		return course ? course.title : 'No longer enrolled';
 	};
 
+	const handleRemoveCourse = (courseId: string | number, index: number) => {
+		const courseName = getCourseNameById(courseId);
+		setConfirmRemove({
+			isOpen: true,
+			courseId,
+			courseName,
+			index,
+		});
+	};
+
+	const confirmRemoveCourse = () => {
+		const newCourses = user.current_courses?.filter((_, i) => i !== confirmRemove.index) || [];
+		setUser({ ...user, current_courses: newCourses });
+		setConfirmRemove({
+			isOpen: false,
+			courseId: '',
+			courseName: '',
+			index: -1,
+		});
+	};
+
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 
@@ -143,7 +176,7 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 	return (
 		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
 			<div className='bg-white rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto'>
-				<div className='flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white'>
+				<div className='flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white z-10'>
 					<h2 className='text-lg font-semibold'>
 						{initialUser ? 'Edit User' : 'Create New User'}
 					</h2>
@@ -380,21 +413,70 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 					</div>
 
 					{/* Current Courses */}
-					{user.current_courses && user.current_courses.length > 0 && (
-						<div>
-							<label className='block text-sm font-medium text-gray-700 mb-2'>
-								Current Courses
-							</label>
+					<div>
+						<label className='block text-sm font-medium text-gray-700 mb-2'>
+							Current Courses
+						</label>
+						
+						{/* Add Course Dropdown */}
+						<div className='mb-3'>
+							<select
+								value=""
+								onChange={(e) => {
+									if (e.target.value) {
+										const newCourseId = e.target.value;
+										const currentCourses = user.current_courses || [];
+										
+										// Check if course is already enrolled
+										if (!currentCourses.some(courseId => String(courseId) === String(newCourseId))) {
+											setUser({
+												...user,
+												current_courses: [...currentCourses, newCourseId]
+											});
+										}
+										// Reset dropdown
+										e.target.value = "";
+									}
+								}}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							>
+								<option value="">+ Add Course</option>
+								{courses
+									.filter(course => !(user.current_courses || []).some(courseId => String(courseId) === String(course.id)))
+									.map(course => (
+										<option key={course.id} value={course.id}>
+											{course.title}
+										</option>
+									))
+								}
+							</select>
+						</div>
+
+						{/* Current Courses List */}
+						{user.current_courses && user.current_courses.length > 0 ? (
 							<div className='space-y-2'>
 								{user.current_courses.map((courseId, index) => (
 									<div key={index} className='flex items-center justify-between bg-gray-50 px-3 py-2 rounded-lg'>
 										<span className='text-sm'>{getCourseNameById(courseId)}</span>
-										<span className='text-xs text-gray-500'>ID: {courseId}</span>
+										<div className='flex items-center gap-2'>
+											<span className='text-xs text-gray-500'>ID: {courseId}</span>
+											<button
+												type='button'
+												onClick={() => handleRemoveCourse(courseId, index)}
+												className='text-red-500 hover:text-red-700 text-sm font-medium'
+											>
+												Remove
+											</button>
+										</div>
 									</div>
 								))}
 							</div>
-						</div>
-					)}
+						) : (
+							<div className='text-center py-4 text-gray-500 bg-gray-50 rounded-lg'>
+								<p className='text-sm'>No courses enrolled</p>
+							</div>
+						)}
+					</div>
 
 					<div className='flex justify-end gap-2 pt-4'>
 						<button
@@ -413,6 +495,23 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 					</div>
 				</form>
 			</div>
+
+			{/* Confirm Remove Course Dialog */}
+			<ConfirmDialog
+				isOpen={confirmRemove.isOpen}
+				title="Remove Course"
+				message={`Are you sure you want to remove "${confirmRemove.courseName}" from this user's enrolled courses?`}
+				confirmText="Remove"
+				cancelText="Cancel"
+				onConfirm={confirmRemoveCourse}
+				onCancel={() => setConfirmRemove({
+					isOpen: false,
+					courseId: '',
+					courseName: '',
+					index: -1,
+				})}
+				variant="danger"
+			/>
 		</div>
 	);
 };

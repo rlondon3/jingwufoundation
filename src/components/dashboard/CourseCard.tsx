@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Play, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Course } from '../../types';
+import logo from '../../assets/logo.png';
 
 interface CourseCardProps {
 	course: Course;
@@ -29,7 +30,7 @@ const CourseCard = ({ course }: CourseCardProps) => {
 		>
 			<div className='relative h-48 overflow-hidden'>
 				<motion.img
-					src={course.thumbnail}
+					src={course.thumbnail || logo}
 					alt={course.title}
 					className='w-full h-full object-cover'
 					variants={{

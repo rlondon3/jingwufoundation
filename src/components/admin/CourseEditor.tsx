@@ -494,7 +494,7 @@ const CourseEditor = ({
 								onChange={(e) =>
 									setCourse({ ...course, isSeries: e.target.checked })
 								}
-								className='rounded text-blue-500 focus:ring-blue-500'
+								className='rounded text-primary-500 focus:ring-primary-500'
 							/>
 							<label
 								htmlFor='is_series'

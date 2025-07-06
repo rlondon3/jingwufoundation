@@ -1,44 +1,90 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useSearchParams } from 'react-router-dom';
 import type { Course } from '../types';
 import CourseProgressView from '../components/admin/CourseProgressView';
 import { useAuth } from '../contexts/AuthContext';
+import { useReviews } from '../contexts/ReviewContext';
 import courseService from '../services/courseService';
+import stripeService from '../services/stripeService';
+import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
+import logo from '../assets/logo.png';
 
 const CoursesPage = () => {
-	const { user } = useAuth();
+	const { user, refreshUserData } = useAuth();
+	const { fetchCourseRatingSummary, ratingSummaries } = useReviews();
+	const [searchParams] = useSearchParams();
+	const highlightedCourseId = searchParams.get('highlight');
 	const isAdmin = user?.isAdmin || false;
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 	const [showProgressView, setShowProgressView] = useState(false);
+	const [showReviewsModal, setShowReviewsModal] = useState(false);
+	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
+		null
+	);
+
+	const fetchCourses = async () => {
+		try {
+			setLoading(true);
+			
+			// Refresh user data to get latest enrollment status
+			await refreshUserData();
+			
+			const coursesData = await courseService.getAllCourses();
+			// Filter to show only courses (isSeries = false or undefined)
+			const filteredCourses = coursesData.filter(course => course.isSeries !== true);
+			console.log(
+				'CoursesPage - enrollment data:',
+				filteredCourses.map((c) => ({
+					title: c.title,
+					enrolledStudents: c.enrolledStudents,
+				}))
+			);
+			setCourses(filteredCourses);
+			setError(null);
+
+			// Fetch ratings for each course using ReviewContext
+			const ratingsPromises = filteredCourses.map(async (course) => {
+				try {
+					await fetchCourseRatingSummary(parseInt(course.id));
+				} catch (error) {
+					console.error(
+						`Failed to fetch rating for course ${course.id}:`,
+						error
+					);
+				}
+			});
+
+			await Promise.all(ratingsPromises);
+			// Ratings are now cached in ReviewContext
+		} catch (err) {
+			console.error('Failed to fetch courses:', err);
+			setError('Failed to load courses. Please try again later.');
+		} finally {
+			setLoading(false);
+		}
+	};
 
 	useEffect(() => {
-		const fetchCourses = async () => {
-			try {
-				setLoading(true);
-				const coursesData = await courseService.getAllCourses();
-				console.log(
-					'CoursesPage - enrollment data:',
-					coursesData.map((c) => ({
-						title: c.title,
-						enrolledStudents: c.enrolledStudents,
-					}))
-				);
-				setCourses(coursesData);
-				setError(null);
-			} catch (err) {
-				console.error('Failed to fetch courses:', err);
-				setError('Failed to load courses. Please try again later.');
-			} finally {
-				setLoading(false);
-			}
-		};
-
 		fetchCourses();
 	}, []);
+
+	// Scroll to highlighted course when it loads
+	useEffect(() => {
+		if (highlightedCourseId && courses.length > 0) {
+			const timer = setTimeout(() => {
+				const element = document.getElementById(`course-${highlightedCourseId}`);
+				if (element) {
+					element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				}
+			}, 500); // Wait for animations to complete
+			return () => clearTimeout(timer);
+		}
+	}, [highlightedCourseId, courses]);
 
 	const isEnrolled = (courseId: string) => {
 		// Check if user is enrolled by looking at current_courses array
@@ -75,20 +121,71 @@ const CoursesPage = () => {
 		}).format(price);
 	};
 
-	const handlePurchase = () => {
-		// In a real app, this would integrate with a payment processor
+	const handlePurchase = async () => {
+		if (!selectedCourse || !user?.id) {
+			alert('Please log in to purchase this course.');
+			return;
+		}
+
+		if (!selectedCourse.pricing?.regular) {
+			alert('Course pricing information is not available.');
+			return;
+		}
+
 		console.log('Processing purchase:', {
 			course: selectedCourse?.title,
 			amount: selectedCourse?.pricing.regular,
 			currency: selectedCourse?.pricing.currency,
 		});
-		setSelectedCourse(null);
+
+		try {
+			// Redirect to Stripe checkout for payment
+			await stripeService.purchaseCourse(
+				parseInt(selectedCourse.id), 
+				selectedCourse.pricing.regular
+			);
+			// Modal will close when user returns from Stripe
+		} catch (error) {
+			console.error('Error initiating course purchase:', error);
+			alert('Failed to start payment process. Please try again.');
+		}
+	};
+
+	const handleViewReviews = (course: Course) => {
+		setReviewModalCourse(course);
+		setShowReviewsModal(true);
+	};
+
+	const container = {
+		hidden: { opacity: 0 },
+		show: {
+			opacity: 1,
+			transition: {
+				staggerChildren: 0.1,
+			},
+		},
+	};
+
+	const item = {
+		hidden: { opacity: 0, y: 20 },
+		show: { opacity: 1, y: 0 },
 	};
 
 	return (
 		<div className='p-6'>
 			<div className='max-w-6xl mx-auto'>
-				<h1 className='text-2xl font-bold mb-8'>Available Courses</h1>
+				<div className='flex items-center justify-between mb-8'>
+					<h1 className='text-2xl font-bold'>Available Courses</h1>
+					{isAdmin && (
+						<button
+							onClick={fetchCourses}
+							disabled={loading}
+							className='px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-sm transition-colors disabled:opacity-50'
+						>
+							{loading ? 'Refreshing...' : 'Refresh'}
+						</button>
+					)}
+				</div>
 
 				{loading && (
 					<div className='flex justify-center items-center h-64'>
@@ -112,10 +209,15 @@ const CoursesPage = () => {
 						{courses.map((course) => (
 							<motion.div
 								key={course.id}
+								id={`course-${course.id}`}
 								variants={item}
 								whileHover={{ scale: 1.02 }}
 								onClick={() => handleCourseClick(course)}
-								className='bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer'
+								className={`bg-white rounded-lg border overflow-hidden hover:shadow-md transition-all cursor-pointer ${
+									highlightedCourseId === course.id
+										? 'border-secondary-500 border-2 shadow-lg ring-2 ring-secondary-200 bg-secondary-50'
+										: 'border-gray-200'
+								}`}
 							>
 								<div className='flex'>
 									<motion.div
@@ -123,7 +225,7 @@ const CoursesPage = () => {
 										whileHover={{ scale: 1.1 }}
 									>
 										<img
-											src={course.thumbnail}
+											src={course.thumbnail || logo}
 											alt={course.title}
 											className='w-full h-full object-cover'
 										/>
@@ -142,9 +244,26 @@ const CoursesPage = () => {
 													{course.description}
 												</p>
 											</div>
-											<div className='flex items-center gap-1'>
-												<Star className='w-5 h-5 text-accent-400 fill-current' />
-												<span className='font-medium'>{course.rating}</span>
+											<div className='flex flex-col items-end'>
+												<div className='flex items-center gap-1'>
+													<Star className='w-5 h-5 text-yellow-400 fill-current' />
+													<span className='font-medium'>
+														{ratingSummaries[course.id]?.average_rating
+															? Number(
+																	ratingSummaries[course.id].average_rating
+															  ).toFixed(1)
+															: 'No rating'}
+													</span>
+												</div>
+												<button
+													onClick={(e) => {
+														e.stopPropagation();
+														handleViewReviews(course);
+													}}
+													className='text-secondary-500 hover:text-primary-600 text-sm transition-colors mt-1'
+												>
+													Reviews
+												</button>
 											</div>
 										</div>
 
@@ -173,7 +292,8 @@ const CoursesPage = () => {
 												) : (
 													<div className='w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center'>
 														<span className='text-gray-600 font-semibold text-xs'>
-															{course.instructor?.charAt(0)?.toUpperCase() || '?'}
+															{course.instructor?.charAt(0)?.toUpperCase() ||
+																'?'}
 														</span>
 													</div>
 												)}
@@ -256,7 +376,7 @@ const CoursesPage = () => {
 								<div className='p-6'>
 									<div className='flex items-center gap-4 mb-6'>
 										<img
-											src={selectedCourse.thumbnail}
+											src={selectedCourse.thumbnail || logo}
 											alt={selectedCourse.title}
 											className='w-24 h-24 rounded-lg object-cover'
 										/>
@@ -279,7 +399,7 @@ const CoursesPage = () => {
 													className='flex items-center gap-2 text-gray-600'
 												>
 													<Check className='w-5 h-5 text-green-500' />
-													{feature}
+													{typeof feature === 'string' ? feature : feature.name}
 												</li>
 											))}
 										</ul>
@@ -328,24 +448,20 @@ const CoursesPage = () => {
 						}}
 					/>
 				)}
+
+				{/* View Reviews Modal */}
+				<ViewReviewsModal
+					isOpen={showReviewsModal}
+					onClose={() => {
+						setShowReviewsModal(false);
+						setReviewModalCourse(null);
+					}}
+					courseId={reviewModalCourse ? parseInt(reviewModalCourse.id) : 0}
+					courseTitle={reviewModalCourse?.title || ''}
+				/>
 			</div>
 		</div>
 	);
-};
-
-const container = {
-	hidden: { opacity: 0 },
-	show: {
-		opacity: 1,
-		transition: {
-			staggerChildren: 0.1,
-		},
-	},
-};
-
-const item = {
-	hidden: { opacity: 0, y: 20 },
-	show: { opacity: 1, y: 0 },
 };
 
 export default CoursesPage;

@@ -1,107 +1,257 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, FileText, Video, Music } from 'lucide-react';
 import ResourceEditor from '../../components/resources/ResourceEditor';
-import resourcesData from '../../data/resources.json';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Alert from '../../components/ui/Alert';
+import resourceService, { Resource } from '../../services/resourceService';
 
 const AdminResourcesPage = () => {
-  const [resources, setResources] = useState(resourcesData.resources);
-  const [showEditor, setShowEditor] = useState(false);
-  const [editingResource, setEditingResource] = useState(null);
+	const [resources, setResources] = useState<Resource[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [showEditor, setShowEditor] = useState(false);
+	const [editingResource, setEditingResource] = useState<Resource | null>(null);
+	const [deleteDialog, setDeleteDialog] = useState<{
+		isOpen: boolean;
+		resourceId: number | null;
+		resourceTitle: string;
+	}>({
+		isOpen: false,
+		resourceId: null,
+		resourceTitle: '',
+	});
+	const [alert, setAlert] = useState<{
+		isOpen: boolean;
+		type: 'success' | 'error' | 'warning' | 'info';
+		title: string;
+		message: string;
+	}>({
+		isOpen: false,
+		type: 'info',
+		title: '',
+		message: '',
+	});
 
-  const handleSave = (resource) => {
-    if (editingResource) {
-      setResources(resources.map(r => r.id === resource.id ? resource : r));
-    } else {
-      setResources([...resources, { ...resource, id: `resource-${Date.now()}` }]);
-    }
-    setShowEditor(false);
-    setEditingResource(null);
-  };
+	useEffect(() => {
+		fetchResources();
+	}, []);
 
-  const handleDelete = (id) => {
-    setResources(resources.filter(r => r.id !== id));
-  };
+	const fetchResources = async () => {
+		try {
+			setLoading(true);
+			const data = await resourceService.getAdminResources();
+			setResources(data);
+		} catch (err) {
+			console.error('Failed to fetch resources:', err);
+			setError('Failed to load resources. Please try again later.');
+		} finally {
+			setLoading(false);
+		}
+	};
 
-  const getResourceIcon = (type) => {
-    switch (type) {
-      case 'blog':
-        return <FileText className="w-5 h-5 text-blue-500" />;
-      case 'video':
-        return <Video className="w-5 h-5 text-red-500" />;
-      case 'audio':
-        return <Music className="w-5 h-5 text-purple-500" />;
-      default:
-        return null;
-    }
-  };
+	const handleSave = async (resource: Partial<Resource>) => {
+		try {
+			if (editingResource) {
+				const updated = await resourceService.updateResource(
+					editingResource.id,
+					resource
+				);
+				setResources(resources.map((r) => (r.id === updated.id ? updated : r)));
+			} else {
+				const created = await resourceService.createResource(
+					resource as Omit<Resource, 'id' | 'created_at' | 'updated_at'>
+				);
+				setResources([...resources, created]);
+			}
+			setShowEditor(false);
+			setEditingResource(null);
+		} catch (err) {
+			console.error('Failed to save resource:', err);
+			setError('Failed to save resource. Please try again.');
+		}
+	};
 
-  return (
-    <div className="p-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold">Resources Management</h1>
-          <button
-            onClick={() => {
-              setEditingResource(null);
-              setShowEditor(true);
-            }}
-            className="flex items-center gap-2 bg-seconary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Add Resource
-          </button>
-        </div>
+	const handleDelete = (resource: Resource) => {
+		setDeleteDialog({
+			isOpen: true,
+			resourceId: resource.id,
+			resourceTitle: resource.title,
+		});
+	};
 
-        <div className="grid grid-cols-1 gap-4">
-          {resources.map(resource => (
-            <div
-              key={resource.id}
-              className="bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between"
-            >
-              <div className="flex items-center gap-4">
-                {getResourceIcon(resource.type)}
-                <div>
-                  <h3 className="font-medium">{resource.title}</h3>
-                  <p className="text-sm text-gray-500">
-                    Added by {resource.author} on {new Date(resource.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    setEditingResource(resource);
-                    setShowEditor(true);
-                  }}
-                  className="p-2 text-gray-400 hover:text-blue-500 transition-colors"
-                >
-                  <Pencil className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => handleDelete(resource.id)}
-                  className="p-2 text-gray-400 hover:text-red-500 transition-colors"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+	const confirmDelete = async () => {
+		if (!deleteDialog.resourceId) return;
 
-        {showEditor && (
-          <ResourceEditor
-            resource={editingResource}
-            onSave={handleSave}
-            onClose={() => {
-              setShowEditor(false);
-              setEditingResource(null);
-            }}
-          />
-        )}
-      </div>
-    </div>
-  );
+		try {
+			await resourceService.deleteResource(deleteDialog.resourceId);
+			setResources(resources.filter((r) => r.id !== deleteDialog.resourceId));
+			setDeleteDialog({ isOpen: false, resourceId: null, resourceTitle: '' });
+
+			// Show success alert
+			setAlert({
+				isOpen: true,
+				type: 'success',
+				title: 'Resource Deleted',
+				message: `"${deleteDialog.resourceTitle}" has been successfully deleted.`,
+			});
+
+			// Auto-close success alert after 3 seconds
+			setTimeout(() => {
+				setAlert((prev) => ({ ...prev, isOpen: false }));
+			}, 3000);
+		} catch (err) {
+			console.error('Failed to delete resource:', err);
+			setDeleteDialog({ isOpen: false, resourceId: null, resourceTitle: '' });
+
+			// Show error alert
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Delete Failed',
+				message: 'Failed to delete resource. Please try again.',
+			});
+		}
+	};
+
+	const cancelDelete = () => {
+		setDeleteDialog({ isOpen: false, resourceId: null, resourceTitle: '' });
+	};
+
+	const getResourceIcon = (type: string) => {
+		switch (type) {
+			case 'blog':
+				return <FileText className='w-5 h-5 text-blue-500' />;
+			case 'video':
+				return <Video className='w-5 h-5 text-red-500' />;
+			case 'audio':
+				return <Music className='w-5 h-5 text-purple-500' />;
+			default:
+				return null;
+		}
+	};
+
+	if (loading) {
+		return (
+			<div className='p-6'>
+				<div className='max-w-6xl mx-auto'>
+					<div className='flex items-center justify-center h-64'>
+						<div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600'></div>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<div className='p-6'>
+				<div className='max-w-6xl mx-auto'>
+					<div className='text-center py-12'>
+						<div className='text-red-600 mb-4'>{error}</div>
+						<button
+							onClick={() => fetchResources()}
+							className='px-4 py-2 btn-primary rounded-lg'
+						>
+							Retry
+						</button>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className='p-6'>
+			<div className='max-w-6xl mx-auto'>
+				<div className='flex items-center justify-between mb-8'>
+					<h1 className='text-2xl font-bold'>Resources Management</h1>
+					<button
+						onClick={() => {
+							setEditingResource(null);
+							setShowEditor(true);
+						}}
+						className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
+					>
+						<Plus className='w-5 h-5' />
+						Add Resource
+					</button>
+				</div>
+
+				<div className='grid grid-cols-1 gap-4'>
+					{resources.map((resource) => (
+						<div
+							key={resource.id}
+							className='bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between'
+						>
+							<div className='flex items-center gap-4'>
+								{getResourceIcon(resource.type)}
+								<div>
+									<h3 className='font-medium'>{resource.title}</h3>
+									<p className='text-sm text-gray-500'>
+										Added by {resource.author} on{' '}
+										{new Date(resource.created_at).toLocaleDateString()}
+									</p>
+								</div>
+							</div>
+
+							<div className='flex items-center gap-2'>
+								<button
+									onClick={() => {
+										setEditingResource(resource);
+										setShowEditor(true);
+									}}
+									className='p-2 text-gray-400 hover:text-secondary-500 transition-colors'
+								>
+									<Pencil className='w-5 h-5' />
+								</button>
+								<button
+									onClick={() => handleDelete(resource)}
+									className='p-2 text-gray-400 hover:text-red-500 transition-colors'
+								>
+									<Trash2 className='w-5 h-5' />
+								</button>
+							</div>
+						</div>
+					))}
+				</div>
+
+				{showEditor && (
+					<ResourceEditor
+						resource={editingResource}
+						onSave={handleSave}
+						onClose={() => {
+							setShowEditor(false);
+							setEditingResource(null);
+						}}
+					/>
+				)}
+
+				{/* Resource Delete Dialog */}
+				<ConfirmDialog
+					isOpen={deleteDialog.isOpen}
+					title='Delete Resource'
+					message={`Are you sure you want to delete "${deleteDialog.resourceTitle}"? This action cannot be undone.`}
+					confirmText='Delete'
+					cancelText='Cancel'
+					variant='danger'
+					onConfirm={confirmDelete}
+					onCancel={cancelDelete}
+				/>
+
+				{/* Alert */}
+				{alert.isOpen && (
+					<div className='fixed top-4 right-4 z-50 max-w-md'>
+						<Alert
+							type={alert.type}
+							title={alert.title}
+							message={alert.message}
+							onClose={() => setAlert({ ...alert, isOpen: false })}
+						/>
+					</div>
+				)}
+			</div>
+		</div>
+	);
 };
 
 export default AdminResourcesPage;

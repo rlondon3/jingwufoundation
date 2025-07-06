@@ -132,7 +132,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 							Credit or Debit Card
 						</span>
 						<div className='flex space-x-2 ml-auto'>
-							<div className='w-8 h-5 bg-blue-600 rounded text-white text-xs flex items-center justify-center font-bold'>
+							<div className='w-8 h-5 bg-primary-600 rounded text-white text-xs flex items-center justify-center font-bold'>
 								VISA
 							</div>
 							<div className='w-8 h-5 bg-red-600 rounded text-white text-xs flex items-center justify-center font-bold'>
@@ -156,7 +156,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 									handleCardDataChange('cardNumber', e.target.value)
 								}
 								placeholder='1234 1234 1234 1234'
-								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								maxLength={19}
 								required
 							/>
@@ -174,7 +174,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 										handleCardDataChange('expiryDate', e.target.value)
 									}
 									placeholder='MM/YY'
-									className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+									className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 									maxLength={5}
 									required
 								/>
@@ -188,7 +188,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 									value={cardData.cvv}
 									onChange={(e) => handleCardDataChange('cvv', e.target.value)}
 									placeholder='123'
-									className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+									className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 									maxLength={4}
 									required
 								/>
@@ -206,7 +206,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 									handleCardDataChange('cardholderName', e.target.value)
 								}
 								placeholder='John Doe'
-								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								required
 							/>
 						</div>
@@ -233,7 +233,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 									email: e.target.value,
 								}))
 							}
-							className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+							className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 							required
 						/>
 					</div>
@@ -251,7 +251,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 										country: e.target.value,
 									}))
 								}
-								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								required
 							>
 								<option value='US'>United States</option>
@@ -276,7 +276,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 									}))
 								}
 								placeholder='12345'
-								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+								className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								required
 							/>
 						</div>
@@ -319,7 +319,7 @@ export const PaymentForm: React.FC<PaymentFormProps> = ({
 			<button
 				type='submit'
 				disabled={!isFormValid() || isLoading}
-				className='w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-4 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center space-x-2'
+				className='w-full btn-primary disabled:bg-gray-300 disabled:cursor-not-allowed font-semibold py-4 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center space-x-2'
 			>
 				{isLoading ? (
 					<>

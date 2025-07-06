@@ -1,14 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock, Users, Star, CheckCircle, Play } from 'lucide-react';
 import courseService from '../services/courseService';
+import stripeService from '../services/stripeService';
 import { useAuth } from '../contexts/AuthContext';
+import { useReviews } from '../contexts/ReviewContext';
 import LessonViewer from '../components/course/LessonViewer';
+import StarRating from '../components/ui/StarRating';
+import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
+import AiSifu from '../components/ai/AiSifu';
 import type { Lesson } from '../types';
+import type { RatingSummary } from '../services/ratingService';
+import logo from '../assets/logo.png';
 
 const CoursePage = () => {
 	const { courseId } = useParams();
-	const { user } = useAuth();
+	const [searchParams, setSearchParams] = useSearchParams();
+	const navigate = useNavigate();
+	const { user, refreshUserData } = useAuth();
+	const { fetchCourseReviews, fetchCourseRatingSummary, createReview, updateReview } = useReviews();
 	const [course, setCourse] = useState<any>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -16,130 +26,260 @@ const CoursePage = () => {
 	const [allLessons, setAllLessons] = useState<Lesson[]>([]);
 	const [isEnrolled, setIsEnrolled] = useState<boolean>(false);
 	const [checkingEnrollment, setCheckingEnrollment] = useState<boolean>(true);
+	const [userRating, setUserRating] = useState<number>(0);
+	const [overallRating, setOverallRating] = useState<RatingSummary | null>(
+		null
+	);
+	const [hasUserReviewed, setHasUserReviewed] = useState<boolean>(false);
+	const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
+	const [userReviewText, setUserReviewText] = useState<string>('');
 
 	// Fetch course data from API
 	useEffect(() => {
-		const fetchCourse = async () => {
+		fetchCourse();
+	}, [courseId, user?.id]);
+
+	// Fetch rating data using ReviewContext
+	const fetchRatingData = async () => {
+		if (!courseId) return;
+
+		try {
+			// Get overall course rating summary
+			const ratingSummary = await fetchCourseRatingSummary(parseInt(courseId));
+			setOverallRating(ratingSummary);
+
+			// Get user's specific rating if logged in
+			if (user?.id) {
+				const reviews = await fetchCourseReviews(parseInt(courseId));
+				const userReview = reviews.find(review => review.user_id === user.id);
+				if (userReview) {
+					setUserRating(userReview.rating);
+					setUserReviewText(userReview.review_text || '');
+					setHasUserReviewed(true);
+				} else {
+					setUserRating(0);
+					setUserReviewText('');
+					setHasUserReviewed(false);
+				}
+			}
+		} catch (error) {
+			console.error('Error fetching rating data:', error);
+			// Don't set error state for rating data, just log it
+		}
+	};
+
+	// Handle user rating change using ReviewContext
+	const handleRatingChange = async (newRating: number) => {
+		if (!user?.id || !courseId || !isEnrolled) return;
+
+		try {
+			if (hasUserReviewed) {
+				// Update existing review - need to find the review ID first
+				const reviews = await fetchCourseReviews(parseInt(courseId));
+				const userReview = reviews.find(review => review.user_id === user.id);
+				if (userReview) {
+					await updateReview(userReview.id, {
+						rating: newRating,
+						review_text: userReview.review_text,
+						is_published: userReview.is_published,
+					});
+				}
+			} else {
+				// Create new review using context
+				await createReview({
+					course_id: parseInt(courseId),
+					rating: newRating,
+					is_published: true,
+				});
+				setHasUserReviewed(true);
+			}
+
+			setUserRating(newRating);
+			// Data will be automatically updated in context
+			await fetchRatingData();
+		} catch (error) {
+			console.error('Error updating rating:', error);
+			alert('Failed to update rating. Please try again.');
+		}
+	};
+
+	// Handle review modal submission using ReviewContext
+	const handleReviewSubmit = async (rating: number, reviewText: string) => {
+		if (!user?.id || !courseId) return;
+
+		try {
+			if (hasUserReviewed) {
+				// Update existing review - need to find the review ID first
+				const reviews = await fetchCourseReviews(parseInt(courseId));
+				const userReview = reviews.find(review => review.user_id === user.id);
+				if (userReview) {
+					await updateReview(userReview.id, {
+						rating: rating,
+						review_text: reviewText,
+						is_published: userReview.is_published,
+					});
+				}
+			} else {
+				// Create new review using context
+				await createReview({
+					course_id: parseInt(courseId),
+					rating: rating,
+					review_text: reviewText,
+					is_published: true,
+				});
+				setHasUserReviewed(true);
+			}
+
+			setUserRating(rating);
+			setUserReviewText(reviewText);
+			// Data will be automatically updated in context
+			await fetchRatingData();
+		} catch (error) {
+			console.error('Error submitting review:', error);
+			throw error; // Re-throw to let the modal handle the error
+		}
+	};
+
+	const fetchCourse = async () => {
+		try {
+			setLoading(true);
+
+			// Get the course details
+			const courseData = await courseService.getCourse(courseId!);
+
+			// Get enrollment data using the dedicated enrollments endpoint
 			try {
-				setLoading(true);
+				const allEnrollments = await courseService.getAllEnrollments();
+				console.log('All enrollments fetched:', allEnrollments.length);
 
-				// Get the course details
-				const courseData = await courseService.getCourse(courseId!);
+				// Filter enrollments for this specific course
+				const courseEnrollments = allEnrollments.filter(
+					(enrollment: any) => String(enrollment.course_id) === String(courseId)
+				);
 
-				// Get enrollment data using the dedicated enrollments endpoint
+				console.log(
+					`Course ${courseId} enrollments:`,
+					courseEnrollments.length
+				);
+
+				// Add enrollment data to course
+				courseData.enrolledStudents = courseEnrollments.length;
+				courseData.enrollmentData = courseEnrollments;
+			} catch (enrollmentError) {
+				console.error('Error fetching enrollment data:', enrollmentError);
+				courseData.enrolledStudents = 0;
+				courseData.enrollmentData = [];
+			}
+
+			// Fetch user's lesson completion status if enrolled
+			if (user?.id && courseId) {
 				try {
-					const allEnrollments = await courseService.getAllEnrollments();
-					console.log('All enrollments fetched:', allEnrollments.length);
-
-					// Filter enrollments for this specific course
-					const courseEnrollments = allEnrollments.filter(
-						(enrollment: any) =>
-							String(enrollment.course_id) === String(courseId)
+					const completedLessons = await courseService.getUserLessonProgress(
+						user.id.toString(),
+						courseId
 					);
+					const completedLessonIds = new Set(
+						completedLessons.map((cl) => cl.lesson_id.toString())
+					);
+
+					// Update course data with completion status
+					courseData.modules = courseData.modules.map((module: any) => ({
+						...module,
+						lessons: module.lessons.map((lesson: any) => ({
+							...lesson,
+							completed: completedLessonIds.has(lesson.id.toString()),
+						})),
+					}));
 
 					console.log(
-						`Course ${courseId} enrollments:`,
-						courseEnrollments.length
+						`Applied completion status to ${completedLessons.length} lessons`
 					);
+				} catch (error) {
+					console.error('Error fetching lesson progress:', error);
+				}
+			}
 
-					// Add enrollment data to course
-					courseData.enrolledStudents = courseEnrollments.length;
-					courseData.enrollmentData = courseEnrollments;
+			setCourse(courseData);
+			setError(null);
+
+			// Build flattened lessons array for navigation
+			if (courseData && courseData.modules) {
+				const lessons: Lesson[] = [];
+				courseData.modules.forEach((module: any) => {
+					if (module.lessons) {
+						lessons.push(...module.lessons);
+					}
+				});
+				setAllLessons(lessons);
+
+				// Check if there's a lesson parameter in the URL
+				const lessonParam = searchParams.get('lesson');
+				if (lessonParam) {
+					const targetLesson = lessons.find(lesson => lesson.id === lessonParam);
+					if (targetLesson) {
+						setCurrentLesson(targetLesson);
+					}
+				}
+			}
+
+			// Check if current user is enrolled in this course
+			if (user?.id && courseId) {
+				try {
+					setCheckingEnrollment(true);
+					
+					// Refresh user data to get latest enrollment status
+					await refreshUserData();
+					
+					const enrollmentStatus = await courseService.checkUserEnrollment(
+						user.id.toString(),
+						courseId
+					);
+					setIsEnrolled(enrollmentStatus);
+					console.log('User enrollment status:', enrollmentStatus);
 				} catch (enrollmentError) {
-					console.error('Error fetching enrollment data:', enrollmentError);
-					courseData.enrolledStudents = 0;
-					courseData.enrollmentData = [];
-				}
-
-				// Fetch user's lesson completion status if enrolled
-				if (user?.id && courseId) {
-					try {
-						const completedLessons = await courseService.getUserLessonProgress(
-							user.id.toString(),
-							courseId
-						);
-						const completedLessonIds = new Set(
-							completedLessons.map((cl) => cl.lesson_id.toString())
-						);
-
-						// Update course data with completion status
-						courseData.modules = courseData.modules.map((module: any) => ({
-							...module,
-							lessons: module.lessons.map((lesson: any) => ({
-								...lesson,
-								completed: completedLessonIds.has(lesson.id.toString()),
-							})),
-						}));
-
-						console.log(
-							`Applied completion status to ${completedLessons.length} lessons`
-						);
-					} catch (error) {
-						console.error('Error fetching lesson progress:', error);
-					}
-				}
-
-				setCourse(courseData);
-				setError(null);
-
-				// Check if current user is enrolled in this course
-				if (user?.id && courseId) {
-					try {
-						setCheckingEnrollment(true);
-						const enrollmentStatus = await courseService.checkUserEnrollment(
-							user.id.toString(),
-							courseId
-						);
-						setIsEnrolled(enrollmentStatus);
-						console.log('User enrollment status:', enrollmentStatus);
-					} catch (enrollmentError) {
-						console.error('Error checking user enrollment:', enrollmentError);
-						setIsEnrolled(false);
-					} finally {
-						setCheckingEnrollment(false);
-					}
-				} else {
+					console.error('Error checking user enrollment:', enrollmentError);
 					setIsEnrolled(false);
+				} finally {
 					setCheckingEnrollment(false);
 				}
-
-				// Build flattened lessons array for navigation
-				if (courseData && courseData.modules) {
-					const lessons: Lesson[] = [];
-					courseData.modules.forEach((module: any) => {
-						if (module.lessons) {
-							lessons.push(...module.lessons);
-						}
-					});
-					setAllLessons(lessons);
-				}
-			} catch (err) {
-				console.error('Failed to fetch course:', err);
-				setError('Failed to load course. Please try again later.');
-				setCheckingEnrollment(false);
-			} finally {
-				setLoading(false);
 			}
-		};
 
-		if (courseId) {
-			fetchCourse();
+			// Fetch rating data
+			await fetchRatingData();
+		} catch (error) {
+			console.error('Error fetching course:', error);
+			setError('Failed to load course data. Please try again later.');
+		} finally {
+			setLoading(false);
 		}
-	}, [courseId, user?.id]);
+	};
 
 	const handleLessonClick = (lesson: Lesson) => {
 		setCurrentLesson(lesson);
+		// Update URL with lesson parameter
+		const newSearchParams = new URLSearchParams(searchParams);
+		newSearchParams.set('lesson', lesson.id);
+		setSearchParams(newSearchParams);
 	};
 
 	const handleLessonClose = () => {
 		setCurrentLesson(null);
+		// Remove lesson parameter from URL
+		const newSearchParams = new URLSearchParams(searchParams);
+		newSearchParams.delete('lesson');
+		setSearchParams(newSearchParams);
 	};
 
 	const handleNextLesson = () => {
 		if (!currentLesson) return;
 		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
 		if (currentIndex < allLessons.length - 1) {
-			setCurrentLesson(allLessons[currentIndex + 1]);
+			const nextLesson = allLessons[currentIndex + 1];
+			setCurrentLesson(nextLesson);
+			// Update URL with next lesson parameter
+			const newSearchParams = new URLSearchParams(searchParams);
+			newSearchParams.set('lesson', nextLesson.id);
+			setSearchParams(newSearchParams);
 		}
 	};
 
@@ -147,7 +287,12 @@ const CoursePage = () => {
 		if (!currentLesson) return;
 		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
 		if (currentIndex > 0) {
-			setCurrentLesson(allLessons[currentIndex - 1]);
+			const previousLesson = allLessons[currentIndex - 1];
+			setCurrentLesson(previousLesson);
+			// Update URL with previous lesson parameter
+			const newSearchParams = new URLSearchParams(searchParams);
+			newSearchParams.set('lesson', previousLesson.id);
+			setSearchParams(newSearchParams);
 		}
 	};
 
@@ -237,16 +382,17 @@ const CoursePage = () => {
 			return;
 		}
 
+		if (!course?.pricing?.regular) {
+			alert('Course pricing information is not available.');
+			return;
+		}
+
 		try {
-			await courseService.enrollInCourse(user.id.toString(), courseId);
-
-			// Update enrollment status immediately
-			setIsEnrolled(true);
-
-			console.log('Successfully enrolled in course');
+			// Redirect to Stripe checkout for payment
+			await stripeService.purchaseCourse(parseInt(courseId), course.pricing.regular);
 		} catch (error) {
-			console.error('Error enrolling in course:', error);
-			alert('Failed to enroll in course. Please try again.');
+			console.error('Error initiating course purchase:', error);
+			alert('Failed to start payment process. Please try again.');
 		}
 	};
 
@@ -301,7 +447,7 @@ const CoursePage = () => {
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 					<div className='h-64 relative'>
 						<img
-							src={course.thumbnail}
+							src={course.thumbnail || logo}
 							alt={course.title}
 							className='w-full h-full object-cover'
 						/>
@@ -310,8 +456,29 @@ const CoursePage = () => {
 							<h1 className='text-3xl font-bold mb-2'>{course.title}</h1>
 							<div className='flex items-center gap-6'>
 								<div className='flex items-center gap-2'>
-									<Star className='w-5 h-5 text-yellow-400 fill-current' />
-									<span>{course.rating}</span>
+									{isEnrolled && hasModules && totalLessons > 0 ? (
+										<StarRating
+											rating={userRating}
+											onRatingChange={handleRatingChange}
+											interactive={true}
+											size='md'
+											showValue={false}
+										/>
+									) : (
+										<StarRating
+											rating={overallRating?.average_rating || 0}
+											interactive={false}
+											size='md'
+											showValue={true}
+										/>
+									)}
+									{isEnrolled && hasModules && totalLessons > 0 && (
+										<span className='text-sm ml-1'>
+											{userRating > 0
+												? `Your rating: ${userRating}`
+												: 'Rate this course'}
+										</span>
+									)}
 								</div>
 								<div className='flex items-center gap-2'>
 									<Clock className='w-5 h-5' />
@@ -327,7 +494,7 @@ const CoursePage = () => {
 
 					<div className='p-6'>
 						<div className='flex items-center justify-between mb-8'>
-							<div className='flex items-center gap-4'>
+							<div className='flex items-center gap-4 flex-1'>
 								{course.instructorAvatar ? (
 									<img
 										src={course.instructorAvatar}
@@ -341,9 +508,23 @@ const CoursePage = () => {
 										</span>
 									</div>
 								)}
-								<div>
-									<h3 className='font-medium text-lg'>{course.instructor}</h3>
-									<p className='text-gray-500'>Lead Instructor</p>
+								<div className='flex-1'>
+									<div className='flex items-center justify-between'>
+										<div>
+											<h3 className='font-medium text-lg'>
+												{course.instructor}
+											</h3>
+											<p className='text-gray-500'>Lead Instructor</p>
+										</div>
+										{isEnrolled && hasModules && totalLessons > 0 && (
+											<button
+												onClick={() => setShowReviewModal(true)}
+												className='text-secondary-500 hover:text-secondary-600 italic text-sm transition-colors'
+											>
+												Leave Review
+											</button>
+										)}
+									</div>
 								</div>
 							</div>
 							{!hasModules || totalLessons === 0 ? (
@@ -369,7 +550,7 @@ const CoursePage = () => {
 										className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
 										disabled={checkingEnrollment}
 									>
-										{checkingEnrollment ? 'Checking...' : 'Enroll Now'}
+										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
 									</button>
 								</div>
 							)}
@@ -493,6 +674,20 @@ const CoursePage = () => {
 					hasPrevious={getCurrentLessonIndex() > 0}
 				/>
 			)}
+
+			{/* Leave Review Modal */}
+			<LeaveReviewModal
+				isOpen={showReviewModal}
+				onClose={() => setShowReviewModal(false)}
+				onSubmit={handleReviewSubmit}
+				courseTitle={course?.title || ''}
+				currentRating={userRating}
+				currentReviewText={userReviewText}
+				isEditing={hasUserReviewed}
+			/>
+
+			{/* AI Sifu - Course-specific guidance */}
+			{user && !user.isAdmin && isEnrolled && <AiSifu />}
 		</div>
 	);
 };

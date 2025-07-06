@@ -2,9 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bell, Search, LogOut, Settings, ChevronLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMessages } from '../../contexts/MessageContext';
-import coursesData from '../../data/courses.json';
-import resourcesData from '../../data/resources.json';
+import { useAuth } from '../../contexts/AuthContext';
+import resourceService, { Resource } from '../../services/resourceService';
 import newsService, { NewsItem } from '../../services/newsService';
+import courseService from '../../services/courseService';
+import type { Course } from '../../types';
 
 interface HeaderProps {
 	user: any;
@@ -16,9 +18,11 @@ interface HeaderProps {
 interface SearchResult {
 	id: string;
 	title: string;
-	type: 'course' | 'resource' | 'news';
+	type: 'course' | 'lesson' | 'resource' | 'news';
 	url: string;
 	description?: string;
+	courseId?: string;
+	lessonId?: string;
 }
 
 const Header = ({
@@ -33,24 +37,34 @@ const Header = ({
 	const [showResults, setShowResults] = useState(false);
 	const [selectedIndex, setSelectedIndex] = useState(-1);
 	const [newsData, setNewsData] = useState<NewsItem[]>([]);
+	const [resourcesData, setResourcesData] = useState<Resource[]>([]);
+	const [coursesData, setCoursesData] = useState<Course[]>([]);
+	const [notificationDismissed, setNotificationDismissed] = useState(false);
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLDivElement>(null);
 	const navigate = useNavigate();
 	const { unreadCount } = useMessages();
+	const { user: authUser } = useAuth();
 
-	const notificationCount = unreadCount;
+	const notificationCount = notificationDismissed ? 0 : unreadCount;
 
-	// Load news data on component mount
+	// Load news, resources, and courses data on component mount
 	useEffect(() => {
-		const loadNews = async () => {
+		const loadData = async () => {
 			try {
-				const news = await newsService.getAllNews();
+				const [news, resources, courses] = await Promise.all([
+					newsService.getAllNews(),
+					resourceService.getResources(),
+					courseService.getAllCourses()
+				]);
 				setNewsData(news);
+				setResourcesData(resources);
+				setCoursesData(courses);
 			} catch (error) {
-				console.error('Failed to load news for search:', error);
+				console.error('Failed to load data for search:', error);
 			}
 		};
-		loadNews();
+		loadData();
 	}, []);
 
 	useEffect(() => {
@@ -78,7 +92,7 @@ const Header = ({
 			const query = searchQuery.toLowerCase();
 
 			// Search courses
-			const courseResults = coursesData.courses
+			const courseResults = coursesData
 				.filter(
 					(course) =>
 						course.title.toLowerCase().includes(query) ||
@@ -92,21 +106,47 @@ const Header = ({
 					description: course.description,
 				}));
 
+			// Search lessons within courses
+			const lessonResults: SearchResult[] = [];
+			coursesData.forEach((course) => {
+				if (course.modules) {
+					course.modules.forEach((module) => {
+						if (module.lessons) {
+							module.lessons.forEach((lesson) => {
+								if (lesson.title.toLowerCase().includes(query)) {
+									lessonResults.push({
+										id: lesson.id,
+										title: lesson.title,
+										type: 'lesson' as const,
+										url: `/app/course/${course.id}?lesson=${lesson.id}`,
+										description: `${course.title} - ${module.title}`,
+										courseId: course.id,
+										lessonId: lesson.id,
+									});
+								}
+							});
+						}
+					});
+				}
+			});
+
 			// Search resources
-			const resourceResults = resourcesData.resources
+			const resourceResults = resourcesData
 				.filter(
 					(resource) =>
 						resource.title.toLowerCase().includes(query) ||
 						(resource.content &&
 							typeof resource.content === 'string' &&
-							resource.content.toLowerCase().includes(query))
+							resource.content.toLowerCase().includes(query)) ||
+						(resource.description &&
+							resource.description.toLowerCase().includes(query))
 				)
 				.map((resource) => ({
-					id: resource.id,
+					id: resource.id.toString(),
 					title: resource.title,
 					type: 'resource' as const,
-					url: `/resources#${resource.id}`,
-					description: resource.type === 'blog' ? resource.content : undefined,
+					url: `/app/resources#${resource.id}`,
+					description: resource.type === 'blog' ? resource.content : resource.description,
 				}));
 
 			// Search news
@@ -121,11 +161,11 @@ const Header = ({
 					id: news.id.toString(),
 					title: news.title,
 					type: 'news' as const,
-					url: '/#news',
+					url: `/app/news/${news.id}`,
 					description: news.description,
 				}));
 
-			setSearchResults([...courseResults, ...resourceResults, ...newsResults]);
+			setSearchResults([...courseResults, ...lessonResults, ...resourceResults, ...newsResults]);
 			setShowResults(true);
 			setSelectedIndex(-1);
 		} else {
@@ -133,13 +173,76 @@ const Header = ({
 			setShowResults(false);
 			setSelectedIndex(-1);
 		}
-	}, [searchQuery]);
+	}, [searchQuery, newsData, resourcesData, coursesData]);
 
-	const handleResultClick = (result: SearchResult) => {
+	// Reset notification dismissed state when new messages arrive
+	useEffect(() => {
+		if (unreadCount > 0 && notificationDismissed) {
+			// Only reset if we have new messages since the user dismissed
+			setNotificationDismissed(false);
+		}
+	}, [unreadCount]);
+
+	const handleResultClick = async (result: SearchResult) => {
 		setShowResults(false);
 		setSearchQuery('');
 		setSelectedIndex(-1);
-		navigate(result.url);
+
+		// Handle different result types with conditional routing
+		if (result.type === 'course') {
+			if (!authUser) {
+				navigate('/app/courses');
+				return;
+			}
+
+			// Check if user is enrolled in the course
+			try {
+				const isEnrolled = await courseService.checkUserEnrollment(
+					authUser.id.toString(),
+					result.id
+				);
+
+				if (isEnrolled) {
+					// User is enrolled, take them to the course page
+					navigate(`/app/course/${result.id}`);
+				} else {
+					// User is not enrolled, take them to courses page with course highlighted
+					navigate(`/app/courses?highlight=${result.id}`);
+				}
+			} catch (error) {
+				console.error('Error checking enrollment:', error);
+				// Fallback to courses page
+				navigate('/app/courses');
+			}
+		} else if (result.type === 'lesson') {
+			if (!authUser || !result.courseId) {
+				navigate('/app/courses');
+				return;
+			}
+
+			// Check if user is enrolled in the course containing this lesson
+			try {
+				const isEnrolled = await courseService.checkUserEnrollment(
+					authUser.id.toString(),
+					result.courseId
+				);
+
+				if (isEnrolled) {
+					// User is enrolled, take them to the course page with lesson opened
+					navigate(`/app/course/${result.courseId}?lesson=${result.lessonId}`);
+				} else {
+					// User is not enrolled, take them to courses page with course highlighted
+					navigate(`/app/courses?highlight=${result.courseId}`);
+				}
+			} catch (error) {
+				console.error('Error checking enrollment:', error);
+				// Fallback to courses page
+				navigate('/app/courses');
+			}
+		} else {
+			// For resources and news, navigate directly
+			navigate(result.url);
+		}
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -214,6 +317,8 @@ const Header = ({
 										className={`w-2 h-2 rounded-full ${
 											result.type === 'course'
 												? 'bg-secondary-500'
+												: result.type === 'lesson'
+												? 'bg-purple-500'
 												: result.type === 'resource'
 												? 'bg-blue-500'
 												: 'bg-green-500'
@@ -241,7 +346,7 @@ const Header = ({
 
 			<div className='flex items-center gap-4'>
 				<button
-					onClick={() => navigate('/messages')}
+					onClick={() => setNotificationDismissed(true)}
 					className='relative'
 				>
 					<Bell
@@ -288,8 +393,8 @@ const Header = ({
 					{showDropdown && (
 						<div className='absolute right-0 mt-2 w-48 bg-primary-50 rounded-lg shadow-lg border border-primary-200 py-1 z-50'>
 							<Link
-								to='/settings'
-								className='flex items-center gap-2 px-3 py-2 text-primary-600 hover:bg-primary-100 hover:text-primary-800'
+								to='/app/settings'
+								className='flex items-center gap-2 px-3 py-2 text-primary-600 hover:text-primary-800'
 								onClick={() => setShowDropdown(false)}
 							>
 								<Settings className='w-4 h-4' />
@@ -300,7 +405,7 @@ const Header = ({
 									setShowDropdown(false);
 									onLogout?.();
 								}}
-								className='w-full flex items-center gap-2 px-3 py-2 text-primary-600 hover:bg-primary-100 hover:text-primary-800'
+								className='w-full flex items-center gap-2 px-3 py-2 text-primary-600 hover:text-primary-800'
 							>
 								<LogOut className='w-4 h-4' />
 								Sign Out

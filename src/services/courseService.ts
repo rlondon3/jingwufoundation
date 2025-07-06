@@ -607,6 +607,23 @@ export const courseService = {
 		}
 	},
 
+	// Unenroll user from a course
+	unenrollFromCourse: async (userId: string, courseId: string): Promise<any> => {
+		try {
+			console.log(`Unenrolling user ${userId} from course ${courseId}`);
+			const response = await api.delete(`/user/${userId}/enroll/${courseId}`);
+			console.log('User unenrolled successfully:', response.status);
+			return response.data;
+		} catch (error: any) {
+			console.error(`Error unenrolling user ${userId} from course ${courseId}:`, error.message);
+			if (error.response) {
+				console.error('Error response data:', error.response.data);
+				console.error('Error response status:', error.response.status);
+			}
+			throw error;
+		}
+	},
+
 	// Update user's course progress
 	updateCourseProgress: async (userId: string, courseId: string, progress: number): Promise<any> => {
 		try {

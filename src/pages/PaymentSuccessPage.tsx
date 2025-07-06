@@ -1,0 +1,162 @@
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { CheckCircle, Clock, BookOpen } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { useAuth } from '../contexts/AuthContext';
+
+const PaymentSuccessPage = () => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { refreshUserData } = useAuth();
+  const [countdown, setCountdown] = useState(5);
+  const [loading, setLoading] = useState(true);
+
+  const sessionId = searchParams.get('session_id');
+  const courseId = searchParams.get('course_id');
+
+  useEffect(() => {
+    const verifyPaymentAndEnroll = async () => {
+      if (sessionId && courseId) {
+        try {
+          // Verify payment and complete enrollment
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/stripe/verify-payment`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+            },
+            body: JSON.stringify({
+              session_id: sessionId,
+              course_id: courseId,
+            }),
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+            console.log('Payment verified and enrollment completed:', result);
+            
+            // Refresh user data to get updated enrollment
+            await refreshUserData();
+          } else {
+            console.error('Payment verification failed');
+          }
+        } catch (error) {
+          console.error('Error verifying payment:', error);
+        }
+      }
+      
+      setLoading(false);
+    };
+
+    // Add a small delay to ensure everything is ready
+    const loadingTimer = setTimeout(verifyPaymentAndEnroll, 1000);
+    return () => clearTimeout(loadingTimer);
+  }, [sessionId, courseId, refreshUserData]);
+
+  useEffect(() => {
+    if (!loading && countdown > 0) {
+      const timer = setTimeout(() => {
+        setCountdown(countdown - 1);
+      }, 1000);
+
+      return () => clearTimeout(timer);
+    } else if (!loading && countdown === 0) {
+      // Redirect to course page
+      if (courseId) {
+        navigate(`/app/course/${courseId}`);
+      } else {
+        navigate('/app/courses');
+      }
+    }
+  }, [countdown, loading, navigate, courseId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-6">
+        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-green-500 border-t-transparent mx-auto mb-4"></div>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">
+            Verifying Payment
+          </h2>
+          <p className="text-gray-600">
+            Please wait while we confirm your purchase...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-6">
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full text-center"
+      >
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+          className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"
+        >
+          <CheckCircle className="w-10 h-10 text-green-600" />
+        </motion.div>
+
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">
+          Payment Successful!
+        </h1>
+        <p className="text-gray-600 mb-6">
+          Thank you for your purchase. You now have access to your course content.
+        </p>
+
+        <div className="bg-gray-50 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-center gap-2 text-green-600 mb-2">
+            <BookOpen className="w-5 h-5" />
+            <span className="font-medium">Course Access Granted</span>
+          </div>
+          <p className="text-sm text-gray-600">
+            You will be automatically redirected to your course in:
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center gap-2 text-lg font-semibold text-primary-600 mb-6">
+          <Clock className="w-5 h-5" />
+          <span>{countdown} seconds</span>
+        </div>
+
+        <div className="space-y-3">
+          <button
+            onClick={() => {
+              if (courseId) {
+                navigate(`/app/course/${courseId}`);
+              } else {
+                navigate('/app/courses');
+              }
+            }}
+            className="w-full px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
+          >
+            Go to Course Now
+          </button>
+          
+          <button
+            onClick={() => navigate('/app')}
+            className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+          >
+            Go to Dashboard
+          </button>
+        </div>
+
+        {sessionId && (
+          <div className="mt-6 pt-4 border-t border-gray-200">
+            <p className="text-xs text-gray-500">
+              Transaction ID: {sessionId}
+            </p>
+          </div>
+        )}
+      </motion.div>
+    </div>
+  );
+};
+
+export default PaymentSuccessPage;

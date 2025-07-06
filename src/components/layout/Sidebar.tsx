@@ -5,9 +5,11 @@ import {
 	BookOpen,
 	Users,
 	FileText,
-	Settings,
 	LogOut,
 	MessageSquare,
+	Bot,
+	HelpCircle,
+	PlayCircle,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 
@@ -60,6 +62,13 @@ const Sidebar = ({
 					isCollapsed={isCollapsed}
 				/>
 				<NavItem
+					to='/app/series'
+					icon={<PlayCircle />}
+					label='Series'
+					active={location.pathname === '/app/series'}
+					isCollapsed={isCollapsed}
+				/>
+				<NavItem
 					to='/app/community'
 					icon={<Users />}
 					label='Community'
@@ -82,19 +91,28 @@ const Sidebar = ({
 					isCollapsed={isCollapsed}
 				/>
 				<NavItem
-					to='/app/settings'
-					icon={<Settings />}
-					label='Settings'
-					active={location.pathname === '/app/settings'}
+					to='/app/sifu-notes'
+					icon={<Bot />}
+					label="Sifu's Notes"
+					active={location.pathname === '/app/sifu-notes'}
 					isCollapsed={isCollapsed}
 				/>
 			</nav>
 
 			<div
-				className={`absolute bottom-4 w-full left-0 px-4 ${
+				className={`absolute bottom-4 w-full left-0 px-4 space-y-2 ${
 					isCollapsed ? 'text-center' : ''
 				}`}
 			>
+				<Link
+					to='/app/support'
+					className={`flex items-center gap-2 text-primary-600 hover:text-primary-800 ${
+						isCollapsed ? 'justify-center w-full' : ''
+					}`}
+				>
+					<HelpCircle className='w-5 h-5' />
+					{!isCollapsed && <span>Support</span>}
+				</Link>
 				<button
 					onClick={onLogout}
 					className={`flex items-center gap-2 text-primary-600 hover:text-primary-800 ${
@@ -132,7 +150,7 @@ const NavItem = ({
 			className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
 				active
 					? 'bg-primary-100 text-primary-800'
-					: 'text-primary-600 hover:bg-primary-50 hover:text-primary-800'
+					: 'text-primary-600 hover:text-primary-800'
 			} ${isCollapsed ? 'justify-center' : ''}`}
 			title={isCollapsed ? label : undefined}
 		>

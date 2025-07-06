@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useMessages } from '../contexts/MessageContext';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -20,8 +20,9 @@ const MessagesPage = () => {
 		getConversation,
 		sendMessage,
 		markConversationRead,
-		deleteConversation,
 		deleteConversationForMe,
+		deleteConversation,
+		refreshConversations,
 	} = useMessages();
 	const { user } = useAuth();
 	const [selectedConversation, setSelectedConversation] =
@@ -30,8 +31,31 @@ const MessagesPage = () => {
 	const [messageText, setMessageText] = useState('');
 	const [loadingMessages, setLoadingMessages] = useState(false);
 	const [searchQuery, setSearchQuery] = useState('');
+	const [showHideAlert, setShowHideAlert] = useState(false);
 	const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+	const [showErrorAlert, setShowErrorAlert] = useState(false);
+	const [errorMessage, setErrorMessage] = useState('');
 	const [showDeleteNavbar, setShowDeleteNavbar] = useState(false);
+	const messagesEndRef = React.useRef<HTMLDivElement>(null);
+
+	const scrollToBottom = () => {
+		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+	};
+
+	const loadMessages = useCallback(
+		async (conversationId: number) => {
+			try {
+				setLoadingMessages(true);
+				const conversationMessages = await getConversation(conversationId);
+				setMessages(conversationMessages);
+			} catch (error) {
+				console.error('Failed to load messages:', error);
+			} finally {
+				setLoadingMessages(false);
+			}
+		},
+		[getConversation]
+	);
 
 	// Load messages when conversation is selected
 	useEffect(() => {
@@ -40,27 +64,21 @@ const MessagesPage = () => {
 			// Mark conversation as read
 			markConversationRead(selectedConversation.id);
 		}
-	}, [selectedConversation]);
+	}, [selectedConversation, loadMessages, markConversationRead]);
 
-	const loadMessages = async (conversationId: number) => {
-		try {
-			setLoadingMessages(true);
-			const conversationMessages = await getConversation(conversationId);
-			setMessages(conversationMessages);
-		} catch (error) {
-			console.error('Failed to load messages:', error);
-		} finally {
-			setLoadingMessages(false);
-		}
-	};
+	// Auto-scroll to bottom when messages change
+	useEffect(() => {
+		scrollToBottom();
+	}, [messages]);
 
 	const handleSendMessage = async () => {
 		if (!messageText.trim()) return;
 
 		if (!selectedConversation?.other_user) {
-			alert(
+			setErrorMessage(
 				"Please select a conversation first, or visit a user's profile from the Community page to start a new conversation."
 			);
+			setShowErrorAlert(true);
 			return;
 		}
 
@@ -73,7 +91,34 @@ const MessagesPage = () => {
 			setMessageText('');
 		} catch (error) {
 			console.error('Failed to send message:', error);
-			alert('Failed to send message. Please try again.');
+			setErrorMessage('Failed to send message. Please try again.');
+			setShowErrorAlert(true);
+		}
+	};
+
+	const confirmHideConversation = async () => {
+		if (!selectedConversation) return;
+
+		try {
+			console.log('Attempting to hide conversation:', selectedConversation.id);
+			console.log('Conversations before hide:', conversations.length);
+			await deleteConversationForMe(selectedConversation.id);
+			// Force refresh to ensure UI updates immediately
+			await refreshConversations();
+			console.log('Conversations after hide:', conversations.length);
+			setSelectedConversation(null);
+			setMessages([]);
+			setShowHideAlert(false);
+		} catch (error: any) {
+			console.error('Failed to hide conversation:', error);
+			console.error('Error details:', error.response?.data || error.message);
+			setErrorMessage(
+				`Failed to hide conversation: ${
+					error.response?.data?.error || error.message || 'Unknown error'
+				}`
+			);
+			setShowErrorAlert(true);
+			setShowHideAlert(false);
 		}
 	};
 
@@ -81,13 +126,31 @@ const MessagesPage = () => {
 		if (!selectedConversation) return;
 
 		try {
-			// Use per-user deletion by default (safer approach)
-			await deleteConversationForMe(selectedConversation.id);
+			console.log(
+				'Attempting to permanently delete conversation:',
+				selectedConversation.id
+			);
+			console.log('Conversations before delete:', conversations.length);
+			await deleteConversation(selectedConversation.id);
+			// Force refresh to ensure UI updates immediately
+			await refreshConversations();
+			console.log('Conversations after delete:', conversations.length);
 			setSelectedConversation(null);
 			setMessages([]);
 			setShowDeleteAlert(false);
 		} catch (error) {
 			console.error('Failed to delete conversation:', error);
+			const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+			const apiError = (error as any)?.response?.data?.error;
+			console.error(
+				'Error details:',
+				(error as any)?.response?.data || errorMsg
+			);
+			setErrorMessage(
+				`Failed to delete conversation permanently: ${apiError || errorMsg}`
+			);
+			setShowErrorAlert(true);
+			setShowDeleteAlert(false);
 		}
 	};
 
@@ -207,7 +270,7 @@ const MessagesPage = () => {
 									</div>
 									{conversation.unread_count &&
 										conversation.unread_count > 0 && (
-											<div className='bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
+											<div className='bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
 												{conversation.unread_count}
 											</div>
 										)}
@@ -247,7 +310,6 @@ const MessagesPage = () => {
 									<h2 className='font-medium text-gray-900'>
 										{selectedConversation.other_user?.name}
 									</h2>
-									<p className='text-sm text-gray-500'>Online</p>
 								</div>
 							</div>
 						</div>
@@ -268,27 +330,46 @@ const MessagesPage = () => {
 
 							{showDeleteNavbar && (
 								<div className='px-4 pb-3 border-t border-gray-200 bg-white'>
-									<div className='flex items-center space-x-4 text-sm'>
-										<button
-											onClick={() => {
-												setShowDeleteAlert(true);
-												setShowDeleteNavbar(false);
-											}}
-											className='flex items-center space-x-2 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors'
-										>
-											<Trash2 className='w-4 h-4' />
-											<span>Hide Conversation</span>
-										</button>
-										<div className='text-gray-500'>
-											Hide this conversation from your view only
+									<div className='space-y-3'>
+										<div className='flex items-center space-x-4 text-sm'>
+											<button
+												onClick={() => {
+													setShowHideAlert(true);
+													setShowDeleteNavbar(false);
+												}}
+												className='flex items-center space-x-2 px-3 py-2 text-yellow-700 hover:text-yellow-800 rounded-lg transition-colors'
+											>
+												<Trash2 className='w-4 h-4' />
+												<span>Hide Conversation</span>
+											</button>
+											<div className='text-gray-500 text-xs'>
+												Hide from your view only
+											</div>
 										</div>
+										{user?.isAdmin && (
+											<div className='flex items-center space-x-4 text-sm'>
+												<button
+													onClick={() => {
+														setShowDeleteAlert(true);
+														setShowDeleteNavbar(false);
+													}}
+													className='flex items-center space-x-2 px-3 py-2 text-red-700 hover:text-red-800 rounded-lg transition-colors border border-red-300'
+												>
+													<Trash2 className='w-4 h-4' />
+													<span>Delete Permanently</span>
+												</button>
+												<div className='text-gray-500 text-xs'>
+													Delete for everyone (Admin only)
+												</div>
+											</div>
+										)}
 									</div>
 								</div>
 							)}
 						</div>
 
 						{/* Messages */}
-						<div className='flex-1 overflow-y-auto p-4 space-y-4 min-h-0 max-h-[60%]'>
+						<div className='flex-1 overflow-y-auto p-4 space-y-4 min-h-0 max-h-[calc(100vh-200px)] sm:max-h-[calc(100vh-250px)] md:max-h-[calc(100vh-300px)]'>
 							{loadingMessages ? (
 								<div className='flex items-center justify-center h-full'>
 									<div className='animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600'></div>
@@ -318,7 +399,7 @@ const MessagesPage = () => {
 										<div
 											className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
 												message.sender_id === user?.id
-													? 'bg-blue-600 text-white'
+													? 'bg-primary-600 text-white'
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
@@ -336,10 +417,11 @@ const MessagesPage = () => {
 									</div>
 								))
 							)}
+							<div ref={messagesEndRef} />
 						</div>
 
 						{/* Message Input */}
-						<div className='bg-white border-t border-gray-200 p-4 flex-shrink-0'>
+						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
 							<div className='flex items-end space-x-2'>
 								<div className='flex-1'>
 									<textarea
@@ -355,7 +437,7 @@ const MessagesPage = () => {
 								<button
 									onClick={handleSendMessage}
 									disabled={!messageText.trim()}
-									className='bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+									className='btn-primary p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />
 								</button>
@@ -363,8 +445,8 @@ const MessagesPage = () => {
 						</div>
 					</>
 				) : (
-					<div className='flex-1 flex flex-col bg-gray-50 min-h-0'>
-						<div className='flex-1 flex items-center justify-center min-h-0'>
+					<div className='flex-1 flex flex-col min-h-0'>
+						<div className='flex-1 flex items-center justify-center min-h-0 bg-gray-50'>
 							<div className='text-center'>
 								<User className='w-16 h-16 text-gray-400 mx-auto mb-4' />
 								<h3 className='text-lg font-medium text-gray-900 mb-2'>
@@ -377,7 +459,7 @@ const MessagesPage = () => {
 						</div>
 
 						{/* Always available message input */}
-						<div className='bg-white border-t border-gray-200 p-4 flex-shrink-0'>
+						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
 							<div className='flex items-end space-x-2'>
 								<div className='flex-1'>
 									<textarea
@@ -393,7 +475,7 @@ const MessagesPage = () => {
 								<button
 									onClick={handleSendMessage}
 									disabled={!messageText.trim()}
-									className='bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+									className='btn-primary p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />
 								</button>
@@ -407,21 +489,73 @@ const MessagesPage = () => {
 				)}
 			</div>
 
-			{/* Delete Confirmation Alert */}
-			{showDeleteAlert && (
+			{/* Error Alert */}
+			{showErrorAlert && (
+				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
+					<div className='max-w-md mx-4'>
+						<Alert
+							type='error'
+							title='Error'
+							message={errorMessage}
+							actions={
+								<button
+									onClick={() => setShowErrorAlert(false)}
+									className='px-4 py-2 btn-primary rounded-lg transition-colors'
+								>
+									OK
+								</button>
+							}
+							onClose={() => setShowErrorAlert(false)}
+						/>
+					</div>
+				</div>
+			)}
+
+			{/* Hide Conversation Alert */}
+			{showHideAlert && (
 				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
 					<div className='max-w-md mx-4'>
 						<Alert
 							type='warning'
-							title='Delete Conversation'
+							title='Hide Conversation'
 							message={`This will hide the conversation with ${selectedConversation?.other_user?.name} from your view only. The other user will still see the conversation.`}
+							actions={
+								<div className='flex space-x-3'>
+									<button
+										onClick={confirmHideConversation}
+										className='px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors'
+									>
+										Hide for Me
+									</button>
+									<button
+										onClick={() => setShowHideAlert(false)}
+										className='px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors'
+									>
+										Cancel
+									</button>
+								</div>
+							}
+							onClose={() => setShowHideAlert(false)}
+						/>
+					</div>
+				</div>
+			)}
+
+			{/* Delete Permanently Alert */}
+			{showDeleteAlert && (
+				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
+					<div className='max-w-md mx-4'>
+						<Alert
+							type='error'
+							title='Delete Conversation Permanently'
+							message={`This will permanently delete the conversation with ${selectedConversation?.other_user?.name} for EVERYONE. This action cannot be undone.`}
 							actions={
 								<div className='flex space-x-3'>
 									<button
 										onClick={confirmDeleteConversation}
 										className='px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors'
 									>
-										Hide for Me
+										Delete Permanently
 									</button>
 									<button
 										onClick={() => setShowDeleteAlert(false)}

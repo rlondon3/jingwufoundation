@@ -83,7 +83,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
 				{onStartCourse && (
 					<button
 						onClick={onStartCourse}
-						className='w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center space-x-2'
+						className='w-full btn-primary font-semibold py-4 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center space-x-2'
 					>
 						<Play className='w-5 h-5' />
 						<span>Start Course Now</span>

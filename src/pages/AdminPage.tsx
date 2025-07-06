@@ -15,7 +15,6 @@ import {
 } from '@dnd-kit/sortable';
 import {
 	Plus,
-	Book,
 	Pencil,
 	Trash2,
 	Megaphone,
@@ -25,23 +24,42 @@ import {
 	Users,
 	CheckCircle,
 	Image,
-	Upload,
+	UserCheck,
+	ChevronDown,
+	ChevronUp,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
 import type { Course, Module, Lesson } from '../types';
 import courseService from '../services/courseService';
 import newsService, { NewsItem } from '../services/newsService';
+import ratingService from '../services/ratingService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Alert from '../components/ui/Alert';
+import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
+import { useReviews } from '../contexts/ReviewContext';
+import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
+import BookingManagement from '../components/admin/BookingManagement';
+import ClassManagement from '../components/admin/ClassManagement';
+import logo from '../assets/logo.png';
 
 const AdminPage = () => {
+	const {
+		allReviews,
+		fetchAllReviews,
+		updateReview,
+		deleteReview,
+		refreshAllData,
+	} = useReviews();
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 	const [showCourseModal, setShowCourseModal] = useState(false);
 	const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+	const [studentRatings, setStudentRatings] = useState<{
+		[courseId: string]: { [userId: number]: any };
+	}>({});
 	const [showNewsModal, setShowNewsModal] = useState(false);
 	const [editingNews, setEditingNews] = useState<any>(null);
 	const [news, setNews] = useState<NewsItem[]>([]);
@@ -70,53 +88,227 @@ const AdminPage = () => {
 		lessonId: '',
 		lessonTitle: '',
 	});
+	const [reviewDeleteDialog, setReviewDeleteDialog] = useState({
+		isOpen: false,
+		reviewId: 0,
+		reviewText: '',
+	});
+	const [editingReview, setEditingReview] = useState<any>(null);
+	const [showReviewModal, setShowReviewModal] = useState(false);
 	const [alert, setAlert] = useState({
 		isOpen: false,
 		type: 'info' as 'success' | 'error' | 'warning' | 'info',
 		title: '',
 		message: '',
 	});
+	const [expandedCourses, setExpandedCourses] = useState<Set<string>>(
+		new Set()
+	);
+	const [recentEnrollments, setRecentEnrollments] = useState<any[]>([]);
+	const [reviewsPage, setReviewsPage] = useState(0);
+	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
+	const [newsPage, setNewsPage] = useState(0);
+	const itemsPerPage = 3;
+	const enrollmentsPerPage = 5;
+
+	const toggleCourseExpansion = (courseId: string) => {
+		setExpandedCourses((prev) => {
+			const newSet = new Set(prev);
+			if (newSet.has(courseId)) {
+				newSet.delete(courseId);
+			} else {
+				newSet.add(courseId);
+			}
+			return newSet;
+		});
+	};
+
+	// Handle review deletion
+	const handleDeleteReview = (reviewId: number, reviewText: string) => {
+		setReviewDeleteDialog({
+			isOpen: true,
+			reviewId,
+			reviewText: reviewText
+				? reviewText.substring(0, 50) + '...'
+				: 'No review text',
+		});
+	};
+
+	const confirmDeleteReview = async () => {
+		if (!reviewDeleteDialog.reviewId) return;
+
+		try {
+			// Delete review using context method
+			await deleteReview(reviewDeleteDialog.reviewId);
+
+			setAlert({
+				isOpen: true,
+				type: 'success',
+				title: 'Review Deleted',
+				message: 'The review has been successfully deleted.',
+			});
+		} catch (error) {
+			console.error('Error deleting review:', error);
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Delete Failed',
+				message: 'Failed to delete review. Please try again.',
+			});
+		} finally {
+			setReviewDeleteDialog({ isOpen: false, reviewId: 0, reviewText: '' });
+		}
+	};
+
+	const handleEditReview = (review: any) => {
+		setEditingReview(review);
+		setShowReviewModal(true);
+	};
+
+	const handleUpdateReview = async (rating: number, reviewText: string) => {
+		if (!editingReview) return;
+
+		try {
+			// Update review using context method
+			await updateReview(editingReview.id, {
+				rating: rating,
+				review_text: reviewText,
+				is_published: true, // Keep reviews published by default for admin updates
+			});
+
+			setAlert({
+				isOpen: true,
+				type: 'success',
+				title: 'Review Updated',
+				message: 'The review has been successfully updated.',
+			});
+
+			setShowReviewModal(false);
+			setEditingReview(null);
+		} catch (error) {
+			console.error('Error updating review:', error);
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Update Failed',
+				message: 'Failed to update review. Please try again.',
+			});
+		}
+	};
+
+	// Pagination logic
+	const getPaginatedItems = (items: any[], page: number) => {
+		const start = page * itemsPerPage;
+		const end = start + itemsPerPage;
+		return items.slice(start, end);
+	};
+
+	const getPaginatedEnrollments = (items: any[], page: number) => {
+		const start = page * enrollmentsPerPage;
+		const end = start + enrollmentsPerPage;
+		return items.slice(start, end);
+	};
+
+	const getTotalPages = (items: any[]) => {
+		return Math.ceil(items.length / itemsPerPage);
+	};
+
+	const getTotalEnrollmentPages = (items: any[]) => {
+		return Math.ceil(items.length / enrollmentsPerPage);
+	};
 
 	// Fetch courses and news from API
-	useEffect(() => {
-		const fetchData = async () => {
-			try {
-				setLoading(true);
-				const [coursesData, newsData] = await Promise.all([
-					courseService.getAllCourses(),
-					newsService.getAllAdminNews()
-				]);
-				setCourses(coursesData);
-				setNews(newsData);
-				setError(null);
-			} catch (err) {
-				console.error('Failed to fetch data:', err);
-				setError('Failed to load data. Please try again later.');
-			} finally {
-				setLoading(false);
-			}
-		};
+	const fetchData = async () => {
+		try {
+			setLoading(true);
+			const [coursesData, newsData, allEnrollments] = await Promise.all([
+				courseService.getAllCourses(),
+				newsService.getAllAdminNews(),
+				courseService.getAllEnrollments(),
+			]);
 
+			// Fetch reviews through context to keep everything in sync
+			await fetchAllReviews();
+
+			// Add enrollment data to each course
+			const coursesWithEnrollments = coursesData.map((course: any) => {
+				const courseEnrollments = allEnrollments.filter(
+					(enrollment: any) =>
+						String(enrollment.course_id) === String(course.id)
+				);
+
+				return {
+					...course,
+					enrolledStudents: courseEnrollments.length,
+					enrollmentData: courseEnrollments,
+				};
+			});
+
+			// Sort enrollments by date (most recent first) and get course/price info
+			const enrollmentsWithDetails = allEnrollments
+				.sort(
+					(a: any, b: any) =>
+						new Date(b.start_date).getTime() - new Date(a.start_date).getTime()
+				)
+				.map((enrollment: any) => {
+					const course = coursesData.find(
+						(c: any) => String(c.id) === String(enrollment.course_id)
+					);
+					return {
+						...enrollment,
+						course_title: course?.title || 'Unknown Course',
+						course_price:
+							course?.pricing?.regular || course?.regular_price || 0,
+					};
+				});
+
+			setCourses(coursesWithEnrollments);
+			setNews(newsData);
+			setRecentEnrollments(enrollmentsWithDetails);
+			setError(null);
+		} catch (err) {
+			console.error('Failed to fetch data:', err);
+			setError('Failed to load data. Please try again later.');
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
 		fetchData();
 	}, []);
+
+	// Fetch student ratings when courses are loaded
+	useEffect(() => {
+		if (courses.length > 0) {
+			fetchStudentRatings();
+		}
+	}, [courses]);
 
 	// Fetch completed lessons when student details modal opens
 	useEffect(() => {
 		const fetchCompletedLessons = async () => {
 			if (!selectedQuiz?.student?.id || !selectedQuiz?.courseId) return;
-			
+
 			try {
 				setLoadingLessons(true);
 				const token = localStorage.getItem('authToken');
 				console.log('🔥 Token from localStorage:', token);
 				console.log('🔥 Token length:', token?.length);
-				console.log('🔥 API URL:', `${import.meta.env.VITE_API_BASE_URL}/user/${selectedQuiz.student.id}/course/${selectedQuiz.courseId}/lessons/progress`);
-				
+				console.log(
+					'🔥 API URL:',
+					`${import.meta.env.VITE_API_BASE_URL}/user/${
+						selectedQuiz.student.id
+					}/course/${selectedQuiz.courseId}/lessons/progress`
+				);
+
 				const response = await fetch(
-					`${import.meta.env.VITE_API_BASE_URL}/user/${selectedQuiz.student.id}/course/${selectedQuiz.courseId}/lessons/progress`,
+					`${import.meta.env.VITE_API_BASE_URL}/user/${
+						selectedQuiz.student.id
+					}/course/${selectedQuiz.courseId}/lessons/progress`,
 					{
 						headers: {
-							'Authorization': `Bearer ${token}`,
+							Authorization: `Bearer ${token}`,
 							'Content-Type': 'application/json',
 						},
 					}
@@ -131,7 +323,11 @@ const AdminPage = () => {
 					setCompletedLessons(lessons);
 				} else {
 					const errorText = await response.text();
-					console.error('Failed to fetch completed lessons:', response.status, errorText);
+					console.error(
+						'Failed to fetch completed lessons:',
+						response.status,
+						errorText
+					);
 					setCompletedLessons([]);
 				}
 			} catch (error) {
@@ -178,6 +374,7 @@ const AdminPage = () => {
 		const enrolledStudents = course.enrollmentData || [];
 
 		return enrolledStudents.map((enrollment: any) => {
+			const userReview = studentRatings[course.id]?.[enrollment.user_id];
 			return {
 				student: {
 					id: enrollment.user_id,
@@ -194,9 +391,41 @@ const AdminPage = () => {
 				lastLogin: enrollment.start_date
 					? formatDate(enrollment.start_date)
 					: 'Never',
-				rating: 0,
+				rating: userReview?.rating || 0,
+				review: userReview,
 			};
 		});
+	};
+
+	// Fetch student ratings for all courses
+	const fetchStudentRatings = async () => {
+		const ratingsMap: { [courseId: string]: { [userId: number]: any } } = {};
+
+		for (const course of courses) {
+			if (course.enrollmentData && course.enrollmentData.length > 0) {
+				const courseRatings: { [userId: number]: any } = {};
+
+				for (const enrollment of course.enrollmentData) {
+					try {
+						const review = await ratingService.getUserCourseReview(
+							enrollment.user_id,
+							parseInt(course.id)
+						);
+						courseRatings[enrollment.user_id] = review;
+					} catch (error) {
+						console.error(
+							`Failed to fetch rating for user ${enrollment.user_id} in course ${course.id}:`,
+							error
+						);
+						courseRatings[enrollment.user_id] = null;
+					}
+				}
+
+				ratingsMap[course.id] = courseRatings;
+			}
+		}
+
+		setStudentRatings(ratingsMap);
 	};
 
 	const handleSaveCourse = async (course: Course) => {
@@ -288,9 +517,12 @@ const AdminPage = () => {
 			thumbnail_url: currentThumbnail || editingNews?.thumbnail_url || '',
 			is_important: formData.get('important') === 'true',
 			status: 'published' as const,
-			tags: (formData.get('tags') as string)?.split(',').map(tag => tag.trim()).filter(tag => tag) || []
+			tags:
+				(formData.get('tags') as string)
+					?.split(',')
+					.map((tag) => tag.trim())
+					.filter((tag) => tag) || [],
 		};
-
 
 		try {
 			if (editingNews) {
@@ -330,7 +562,7 @@ const AdminPage = () => {
 			// Refresh news list
 			const updatedNews = await newsService.getAllAdminNews();
 			setNews(updatedNews);
-			
+
 			setAlert({
 				isOpen: true,
 				type: 'success',
@@ -350,7 +582,9 @@ const AdminPage = () => {
 		}
 	};
 
-	const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleThumbnailUpload = async (
+		e: React.ChangeEvent<HTMLInputElement>
+	) => {
 		const file = e.target.files?.[0];
 		if (!file) return;
 
@@ -372,12 +606,17 @@ const AdminPage = () => {
 			// Prepare FormData for Cloudinary
 			const uploadData = new FormData();
 			uploadData.append('file', file);
-			uploadData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+			uploadData.append(
+				'upload_preset',
+				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+			);
 			uploadData.append('folder', 'avatars'); // Use same folder as ProfileEditor that works
 
 			// Upload to Cloudinary
 			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
+				`https://api.cloudinary.com/v1_1/${
+					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+				}/image/upload`,
 				{
 					method: 'POST',
 					body: uploadData,
@@ -389,7 +628,7 @@ const AdminPage = () => {
 			}
 
 			const data = await response.json();
-			
+
 			// Update with Cloudinary URL
 			const thumbnailUrl = data.secure_url;
 			setCurrentThumbnail(thumbnailUrl);
@@ -702,7 +941,7 @@ const AdminPage = () => {
 										setCurrentThumbnail('');
 										setShowNewsModal(true);
 									}}
-									className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors'
+									className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-primary-400 transition-colors'
 								>
 									<Megaphone className='w-5 h-5' />
 									Add News
@@ -720,77 +959,330 @@ const AdminPage = () => {
 							</div>
 						</div>
 
-						<div className='mb-8'>
-							<h2 className='text-xl font-semibold mb-4'>News & Updates</h2>
-							<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
-								{news.map((item) => (
-									<div
-										key={item.id}
-										className='p-4'
-									>
-										<div className='flex items-center justify-between mb-2'>
-											<div className='flex items-center gap-2'>
-												<span className='text-sm text-gray-500'>
-													{new Date(item.created_at).toLocaleDateString()}
-												</span>
-												{item.is_important && (
-													<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>
-														Important
+						{/* Management Cards - Two Column Layout */}
+						<div className='grid grid-cols-2 gap-6 mb-8'>
+							<BookingManagement />
+							<ClassManagement />
+						</div>
+
+						{/* Three Column Layout */}
+						<div className='grid grid-cols-3 gap-6 mb-8'>
+							{/* Column 1: News & Updates (1/3) */}
+							<div className='col-span-1'>
+								<h2 className='text-xl font-semibold mb-4'>News & Updates</h2>
+								<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
+									{getPaginatedItems(news, newsPage).map((item) => (
+										<div
+											key={item.id}
+											className='p-3'
+										>
+											<div className='flex items-center justify-between mb-2'>
+												<div className='flex items-center gap-2'>
+													<span className='text-xs text-gray-500'>
+														{new Date(item.created_at).toLocaleDateString()}
 													</span>
-												)}
+													{item.is_important && (
+														<span className='px-1 py-0.5 bg-red-100 text-red-600 text-xs rounded'>
+															Important
+														</span>
+													)}
+												</div>
+												<div className='flex items-center gap-1'>
+													<button
+														onClick={() => {
+															setEditingNews(item);
+															setCurrentThumbnail(item.thumbnail_url || '');
+															setShowNewsModal(true);
+														}}
+														className='text-gray-400 hover:text-secondary-500 transition-colors'
+														title='Edit news'
+													>
+														<Pencil className='w-3 h-3' />
+													</button>
+													<button
+														onClick={() => handleDeleteNews(item)}
+														className='text-gray-400 hover:text-red-500 transition-colors'
+														title='Delete news'
+													>
+														<Trash2 className='w-3 h-3' />
+													</button>
+												</div>
 											</div>
-											<div className='flex items-center gap-2'>
-												<button
-													onClick={() => {
-														setEditingNews(item);
-														setCurrentThumbnail(item.thumbnail_url || '');
-														setShowNewsModal(true);
-													}}
-													className='text-gray-400 hover:text-blue-500 transition-colors'
-													title='Edit news'
-												>
-													<Pencil className='w-4 h-4' />
-												</button>
-												<button
-													onClick={() => handleDeleteNews(item)}
-													className='text-gray-400 hover:text-red-500 transition-colors'
-													title='Delete news'
-												>
-													<Trash2 className='w-4 h-4' />
-												</button>
-											</div>
-										</div>
-										<div className='flex gap-3'>
-											{item.thumbnail_url && (
+											<div className='flex gap-2'>
 												<img
-													src={item.thumbnail_url}
+													src={item.thumbnail_url || logo}
 													alt={item.title}
-													className='w-16 h-16 object-cover rounded border flex-shrink-0'
+													className='w-12 h-12 object-cover rounded border flex-shrink-0'
 												/>
-											)}
-											<div className='flex-1'>
-												<h3 className='font-medium mb-1'>{item.title}</h3>
-												<p className='text-sm text-gray-600'>{item.description}</p>
-												{item.tags && item.tags.length > 0 && (
-													<div className='flex flex-wrap gap-1 mt-2'>
-														{item.tags.map((tag, index) => (
-															<span key={index} className='px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded'>
-																{tag}
-															</span>
-														))}
-													</div>
-												)}
-												<p className='text-sm text-gray-500 mt-2'>
-													By {item.author_name}
-												</p>
+												<div className='flex-1 min-w-0'>
+													<h3 className='font-medium text-sm mb-1 truncate'>
+														{item.title}
+													</h3>
+													<p className='text-xs text-gray-600 line-clamp-2'>
+														{item.description}
+													</p>
+													<p className='text-xs text-gray-500 mt-1'>
+														By {item.author_name}
+													</p>
+												</div>
 											</div>
 										</div>
+									))}
+								</div>
+								{/* News Pagination */}
+								{getTotalPages(news) > 1 && (
+									<div className='flex justify-center gap-2 mt-3'>
+										<button
+											onClick={() => setNewsPage(Math.max(0, newsPage - 1))}
+											disabled={newsPage === 0}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Prev
+										</button>
+										<span className='px-2 py-1 text-xs'>
+											{newsPage + 1} of {getTotalPages(news)}
+										</span>
+										<button
+											onClick={() =>
+												setNewsPage(
+													Math.min(getTotalPages(news) - 1, newsPage + 1)
+												)
+											}
+											disabled={newsPage >= getTotalPages(news) - 1}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Next
+										</button>
 									</div>
-								))}
+								)}
+							</div>
+
+							{/* Column 2: All Feedback Reviews (2/3) */}
+							<div className='col-span-1'>
+								<h2 className='text-xl font-semibold mb-4'>
+									All Feedback Reviews
+								</h2>
+								<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
+									{getPaginatedItems(allReviews, reviewsPage).map((review) => {
+										const course = courses.find(
+											(c) => String(c.id) === String(review.course_id)
+										);
+										return (
+											<div
+												key={review.id}
+												className='p-3'
+											>
+												<div className='flex items-center justify-between mb-2'>
+													<div className='flex items-center gap-2'>
+														<span className='text-xs text-gray-500'>
+															{new Date(review.created_at).toLocaleDateString()}
+														</span>
+														<div className='flex'>
+															{[1, 2, 3, 4, 5].map((star) => (
+																<Star
+																	key={star}
+																	className={`w-3 h-3 ${
+																		star <= review.rating
+																			? 'text-yellow-400 fill-current'
+																			: 'text-gray-300'
+																	}`}
+																/>
+															))}
+														</div>
+													</div>
+													<div className='flex items-center gap-1'>
+														<button
+															onClick={() => handleEditReview(review)}
+															className='text-gray-400 hover:text-secondary-500 transition-colors'
+															title='Edit review'
+														>
+															<Pencil className='w-3 h-3' />
+														</button>
+														<button
+															onClick={() =>
+																handleDeleteReview(
+																	review.id,
+																	review.review_text
+																)
+															}
+															className='text-gray-400 hover:text-red-500 transition-colors'
+															title='Delete review'
+														>
+															<Trash2 className='w-3 h-3' />
+														</button>
+													</div>
+												</div>
+												<p className='text-sm text-gray-600 mb-2'>
+													{review.review_text
+														? `"${review.review_text}"`
+														: 'No written review'}
+												</p>
+												<div className='flex justify-between items-center'>
+													<span className='text-xs text-gray-500'>
+														Course: {course?.title || 'Unknown Course'}
+													</span>
+													<span className='text-xs text-gray-500'>
+														By: {review.user_name || 'Anonymous'}
+													</span>
+												</div>
+											</div>
+										);
+									})}
+									{allReviews.length === 0 && (
+										<div className='p-6 text-center text-gray-500'>
+											No reviews found
+										</div>
+									)}
+								</div>
+								{/* Reviews Pagination */}
+								{getTotalPages(allReviews) > 1 && (
+									<div className='flex justify-center gap-2 mt-3'>
+										<button
+											onClick={() =>
+												setReviewsPage(Math.max(0, reviewsPage - 1))
+											}
+											disabled={reviewsPage === 0}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Prev
+										</button>
+										<span className='px-2 py-1 text-xs'>
+											{reviewsPage + 1} of {getTotalPages(allReviews)}
+										</span>
+										<button
+											onClick={() =>
+												setReviewsPage(
+													Math.min(
+														getTotalPages(allReviews) - 1,
+														reviewsPage + 1
+													)
+												)
+											}
+											disabled={reviewsPage >= getTotalPages(allReviews) - 1}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Next
+										</button>
+									</div>
+								)}
+							</div>
+
+							{/* Column 3: Most Recently Enrolled (3/3) */}
+							<div className='col-span-1'>
+								<h2 className='text-xl font-semibold mb-4'>
+									Most Recently Enrolled
+								</h2>
+								<div className='bg-white rounded-lg border border-gray-200'>
+									<table className='w-full text-sm'>
+										<thead className='border-b border-gray-200'>
+											<tr className='text-left'>
+												<th className='p-2 text-xs text-gray-500 font-medium'>
+													Student
+												</th>
+												<th className='p-2 text-xs text-gray-500 font-medium'>
+													Course
+												</th>
+												<th className='p-2 text-xs text-gray-500 font-medium'>
+													Price
+												</th>
+												<th className='p-2 text-xs text-gray-500 font-medium'>
+													Date
+												</th>
+											</tr>
+										</thead>
+										<tbody className='divide-y divide-gray-100'>
+											{getPaginatedEnrollments(
+												recentEnrollments,
+												enrollmentsPage
+											).map((enrollment) => (
+												<tr
+													key={`${enrollment.user_id}-${enrollment.course_id}-${enrollment.start_date}`}
+												>
+													<td className='p-2 text-xs'>
+														{enrollment.user_name || 'Unknown'}
+													</td>
+													<td
+														className='p-2 text-xs truncate'
+														title={enrollment.course_title}
+													>
+														{enrollment.course_title}
+													</td>
+													<td className='p-2 text-xs'>
+														${enrollment.course_price || 0}
+													</td>
+													<td className='p-2 text-xs'>
+														{new Date(
+															enrollment.start_date
+														).toLocaleDateString()}
+													</td>
+												</tr>
+											))}
+											{recentEnrollments.length === 0 && (
+												<tr>
+													<td
+														colSpan={4}
+														className='p-6 text-center text-gray-500 text-xs'
+													>
+														No enrollments found
+													</td>
+												</tr>
+											)}
+										</tbody>
+									</table>
+								</div>
+								{/* Enrollments Pagination */}
+								{getTotalPages(recentEnrollments) > 1 && (
+									<div className='flex justify-center gap-2 mt-3'>
+										<button
+											onClick={() =>
+												setEnrollmentsPage(Math.max(0, enrollmentsPage - 1))
+											}
+											disabled={enrollmentsPage === 0}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Prev
+										</button>
+										<span className='px-2 py-1 text-xs'>
+											{enrollmentsPage + 1} of{' '}
+											{getTotalEnrollmentPages(recentEnrollments)}
+										</span>
+										<button
+											onClick={() =>
+												setEnrollmentsPage(
+													Math.min(
+														getTotalEnrollmentPages(recentEnrollments) - 1,
+														enrollmentsPage + 1
+													)
+												)
+											}
+											disabled={
+												enrollmentsPage >=
+												getTotalEnrollmentPages(recentEnrollments) - 1
+											}
+											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
+										>
+											Next
+										</button>
+									</div>
+								)}
 							</div>
 						</div>
 
-						<h2 className='text-xl font-semibold mb-4'>Course Management</h2>
+						{/* AI Sifu Analytics Section */}
+						<div className='mb-8'>
+							<AiSifuAnalyticsComponent />
+						</div>
+
+						{/* <div className='flex items-center justify-between mb-4'>
+							<h2 className='text-xl font-semibold'>Course Management</h2>
+							<button
+								onClick={fetchData}
+								disabled={loading}
+								className='px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-sm transition-colors disabled:opacity-50'
+							>
+								{loading ? 'Refreshing...' : 'Refresh'}
+							</button>
+						</div> */}
 
 						{loading ? (
 							<div className='flex justify-center items-center h-32'>
@@ -818,13 +1310,31 @@ const AdminPage = () => {
 										>
 											<div className='p-4 border-b border-gray-200'>
 												<div className='flex items-center justify-between mb-4'>
-													<div>
-														<h3 className='text-lg font-semibold'>
-															{course.title}
-														</h3>
-														<p className='text-sm text-gray-500'>
-															{course.instructor}
-														</p>
+													<div className='flex items-center gap-3'>
+														<div>
+															<h3 className='text-lg font-semibold'>
+																{course.title}
+															</h3>
+															<p className='text-sm text-gray-500'>
+																{course.instructor}
+															</p>
+														</div>
+														<button
+															onClick={() => toggleCourseExpansion(course.id)}
+															className='flex items-center p-2 text-gray-400 hover:text-gray-600 transition-colors'
+															title={
+																expandedCourses.has(course.id)
+																	? 'Hide students'
+																	: 'Show students'
+															}
+														>
+															<UserCheck className='w-5 h-5' />
+															{expandedCourses.has(course.id) ? (
+																<ChevronUp className='w-4 h-4 ml-1' />
+															) : (
+																<ChevronDown className='w-4 h-4 ml-1' />
+															)}
+														</button>
 													</div>
 													<div className='flex items-center gap-2'>
 														<button
@@ -855,7 +1365,7 @@ const AdminPage = () => {
 															<span className='text-sm'>Enrolled Students</span>
 														</div>
 														<span className='text-2xl font-bold'>
-															{studentProgress.length}
+															{course.enrolledStudents || 0}
 														</span>
 													</div>
 													<div className='bg-gray-50 p-3 rounded-lg'>
@@ -900,98 +1410,103 @@ const AdminPage = () => {
 													</div>
 												</div>
 
-												<div className='overflow-x-auto'>
-													<table className='w-full'>
-														<thead>
-															<tr className='text-left text-sm text-gray-500 border-b border-gray-200'>
-																<th className='pb-2'>Student</th>
-																<th className='pb-2'>Last Module</th>
-																<th className='pb-2'>Last Login</th>
-																<th className='pb-2'>Rating</th>
-																<th className='pb-2'>Progress</th>
-																<th className='pb-2'></th>
-															</tr>
-														</thead>
-														<tbody className='divide-y divide-gray-100'>
-															{studentProgress.map(
-																({
-																	student,
-																	lastModule,
-																	lastLogin,
-																	rating,
-																	progress,
-																}) => (
-																	<tr
-																		key={student.id}
-																		className='text-sm'
-																	>
-																		<td className='py-3'>
-																			<div className='flex items-center gap-2'>
-																				<img
-																					src={student.avatar}
-																					alt={student.name}
-																					className='w-8 h-8 rounded-full object-cover'
-																				/>
-																				<div>
-																					<p className='font-medium'>
-																						{student.name}
-																					</p>
-																					<p className='text-gray-500'>
-																						{student.email}
-																					</p>
+												{expandedCourses.has(course.id) && (
+													<div className='overflow-x-auto'>
+														<table className='w-full'>
+															<thead>
+																<tr className='text-left text-sm text-gray-500 border-b border-gray-200'>
+																	<th className='pb-2'>Student</th>
+																	<th className='pb-2'>Last Module</th>
+																	<th className='pb-2'>Last Login</th>
+																	<th className='pb-2'>Rating</th>
+																	<th className='pb-2'>Progress</th>
+																	<th className='pb-2'></th>
+																</tr>
+															</thead>
+															<tbody className='divide-y divide-gray-100'>
+																{studentProgress.map(
+																	({
+																		student,
+																		lastModule,
+																		lastLogin,
+																		rating,
+																		progress,
+																		review,
+																	}) => (
+																		<tr
+																			key={student.id}
+																			className='text-sm'
+																		>
+																			<td className='py-3'>
+																				<div className='flex items-center gap-2'>
+																					<img
+																						src={student.avatar}
+																						alt={student.name}
+																						className='w-8 h-8 rounded-full object-cover'
+																					/>
+																					<div>
+																						<p className='font-medium'>
+																							{student.name}
+																						</p>
+																						<p className='text-gray-500'>
+																							{student.email}
+																						</p>
+																					</div>
 																				</div>
-																			</div>
-																		</td>
-																		<td className='py-3'>{lastModule}</td>
-																		<td className='py-3'>{lastLogin}</td>
-																		<td className='py-3'>
-																			<div className='flex items-center gap-1'>
-																				<Star className='w-4 h-4 text-yellow-400 fill-current' />
-																				<span>{rating}</span>
-																			</div>
-																		</td>
-																		<td className='py-3'>
-																			<div className='flex items-center'>
-																				<div className='w-16 bg-gray-200 rounded-full h-2 mr-2'>
-																					<div
-																						className='bg-secondary-500 h-2 rounded-full'
-																						style={{
-																							width: `${Math.min(
-																								progress,
-																								100
-																							)}%`,
-																						}}
-																					></div>
+																			</td>
+																			<td className='py-3'>{lastModule}</td>
+																			<td className='py-3'>{lastLogin}</td>
+																			<td className='py-3'>
+																				<div className='flex items-center gap-1'>
+																					<Star className='w-4 h-4 text-yellow-400 fill-current' />
+																					<span>{rating}</span>
 																				</div>
-																				<span className='text-sm font-medium'>
-																					{progress}%
-																				</span>
-																			</div>
-																		</td>
-																		<td className='py-3'>
-																			<button
-																				onClick={() =>
-																					setSelectedQuiz({
-																						student,
-																						progress,
-																						courseId: course.id,
-																						enrollment:
-																							course.enrollmentData?.find(
-																								(e) => e.user_id === student.id
-																							),
-																					})
-																				}
-																				className='text-secondary-500 hover:text-secondary-600'
-																			>
-																				View Details
-																			</button>
-																		</td>
-																	</tr>
-																)
-															)}
-														</tbody>
-													</table>
-												</div>
+																			</td>
+																			<td className='py-3'>
+																				<div className='flex items-center'>
+																					<div className='w-16 bg-gray-200 rounded-full h-2 mr-2'>
+																						<div
+																							className='bg-secondary-500 h-2 rounded-full'
+																							style={{
+																								width: `${Math.min(
+																									progress,
+																									100
+																								)}%`,
+																							}}
+																						></div>
+																					</div>
+																					<span className='text-sm font-medium'>
+																						{progress}%
+																					</span>
+																				</div>
+																			</td>
+																			<td className='py-3'>
+																				<button
+																					onClick={() =>
+																						setSelectedQuiz({
+																							student,
+																							progress,
+																							courseId: course.id,
+																							review,
+																							enrollment:
+																								course.enrollmentData?.find(
+																									(e) =>
+																										e.user_id === student.id
+																								),
+																						})
+																					}
+																					className='text-secondary-500 hover:text-secondary-600'
+																				>
+																					View Details
+																				</button>
+																			</td>
+																		</tr>
+																	)
+																)}
+															</tbody>
+														</table>
+													</div>
+												)}
 											</div>
 										</div>
 									);
@@ -1055,7 +1570,11 @@ const AdminPage = () => {
 												<div className='flex items-center gap-3'>
 													<button
 														type='button'
-														onClick={() => document.getElementById('thumbnail-upload')?.click()}
+														onClick={() =>
+															document
+																.getElementById('thumbnail-upload')
+																?.click()
+														}
 														disabled={uploadingThumbnail}
 														className='flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 													>
@@ -1064,7 +1583,9 @@ const AdminPage = () => {
 														) : (
 															<Image className='w-4 h-4' />
 														)}
-														{uploadingThumbnail ? 'Uploading...' : 'Choose Image'}
+														{uploadingThumbnail
+															? 'Uploading...'
+															: 'Choose Image'}
 													</button>
 													<span className='text-sm text-gray-500'>
 														Optional thumbnail (max 5MB)
@@ -1080,12 +1601,17 @@ const AdminPage = () => {
 												{(currentThumbnail || editingNews?.thumbnail_url) && (
 													<div className='mt-2'>
 														<img
-															src={currentThumbnail || editingNews.thumbnail_url}
+															src={
+																currentThumbnail || editingNews.thumbnail_url
+															}
 															alt='Thumbnail preview'
 															className='w-20 h-20 object-cover rounded border'
 														/>
 														<p className='text-xs text-gray-500 mt-1'>
-															{currentThumbnail && currentThumbnail !== editingNews?.thumbnail_url ? 'New thumbnail' : 'Current thumbnail'}
+															{currentThumbnail &&
+															currentThumbnail !== editingNews?.thumbnail_url
+																? 'New thumbnail'
+																: 'Current thumbnail'}
 														</p>
 													</div>
 												)}
@@ -1291,18 +1817,88 @@ const AdminPage = () => {
 											</div>
 										</div>
 
+										{/* Course Rating & Review */}
+										<div className='bg-gray-50 p-4 rounded-lg'>
+											<h3 className='font-medium mb-3'>
+												Course Rating & Review
+											</h3>
+
+											{selectedQuiz.review ? (
+												<div className='space-y-3'>
+													<div className='flex items-center gap-2'>
+														<div className='flex items-center gap-1'>
+															{[1, 2, 3, 4, 5].map((star) => (
+																<Star
+																	key={star}
+																	className={`w-4 h-4 ${
+																		star <= selectedQuiz.review.rating
+																			? 'text-yellow-400 fill-current'
+																			: 'text-gray-300'
+																	}`}
+																/>
+															))}
+														</div>
+														<span className='font-medium'>
+															{selectedQuiz.review.rating}/5
+														</span>
+														<span className='text-sm text-gray-500'>
+															•{' '}
+															{new Date(
+																selectedQuiz.review.created_at
+															).toLocaleDateString()}
+														</span>
+													</div>
+
+													{selectedQuiz.review.review_text && (
+														<div>
+															<h4 className='font-medium text-gray-700 mb-2'>
+																Review Feedback:
+															</h4>
+															<div className='p-3 bg-white rounded border-l-4 border-secondary-500'>
+																<p className='text-gray-700'>
+																	{selectedQuiz.review.review_text}
+																</p>
+															</div>
+															<div className='mt-2 text-sm text-gray-600'>
+																<span>
+																	👍 {selectedQuiz.review.helpful_count || 0}{' '}
+																	people found this helpful
+																</span>
+															</div>
+														</div>
+													)}
+
+													{selectedQuiz.review.is_verified && (
+														<span className='inline-flex items-center px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full'>
+															Verified Purchase
+														</span>
+													)}
+												</div>
+											) : (
+												<div className='text-center py-4 text-gray-500'>
+													<Star className='w-8 h-8 text-gray-300 mx-auto mb-2' />
+													<p>Student hasn't rated this course yet</p>
+												</div>
+											)}
+										</div>
+
 										{/* Completed Lessons */}
 										<div className='bg-gray-50 p-4 rounded-lg'>
 											<h3 className='font-medium mb-3'>Completed Lessons</h3>
 											{loadingLessons ? (
 												<div className='text-center py-4'>
 													<div className='animate-spin rounded-full h-6 w-6 border-b-2 border-secondary-500 mx-auto'></div>
-													<p className='text-sm text-gray-600 mt-2'>Loading lessons...</p>
+													<p className='text-sm text-gray-600 mt-2'>
+														Loading lessons...
+													</p>
 												</div>
 											) : completedLessons.length > 0 ? (
 												<div className='space-y-3 max-h-60 overflow-y-auto'>
 													{completedLessons.map((lesson) => (
-														<div key={lesson.lesson_id} className='bg-white p-3 rounded border'>
+														<div
+															key={lesson.lesson_id}
+															className='bg-white p-3 rounded border'
+														>
 															<div className='flex items-start justify-between'>
 																<div className='flex-1'>
 																	<div className='flex items-center gap-2 mb-1'>
@@ -1317,7 +1913,10 @@ const AdminPage = () => {
 																		Module: {lesson.module_title}
 																	</p>
 																	<p className='text-xs text-gray-500'>
-																		Completed: {new Date(lesson.completed_at).toLocaleDateString()}
+																		Completed:{' '}
+																		{new Date(
+																			lesson.completed_at
+																		).toLocaleDateString()}
 																	</p>
 																	{lesson.quiz_score && (
 																		<p className='text-xs text-green-600 font-medium'>
@@ -1326,8 +1925,16 @@ const AdminPage = () => {
 																	)}
 																</div>
 																<div className='text-green-500 ml-2'>
-																	<svg className='w-4 h-4' fill='currentColor' viewBox='0 0 20 20'>
-																		<path fillRule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clipRule='evenodd' />
+																	<svg
+																		className='w-4 h-4'
+																		fill='currentColor'
+																		viewBox='0 0 20 20'
+																	>
+																		<path
+																			fillRule='evenodd'
+																			d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z'
+																			clipRule='evenodd'
+																		/>
 																	</svg>
 																</div>
 															</div>
@@ -1336,8 +1943,18 @@ const AdminPage = () => {
 												</div>
 											) : (
 												<div className='text-center py-6 text-gray-500'>
-													<svg className='w-8 h-8 mx-auto mb-2 text-gray-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-														<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
+													<svg
+														className='w-8 h-8 mx-auto mb-2 text-gray-400'
+														fill='none'
+														stroke='currentColor'
+														viewBox='0 0 24 24'
+													>
+														<path
+															strokeLinecap='round'
+															strokeLinejoin='round'
+															strokeWidth={2}
+															d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
+														/>
 													</svg>
 													<p className='text-sm'>No lessons completed yet</p>
 												</div>
@@ -1364,7 +1981,7 @@ const AdminPage = () => {
 							<h2 className='text-lg font-semibold'>Course Modules</h2>
 							<button
 								onClick={addModule}
-								className='flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors'
+								className='flex items-center gap-2 bg-primary-700 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
 							>
 								<Plus className='w-5 h-5' />
 								Add Module
@@ -1466,6 +2083,44 @@ const AdminPage = () => {
 					})
 				}
 			/>
+
+			{/* Review Delete Dialog */}
+			<ConfirmDialog
+				isOpen={reviewDeleteDialog.isOpen}
+				title='Delete Review'
+				message={`Are you sure you want to delete this review: "${reviewDeleteDialog.reviewText}"? This action cannot be undone.`}
+				confirmText='Delete'
+				cancelText='Cancel'
+				variant='danger'
+				onConfirm={confirmDeleteReview}
+				onCancel={() =>
+					setReviewDeleteDialog({
+						isOpen: false,
+						reviewId: 0,
+						reviewText: '',
+					})
+				}
+			/>
+
+			{/* Review Edit Modal */}
+			{editingReview && (
+				<LeaveReviewModal
+					isOpen={showReviewModal}
+					onClose={() => {
+						setShowReviewModal(false);
+						setEditingReview(null);
+					}}
+					onSubmit={handleUpdateReview}
+					courseTitle={
+						courses.find(
+							(c) => String(c.id) === String(editingReview.course_id)
+						)?.title || 'Unknown Course'
+					}
+					currentRating={editingReview.rating}
+					currentReviewText={editingReview.review_text || ''}
+					isEditing={true}
+				/>
+			)}
 
 			{/* Alert */}
 			{alert.isOpen && (

@@ -45,6 +45,7 @@ interface AuthContextType {
 	logout: () => void;
 	validateToken: () => Promise<boolean>;
 	updateUserData: (updates: Partial<User>) => void; // Add method to update user data
+	refreshUserData: () => Promise<void>; // Add method to refresh user data from API
 }
 
 // Create the context with default values
@@ -58,6 +59,7 @@ const AuthContext = createContext<AuthContextType>({
 	logout: () => {},
 	validateToken: async () => false,
 	updateUserData: () => {}, // Add default implementation
+	refreshUserData: async () => {}, // Add default implementation
 });
 
 interface AuthProviderProps {
@@ -334,6 +336,26 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		localStorage.setItem('userData', JSON.stringify(updatedUser));
 	};
 
+	// Function to refresh user data from API
+	const refreshUserData = async () => {
+		if (!user?.id) return;
+
+		try {
+			const profileData = await userService.getUserProfile(user.id.toString());
+			if (profileData.user) {
+				const freshUserData = {
+					...profileData.user,
+					isAdmin: profileData.user.is_admin,
+					role: profileData.user.is_admin ? 'admin' as const : 'student' as const,
+				};
+				setUser(freshUserData);
+				localStorage.setItem('userData', JSON.stringify(freshUserData));
+			}
+		} catch (error) {
+			console.error('Failed to refresh user data:', error);
+		}
+	};
+
 	return (
 		<AuthContext.Provider
 			value={{
@@ -346,6 +368,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				logout,
 				validateToken,
 				updateUserData,
+				refreshUserData,
 			}}
 		>
 			{children}

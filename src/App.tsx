@@ -11,6 +11,7 @@ import Header from './components/layout/Header';
 import AdminPage from './pages/AdminPage';
 import StudentPage from './pages/StudentPage';
 import CoursesPage from './pages/CoursesPage';
+import SeriesPage from './pages/SeriesPage';
 import CoursePage from './pages/CoursePage';
 import AdminCommunityPage from './pages/community/AdminCommunityPage';
 import StudentCommunityPage from './pages/community/StudentCommunityPage';
@@ -18,11 +19,18 @@ import AdminResourcesPage from './pages/resources/AdminResourcesPage';
 import StudentResourcesPage from './pages/resources/StudentResourcesPage';
 import MessagesPage from './pages/MessagesPage';
 import SettingsPage from './pages/SettingsPage';
+import SifuNotesPage from './pages/SifuNotesPage';
+import SupportPage from './pages/SupportPage';
+import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
-import AiSifu from './components/ai/AiSifu';
 import LandingPage from './pages/LandingPage';
+import PaymentSuccessPage from './pages/PaymentSuccessPage';
+import PaymentFailedPage from './pages/PaymentFailedPage';
+import WorkshopsPage from './pages/WorkshopsPage';
+import ClassesPage from './pages/ClassesPage';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ReviewProvider } from './contexts/ReviewContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Dashboard component that renders the appropriate dashboard based on user role
@@ -53,31 +61,32 @@ const AppLayout = () => {
 	}
 
 	return (
-		<MessageProvider>
-			<div className='min-h-screen bg-gray-50'>
-				<Sidebar
-					user={user}
-					onLogout={logout}
-					currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
-					isCollapsed={isSidebarCollapsed}
-				/>
-				<Header
-					user={user}
-					onLogout={logout}
-					onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-					isSidebarCollapsed={isSidebarCollapsed}
-				/>
-				<main
-					className={`transition-all duration-300 ${
-						isSidebarCollapsed ? 'ml-20' : 'ml-64'
-					} pt-16`}
-				>
-					{/* Render the matched route component */}
-					<Outlet />
-				</main>
-				{user && !user.isAdmin && <AiSifu />}
-			</div>
-		</MessageProvider>
+		<ReviewProvider>
+			<MessageProvider>
+				<div className='min-h-screen bg-gray-50'>
+					<Sidebar
+						user={user}
+						onLogout={logout}
+						currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
+						isCollapsed={isSidebarCollapsed}
+					/>
+					<Header
+						user={user}
+						onLogout={logout}
+						onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+						isSidebarCollapsed={isSidebarCollapsed}
+					/>
+					<main
+						className={`transition-all duration-300 ${
+							isSidebarCollapsed ? 'ml-20' : 'ml-64'
+						} pt-16`}
+					>
+						{/* Render the matched route component */}
+						<Outlet />
+					</main>
+				</div>
+			</MessageProvider>
+		</ReviewProvider>
 	);
 };
 
@@ -98,6 +107,28 @@ function App() {
 						element={<LoginPage />}
 					/>
 
+					{/* Payment routes - public routes */}
+					<Route
+						path='/payment/success'
+						element={<PaymentSuccessPage />}
+					/>
+					<Route
+						path='/payment/failed'
+						element={<PaymentFailedPage />}
+					/>
+
+					{/* Workshops route - public route */}
+					<Route
+						path='/workshops'
+						element={<WorkshopsPage />}
+					/>
+
+					{/* Classes route - public route */}
+					<Route
+						path='/classes'
+						element={<ClassesPage />}
+					/>
+
 					{/* App routes - require authentication */}
 					<Route
 						path='/app'
@@ -111,6 +142,10 @@ function App() {
 							<Route
 								path='courses'
 								element={<CoursesPage />}
+							/>
+							<Route
+								path='series'
+								element={<SeriesPage />}
 							/>
 							<Route
 								path='course/:courseId'
@@ -129,8 +164,20 @@ function App() {
 								element={<ResourcesPage />}
 							/>
 							<Route
+								path='sifu-notes'
+								element={<SifuNotesPage />}
+							/>
+							<Route
+								path='support'
+								element={<SupportPage />}
+							/>
+							<Route
 								path='settings'
 								element={<SettingsPage />}
+							/>
+							<Route
+								path='news/:id'
+								element={<NewsPage />}
 							/>
 						</Route>
 					</Route>

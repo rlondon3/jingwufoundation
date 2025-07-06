@@ -297,9 +297,9 @@ const StudentPage = () => {
 							initial={{ scale: 0.95, opacity: 0 }}
 							animate={{ scale: 1, opacity: 1 }}
 							exit={{ scale: 0.95, opacity: 0 }}
-							className='bg-white rounded-lg w-full max-w-2xl'
+							className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col'
 						>
-							<div className='flex items-center justify-between p-6 border-b border-gray-200'>
+							<div className='flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0'>
 								<div>
 									<div className='flex items-center gap-2 mb-1'>
 										<span className='text-sm text-gray-500'>
@@ -322,13 +322,13 @@ const StudentPage = () => {
 									<X className='w-6 h-6' />
 								</button>
 							</div>
-							<div className='p-6'>
+							<div className='p-6 overflow-y-auto'>
 								{selectedNews.thumbnail_url && (
 									<div className='mb-4'>
 										<img
 											src={selectedNews.thumbnail_url}
 											alt={selectedNews.title}
-											className='w-full max-w-md mx-auto rounded-lg border'
+											className='w-full max-w-sm h-48 object-cover mx-auto rounded-lg border'
 										/>
 									</div>
 								)}

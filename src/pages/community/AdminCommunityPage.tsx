@@ -147,7 +147,46 @@ const AdminCommunityPage = () => {
 
 	const handleSaveUser = async (updatedUser: any) => {
 		try {
+			// Find the original user to compare courses
+			const originalUser = users.find(u => u.id === updatedUser.id);
+			const originalCourses = originalUser?.current_courses || [];
+			const newCourses = updatedUser.current_courses || [];
+
+			// Update the user first
 			await userService.updateUser(updatedUser.id, updatedUser);
+
+			// Find newly added and removed courses
+			const addedCourses = newCourses.filter(courseId => !originalCourses.includes(courseId));
+			const removedCourses = originalCourses.filter(courseId => !newCourses.includes(courseId));
+			
+			console.log('DEBUG: Original courses:', originalCourses);
+			console.log('DEBUG: New courses:', newCourses);
+			console.log('DEBUG: Added courses:', addedCourses);
+			console.log('DEBUG: Removed courses:', removedCourses);
+			
+			// Create enrollments for newly added courses
+			for (const courseId of addedCourses) {
+				try {
+					console.log(`DEBUG: Attempting to enroll user ${updatedUser.id} in course ${courseId}`);
+					const result = await courseService.enrollInCourse(updatedUser.id.toString(), courseId.toString());
+					console.log(`DEBUG: Enrollment successful for user ${updatedUser.id} in course ${courseId}:`, result);
+				} catch (enrollError) {
+					console.error(`DEBUG: Failed to enroll user ${updatedUser.id} in course ${courseId}:`, enrollError);
+					// Continue with other enrollments even if one fails
+				}
+			}
+
+			// Remove enrollments for removed courses
+			for (const courseId of removedCourses) {
+				try {
+					console.log(`DEBUG: Attempting to unenroll user ${updatedUser.id} from course ${courseId}`);
+					const result = await courseService.unenrollFromCourse(updatedUser.id.toString(), courseId.toString());
+					console.log(`DEBUG: Unenrollment successful for user ${updatedUser.id} from course ${courseId}:`, result);
+				} catch (unenrollError) {
+					console.error(`DEBUG: Failed to unenroll user ${updatedUser.id} from course ${courseId}:`, unenrollError);
+					// Continue with other unenrollments even if one fails
+				}
+			}
 
 			// Update the user in the local state
 			setUsers(
@@ -160,7 +199,7 @@ const AdminCommunityPage = () => {
 				isOpen: true,
 				type: 'success',
 				title: 'User Updated',
-				message: `"${updatedUser.name}" has been successfully updated.`,
+				message: `"${updatedUser.name}" has been successfully updated.${addedCourses.length > 0 ? ` Enrolled in ${addedCourses.length} new course(s).` : ''}`,
 			});
 			setTimeout(() => {
 				setAlert((prev) => ({ ...prev, isOpen: false }));

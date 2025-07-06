@@ -211,15 +211,21 @@ const LandingPage = () => {
 							>
 								Vision
 							</a>
+							<Link
+								to='/classes'
+								className='text-white/80 hover:text-white transition-colors'
+							>
+								Classes
+							</Link>
 							<motion.div
 								whileHover={{ scale: 1.05 }}
 								whileTap={{ scale: 0.95 }}
 							>
 								<Link
 									to='/app'
-									className='bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors'
+									className='text-white/80 hover:text-white transition-colors'
 								>
-									Start Learning
+									E-Learning
 								</Link>
 							</motion.div>
 						</div>
@@ -258,14 +264,14 @@ const LandingPage = () => {
 								to='/app'
 								className='bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2'
 							>
-								Start Learning
+								E-Learning
 								<ArrowRight className='w-5 h-5' />
 							</Link>
 							<Link
 								to='/workshops'
 								className='bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors'
 							>
-								Book Workshop
+								Book Session
 							</Link>
 						</div>
 					</motion.div>
@@ -655,20 +661,30 @@ const LandingPage = () => {
 								journey into Chinese Internal Martial Arts with expert guidance
 								and structured curriculum.
 							</p>
-							<motion.div
-								whileHover={{ scale: 1.05, y: -5 }}
-								whileTap={{ scale: 0.95 }}
-							>
-								<Link
-									to='/app'
-									className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg'
+							<div className='flex flex-col sm:flex-row gap-4'>
+								<motion.div
+									whileHover={{ scale: 1.05, y: -5 }}
+									whileTap={{ scale: 0.95 }}
 								>
-									<motion.div>
-										<BookOpen className='w-6 h-6' />
-									</motion.div>
-									Access E-Learning Platform
-								</Link>
-							</motion.div>
+									<Link
+										to='/app'
+										className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg'
+									>
+										E-learning Platform
+									</Link>
+								</motion.div>
+								<motion.div
+									whileHover={{ scale: 1.05, y: -5 }}
+									whileTap={{ scale: 0.95 }}
+								>
+									<Link
+										to='/classes'
+										className='bg-primary-800 text-white px-8 py-4 rounded-lg hover:bg-primary-400 transition-colors inline-flex items-center gap-2 text-lg'
+									>
+										Explore Classes
+									</Link>
+								</motion.div>
+							</div>
 						</motion.div>
 					</div>
 				</div>
@@ -708,6 +724,14 @@ const LandingPage = () => {
 						>
 							<h3 className='font-semibold mb-4'>Quick Links</h3>
 							<ul className='space-y-2'>
+								<li>
+									<Link
+										to='/classes'
+										className='text-white/60 hover:text-white transition-colors'
+									>
+										Classes
+									</Link>
+								</li>
 								<li>
 									<Link
 										to='/workshops'
