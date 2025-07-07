@@ -38,7 +38,7 @@ const Sidebar = ({
 			<div className={`mb-8 ${isCollapsed ? 'text-center' : ''}`}>
 				{!isCollapsed && (
 					<h1 className='text-xl font-bold text-primary-800'>
-						Jing Wu Foundation
+						Jing Wu Method Online
 					</h1>
 				)}
 			</div>
