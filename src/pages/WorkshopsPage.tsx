@@ -73,6 +73,18 @@ const WorkshopsPage = () => {
 		'December',
 	];
 
+	const formatDay = (day: string) => {
+		return day.charAt(0).toUpperCase() + day.slice(1);
+	};
+
+	const formatTime = (time: string) => {
+		const [hours, minutes] = time.split(':');
+		const hour = parseInt(hours);
+		const ampm = hour >= 12 ? 'PM' : 'AM';
+		const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+		return `${displayHour}:${minutes} ${ampm}`;
+	};
+
 	const timeSlots = [
 		'09:00',
 		'09:30',
@@ -1027,8 +1039,20 @@ const WorkshopsPage = () => {
 																<div>
 																	<div className='text-gray-500'>Time</div>
 																	<div className='font-medium'>
-																		{classItem.start_time || 'TBD'} -{' '}
-																		{classItem.end_time || 'TBD'}
+																		{(() => {
+																			// Check if class has sessions (new format)
+																			if (classItem.sessions && Array.isArray(classItem.sessions) && classItem.sessions.length > 0) {
+																				const session = classItem.sessions[0]; // Use first session for display
+																				if (session && session.start_time && session.end_time) {
+																					return `${formatTime(session.start_time)} - ${formatTime(session.end_time)}`;
+																				}
+																			}
+																			// Check old format (single start_time/end_time)
+																			if (classItem.start_time && classItem.end_time) {
+																				return `${formatTime(classItem.start_time)} - ${formatTime(classItem.end_time)}`;
+																			}
+																			return 'TBD';
+																		})()}
 																	</div>
 																</div>
 																<div>

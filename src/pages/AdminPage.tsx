@@ -1164,7 +1164,7 @@ const AdminPage = () => {
 									Most Recently Enrolled
 								</h2>
 								<div className='bg-white rounded-lg border border-gray-200'>
-									<table className='w-full text-sm'>
+									<table className='w-full text-sm bg-white border border-gray-200'>
 										<thead className='border-b border-gray-200'>
 											<tr className='text-left'>
 												<th className='p-2 text-xs text-gray-500 font-medium'>
