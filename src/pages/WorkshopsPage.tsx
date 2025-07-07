@@ -178,26 +178,34 @@ const WorkshopsPage = () => {
 	};
 
 	const getBookingsForDate = (day: number) => {
+		if (!bookings || !Array.isArray(bookings)) {
+			return [];
+		}
+		
 		const dateStr = new Date(currentYear, currentMonth, day)
 			.toISOString()
 			.split('T')[0];
-		const dayBookings = (bookings || []).filter(
-			(booking) =>
-				booking.start_time.split('T')[0] === dateStr &&
-				booking.status !== 'cancelled'
-		);
-
-		return dayBookings;
+		
+		return bookings.filter((booking) => {
+			if (!booking || !booking.start_time || !booking.status) {
+				return false;
+			}
+			return booking.start_time.split('T')[0] === dateStr && booking.status !== 'cancelled';
+		});
 	};
 
 	const getClassesForDate = (day: number) => {
+		if (!classes || !Array.isArray(classes)) {
+			return [];
+		}
+		
 		const targetDate = new Date(currentYear, currentMonth, day);
 		const dayOfWeek = targetDate
 			.toLocaleDateString('en-US', { weekday: 'long' })
 			.toLowerCase();
 
-		const dayClasses = (classes || []).filter((classItem) => {
-			if (!classItem.is_published) return false;
+		return classes.filter((classItem) => {
+			if (!classItem || !classItem.is_published) return false;
 
 			// Check if class has sessions (new format)
 			if (classItem.sessions && Array.isArray(classItem.sessions) && classItem.sessions.length > 0) {
@@ -209,8 +217,6 @@ const WorkshopsPage = () => {
 			// Check old format (single day_of_week)
 			return classItem.day_of_week === dayOfWeek;
 		});
-
-		return dayClasses;
 	};
 
 	const getAllEventsForDate = (day: number) => {
@@ -346,29 +352,31 @@ const WorkshopsPage = () => {
 						<div className='absolute bottom-1 left-1 right-1'>
 							<div className='flex gap-1 flex-wrap'>
 								{/* Show bookings */}
-								{dayBookings && dayBookings.slice(0, 2).map((booking) => 
-									booking ? (
-									<div
-										key={`booking-${booking.id}`}
-										className={`w-2 h-2 rounded-full ${
-											booking.appointment_type === 'workshop'
-												? 'bg-green-500'
-												: 'bg-purple-500'
-										}`}
-										title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
-									/>
-								) : null)}
-								{/* Show classes */}
-								{dayClasses && dayClasses
-									.slice(0, Math.max(0, 2 - (dayBookings?.length || 0)))
-									.map((classItem) => 
-									classItem ? (
+								{Array.isArray(dayBookings) && dayBookings.length > 0 && 
+									dayBookings.slice(0, 2).map((booking) => 
+										booking && booking.id && booking.appointment_type && booking.full_name ? (
 										<div
-											key={`class-${classItem.id}`}
-											className='w-2 h-2 rounded-full bg-primary-500'
-											title={`Class - ${classItem.class_name}: ${classItem.start_time}`}
+											key={`booking-${booking.id}`}
+											className={`w-2 h-2 rounded-full ${
+												booking.appointment_type === 'workshop'
+													? 'bg-green-500'
+													: 'bg-purple-500'
+											}`}
+											title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
 										/>
 									) : null)}
+								{/* Show classes */}
+								{Array.isArray(dayClasses) && dayClasses.length > 0 && 
+									dayClasses
+										.slice(0, Math.max(0, 2 - (Array.isArray(dayBookings) ? dayBookings.length : 0)))
+										.map((classItem) => 
+										classItem && classItem.id && classItem.class_name ? (
+											<div
+												key={`class-${classItem.id}`}
+												className='w-2 h-2 rounded-full bg-primary-500'
+												title={`Class - ${classItem.class_name}: ${classItem.start_time || 'Schedule TBD'}`}
+											/>
+										) : null)}
 								{totalEvents > 2 && (
 									<div className='text-xs text-gray-500'>
 										+{totalEvents - 2}
@@ -945,15 +953,23 @@ const WorkshopsPage = () => {
 								</div>
 
 								{/* Recurring Classes for this day */}
-								{getClassesForDate(selectedDate.getDate()).length > 0 && (
+								{(() => {
+									const dayClasses = getClassesForDate(selectedDate.getDate());
+									return Array.isArray(dayClasses) && dayClasses.length > 0;
+								})() && (
 									<div className='mb-6'>
 										<h4 className='text-lg font-semibold text-gray-900 mb-3'>
 											Recurring Classes
 										</h4>
 										<div className='space-y-3'>
-											{getClassesForDate(selectedDate.getDate()).map(
-												(classItem) => 
-												classItem ? (
+											{(() => {
+												const dayClasses = getClassesForDate(selectedDate.getDate());
+												if (!Array.isArray(dayClasses) || dayClasses.length === 0) {
+													return null;
+												}
+												
+												return dayClasses.map((classItem) => 
+													classItem && classItem.id && classItem.class_name ? (
 													<div
 														key={classItem.id}
 														className='border border-primary-200 rounded-lg p-4 bg-primary-50'
@@ -966,7 +982,7 @@ const WorkshopsPage = () => {
 																</span>
 															</div>
 															<span className='px-2 py-1 text-xs rounded-full bg-primary-100 text-primary-800 capitalize'>
-																{classItem.class_type.replace('_', ' ')}
+																{classItem.class_type?.replace('_', ' ') || 'Class'}
 															</span>
 														</div>
 
@@ -974,32 +990,32 @@ const WorkshopsPage = () => {
 															<div>
 																<div className='text-gray-500'>Instructor</div>
 																<div className='font-medium'>
-																	{classItem.instructor_name}
+																	{classItem.instructor_name || 'TBD'}
 																</div>
 															</div>
 															<div>
 																<div className='text-gray-500'>Time</div>
 																<div className='font-medium'>
-																	{classItem.start_time} - {classItem.end_time}
+																	{classItem.start_time || 'TBD'} - {classItem.end_time || 'TBD'}
 																</div>
 															</div>
 															<div>
 																<div className='text-gray-500'>Location</div>
 																<div className='font-medium'>
-																	{classItem.location}
+																	{classItem.location || 'TBD'}
 																</div>
 															</div>
 															<div>
 																<div className='text-gray-500'>Capacity</div>
 																<div className='font-medium'>
 																	{classItem.current_enrollment || 0}/
-																	{classItem.max_capacity}
+																	{classItem.max_capacity || 'N/A'}
 																</div>
 															</div>
 														</div>
 
 														<div className='mt-2 text-sm text-gray-600'>
-															<strong>Focus:</strong> {classItem.skill_focus}
+															<strong>Focus:</strong> {classItem.skill_focus || 'General Training'}
 														</div>
 
 														{classItem.description && (
@@ -1008,20 +1024,24 @@ const WorkshopsPage = () => {
 															</div>
 														)}
 													</div>
-												) : null
-											)}
+												) : null);
+											})()}
 										</div>
 									</div>
 								)}
 
 								{/* Existing Bookings List */}
-								{selectedDayBookings.length > 0 && (
+								{Array.isArray(selectedDayBookings) && selectedDayBookings.length > 0 && (
 									<div className='mb-6'>
 										<h4 className='text-lg font-semibold text-gray-900 mb-3'>
 											Private Bookings
 										</h4>
 										<div className='space-y-4'>
 											{selectedDayBookings.map((booking) => {
+												if (!booking || !booking.id || !booking.start_time || !booking.end_time) {
+													return null;
+												}
+												
 												const startTime = new Date(booking.start_time);
 												const endTime = new Date(booking.end_time);
 
