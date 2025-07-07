@@ -181,16 +181,19 @@ const WorkshopsPage = () => {
 		if (!bookings || !Array.isArray(bookings)) {
 			return [];
 		}
-		
+
 		const dateStr = new Date(currentYear, currentMonth, day)
 			.toISOString()
 			.split('T')[0];
-		
+
 		return bookings.filter((booking) => {
 			if (!booking || !booking.start_time || !booking.status) {
 				return false;
 			}
-			return booking.start_time.split('T')[0] === dateStr && booking.status !== 'cancelled';
+			return (
+				booking.start_time.split('T')[0] === dateStr &&
+				booking.status !== 'cancelled'
+			);
 		});
 	};
 
@@ -198,7 +201,7 @@ const WorkshopsPage = () => {
 		if (!classes || !Array.isArray(classes)) {
 			return [];
 		}
-		
+
 		const targetDate = new Date(currentYear, currentMonth, day);
 		const dayOfWeek = targetDate
 			.toLocaleDateString('en-US', { weekday: 'long' })
@@ -208,7 +211,11 @@ const WorkshopsPage = () => {
 			if (!classItem || !classItem.is_published) return false;
 
 			// Check if class has sessions (new format)
-			if (classItem.sessions && Array.isArray(classItem.sessions) && classItem.sessions.length > 0) {
+			if (
+				classItem.sessions &&
+				Array.isArray(classItem.sessions) &&
+				classItem.sessions.length > 0
+			) {
 				return classItem.sessions.some(
 					(session) => session && session.day_of_week === dayOfWeek
 				);
@@ -352,31 +359,47 @@ const WorkshopsPage = () => {
 						<div className='absolute bottom-1 left-1 right-1'>
 							<div className='flex gap-1 flex-wrap'>
 								{/* Show bookings */}
-								{Array.isArray(dayBookings) && dayBookings.length > 0 && 
-									dayBookings.slice(0, 2).map((booking) => 
-										booking && booking.id && booking.appointment_type && booking.full_name ? (
-										<div
-											key={`booking-${booking.id}`}
-											className={`w-2 h-2 rounded-full ${
-												booking.appointment_type === 'workshop'
-													? 'bg-green-500'
-													: 'bg-purple-500'
-											}`}
-											title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
-										/>
-									) : null)}
-								{/* Show classes */}
-								{Array.isArray(dayClasses) && dayClasses.length > 0 && 
-									dayClasses
-										.slice(0, Math.max(0, 2 - (Array.isArray(dayBookings) ? dayBookings.length : 0)))
-										.map((classItem) => 
-										classItem && classItem.id && classItem.class_name ? (
+								{Array.isArray(dayBookings) &&
+									dayBookings.length > 0 &&
+									dayBookings.slice(0, 2).map((booking) =>
+										booking &&
+										booking.id &&
+										booking.appointment_type &&
+										booking.full_name ? (
 											<div
-												key={`class-${classItem.id}`}
-												className='w-2 h-2 rounded-full bg-primary-500'
-												title={`Class - ${classItem.class_name}: ${classItem.start_time || 'Schedule TBD'}`}
+												key={`booking-${booking.id}`}
+												className={`w-2 h-2 rounded-full ${
+													booking.appointment_type === 'workshop'
+														? 'bg-green-500'
+														: 'bg-purple-500'
+												}`}
+												title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
 											/>
-										) : null)}
+										) : null
+									)}
+								{/* Show classes */}
+								{Array.isArray(dayClasses) &&
+									dayClasses.length > 0 &&
+									dayClasses
+										.slice(
+											0,
+											Math.max(
+												0,
+												2 -
+													(Array.isArray(dayBookings) ? dayBookings.length : 0)
+											)
+										)
+										.map((classItem) =>
+											classItem && classItem.id && classItem.class_name ? (
+												<div
+													key={`class-${classItem.id}`}
+													className='w-2 h-2 rounded-full bg-primary-500'
+													title={`Class - ${classItem.class_name}: ${
+														classItem.start_time || 'Schedule TBD'
+													}`}
+												/>
+											) : null
+										)}
 								{totalEvents > 2 && (
 									<div className='text-xs text-gray-500'>
 										+{totalEvents - 2}
@@ -560,7 +583,7 @@ const WorkshopsPage = () => {
 								<div className='pt-4 border-t border-gray-200'>
 									<h4 className='font-semibold text-gray-900 mb-2'>Hours</h4>
 									<div className='text-sm text-gray-600 space-y-1'>
-										<div>Monday - Friday: 9:00 AM - 6:00 PM</div>
+										<div>Monday - Friday: 12PM - 8PM</div>
 										<div>Saturday: Closed</div>
 										<div>Sunday: Closed</div>
 									</div>
@@ -963,172 +986,189 @@ const WorkshopsPage = () => {
 										</h4>
 										<div className='space-y-3'>
 											{(() => {
-												const dayClasses = getClassesForDate(selectedDate.getDate());
-												if (!Array.isArray(dayClasses) || dayClasses.length === 0) {
+												const dayClasses = getClassesForDate(
+													selectedDate.getDate()
+												);
+												if (
+													!Array.isArray(dayClasses) ||
+													dayClasses.length === 0
+												) {
 													return null;
 												}
-												
-												return dayClasses.map((classItem) => 
+
+												return dayClasses.map((classItem) =>
 													classItem && classItem.id && classItem.class_name ? (
-													<div
-														key={classItem.id}
-														className='border border-primary-200 rounded-lg p-4 bg-primary-50'
-													>
-														<div className='flex items-center justify-between mb-3'>
-															<div className='flex items-center gap-2'>
-																<div className='w-3 h-3 rounded-full bg-primary-500' />
-																<span className='font-medium text-gray-900'>
-																	{classItem.class_name}
+														<div
+															key={classItem.id}
+															className='border border-primary-200 rounded-lg p-4 bg-primary-50'
+														>
+															<div className='flex items-center justify-between mb-3'>
+																<div className='flex items-center gap-2'>
+																	<div className='w-3 h-3 rounded-full bg-primary-500' />
+																	<span className='font-medium text-gray-900'>
+																		{classItem.class_name}
+																	</span>
+																</div>
+																<span className='px-2 py-1 text-xs rounded-full bg-primary-100 text-primary-800 capitalize'>
+																	{classItem.class_type?.replace('_', ' ') ||
+																		'Class'}
 																</span>
 															</div>
-															<span className='px-2 py-1 text-xs rounded-full bg-primary-100 text-primary-800 capitalize'>
-																{classItem.class_type?.replace('_', ' ') || 'Class'}
-															</span>
-														</div>
 
-														<div className='grid grid-cols-2 gap-4 text-sm'>
-															<div>
-																<div className='text-gray-500'>Instructor</div>
-																<div className='font-medium'>
-																	{classItem.instructor_name || 'TBD'}
+															<div className='grid grid-cols-2 gap-4 text-sm'>
+																<div>
+																	<div className='text-gray-500'>
+																		Instructor
+																	</div>
+																	<div className='font-medium'>
+																		{classItem.instructor_name || 'TBD'}
+																	</div>
+																</div>
+																<div>
+																	<div className='text-gray-500'>Time</div>
+																	<div className='font-medium'>
+																		{classItem.start_time || 'TBD'} -{' '}
+																		{classItem.end_time || 'TBD'}
+																	</div>
+																</div>
+																<div>
+																	<div className='text-gray-500'>Location</div>
+																	<div className='font-medium'>
+																		{classItem.location || 'TBD'}
+																	</div>
+																</div>
+																<div>
+																	<div className='text-gray-500'>Capacity</div>
+																	<div className='font-medium'>
+																		{classItem.current_enrollment || 0}/
+																		{classItem.max_capacity || 'N/A'}
+																	</div>
 																</div>
 															</div>
-															<div>
-																<div className='text-gray-500'>Time</div>
-																<div className='font-medium'>
-																	{classItem.start_time || 'TBD'} - {classItem.end_time || 'TBD'}
-																</div>
-															</div>
-															<div>
-																<div className='text-gray-500'>Location</div>
-																<div className='font-medium'>
-																	{classItem.location || 'TBD'}
-																</div>
-															</div>
-															<div>
-																<div className='text-gray-500'>Capacity</div>
-																<div className='font-medium'>
-																	{classItem.current_enrollment || 0}/
-																	{classItem.max_capacity || 'N/A'}
-																</div>
-															</div>
-														</div>
 
-														<div className='mt-2 text-sm text-gray-600'>
-															<strong>Focus:</strong> {classItem.skill_focus || 'General Training'}
-														</div>
-
-														{classItem.description && (
 															<div className='mt-2 text-sm text-gray-600'>
-																{classItem.description}
+																<strong>Focus:</strong>{' '}
+																{classItem.skill_focus || 'General Training'}
 															</div>
-														)}
-													</div>
-												) : null);
+
+															{classItem.description && (
+																<div className='mt-2 text-sm text-gray-600'>
+																	{classItem.description}
+																</div>
+															)}
+														</div>
+													) : null
+												);
 											})()}
 										</div>
 									</div>
 								)}
 
 								{/* Existing Bookings List */}
-								{Array.isArray(selectedDayBookings) && selectedDayBookings.length > 0 && (
-									<div className='mb-6'>
-										<h4 className='text-lg font-semibold text-gray-900 mb-3'>
-											Private Bookings
-										</h4>
-										<div className='space-y-4'>
-											{selectedDayBookings.map((booking) => {
-												if (!booking || !booking.id || !booking.start_time || !booking.end_time) {
-													return null;
-												}
-												
-												const startTime = new Date(booking.start_time);
-												const endTime = new Date(booking.end_time);
+								{Array.isArray(selectedDayBookings) &&
+									selectedDayBookings.length > 0 && (
+										<div className='mb-6'>
+											<h4 className='text-lg font-semibold text-gray-900 mb-3'>
+												Private Bookings
+											</h4>
+											<div className='space-y-4'>
+												{selectedDayBookings.map((booking) => {
+													if (
+														!booking ||
+														!booking.id ||
+														!booking.start_time ||
+														!booking.end_time
+													) {
+														return null;
+													}
 
-												return (
-													<div
-														key={booking.id}
-														className='border border-gray-200 rounded-lg p-4'
-													>
-														<div className='flex items-center justify-between mb-3'>
-															<div className='flex items-center gap-2'>
-																<div
-																	className={`w-3 h-3 rounded-full ${
-																		booking.appointment_type === 'workshop'
-																			? 'bg-green-500'
-																			: 'bg-purple-500'
+													const startTime = new Date(booking.start_time);
+													const endTime = new Date(booking.end_time);
+
+													return (
+														<div
+															key={booking.id}
+															className='border border-gray-200 rounded-lg p-4'
+														>
+															<div className='flex items-center justify-between mb-3'>
+																<div className='flex items-center gap-2'>
+																	<div
+																		className={`w-3 h-3 rounded-full ${
+																			booking.appointment_type === 'workshop'
+																				? 'bg-green-500'
+																				: 'bg-purple-500'
+																		}`}
+																	/>
+																	<span className='font-medium text-gray-900 capitalize'>
+																		{booking.appointment_type.replace('_', ' ')}
+																	</span>
+																</div>
+																<span
+																	className={`px-2 py-1 text-xs rounded-full ${
+																		booking.status === 'scheduled'
+																			? 'bg-primary-100 text-primary-800'
+																			: booking.status === 'confirmed'
+																			? 'bg-green-100 text-green-800'
+																			: booking.status === 'cancelled'
+																			? 'bg-red-100 text-red-800'
+																			: 'bg-gray-100 text-gray-800'
 																	}`}
-																/>
-																<span className='font-medium text-gray-900 capitalize'>
-																	{booking.appointment_type.replace('_', ' ')}
+																>
+																	{booking.status}
 																</span>
 															</div>
-															<span
-																className={`px-2 py-1 text-xs rounded-full ${
-																	booking.status === 'scheduled'
-																		? 'bg-primary-100 text-primary-800'
-																		: booking.status === 'confirmed'
-																		? 'bg-green-100 text-green-800'
-																		: booking.status === 'cancelled'
-																		? 'bg-red-100 text-red-800'
-																		: 'bg-gray-100 text-gray-800'
-																}`}
-															>
-																{booking.status}
-															</span>
-														</div>
 
-														<div className='grid grid-cols-2 gap-4 text-sm'>
-															<div>
-																<div className='text-gray-500'>Name</div>
-																<div className='font-medium'>
-																	{booking.full_name}
-																</div>
-															</div>
-															<div>
-																<div className='text-gray-500'>Time</div>
-																<div className='font-medium'>
-																	{startTime.toLocaleTimeString([], {
-																		hour: '2-digit',
-																		minute: '2-digit',
-																	})}{' '}
-																	-
-																	{endTime.toLocaleTimeString([], {
-																		hour: '2-digit',
-																		minute: '2-digit',
-																	})}
-																</div>
-															</div>
-															<div>
-																<div className='text-gray-500'>Email</div>
-																<div className='font-medium'>
-																	{booking.email}
-																</div>
-															</div>
-															{booking.phone_number && (
+															<div className='grid grid-cols-2 gap-4 text-sm'>
 																<div>
-																	<div className='text-gray-500'>Phone</div>
+																	<div className='text-gray-500'>Name</div>
 																	<div className='font-medium'>
-																		{booking.phone_number}
+																		{booking.full_name}
 																	</div>
+																</div>
+																<div>
+																	<div className='text-gray-500'>Time</div>
+																	<div className='font-medium'>
+																		{startTime.toLocaleTimeString([], {
+																			hour: '2-digit',
+																			minute: '2-digit',
+																		})}{' '}
+																		-
+																		{endTime.toLocaleTimeString([], {
+																			hour: '2-digit',
+																			minute: '2-digit',
+																		})}
+																	</div>
+																</div>
+																<div>
+																	<div className='text-gray-500'>Email</div>
+																	<div className='font-medium'>
+																		{booking.email}
+																	</div>
+																</div>
+																{booking.phone_number && (
+																	<div>
+																		<div className='text-gray-500'>Phone</div>
+																		<div className='font-medium'>
+																			{booking.phone_number}
+																		</div>
+																	</div>
+																)}
+															</div>
+
+															{booking.notes && (
+																<div className='mt-3 pt-3 border-t border-gray-100'>
+																	<div className='text-gray-500 text-sm'>
+																		Notes
+																	</div>
+																	<div className='text-sm'>{booking.notes}</div>
 																</div>
 															)}
 														</div>
-
-														{booking.notes && (
-															<div className='mt-3 pt-3 border-t border-gray-100'>
-																<div className='text-gray-500 text-sm'>
-																	Notes
-																</div>
-																<div className='text-sm'>{booking.notes}</div>
-															</div>
-														)}
-													</div>
-												);
-											})}
+													);
+												})}
+											</div>
 										</div>
-									</div>
-								)}
+									)}
 
 								{/* Create New Booking Button */}
 								<div className='flex gap-3 pt-4 border-t border-gray-200'>

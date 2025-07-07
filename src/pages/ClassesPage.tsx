@@ -143,7 +143,7 @@ const ClassesPage: React.FC = () => {
 								<div className='bg-red-50 border border-red-200 rounded-lg p-4 mb-6'>
 									<p className='text-red-800 text-center'>{error}</p>
 								</div>
-							) : !classes || classes.length === 0 ? (
+							) : !classes || !Array.isArray(classes) || classes.length === 0 ? (
 								<div className='text-center py-12'>
 									<Calendar className='h-16 w-16 text-gray-300 mx-auto mb-4' />
 									<h3 className='text-xl font-semibold text-gray-900 mb-2'>
@@ -155,7 +155,8 @@ const ClassesPage: React.FC = () => {
 								</div>
 							) : (
 								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-									{classes.map((classItem) => (
+									{classes.map((classItem) => 
+										classItem && classItem.id ? (
 										<motion.div
 											key={classItem.id}
 											initial={{ opacity: 0, y: 20 }}
@@ -301,7 +302,7 @@ const ClassesPage: React.FC = () => {
 												</div>
 											</div>
 										</motion.div>
-									))}
+									) : null)}
 								</div>
 							)}
 						</motion.div>

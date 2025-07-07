@@ -896,7 +896,7 @@ const LandingPage = () => {
 						</motion.div>
 						<motion.div
 							variants={fadeInUp}
-							className='ml-6 md:ml-12'
+							className='md:ml-12'
 						>
 							<h3 className='font-semibold mb-4'>Quick Links</h3>
 							<ul className='space-y-2'>
