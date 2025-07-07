@@ -9,6 +9,8 @@ import {
 	Facebook,
 	Instagram,
 	Youtube,
+	Menu,
+	X,
 } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import bannerImg from '../assets/bannerImg.jpeg';
@@ -22,6 +24,7 @@ const backgrounds = [visionImg, bannerImg, aboutImg];
 const LandingPage = () => {
 	const { scrollYProgress } = useScroll();
 	const [currentBg, setCurrentBg] = useState(0);
+	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
 	const leadershipVariants = {
 		hidden: {
@@ -51,6 +54,30 @@ const LandingPage = () => {
 
 		return () => unsubscribe();
 	}, [scrollYProgress]);
+
+	// Close mobile menu when clicking outside
+	useEffect(() => {
+		const handleClickOutside = (event: MouseEvent) => {
+			const target = event.target as HTMLElement;
+			if (isMobileMenuOpen && !target.closest('nav')) {
+				setIsMobileMenuOpen(false);
+			}
+		};
+
+		const handleResize = () => {
+			if (window.innerWidth >= 768) {
+				setIsMobileMenuOpen(false);
+			}
+		};
+
+		document.addEventListener('mousedown', handleClickOutside);
+		window.addEventListener('resize', handleResize);
+
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+			window.removeEventListener('resize', handleResize);
+		};
+	}, [isMobileMenuOpen]);
 
 	const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
 	const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
@@ -186,7 +213,9 @@ const LandingPage = () => {
 								</motion.div>
 							</Link>
 						</motion.div>
-						<div className='flex items-center gap-6'>
+
+						{/* Desktop Navigation */}
+						<div className='hidden md:flex items-center gap-6'>
 							<a
 								href='#home'
 								className='text-white/80 hover:text-white transition-colors'
@@ -229,7 +258,98 @@ const LandingPage = () => {
 								</Link>
 							</motion.div>
 						</div>
+
+						{/* Mobile Menu Button */}
+						<div className='md:hidden'>
+							<motion.button
+								onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+								className='text-white/80 hover:text-white transition-colors p-2'
+								whileTap={{ scale: 0.95 }}
+							>
+								{isMobileMenuOpen ? (
+									<X className='w-6 h-6' />
+								) : (
+									<Menu className='w-6 h-6' />
+								)}
+							</motion.button>
+						</div>
 					</div>
+
+					{/* Mobile Navigation Menu */}
+					<motion.div
+						className={`md:hidden overflow-hidden ${
+							isMobileMenuOpen ? 'max-h-96' : 'max-h-0'
+						}`}
+						initial={false}
+						animate={{
+							height: isMobileMenuOpen ? 'auto' : 0,
+							opacity: isMobileMenuOpen ? 1 : 0,
+						}}
+						transition={{ duration: 0.3, ease: 'easeInOut' }}
+					>
+						<div className='px-2 pt-2 pb-3 space-y-1 bg-black/40 backdrop-blur-sm rounded-b-lg border-t border-white/10'>
+							<motion.a
+								href='#home'
+								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+								onClick={() => setIsMobileMenuOpen(false)}
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								Home
+							</motion.a>
+							<motion.a
+								href='#about'
+								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+								onClick={() => setIsMobileMenuOpen(false)}
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								About
+							</motion.a>
+							<motion.a
+								href='#research'
+								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+								onClick={() => setIsMobileMenuOpen(false)}
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								Research
+							</motion.a>
+							<motion.a
+								href='#vision'
+								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+								onClick={() => setIsMobileMenuOpen(false)}
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								Vision
+							</motion.a>
+							<motion.div
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								<Link
+									to='/classes'
+									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+									onClick={() => setIsMobileMenuOpen(false)}
+								>
+									Classes
+								</Link>
+							</motion.div>
+							<motion.div
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								<Link
+									to='/app'
+									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+									onClick={() => setIsMobileMenuOpen(false)}
+								>
+									E-Learning
+								</Link>
+							</motion.div>
+						</div>
+					</motion.div>
 				</div>
 			</motion.nav>
 

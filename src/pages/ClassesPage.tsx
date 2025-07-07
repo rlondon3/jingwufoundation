@@ -134,7 +134,7 @@ const ClassesPage: React.FC = () => {
 								</h2>
 								<div className='flex items-center gap-2 text-sm text-gray-600'>
 									<BookOpen className='w-4 h-4' />
-									<span>{classes.length} classes available</span>
+									<span>{classes?.length || 0} classes available</span>
 								</div>
 							</div>
 
@@ -146,7 +146,7 @@ const ClassesPage: React.FC = () => {
 							)}
 
 							{/* Classes Grid */}
-							{classes.length === 0 && !error ? (
+							{(!classes || classes.length === 0) && !error ? (
 								<div className='text-center py-12'>
 									<Calendar className='h-16 w-16 text-gray-300 mx-auto mb-4' />
 									<h3 className='text-xl font-semibold text-gray-900 mb-2'>
@@ -158,7 +158,7 @@ const ClassesPage: React.FC = () => {
 								</div>
 							) : (
 								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-									{classes.map((classItem) => (
+									{classes && classes.map((classItem) => (
 										<motion.div
 											key={classItem.id}
 											initial={{ opacity: 0, y: 20 }}

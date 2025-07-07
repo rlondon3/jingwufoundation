@@ -181,7 +181,7 @@ const WorkshopsPage = () => {
 		const dateStr = new Date(currentYear, currentMonth, day)
 			.toISOString()
 			.split('T')[0];
-		const dayBookings = bookings.filter(
+		const dayBookings = (bookings || []).filter(
 			(booking) =>
 				booking.start_time.split('T')[0] === dateStr &&
 				booking.status !== 'cancelled'
@@ -196,7 +196,7 @@ const WorkshopsPage = () => {
 			.toLocaleDateString('en-US', { weekday: 'long' })
 			.toLowerCase();
 
-		const dayClasses = classes.filter((classItem) => {
+		const dayClasses = (classes || []).filter((classItem) => {
 			if (!classItem.is_published) return false;
 
 			// Check if class has sessions (new format)

@@ -94,10 +94,12 @@ class ClassService {
   async getPublishedClasses(): Promise<Class[]> {
     try {
       const response = await api.get('/classes');
-      return response.data;
+      return response.data || [];
     } catch (error) {
       console.error('Error fetching published classes:', error);
-      throw error;
+      console.error('Error details:', (error as any).response?.data || (error as any).message);
+      // Return empty array if can't fetch classes
+      return [];
     }
   }
 
@@ -116,10 +118,12 @@ class ClassService {
   async getUserClasses(userId: number): Promise<Class[]> {
     try {
       const response = await api.get(`/users/${userId}/classes`);
-      return response.data;
+      return response.data || [];
     } catch (error) {
       console.error('Error fetching user classes:', error);
-      throw error;
+      console.error('Error details:', (error as any).response?.data || (error as any).message);
+      // Return empty array if can't fetch classes
+      return [];
     }
   }
 
@@ -151,10 +155,12 @@ class ClassService {
   async getAllClasses(): Promise<Class[]> {
     try {
       const response = await api.get('/admin/classes');
-      return response.data;
+      return response.data || [];
     } catch (error) {
       console.error('Error fetching all classes:', error);
-      throw error;
+      console.error('Error details:', (error as any).response?.data || (error as any).message);
+      // Return empty array if can't fetch classes
+      return [];
     }
   }
 
