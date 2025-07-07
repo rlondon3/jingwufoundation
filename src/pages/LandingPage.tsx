@@ -25,6 +25,7 @@ const LandingPage = () => {
 	const { scrollYProgress } = useScroll();
 	const [currentBg, setCurrentBg] = useState(0);
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+	const [expandedLeaderCard, setExpandedLeaderCard] = useState<number | null>(null);
 
 	const leadershipVariants = {
 		hidden: {
@@ -67,6 +68,7 @@ const LandingPage = () => {
 		const handleResize = () => {
 			if (window.innerWidth >= 768) {
 				setIsMobileMenuOpen(false);
+				setExpandedLeaderCard(null); // Close expanded cards on desktop
 			}
 		};
 
@@ -78,6 +80,11 @@ const LandingPage = () => {
 			window.removeEventListener('resize', handleResize);
 		};
 	}, [isMobileMenuOpen]);
+
+	// Handle leadership card interactions
+	const handleLeaderCardClick = (index: number) => {
+		setExpandedLeaderCard(expandedLeaderCard === index ? null : index);
+	};
 
 	const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
 	const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
@@ -581,15 +588,21 @@ const LandingPage = () => {
 										'Artist in Chinese Brush Painting and Calligraphy',
 									],
 								},
-							].map((person, index) => (
+							].map((person, index) => {
+								const isExpanded = expandedLeaderCard === index;
+								
+								return (
 								<motion.div
 									key={index}
 									className='relative group h-64 cursor-pointer'
 									variants={cardVariants}
+									onClick={() => handleLeaderCardClick(index)}
 								>
 									{/* Circle State - Default */}
 									<motion.div
-										className='absolute inset-0 flex items-center justify-center group-hover:opacity-0'
+										className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
+											isExpanded ? 'opacity-0' : 'group-hover:opacity-0 md:group-hover:opacity-0'
+										}`}
 										initial={{ opacity: 1 }}
 										whileHover={{ opacity: 0 }}
 										transition={{ duration: 0.3 }}
@@ -610,12 +623,20 @@ const LandingPage = () => {
 													{person.name}
 												</h4>
 											</div>
+											{/* Mobile tap indicator */}
+											<div className='absolute top-4 right-4 md:hidden'>
+												<div className='w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm'>
+													<span className='text-white text-xs'>ⓘ</span>
+												</div>
+											</div>
 										</motion.div>
 									</motion.div>
 
-									{/* Card State - On Hover */}
+									{/* Card State - On Hover/Click */}
 									<motion.div
-										className='absolute inset-0 rounded-lg p-6 opacity-0 group-hover:opacity-100'
+										className={`absolute inset-0 rounded-lg p-6 transition-opacity duration-300 ${
+											isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+										}`}
 										style={{
 											backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
 											backgroundSize: 'cover',
@@ -632,6 +653,17 @@ const LandingPage = () => {
 											x: '-50%',
 											y: '-50%',
 										}}
+										animate={isExpanded ? {
+											opacity: 1,
+											scale: 1,
+											borderRadius: '8px',
+											width: '100%',
+											height: '100%',
+											left: '0%',
+											top: '0%',
+											x: '0%',
+											y: '0%',
+										} : {}}
 										whileHover={{
 											opacity: 1,
 											scale: 1,
@@ -649,7 +681,21 @@ const LandingPage = () => {
 											borderRadius: { duration: 0.3 },
 										}}
 									>
-										<div className='opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-200'>
+										<div className={`transition-opacity duration-300 delay-200 ${
+											isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+										}`}>
+											{/* Mobile close button */}
+											{isExpanded && (
+												<button
+													onClick={(e) => {
+														e.stopPropagation();
+														setExpandedLeaderCard(null);
+													}}
+													className='absolute top-4 right-4 md:hidden w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-white/30 transition-colors'
+												>
+													<span className='text-white text-lg'>×</span>
+												</button>
+											)}
 											<h4 className='text-xl font-bold text-white mb-2'>
 												{person.name}
 											</h4>
@@ -658,9 +704,11 @@ const LandingPage = () => {
 												{person.credentials.map((credential, credIndex) => (
 													<li
 														key={credIndex}
-														className='text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200'
+														className={`text-sm transition-opacity duration-200 ${
+															isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+														}`}
 														style={{
-															transitionDelay: `${300 + credIndex * 50}ms`,
+															transitionDelay: isExpanded ? `${credIndex * 50}ms` : `${300 + credIndex * 50}ms`,
 														}}
 													>
 														{credential}
@@ -670,7 +718,8 @@ const LandingPage = () => {
 										</div>
 									</motion.div>
 								</motion.div>
-							))}
+							);
+							})}
 						</div>
 					</motion.div>
 				</div>

@@ -209,9 +209,11 @@ const ClassesPage: React.FC = () => {
 														<Clock className='h-4 w-4 text-blue-500 mt-0.5' />
 														<div className='flex-1'>
 															{classItem.sessions &&
+															Array.isArray(classItem.sessions) &&
 															classItem.sessions.length > 0 ? (
 																<div className='space-y-1'>
-																	{classItem.sessions.map((session, idx) => (
+																	{classItem.sessions.map((session, idx) => 
+																		session && session.day_of_week && session.start_time && session.end_time ? (
 																		<div
 																			key={idx}
 																			className='text-sm'
@@ -225,7 +227,7 @@ const ClassesPage: React.FC = () => {
 																				{classItem.class_duration} min)
 																			</p>
 																		</div>
-																	))}
+																	) : null)}
 																</div>
 															) : (
 																classItem.day_of_week &&

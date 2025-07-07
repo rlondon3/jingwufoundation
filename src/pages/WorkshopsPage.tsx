@@ -200,9 +200,9 @@ const WorkshopsPage = () => {
 			if (!classItem.is_published) return false;
 
 			// Check if class has sessions (new format)
-			if (classItem.sessions && classItem.sessions.length > 0) {
+			if (classItem.sessions && Array.isArray(classItem.sessions) && classItem.sessions.length > 0) {
 				return classItem.sessions.some(
-					(session) => session.day_of_week === dayOfWeek
+					(session) => session && session.day_of_week === dayOfWeek
 				);
 			}
 
@@ -346,7 +346,8 @@ const WorkshopsPage = () => {
 						<div className='absolute bottom-1 left-1 right-1'>
 							<div className='flex gap-1 flex-wrap'>
 								{/* Show bookings */}
-								{dayBookings.slice(0, 2).map((booking, idx) => (
+								{dayBookings && dayBookings.slice(0, 2).map((booking) => 
+									booking ? (
 									<div
 										key={`booking-${booking.id}`}
 										className={`w-2 h-2 rounded-full ${
@@ -356,17 +357,18 @@ const WorkshopsPage = () => {
 										}`}
 										title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
 									/>
-								))}
+								) : null)}
 								{/* Show classes */}
-								{dayClasses
-									.slice(0, Math.max(0, 2 - dayBookings.length))
-									.map((classItem, idx) => (
+								{dayClasses && dayClasses
+									.slice(0, Math.max(0, 2 - (dayBookings?.length || 0)))
+									.map((classItem) => 
+									classItem ? (
 										<div
 											key={`class-${classItem.id}`}
 											className='w-2 h-2 rounded-full bg-primary-500'
 											title={`Class - ${classItem.class_name}: ${classItem.start_time}`}
 										/>
-									))}
+									) : null)}
 								{totalEvents > 2 && (
 									<div className='text-xs text-gray-500'>
 										+{totalEvents - 2}
@@ -950,7 +952,8 @@ const WorkshopsPage = () => {
 										</h4>
 										<div className='space-y-3'>
 											{getClassesForDate(selectedDate.getDate()).map(
-												(classItem) => (
+												(classItem) => 
+												classItem ? (
 													<div
 														key={classItem.id}
 														className='border border-primary-200 rounded-lg p-4 bg-primary-50'
@@ -1005,7 +1008,7 @@ const WorkshopsPage = () => {
 															</div>
 														)}
 													</div>
-												)
+												) : null
 											)}
 										</div>
 									</div>
