@@ -134,7 +134,11 @@ const ClassesPage: React.FC = () => {
 								</h2>
 								<div className='flex items-center gap-2 text-sm text-gray-600'>
 									<BookOpen className='w-4 h-4' />
-									<span>{classes?.length || 0} classes available</span>
+									<span>{
+										Array.isArray(classes) 
+											? classes.filter(classItem => classItem && classItem.id).length 
+											: 0
+									} classes available</span>
 								</div>
 							</div>
 
