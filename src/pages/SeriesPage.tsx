@@ -331,6 +331,8 @@ const SeriesPage = () => {
 						))}
 					</motion.div>
 				)}
+			</>
+		)}
 
 				{/* Purchase Modal */}
 				<AnimatePresence>
