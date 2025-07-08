@@ -196,12 +196,27 @@ const SeriesPage = () => {
 						{courses.length === 0 ? (
 							<div className='flex flex-col items-center justify-center h-64 text-center'>
 								<div className='text-gray-400 mb-4'>
-									<svg className='w-16 h-16 mx-auto' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
-										<path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1} d='M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' />
+									<svg
+										className='w-16 h-16 mx-auto'
+										fill='none'
+										viewBox='0 0 24 24'
+										stroke='currentColor'
+									>
+										<path
+											strokeLinecap='round'
+											strokeLinejoin='round'
+											strokeWidth={1}
+											d='M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'
+										/>
 									</svg>
 								</div>
-								<h3 className='text-lg font-medium text-gray-900 mb-2'>No series available</h3>
-								<p className='text-gray-500 max-w-md'>No course series have been published yet. Check back soon for new learning series!</p>
+								<h3 className='text-lg font-medium text-gray-900 mb-2'>
+									No series available
+								</h3>
+								<p className='text-gray-500 max-w-md'>
+									No course series have been published yet. Check back soon for
+									new learning series!
+								</p>
 							</div>
 						) : (
 							<motion.div
@@ -210,137 +225,138 @@ const SeriesPage = () => {
 								initial='hidden'
 								animate='show'
 							>
-						{courses.map((course) => (
-							<motion.div
-								key={course.id}
-								id={`course-${course.id}`}
-								variants={item}
-								whileHover={{ scale: 1.02 }}
-								onClick={() => handleCourseClick(course)}
-								className={`bg-white rounded-lg border overflow-hidden hover:shadow-md transition-all cursor-pointer ${
-									highlightedCourseId === course.id
-										? 'border-secondary-500 border-2 shadow-lg ring-2 ring-secondary-200 bg-secondary-50'
-										: 'border-gray-200'
-								}`}
-							>
-								<div className='flex'>
+								{courses.map((course) => (
 									<motion.div
-										className='w-64 h-48 overflow-hidden'
-										whileHover={{ scale: 1.1 }}
+										key={course.id}
+										id={`course-${course.id}`}
+										variants={item}
+										whileHover={{ scale: 1.02 }}
+										onClick={() => handleCourseClick(course)}
+										className={`bg-white rounded-lg border overflow-hidden hover:shadow-md transition-all cursor-pointer ${
+											highlightedCourseId === course.id
+												? 'border-secondary-500 border-2 shadow-lg ring-2 ring-secondary-200 bg-secondary-50'
+												: 'border-gray-200'
+										}`}
 									>
-										<img
-											src={course.thumbnail || logo}
-											alt={course.title}
-											className='w-full h-full object-cover'
-										/>
-									</motion.div>
-									<motion.div
-										className='flex-1 p-6'
-										initial={{ opacity: 0.9, y: 5 }}
-										whileHover={{ opacity: 1, y: 0 }}
-									>
-										<div className='flex items-start justify-between'>
-											<div>
-												<h2 className='text-xl font-semibold mb-2'>
-													{course.title}
-												</h2>
-												<p className='text-gray-600 mb-4 whitespace-pre-wrap'>
-													{course.description}
-												</p>
-											</div>
-											<div className='flex flex-col items-end'>
-												<div className='flex items-center gap-1'>
-													<Star className='w-5 h-5 text-yellow-400 fill-current' />
-													<span className='font-medium'>
-														{ratingSummaries[course.id]?.average_rating
-															? Number(
-																	ratingSummaries[course.id].average_rating
-															  ).toFixed(1)
-															: 'No rating'}
-													</span>
-												</div>
-												<button
-													onClick={(e) => {
-														e.stopPropagation();
-														handleViewReviews(course);
-													}}
-													className='text-secondary-500 hover:text-primary-600 text-sm transition-colors mt-1'
-												>
-													Reviews
-												</button>
-											</div>
-										</div>
-
-										<div className='flex items-center gap-6 text-sm text-gray-500 mb-6'>
-											<div className='flex items-center gap-1'>
-												<Clock className='w-4 h-4' />
-												<span>{course.duration}</span>
-											</div>
-											<div className='flex items-center gap-1'>
-												<Users className='w-4 h-4' />
-												<span>{course.enrolledStudents} students</span>
-											</div>
-											<div className='px-2 py-1 bg-gray-100 rounded text-gray-700'>
-												{course.skillLevel}
-											</div>
-										</div>
-
-										<div className='flex items-center justify-between'>
-											<div className='flex items-center gap-2'>
-												{course.instructorAvatar ? (
-													<img
-														src={course.instructorAvatar}
-														alt={course.instructor}
-														className='w-8 h-8 rounded-full object-cover'
-													/>
-												) : (
-													<div className='w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center'>
-														<span className='text-gray-600 font-semibold text-xs'>
-															{course.instructor?.charAt(0)?.toUpperCase() ||
-																'?'}
-														</span>
+										<div className='flex'>
+											<motion.div
+												className='w-64 h-48 overflow-hidden'
+												whileHover={{ scale: 1.1 }}
+											>
+												<img
+													src={course.thumbnail || logo}
+													alt={course.title}
+													className='w-full h-full object-cover'
+												/>
+											</motion.div>
+											<motion.div
+												className='flex-1 p-6'
+												initial={{ opacity: 0.9, y: 5 }}
+												whileHover={{ opacity: 1, y: 0 }}
+											>
+												<div className='flex items-start justify-between'>
+													<div className='w-[85%]'>
+														<h2 className='text-xl font-semibold mb-2'>
+															{course.title}
+														</h2>
+														<p className='text-gray-600 mb-4 whitespace-pre-wrap'>
+															{course.description}
+														</p>
 													</div>
-												)}
-												<span className='text-sm font-medium'>
-													{course.instructor}
-												</span>
-											</div>
-
-											{!isAdmin &&
-												(isCompleted(course.id) ? (
-													<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
-														Completed
-													</span>
-												) : isEnrolled(course.id) ? (
-													<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
-														Currently Enrolled
-													</span>
-												) : (
-													<div className='text-right'>
-														<div className='mb-2'>
-															<span className='text-lg font-bold text-secondary-500'>
-																{formatPrice(
-																	course.pricing.regular,
-																	course.pricing.currency
-																)}
+													<div className='flex flex-col items-end'>
+														<div className='flex items-center gap-1'>
+															<Star className='w-5 h-5 text-yellow-400 fill-current' />
+															<span className='font-medium'>
+																{ratingSummaries[course.id]?.average_rating
+																	? Number(
+																			ratingSummaries[course.id].average_rating
+																	  ).toFixed(1)
+																	: 'No rating'}
 															</span>
 														</div>
 														<button
-															className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
 															onClick={(e) => {
 																e.stopPropagation();
-																setSelectedCourse(course);
+																handleViewReviews(course);
 															}}
+															className='text-secondary-500 hover:text-primary-600 text-sm transition-colors mt-1'
 														>
-															Enroll Now
+															Reviews
 														</button>
 													</div>
-												))}
+												</div>
+
+												<div className='flex items-center gap-6 text-sm text-gray-500 mb-6'>
+													<div className='flex items-center gap-1'>
+														<Clock className='w-4 h-4' />
+														<span>{course.duration}</span>
+													</div>
+													<div className='flex items-center gap-1'>
+														<Users className='w-4 h-4' />
+														<span>{course.enrolledStudents} students</span>
+													</div>
+													<div className='px-2 py-1 bg-gray-100 rounded text-gray-700'>
+														{course.skillLevel}
+													</div>
+												</div>
+
+												<div className='flex items-center justify-between'>
+													<div className='flex items-center gap-2'>
+														{course.instructorAvatar ? (
+															<img
+																src={course.instructorAvatar}
+																alt={course.instructor}
+																className='w-8 h-8 rounded-full object-cover'
+															/>
+														) : (
+															<div className='w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center'>
+																<span className='text-gray-600 font-semibold text-xs'>
+																	{course.instructor
+																		?.charAt(0)
+																		?.toUpperCase() || '?'}
+																</span>
+															</div>
+														)}
+														<span className='text-sm font-medium'>
+															{course.instructor}
+														</span>
+													</div>
+
+													{!isAdmin &&
+														(isCompleted(course.id) ? (
+															<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
+																Completed
+															</span>
+														) : isEnrolled(course.id) ? (
+															<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
+																Currently Enrolled
+															</span>
+														) : (
+															<div className='text-right'>
+																<div className='mb-2'>
+																	<span className='text-lg font-bold text-secondary-500'>
+																		{formatPrice(
+																			course.pricing.regular,
+																			course.pricing.currency
+																		)}
+																	</span>
+																</div>
+																<button
+																	className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+																	onClick={(e) => {
+																		e.stopPropagation();
+																		setSelectedCourse(course);
+																	}}
+																>
+																	Enroll Now
+																</button>
+															</div>
+														))}
+												</div>
+											</motion.div>
 										</div>
 									</motion.div>
-								</div>
-							</motion.div>
-							))}
+								))}
 							</motion.div>
 						)}
 					</>
