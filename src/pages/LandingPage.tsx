@@ -180,7 +180,7 @@ const LandingPage = () => {
 	};
 
 	return (
-		<div className='min-h-screen'>
+		<div className='min-h-screen overflow-x-hidden'>
 			{/* Fixed background images */}
 			<div className='fixed inset-0 -z-10'>
 				{backgrounds.map((bg, index) => (
@@ -364,7 +364,7 @@ const LandingPage = () => {
 
 			{/* Hero Section */}
 			<motion.div
-				className='relative min-h-screen flex items-center'
+				className='relative min-h-screen flex items-center overflow-hidden'
 				style={{ opacity, y }}
 			>
 				<div
@@ -566,7 +566,7 @@ const LandingPage = () => {
 						>
 							Our Leadership Team
 						</motion.h3>
-						<div className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto px-8'>
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
 							{[
 								{
 									name: 'Raphael Smith',
@@ -596,29 +596,26 @@ const LandingPage = () => {
 								return (
 									<motion.div
 										key={index}
-										className='relative group h-64 cursor-pointer'
+										className='relative group h-64 cursor-pointer overflow-hidden'
 										variants={cardVariants}
 										onClick={() => handleLeaderCardClick(index)}
 									>
 										{/* Circle State - Default */}
 										<motion.div
 											className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
-												isExpanded
-													? 'opacity-0'
-													: 'group-hover:opacity-0 md:group-hover:opacity-0'
+												isExpanded ? 'opacity-0' : 'opacity-100'
 											}`}
 											initial={{ opacity: 1 }}
-											whileHover={{ opacity: 0 }}
 											transition={{ duration: 0.3 }}
 										>
 											<motion.div
-												className='w-64 h-64 rounded-full overflow-hidden relative'
+												className='w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 rounded-full overflow-hidden relative mx-auto'
 												style={{
 													backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
 													backgroundSize: 'cover',
 													backgroundPosition: 'center',
 												}}
-												whileHover={{ scale: 1.05 }}
+												whileTap={{ scale: 0.95 }}
 												transition={{ duration: 0.3 }}
 											>
 												{/* Name overlay on circle */}
@@ -627,8 +624,8 @@ const LandingPage = () => {
 														{person.name}
 													</h4>
 												</div>
-												{/* Mobile tap indicator */}
-												<div className='absolute top-4 right-4 md:hidden'>
+												{/* Tap indicator for all devices */}
+												<div className='absolute top-4 right-4'>
 													<div className='w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm'>
 														<span className='text-white text-xs'>ⓘ</span>
 													</div>
@@ -636,12 +633,10 @@ const LandingPage = () => {
 											</motion.div>
 										</motion.div>
 
-										{/* Card State - On Hover/Click */}
+										{/* Card State - On Click */}
 										<motion.div
 											className={`absolute inset-0 rounded-lg p-6 transition-opacity duration-300 ${
-												isExpanded
-													? 'opacity-100'
-													: 'opacity-0 group-hover:opacity-100'
+												isExpanded ? 'opacity-100' : 'opacity-0'
 											}`}
 											style={{
 												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
@@ -674,17 +669,6 @@ const LandingPage = () => {
 													  }
 													: {}
 											}
-											whileHover={{
-												opacity: 1,
-												scale: 1,
-												borderRadius: '8px',
-												width: '100%',
-												height: '100%',
-												left: '0%',
-												top: '0%',
-												x: '0%',
-												y: '0%',
-											}}
 											transition={{
 												duration: 0.3,
 												ease: 'easeOut',
@@ -693,19 +677,17 @@ const LandingPage = () => {
 										>
 											<div
 												className={`transition-opacity duration-300 delay-200 ${
-													isExpanded
-														? 'opacity-100'
-														: 'opacity-0 group-hover:opacity-100'
+													isExpanded ? 'opacity-100' : 'opacity-0'
 												}`}
 											>
-												{/* Mobile close button */}
+												{/* Close button */}
 												{isExpanded && (
 													<button
 														onClick={(e) => {
 															e.stopPropagation();
 															setExpandedLeaderCard(null);
 														}}
-														className='absolute top-4 right-4 md:hidden w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-white/30 transition-colors'
+														className='absolute top-4 right-4 w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-white/30 transition-colors'
 													>
 														<span className='text-white text-lg'>×</span>
 													</button>
@@ -721,9 +703,7 @@ const LandingPage = () => {
 														<li
 															key={credIndex}
 															className={`text-sm transition-opacity duration-200 ${
-																isExpanded
-																	? 'opacity-100'
-																	: 'opacity-0 group-hover:opacity-100'
+																isExpanded ? 'opacity-100' : 'opacity-0'
 															}`}
 															style={{
 																transitionDelay: isExpanded
