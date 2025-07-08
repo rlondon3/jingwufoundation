@@ -113,33 +113,48 @@ const SeriesPage = () => {
 	};
 
 	const formatPrice = (price: number, currency: string) => {
+		if (price === 0 || price === 0.0) {
+			return 'Free';
+		}
 		return new Intl.NumberFormat('en-US', {
 			style: 'currency',
 			currency: currency,
 		}).format(price);
 	};
 
-	const handlePurchase = async () => {
+	const isFree = (course: Course) => {
+		return course.pricing?.regular === 0;
+	};
+
+	const handleEnrollment = async () => {
 		if (!selectedCourse || !user?.id) {
-			alert('Please log in to purchase this course.');
+			alert('Please log in to enroll in this series.');
 			return;
 		}
 
-		if (!selectedCourse.pricing?.regular) {
-			alert('Course pricing information is not available.');
+		if (selectedCourse.pricing?.regular === undefined) {
+			alert('Series pricing information is not available.');
 			return;
 		}
 
 		try {
-			// Redirect to Stripe checkout for payment
-			await stripeService.purchaseCourse(
-				parseInt(selectedCourse.id),
-				selectedCourse.pricing.regular
-			);
-			// Modal will close when user returns from Stripe
+			if (isFree(selectedCourse)) {
+				// Free series - direct enrollment
+				await courseService.enrollInCourse(String(user.id), selectedCourse.id);
+				await refreshUserData();
+				setSelectedCourse(null);
+				alert('Successfully enrolled in the series!');
+			} else {
+				// Paid series - Stripe checkout
+				await stripeService.purchaseCourse(
+					parseInt(selectedCourse.id),
+					selectedCourse.pricing.regular
+				);
+				// Modal will close when user returns from Stripe
+			}
 		} catch (error) {
-			console.error('Error initiating course purchase:', error);
-			alert('Failed to start payment process. Please try again.');
+			console.error('Error enrolling in series:', error);
+			alert('Failed to enroll in series. Please try again.');
 		}
 	};
 
@@ -348,7 +363,9 @@ const SeriesPage = () => {
 																		setSelectedCourse(course);
 																	}}
 																>
-																	Enroll Now
+																	{isFree(course)
+																		? 'Enroll for Free'
+																		: 'Enroll Now'}
 																</button>
 															</div>
 														))}
@@ -385,7 +402,11 @@ const SeriesPage = () => {
 							>
 								<div className='sticky top-0 bg-white p-6 border-b border-gray-200 z-10'>
 									<div className='flex items-center justify-between'>
-										<h2 className='text-2xl font-bold'>Enroll in Course</h2>
+										<h2 className='text-2xl font-bold'>
+											{selectedCourse && isFree(selectedCourse)
+												? 'Enroll in Free Series'
+												: 'Enroll in Series'}
+										</h2>
 										<button
 											onClick={() => setSelectedCourse(null)}
 											className='text-gray-400 hover:text-gray-600'
@@ -427,33 +448,41 @@ const SeriesPage = () => {
 										</ul>
 									</div>
 
-									<div className='mb-8'>
-										<div className='text-center p-6 bg-gray-50 rounded-lg'>
-											<div className='mb-4'>
-												<span className='text-3xl font-bold text-secondary-500'>
-													{formatPrice(
-														selectedCourse.pricing.regular,
-														selectedCourse.pricing.currency
-													)}
-												</span>
+									{selectedCourse && !isFree(selectedCourse) && (
+										<div className='mb-8'>
+											<div className='text-center p-6 bg-gray-50 rounded-lg'>
+												<div className='mb-4'>
+													<span className='text-3xl font-bold text-secondary-500'>
+														{formatPrice(
+															selectedCourse.pricing.regular,
+															selectedCourse.pricing.currency
+														)}
+													</span>
+												</div>
+												<p className='text-gray-600'>
+													One-time payment, lifetime access
+												</p>
 											</div>
-											<p className='text-gray-600'>
-												One-time payment, lifetime access
-											</p>
 										</div>
-									</div>
+									)}
 
 									<button
-										onClick={handlePurchase}
+										onClick={handleEnrollment}
 										className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium'
 									>
-										<CreditCard className='w-5 h-5' />
-										Purchase Course
+										{selectedCourse && isFree(selectedCourse) ? null : (
+											<CreditCard className='w-5 h-5' />
+										)}
+										{selectedCourse && isFree(selectedCourse)
+											? 'Enroll for Free'
+											: 'Purchase Series'}
 									</button>
 
-									<p className='text-sm text-gray-500 text-center mt-4'>
-										30-day money-back guarantee • Secure payment
-									</p>
+									{selectedCourse && !isFree(selectedCourse) && (
+										<p className='text-sm text-gray-500 text-center mt-4'>
+											30-day money-back guarantee • Secure payment
+										</p>
+									)}
 								</div>
 							</motion.div>
 						</motion.div>

@@ -44,7 +44,7 @@ const CourseEditor = ({
 			isSeries: false, // Default to single course
 			modules: [],
 			pricing: {
-				regular: 199.99,
+				regular: 0,
 				currency: 'USD',
 				features: [
 					{ id: 5, name: 'Lifetime Access' },
@@ -277,7 +277,7 @@ const CourseEditor = ({
 			isPublished: course.isPublished !== undefined ? course.isPublished : true,
 			isSeries: course.isSeries || false,
 			pricing: {
-				regular: course.pricing?.regular || 199.99,
+				regular: course.pricing?.regular || 0,
 				currency: 'USD',
 				features: courseFeatures,
 			},
