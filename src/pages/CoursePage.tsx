@@ -565,7 +565,7 @@ const CoursePage = () => {
 
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Course Description</h2>
-							<p className='text-gray-600'>{course.description}</p>
+							<p className='text-gray-600 whitespace-pre-wrap'>{course.description}</p>
 						</div>
 
 						<div className='mb-8'>
