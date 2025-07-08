@@ -244,7 +244,7 @@ const SeriesPage = () => {
 												<h2 className='text-xl font-semibold mb-2'>
 													{course.title}
 												</h2>
-												<p className='text-gray-600 mb-4'>
+												<p className='text-gray-600 mb-4 whitespace-pre-wrap'>
 													{course.description}
 												</p>
 											</div>
