@@ -118,9 +118,9 @@ const CourseCard = ({ course }: CourseCardProps) => {
 				<Link
 					to={`/app/course/${course.id}`}
 					className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg transition-colors ${
-						hasContent 
-							? 'bg-secondary-500 text-white hover:bg-secondary-600' 
-							: 'bg-gray-400 text-white cursor-not-allowed'
+						hasContent
+							? 'bg-secondary-500 text-white hover:bg-secondary-600'
+							: 'bg-gray-400 text-white'
 					}`}
 				>
 					<Play className='w-4 h-4' />
