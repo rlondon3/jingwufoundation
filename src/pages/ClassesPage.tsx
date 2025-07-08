@@ -278,7 +278,7 @@ const ClassesPage: React.FC = () => {
 												{/* Description */}
 												{classItem.description && (
 													<div className='mt-4 pt-4 border-t border-gray-100'>
-														<p className='text-gray-600 text-sm leading-relaxed'>
+														<p className='text-gray-600 text-sm leading-relaxed whitespace-pre-wrap'>
 															{classItem.description}
 														</p>
 													</div>
