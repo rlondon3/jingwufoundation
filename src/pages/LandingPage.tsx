@@ -25,7 +25,9 @@ const LandingPage = () => {
 	const { scrollYProgress } = useScroll();
 	const [currentBg, setCurrentBg] = useState(0);
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-	const [expandedLeaderCard, setExpandedLeaderCard] = useState<number | null>(null);
+	const [expandedLeaderCard, setExpandedLeaderCard] = useState<number | null>(
+		null
+	);
 
 	const leadershipVariants = {
 		hidden: {
@@ -564,7 +566,7 @@ const LandingPage = () => {
 						>
 							Our Leadership Team
 						</motion.h3>
-						<div className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto'>
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto px-8'>
 							{[
 								{
 									name: 'Raphael Smith',
@@ -590,135 +592,153 @@ const LandingPage = () => {
 								},
 							].map((person, index) => {
 								const isExpanded = expandedLeaderCard === index;
-								
+
 								return (
-								<motion.div
-									key={index}
-									className='relative group h-64 cursor-pointer'
-									variants={cardVariants}
-									onClick={() => handleLeaderCardClick(index)}
-								>
-									{/* Circle State - Default */}
 									<motion.div
-										className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
-											isExpanded ? 'opacity-0' : 'group-hover:opacity-0 md:group-hover:opacity-0'
-										}`}
-										initial={{ opacity: 1 }}
-										whileHover={{ opacity: 0 }}
-										transition={{ duration: 0.3 }}
+										key={index}
+										className='relative group h-64 cursor-pointer'
+										variants={cardVariants}
+										onClick={() => handleLeaderCardClick(index)}
 									>
+										{/* Circle State - Default */}
 										<motion.div
-											className='w-64 h-64 rounded-full overflow-hidden relative'
+											className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
+												isExpanded
+													? 'opacity-0'
+													: 'group-hover:opacity-0 md:group-hover:opacity-0'
+											}`}
+											initial={{ opacity: 1 }}
+											whileHover={{ opacity: 0 }}
+											transition={{ duration: 0.3 }}
+										>
+											<motion.div
+												className='w-64 h-64 rounded-full overflow-hidden relative'
+												style={{
+													backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
+													backgroundSize: 'cover',
+													backgroundPosition: 'center',
+												}}
+												whileHover={{ scale: 1.05 }}
+												transition={{ duration: 0.3 }}
+											>
+												{/* Name overlay on circle */}
+												<div className='absolute inset-0 flex items-end justify-center pb-8'>
+													<h4 className='text-xl font-bold text-white text-center px-4'>
+														{person.name}
+													</h4>
+												</div>
+												{/* Mobile tap indicator */}
+												<div className='absolute top-4 right-4 md:hidden'>
+													<div className='w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm'>
+														<span className='text-white text-xs'>ⓘ</span>
+													</div>
+												</div>
+											</motion.div>
+										</motion.div>
+
+										{/* Card State - On Hover/Click */}
+										<motion.div
+											className={`absolute inset-0 rounded-lg p-6 transition-opacity duration-300 ${
+												isExpanded
+													? 'opacity-100'
+													: 'opacity-0 group-hover:opacity-100'
+											}`}
 											style={{
-												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url(${person.backgroundImage})`,
+												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
 												backgroundSize: 'cover',
 												backgroundPosition: 'center',
 											}}
-											whileHover={{ scale: 1.05 }}
-											transition={{ duration: 0.3 }}
+											initial={{
+												opacity: 0,
+												scale: 0.8,
+												borderRadius: '50%',
+												width: '256px',
+												height: '256px',
+												left: '50%',
+												top: '50%',
+												x: '-50%',
+												y: '-50%',
+											}}
+											animate={
+												isExpanded
+													? {
+															opacity: 1,
+															scale: 1,
+															borderRadius: '8px',
+															width: '100%',
+															height: '100%',
+															left: '0%',
+															top: '0%',
+															x: '0%',
+															y: '0%',
+													  }
+													: {}
+											}
+											whileHover={{
+												opacity: 1,
+												scale: 1,
+												borderRadius: '8px',
+												width: '100%',
+												height: '100%',
+												left: '0%',
+												top: '0%',
+												x: '0%',
+												y: '0%',
+											}}
+											transition={{
+												duration: 0.3,
+												ease: 'easeOut',
+												borderRadius: { duration: 0.3 },
+											}}
 										>
-											{/* Name overlay on circle */}
-											<div className='absolute inset-0 flex items-end justify-center pb-8'>
-												<h4 className='text-xl font-bold text-white text-center px-4'>
+											<div
+												className={`transition-opacity duration-300 delay-200 ${
+													isExpanded
+														? 'opacity-100'
+														: 'opacity-0 group-hover:opacity-100'
+												}`}
+											>
+												{/* Mobile close button */}
+												{isExpanded && (
+													<button
+														onClick={(e) => {
+															e.stopPropagation();
+															setExpandedLeaderCard(null);
+														}}
+														className='absolute top-4 right-4 md:hidden w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-white/30 transition-colors'
+													>
+														<span className='text-white text-lg'>×</span>
+													</button>
+												)}
+												<h4 className='text-xl font-bold text-white mb-2'>
 													{person.name}
 												</h4>
-											</div>
-											{/* Mobile tap indicator */}
-											<div className='absolute top-4 right-4 md:hidden'>
-												<div className='w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm'>
-													<span className='text-white text-xs'>ⓘ</span>
-												</div>
+												<p className='text-secondary-500 mb-4'>
+													{person.title}
+												</p>
+												<ul className='text-white/80 space-y-2'>
+													{person.credentials.map((credential, credIndex) => (
+														<li
+															key={credIndex}
+															className={`text-sm transition-opacity duration-200 ${
+																isExpanded
+																	? 'opacity-100'
+																	: 'opacity-0 group-hover:opacity-100'
+															}`}
+															style={{
+																transitionDelay: isExpanded
+																	? `${credIndex * 50}ms`
+																	: `${300 + credIndex * 50}ms`,
+															}}
+														>
+															{credential}
+														</li>
+													))}
+												</ul>
 											</div>
 										</motion.div>
 									</motion.div>
-
-									{/* Card State - On Hover/Click */}
-									<motion.div
-										className={`absolute inset-0 rounded-lg p-6 transition-opacity duration-300 ${
-											isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-										}`}
-										style={{
-											backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
-											backgroundSize: 'cover',
-											backgroundPosition: 'center',
-										}}
-										initial={{
-											opacity: 0,
-											scale: 0.8,
-											borderRadius: '50%',
-											width: '256px',
-											height: '256px',
-											left: '50%',
-											top: '50%',
-											x: '-50%',
-											y: '-50%',
-										}}
-										animate={isExpanded ? {
-											opacity: 1,
-											scale: 1,
-											borderRadius: '8px',
-											width: '100%',
-											height: '100%',
-											left: '0%',
-											top: '0%',
-											x: '0%',
-											y: '0%',
-										} : {}}
-										whileHover={{
-											opacity: 1,
-											scale: 1,
-											borderRadius: '8px',
-											width: '100%',
-											height: '100%',
-											left: '0%',
-											top: '0%',
-											x: '0%',
-											y: '0%',
-										}}
-										transition={{
-											duration: 0.3,
-											ease: 'easeOut',
-											borderRadius: { duration: 0.3 },
-										}}
-									>
-										<div className={`transition-opacity duration-300 delay-200 ${
-											isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-										}`}>
-											{/* Mobile close button */}
-											{isExpanded && (
-												<button
-													onClick={(e) => {
-														e.stopPropagation();
-														setExpandedLeaderCard(null);
-													}}
-													className='absolute top-4 right-4 md:hidden w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm hover:bg-white/30 transition-colors'
-												>
-													<span className='text-white text-lg'>×</span>
-												</button>
-											)}
-											<h4 className='text-xl font-bold text-white mb-2'>
-												{person.name}
-											</h4>
-											<p className='text-secondary-500 mb-4'>{person.title}</p>
-											<ul className='text-white/80 space-y-2'>
-												{person.credentials.map((credential, credIndex) => (
-													<li
-														key={credIndex}
-														className={`text-sm transition-opacity duration-200 ${
-															isExpanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-														}`}
-														style={{
-															transitionDelay: isExpanded ? `${credIndex * 50}ms` : `${300 + credIndex * 50}ms`,
-														}}
-													>
-														{credential}
-													</li>
-												))}
-											</ul>
-										</div>
-									</motion.div>
-								</motion.div>
-							);
+								);
 							})}
 						</div>
 					</motion.div>
