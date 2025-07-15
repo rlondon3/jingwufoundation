@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, MessageCircle } from 'lucide-react';
+import { X, Send } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { Message } from '../../services/messageService';
 
 interface ChatWindowProps {
@@ -26,7 +25,6 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
   const initializingRef = useRef(false);
   const { sendMessage: sendMessageAPI, getOrCreateConversation, getConversation, markConversationRead } = useMessages();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const initializeConversation = async () => {
@@ -107,16 +105,6 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                onClose();
-                navigate('/messages');
-              }}
-              className="text-gray-400 hover:text-blue-600 transition-colors"
-              title="Open in Messages"
-            >
-              <MessageCircle className="w-5 h-5" />
-            </button>
             <button
               onClick={onClose}
               className="text-gray-400 hover:text-gray-600"

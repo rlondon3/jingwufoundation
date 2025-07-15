@@ -6,6 +6,7 @@ import courseService from '../../services/courseService';
 
 const StudentCommunityPage = () => {
 	const [users, setUsers] = useState<any[]>([]);
+	const [adminUsers, setAdminUsers] = useState<any[]>([]);
 	const [courses, setCourses] = useState<any[]>([]);
 	const [enrollments, setEnrollments] = useState<any[]>([]);
 	const [currentUser, setCurrentUser] = useState<any>(null);
@@ -36,6 +37,53 @@ const StudentCommunityPage = () => {
 				const allUsers = usersResponse.users || usersResponse || [];
 				const fellowStudents = allUsers.filter(
 					(user: any) => !user.is_admin && user.id.toString() !== currentUserId
+				);
+
+				// Get admin users (instructors) for the top of the page
+				const adminUsers = allUsers.filter(
+					(user: any) => user.is_admin && user.id.toString() !== currentUserId
+				);
+
+				// Get detailed profiles for admin users (instructors)
+				const adminsWithDetails = await Promise.all(
+					adminUsers.map(async (user: any) => {
+						try {
+							const profileResponse = await userService.getUserProfile(user.id);
+							const userProfile = profileResponse.user || profileResponse;
+
+							// Ensure privacy object exists - always set admin profiles to public
+							const privacy = {
+								profile: 'public',
+								progress: 'public',
+								courses: 'public',
+							};
+
+							return {
+								...user,
+								...userProfile,
+								privacy,
+								role: 'admin',
+								current_courses: (userProfile as any).current_courses || [],
+								enrolledCoursesDetails: [],
+							};
+						} catch (error) {
+							console.error(
+								`Error fetching details for admin user ${user.id}:`,
+								error
+							);
+							return {
+								...user,
+								privacy: {
+									profile: 'public',
+									progress: 'public',
+									courses: 'public',
+								},
+								role: 'admin',
+								current_courses: [],
+								enrolledCoursesDetails: [],
+							};
+						}
+					})
 				);
 
 				// Get detailed profiles for each fellow student
@@ -87,6 +135,7 @@ const StudentCommunityPage = () => {
 				);
 
 				setUsers(studentsWithDetails);
+				setAdminUsers(adminsWithDetails);
 				setCourses(coursesResponse);
 				setEnrollments(enrollmentsResponse);
 				setCurrentUser(currentUserWithCourses);
@@ -218,28 +267,53 @@ const StudentCommunityPage = () => {
 					initial='hidden'
 					animate='show'
 				>
-					{studentsByCourse.length > 0 ? (
-						studentsByCourse.map((course, index) => (
-							<motion.div
-								key={course.courseId}
-								variants={item}
-								transition={{ delay: index * 0.1 }}
+					{/* Admin/Instructor Section */}
+					{adminUsers.length > 0 && (
+						<motion.div
+							variants={item}
+							transition={{ delay: 0 }}
+						>
+							<motion.h2
+								className='text-xl font-semibold mb-4'
+								initial={{ opacity: 0, x: -20 }}
+								animate={{ opacity: 1, x: 0 }}
+								transition={{ delay: 0.2 }}
 							>
-								<motion.h2
-									className='text-xl font-semibold mb-4'
-									initial={{ opacity: 0, x: -20 }}
-									animate={{ opacity: 1, x: 0 }}
-									transition={{ delay: 0.3 + index * 0.1 }}
+								Course Instructors
+							</motion.h2>
+							<StudentList
+								students={adminUsers}
+								isAdminView={false}
+								currentUserId={currentUser.id?.toString() || ''}
+							/>
+						</motion.div>
+					)}
+
+					{/* Fellow Students by Course */}
+					{studentsByCourse.filter(course => course.students.length > 0).length > 0 ? (
+						studentsByCourse
+							.filter(course => course.students.length > 0)
+							.map((course, index) => (
+								<motion.div
+									key={course.courseId}
+									variants={item}
+									transition={{ delay: (index + 1) * 0.1 }}
 								>
-									{course.courseName} - Fellow Public Students
-								</motion.h2>
-								<StudentList
-									students={course.students}
-									isAdminView={false}
-									currentUserId={currentUser.id?.toString() || ''}
-								/>
-							</motion.div>
-						))
+									<motion.h2
+										className='text-xl font-semibold mb-4'
+										initial={{ opacity: 0, x: -20 }}
+										animate={{ opacity: 1, x: 0 }}
+										transition={{ delay: 0.3 + (index + 1) * 0.1 }}
+									>
+										{course.courseName} - Fellow Public Students
+									</motion.h2>
+									<StudentList
+										students={course.students}
+										isAdminView={false}
+										currentUserId={currentUser.id?.toString() || ''}
+									/>
+								</motion.div>
+							))
 					) : (
 						<motion.div
 							className='text-center py-16'

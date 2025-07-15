@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { userService } from '../services/userService';
 import { AUTH_ERROR_EVENT } from '../services/api';
 import passwordResetService from '../services/passwordResetService';
+import { termsOfServiceService } from '../services/termsOfServiceService';
 
 // Define types for our context
 export interface User {
@@ -35,6 +36,7 @@ export interface User {
 		courses: string;
 	};
 	requiresPasswordChange?: boolean;
+	requiresTermsAcceptance?: boolean;
 }
 
 interface AuthContextType {
@@ -133,8 +135,23 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		};
 	}, [navigate, isAppRoute]);
 
+	// Check terms of service acceptance
+	const checkTermsOfService = async (userId: number): Promise<boolean> => {
+		try {
+			const termsStatus = await termsOfServiceService.getStatus(userId.toString());
+			return termsStatus.requiresAcceptance;
+		} catch (error) {
+			console.error('Error checking terms of service:', error);
+			// If we can't check terms, assume they don't need acceptance to avoid blocking users
+			return false;
+		}
+	};
+
 	// Transform API user data to frontend user format and save to localStorage
-	const transformUserData = (apiUser: any): User => {
+	const transformUserData = async (apiUser: any): Promise<User> => {
+		// Check if user needs to accept terms
+		const requiresTermsAcceptance = await checkTermsOfService(apiUser.id);
+
 		// Convert snake_case to camelCase for consistency in frontend
 		const userForFrontend = {
 			id: apiUser.id,
@@ -163,6 +180,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			
 			// Password change requirement (for temp password users)
 			requiresPasswordChange: apiUser.requiresPasswordChange || false,
+			requiresTermsAcceptance,
 		};
 
 		// Persist user data in localStorage
@@ -193,7 +211,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				);
 
 				// Use the complete profile data instead of the limited login response
-				const userForFrontend = transformUserData(profileResponse);
+				const userForFrontend = await transformUserData(profileResponse);
 				setUser(userForFrontend);
 			} catch (profileErr) {
 				console.error(
@@ -202,7 +220,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				);
 
 				// Fall back to basic user data from login if profile fetch fails
-				const userForFrontend = transformUserData(response.user);
+				const userForFrontend = await transformUserData(response.user);
 				setUser(userForFrontend);
 			}
 		} catch (err: any) {
@@ -230,7 +248,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			localStorage.setItem('userId', response.user.id.toString());
 
 			// Transform the user data (temp auth returns similar structure)
-			const userForFrontend = transformUserData(response.user);
+			const userForFrontend = await transformUserData(response.user);
 			setUser(userForFrontend);
 
 			// Note: User will need to change password, this is handled by requiresPasswordChange flag
@@ -265,7 +283,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				);
 
 				// Use the complete profile data instead of the limited registration response
-				const userForFrontend = transformUserData(profileResponse);
+				const userForFrontend = await transformUserData(profileResponse);
 				setUser(userForFrontend);
 			} catch (profileErr) {
 				console.error(
@@ -274,7 +292,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				);
 
 				// Fall back to basic user data from registration if profile fetch fails
-				const userForFrontend = transformUserData(response.user);
+				const userForFrontend = await transformUserData(response.user);
 				setUser(userForFrontend);
 			}
 		} catch (err: any) {
@@ -332,7 +350,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			if (response) {
 				// The getUserProfile endpoint returns the user data directly, not nested in a user object
 				// This is different from the login response structure
-				const userForFrontend = transformUserData(response);
+				const userForFrontend = await transformUserData(response);
 				setUser(userForFrontend);
 				return true;
 			} else {

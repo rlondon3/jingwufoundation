@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Camera } from 'lucide-react';
+import { X, Camera, UserPlus, UserX } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { userService } from '../../services/userService';
 
 interface User {
 	id: string;
@@ -13,12 +14,14 @@ interface User {
 	martial_art?: string;
 	experience?: number;
 	is_admin: boolean;
+	is_active?: boolean;
 	current_courses?: any[];
 	privacy?: {
 		profile: string;
 		progress: string;
 		courses: string;
 	};
+	reactivateFunction?: (student: any) => Promise<void>;
 }
 
 interface Course {
@@ -31,9 +34,10 @@ interface UserEditorProps {
 	courses: Course[];
 	onSave: (user: User) => void;
 	onClose: () => void;
+	onUserStatusChange?: (userId: string, isActive: boolean) => void;
 }
 
-const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorProps) => {
+const UserEditor = ({ user: initialUser, courses, onSave, onClose, onUserStatusChange }: UserEditorProps) => {
 	const [user, setUser] = useState<Partial<User>>(
 		initialUser || {
 			name: '',
@@ -55,6 +59,7 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 	);
 	const [password, setPassword] = useState('');
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
+	const [isTogglingStatus, setIsTogglingStatus] = useState(false);
 	const [confirmRemove, setConfirmRemove] = useState<{
 		isOpen: boolean;
 		courseId: string | number;
@@ -120,6 +125,37 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 	const getCourseNameById = (courseId: string | number) => {
 		const course = courses.find(c => String(c.id) === String(courseId));
 		return course ? course.title : 'No longer enrolled';
+	};
+
+	const handleToggleAccountStatus = async () => {
+		if (!initialUser?.id) return;
+
+		const isCurrentlyActive = user.is_active !== false;
+		const newActiveStatus = !isCurrentlyActive;
+		setIsTogglingStatus(true);
+		
+		try {
+			if (isCurrentlyActive) {
+				// Deactivate account
+				await userService.deactivateAccount(initialUser.id);
+				setUser({ ...user, is_active: false });
+			} else {
+				// Reactivate account
+				if (initialUser.reactivateFunction) {
+					await initialUser.reactivateFunction(initialUser);
+				} else {
+					await userService.reactivateAccount(initialUser.id);
+				}
+				setUser({ ...user, is_active: true });
+			}
+			
+			// Notify parent component of status change
+			onUserStatusChange?.(initialUser.id, newActiveStatus);
+		} catch (error) {
+			console.error('Error toggling account status:', error);
+		} finally {
+			setIsTogglingStatus(false);
+		}
 	};
 
 	const handleRemoveCourse = (courseId: string | number, index: number) => {
@@ -194,38 +230,63 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose }: UserEditorP
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
 							Profile Picture
 						</label>
-						<div className='relative inline-block'>
-							{user.avatar && !isUploadingImage ? (
-								<img
-									src={user.avatar}
-									alt='Profile'
-									className='w-24 h-24 rounded-full object-cover border border-gray-300'
+						<div className='flex items-center gap-4'>
+							<div className='relative inline-block'>
+								{user.avatar && !isUploadingImage ? (
+									<img
+										src={user.avatar}
+										alt='Profile'
+										className='w-24 h-24 rounded-full object-cover border border-gray-300'
+									/>
+								) : isUploadingImage ? (
+									<div className='w-24 h-24 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center'>
+										<div className='text-sm text-gray-500'>Uploading...</div>
+									</div>
+								) : (
+									<div className='w-24 h-24 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center'>
+										<div className='text-sm text-gray-500'>No image</div>
+									</div>
+								)}
+								
+								<label
+									htmlFor='avatar-upload'
+									className='absolute bottom-0 right-0 bg-secondary-500 text-white p-2 rounded-full cursor-pointer hover:bg-secondary-600 transition-colors'
+								>
+									<Camera className='w-4 h-4' />
+								</label>
+								
+								<input
+									type='file'
+									id='avatar-upload'
+									accept='image/*'
+									onChange={handleImageChange}
+									className='hidden'
+									disabled={isUploadingImage}
 								/>
-							) : isUploadingImage ? (
-								<div className='w-24 h-24 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center'>
-									<div className='text-sm text-gray-500'>Uploading...</div>
-								</div>
-							) : (
-								<div className='w-24 h-24 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center'>
-									<div className='text-sm text-gray-500'>No image</div>
-								</div>
+							</div>
+							
+							{/* Account Status Toggle - Only show for existing users */}
+							{initialUser && (
+								<button
+									type='button'
+									onClick={handleToggleAccountStatus}
+									disabled={isTogglingStatus}
+									className={`p-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+										user.is_active !== false
+											? 'bg-red-100 text-red-600 hover:bg-red-200'
+											: 'bg-green-100 text-green-600 hover:bg-green-200'
+									}`}
+									title={user.is_active !== false ? 'Deactivate Account' : 'Reactivate Account'}
+								>
+									{isTogglingStatus ? (
+										<div className='w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin'></div>
+									) : user.is_active !== false ? (
+										<UserX className='w-5 h-5' />
+									) : (
+										<UserPlus className='w-5 h-5' />
+									)}
+								</button>
 							)}
-							
-							<label
-								htmlFor='avatar-upload'
-								className='absolute bottom-0 right-0 bg-secondary-500 text-white p-2 rounded-full cursor-pointer hover:bg-secondary-600 transition-colors'
-							>
-								<Camera className='w-4 h-4' />
-							</label>
-							
-							<input
-								type='file'
-								id='avatar-upload'
-								accept='image/*'
-								onChange={handleImageChange}
-								className='hidden'
-								disabled={isUploadingImage}
-							/>
 						</div>
 					</div>
 

@@ -96,9 +96,41 @@ const AdminCommunityPage = () => {
 		fetchData();
 	}, [currentUserId]);
 
-	const handleEditUser = (user: any) => {
-		setEditingUser(user);
+	const handleEditUser = (user: any, reactivateFunction?: (student: any) => Promise<void>) => {
+		setEditingUser({ ...user, reactivateFunction });
 		setShowUserModal(true);
+	};
+
+	const handleDeleteRequest = (user: any) => {
+		// Mark user for deletion request (add red indicator)
+		setUsers(users.map(u => 
+			u.id === user.id ? { ...u, deletion_requested: true } : u
+		));
+		setAlert({
+			isOpen: true,
+			type: 'warning',
+			title: 'Deletion Request Created',
+			message: `"${user.name}" has been marked for deletion. Click the delete button again to confirm permanent deletion.`,
+		});
+		setTimeout(() => {
+			setAlert((prev) => ({ ...prev, isOpen: false }));
+		}, 5000);
+	};
+
+	const handleCancelDeleteRequest = (user: any) => {
+		// Remove deletion request (remove red indicator)
+		setUsers(users.map(u => 
+			u.id === user.id ? { ...u, deletion_requested: false } : u
+		));
+		setAlert({
+			isOpen: true,
+			type: 'info',
+			title: 'Deletion Request Cancelled',
+			message: `Deletion request for "${user.name}" has been cancelled.`,
+		});
+		setTimeout(() => {
+			setAlert((prev) => ({ ...prev, isOpen: false }));
+		}, 3000);
 	};
 
 	const handleDeleteUser = (user: any) => {
@@ -134,6 +166,13 @@ const AdminCommunityPage = () => {
 		} finally {
 			setConfirmDialog({ isOpen: false, user: null });
 		}
+	};
+
+	const handleUserStatusChange = (userId: string, isActive: boolean) => {
+		// Update the users state immediately to reflect the status change
+		setUsers(users.map(user => 
+			user.id === parseInt(userId) ? { ...user, is_active: isActive } : user
+		));
 	};
 
 	const handleSaveUser = async (updatedUser: any) => {
@@ -258,6 +297,8 @@ const AdminCommunityPage = () => {
 						currentUserId={currentUserId || ''}
 						onEditUser={handleEditUser}
 						onDeleteUser={handleDeleteUser}
+						onDeleteRequest={handleDeleteRequest}
+						onCancelDeleteRequest={handleCancelDeleteRequest}
 					/>
 				</div>
 
@@ -271,6 +312,7 @@ const AdminCommunityPage = () => {
 							setShowUserModal(false);
 							setEditingUser(null);
 						}}
+						onUserStatusChange={handleUserStatusChange}
 					/>
 				)}
 

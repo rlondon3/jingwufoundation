@@ -118,4 +118,15 @@ export const userService = {
 		);
 		return response.data;
 	},
+
+	// Account status management
+	deactivateAccount: async (userId: string, isDeletionRequest = false): Promise<any> => {
+		const response = await api.post(`/user/${userId}/deactivate`, { isDeletionRequest });
+		return response.data;
+	},
+
+	reactivateAccount: async (userId: string): Promise<any> => {
+		const response = await api.post(`/admin/user/${userId}/reactivate`);
+		return response.data;
+	},
 };

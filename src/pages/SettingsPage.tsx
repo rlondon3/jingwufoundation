@@ -9,14 +9,18 @@ import {
 	Eye,
 	EyeOff,
 	X,
+	AlertTriangle,
+	Trash2,
 } from 'lucide-react';
 import ProfileEditor from '../components/settings/ProfileEditor';
 import coursesData from '../data/courses.json';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { userService } from '../services/userService';
 
 const SettingsPage = () => {
-	const { user, updateUserData } = useAuth();
+	const { user, updateUserData, logout } = useAuth();
+	const { showToast } = useToast();
 	const [searchParams, setSearchParams] = useSearchParams();
 	// Add local state to hold user data and update the UI
 	const [localUser, setLocalUser] = useState(user);
@@ -32,6 +36,10 @@ const SettingsPage = () => {
 	const [confirmPassword, setConfirmPassword] = useState('');
 	const [passwordError, setPasswordError] = useState('');
 	const [allowMessages, setAllowMessages] = useState(true);
+	const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+	const [deactivateConfirmation, setDeactivateConfirmation] = useState('');
+	const [isDeactivating, setIsDeactivating] = useState(false);
+	const [showAccountSettings, setShowAccountSettings] = useState(false);
 
 	const [privacySettings, setPrivacySettings] = useState({
 		profile: 'public',
@@ -198,6 +206,34 @@ const SettingsPage = () => {
 	// Display a temporary visual indicator when settings are saved
 	const [saveIndicator, setSaveIndicator] = useState(false);
 
+	// Handle account deactivation
+	const handleDeactivateAccount = async () => {
+		if (!user?.id) return;
+		
+		if (deactivateConfirmation !== 'DEACTIVATE') {
+			showToast('Please type DEACTIVATE to confirm', 'error');
+			return;
+		}
+
+		setIsDeactivating(true);
+		try {
+			await userService.deactivateAccount(user.id.toString());
+			showToast('Account deactivated successfully. You will be logged out.', 'success');
+			
+			// Log out the user after a short delay
+			setTimeout(() => {
+				logout();
+			}, 2000);
+		} catch (error: any) {
+			console.error('Error deactivating account:', error);
+			showToast(error.response?.data?.error || 'Failed to deactivate account', 'error');
+		} finally {
+			setIsDeactivating(false);
+			setShowDeactivateModal(false);
+			setDeactivateConfirmation('');
+		}
+	};
+
 	// Toggle privacy setting locally only (no API call until save)
 	const togglePrivacySetting = (setting: keyof typeof privacySettings) => {
 		setPrivacySettings((prev) => ({
@@ -363,6 +399,34 @@ const SettingsPage = () => {
 								</div>
 								<ChevronRight className='w-5 h-5 text-gray-400' />
 							</button>
+							<button
+								onClick={() => setShowAccountSettings(true)}
+								className='w-full p-4 text-left hover:bg-gray-50 flex items-center justify-between border-t border-gray-200'
+							>
+								<div className='flex items-center gap-3'>
+									<AlertTriangle className='w-5 h-5 text-red-400' />
+									<span>Deactivate or Delete Account</span>
+								</div>
+								<ChevronRight className='w-5 h-5 text-gray-400' />
+							</button>
+							<div className='flex items-center justify-between p-4 border-t border-gray-200'>
+								<div className='flex items-center gap-3'>
+									<Bell className='w-5 h-5 text-gray-400' />
+									<span>Email Notifications</span>
+								</div>
+								<button
+									onClick={() => setEmailNotifications(!emailNotifications)}
+									className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+										emailNotifications ? 'bg-secondary-500' : 'bg-gray-200'
+									}`}
+								>
+									<span
+										className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+											emailNotifications ? 'translate-x-6' : 'translate-x-1'
+										}`}
+									/>
+								</button>
+							</div>
 						</div>
 					</div>
 
@@ -563,32 +627,72 @@ const SettingsPage = () => {
 						</div>
 					)}
 
-					{/* Notifications */}
-					<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
-						<div className='p-4 border-b border-gray-200'>
-							<h2 className='text-lg font-semibold'>Notifications</h2>
-						</div>
-						<div className='p-4 space-y-4'>
-							<div className='flex items-center justify-between'>
-								<div className='flex items-center gap-3'>
-									<Bell className='w-5 h-5' />
-									<span>Email Notifications</span>
+
+					{/* Account Settings Modal */}
+					{showAccountSettings && (
+						<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
+							<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden'>
+								<div className='flex items-center justify-between p-4 border-b border-gray-200'>
+									<h2 className='text-lg font-semibold text-red-600'>Account Management</h2>
+									<button
+										onClick={() => setShowAccountSettings(false)}
+										className='text-gray-400 hover:text-gray-600 transition-colors'
+									>
+										<X className='w-5 h-5' />
+									</button>
 								</div>
-								<button
-									onClick={() => setEmailNotifications(!emailNotifications)}
-									className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-										emailNotifications ? 'bg-secondary-500' : 'bg-gray-200'
-									}`}
-								>
-									<span
-										className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-											emailNotifications ? 'translate-x-6' : 'translate-x-1'
-										}`}
-									/>
-								</button>
+								<div className='p-4 space-y-4 overflow-y-auto max-h-[calc(90vh-8rem)]'>
+									{/* Deactivate Account */}
+									<div className='bg-yellow-50 border border-yellow-200 rounded-lg p-4'>
+										<div className='flex items-start gap-3'>
+											<AlertTriangle className='w-5 h-5 text-yellow-500 mt-0.5 flex-shrink-0' />
+											<div className='flex-1'>
+												<h3 className='font-medium text-yellow-800 mb-2'>Deactivate Account</h3>
+												<p className='text-sm text-yellow-700 mb-3'>
+													Temporarily disable your account. You can contact support to reactivate later. 
+													Your data, courses, and progress will be preserved.
+												</p>
+												<button
+													onClick={() => {
+														setShowDeactivateModal(true);
+														setShowAccountSettings(false);
+													}}
+													className='flex items-center gap-2 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors'
+												>
+													<AlertTriangle className='w-4 h-4' />
+													Deactivate Account
+												</button>
+											</div>
+										</div>
+									</div>
+
+									{/* Account Deletion Info */}
+									<div className='bg-red-50 border border-red-200 rounded-lg p-4'>
+										<div className='flex items-start gap-3'>
+											<Trash2 className='w-5 h-5 text-red-500 mt-0.5 flex-shrink-0' />
+											<div className='flex-1'>
+												<h3 className='font-medium text-red-800 mb-2'>Account Deletion</h3>
+												<p className='text-sm text-red-700 mb-3'>
+													To permanently delete your account and all associated data:
+												</p>
+												<ul className='text-sm text-red-700 mb-3 list-disc list-inside space-y-1'>
+													<li>Contact our support team to request account deletion</li>
+													<li>Include your username and reason for deletion</li>
+													<li>Admin will process your request within 3-5 business days</li>
+													<li>All data including courses, progress, and profile will be permanently removed</li>
+												</ul>
+												<p className='text-sm text-red-700'>
+													<strong>Note:</strong> Payment data is handled by Stripe. Contact Stripe directly 
+													for payment data deletion requests.
+												</p>
+											</div>
+										</div>
+									</div>
+								</div>
 							</div>
 						</div>
-					</div>
+					)}
+
 
 					{/* Course Requests - Only show for students */}
 					{/* {user && !user.isAdmin && (
@@ -678,6 +782,75 @@ const SettingsPage = () => {
 									</button>
 								</div>
 							</form>
+						</div>
+					</div>
+				)}
+
+				{/* Deactivate Account Confirmation Modal */}
+				{showDeactivateModal && (
+					<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
+						<div className='bg-white rounded-lg w-full max-w-md'>
+							<div className='p-4 border-b border-gray-200'>
+								<h2 className='text-lg font-semibold text-yellow-600'>Confirm Account Deactivation</h2>
+							</div>
+							<div className='p-4 space-y-4'>
+								<div className='bg-yellow-50 border border-yellow-200 rounded-lg p-3'>
+									<div className='flex items-start gap-3'>
+										<AlertTriangle className='w-5 h-5 text-yellow-500 mt-0.5 flex-shrink-0' />
+										<div>
+											<p className='text-sm text-yellow-800 font-medium mb-1'>Warning: This will deactivate your account</p>
+											<ul className='text-sm text-yellow-700 space-y-1'>
+												<li>• You will be immediately logged out</li>
+												<li>• You will not be able to sign in</li>
+												<li>• Your data will be preserved</li>
+												<li>• Contact support to reactivate your account</li>
+											</ul>
+										</div>
+									</div>
+								</div>
+								
+								<div>
+									<label className='block text-sm font-medium text-gray-700 mb-2'>
+										Type <span className='font-bold text-yellow-600'>DEACTIVATE</span> to confirm:
+									</label>
+									<input
+										type='text'
+										value={deactivateConfirmation}
+										onChange={(e) => setDeactivateConfirmation(e.target.value)}
+										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent'
+										placeholder='Type DEACTIVATE'
+									/>
+								</div>
+							</div>
+							<div className='p-4 border-t border-gray-200 flex justify-end gap-2'>
+								<button
+									onClick={() => {
+										setShowDeactivateModal(false);
+										setDeactivateConfirmation('');
+									}}
+									className='px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors'
+									disabled={isDeactivating}
+								>
+									Cancel
+								</button>
+								<button
+									onClick={handleDeactivateAccount}
+									disabled={deactivateConfirmation !== 'DEACTIVATE' || isDeactivating}
+									className='px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
+								>
+									{isDeactivating ? (
+										<>
+											<div className='w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin'></div>
+											Deactivating...
+										</>
+									) : (
+										<>
+											<AlertTriangle className='w-4 h-4' />
+											Deactivate Account
+										</>
+									)}
+								</button>
+							</div>
 						</div>
 					</div>
 				)}

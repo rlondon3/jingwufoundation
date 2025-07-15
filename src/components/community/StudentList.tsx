@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
-import { Users, Lock, MessageSquare, Edit, Trash2, ChevronDown, ChevronUp, User } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Users, Lock, MessageSquare, Edit, Trash2, ChevronDown, ChevronUp, User, Check, X, UserX, UserPlus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
+import { termsOfServiceService } from '../../services/termsOfServiceService';
+import { userService } from '../../services/userService';
+import { useToast } from '../../contexts/ToastContext';
 
 interface EnrolledCourseDetails {
 	courseId: string;
@@ -32,14 +35,19 @@ interface Student {
 	username?: string;
 	martial_art?: string;
 	current_courses?: any[];
+	termsAccepted?: boolean;
+	is_active?: boolean;
+	deletion_requested?: boolean;
 }
 
 interface StudentListProps {
 	students: Student[];
 	isAdminView: boolean;
 	currentUserId: string;
-	onEditUser?: (user: Student) => void;
+	onEditUser?: (user: Student, reactivateFunction?: (student: Student) => Promise<void>) => void;
 	onDeleteUser?: (user: Student) => void;
+	onDeleteRequest?: (user: Student) => void;
+	onCancelDeleteRequest?: (user: Student) => void;
 }
 
 const StudentList = ({
@@ -48,9 +56,64 @@ const StudentList = ({
 	currentUserId,
 	onEditUser,
 	onDeleteUser,
+	onDeleteRequest,
+	onCancelDeleteRequest,
 }: StudentListProps) => {
 	const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 	const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+	const [termsStatus, setTermsStatus] = useState<Record<string, boolean>>({});
+	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(new Set());
+	const { showToast } = useToast();
+
+	// Fetch terms of service status for all students
+	useEffect(() => {
+		const fetchTermsStatus = async () => {
+			if (!isAdminView) return;
+
+			const statusPromises = students.map(async (student) => {
+				try {
+					const status = await termsOfServiceService.getStatus(student.id);
+					return { id: student.id, accepted: !status.requiresAcceptance };
+				} catch (error) {
+					console.error(`Error fetching terms status for user ${student.id}:`, error);
+					return { id: student.id, accepted: false };
+				}
+			});
+
+			const results = await Promise.all(statusPromises);
+			const statusMap = results.reduce((acc, result) => {
+				acc[result.id] = result.accepted;
+				return acc;
+			}, {} as Record<string, boolean>);
+
+			setTermsStatus(statusMap);
+		};
+
+		fetchTermsStatus();
+	}, [students, isAdminView]);
+
+	// Handle account reactivation
+	const handleReactivateAccount = async (student: Student) => {
+		if (!student.id) return;
+
+		setReactivatingUsers(prev => new Set(prev).add(student.id));
+		try {
+			await userService.reactivateAccount(student.id);
+			showToast(`Account for ${student.name} has been reactivated successfully`, 'success');
+			
+			// Update the student's status locally
+			student.is_active = true;
+		} catch (error: any) {
+			console.error('Error reactivating account:', error);
+			showToast(error.response?.data?.error || 'Failed to reactivate account', 'error');
+		} finally {
+			setReactivatingUsers(prev => {
+				const newSet = new Set(prev);
+				newSet.delete(student.id);
+				return newSet;
+			});
+		}
+	};
 
 	const instructors = students.filter((student) => student.role === 'admin');
 	const regularStudents = students.filter(
@@ -196,13 +259,14 @@ const StudentList = ({
 								transition: { duration: 0.2 },
 							}}
 						>
-							<div className='flex items-center gap-6'>
+							<div className={`flex items-center gap-6 ${student.is_active === false ? 'opacity-60' : ''}`}>
 								<div className='flex items-center gap-4 min-w-[250px]'>
-									<motion.div
-										whileHover={{ scale: 1.1 }}
-										whileTap={{ scale: 0.95 }}
-										transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-									>
+									<div className='relative'>
+										<motion.div
+											whileHover={{ scale: 1.1 }}
+											whileTap={{ scale: 0.95 }}
+											transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+										>
 										{isAdminView ||
 										student.privacy.profile === 'public' ||
 										student.role === 'admin' ? (
@@ -234,7 +298,18 @@ const StudentList = ({
 										>
 											<User className='w-5 h-5 text-gray-500' />
 										</motion.div>
-									</motion.div>
+										{student.deletion_requested && (
+											<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
+												<X className='w-2.5 h-2.5 text-white' />
+											</div>
+										)}
+										{!student.deletion_requested && student.is_active === false && (
+											<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
+												<UserX className='w-2.5 h-2.5 text-white' />
+											</div>
+										)}
+										</motion.div>
+									</div>
 									{renderStudentInfo(student)}
 								</div>
 
@@ -246,7 +321,7 @@ const StudentList = ({
 												<motion.button
 													onClick={(e) => {
 														e.stopPropagation();
-														onEditUser?.(student);
+														onEditUser?.(student, handleReactivateAccount);
 													}}
 													className='p-2 text-gray-500 hover:text-secondary-500 transition-colors'
 													whileHover={{ scale: 1.1 }}
@@ -258,12 +333,26 @@ const StudentList = ({
 												<motion.button
 													onClick={(e) => {
 														e.stopPropagation();
-														onDeleteUser?.(student);
+														if (student.deletion_requested) {
+															// If deletion is requested, admin can confirm delete or cancel request
+															if (window.confirm(`Confirm permanent deletion of ${student.name}? This cannot be undone.`)) {
+																onDeleteUser?.(student);
+															} else {
+																onCancelDeleteRequest?.(student);
+															}
+														} else {
+															// Normal users request deletion
+															onDeleteRequest?.(student);
+														}
 													}}
-													className='p-2 text-gray-500 hover:text-red-500 transition-colors'
+													className={`p-2 transition-colors ${
+														student.deletion_requested 
+															? 'text-red-500 hover:text-red-700' 
+															: 'text-gray-500 hover:text-red-500'
+													}`}
 													whileHover={{ scale: 1.1 }}
 													whileTap={{ scale: 0.95 }}
-													title='Delete User'
+													title={student.deletion_requested ? 'Confirm Delete or Cancel Request' : 'Request Delete'}
 												>
 													<Trash2 className='w-4 h-4' />
 												</motion.button>
@@ -283,24 +372,27 @@ const StudentList = ({
 												<MessageSquare className='w-5 h-5' />
 											</motion.button>
 										)}
-										<motion.button
-											onClick={(e) => {
-												e.stopPropagation();
-												setExpandedStudent(
-													expandedStudent === student.id ? null : student.id
-												);
-											}}
-											className='p-2 text-gray-500 hover:text-gray-700 transition-colors'
-											whileHover={{ scale: 1.1 }}
-											whileTap={{ scale: 0.95 }}
-											title={expandedStudent === student.id ? 'Hide details' : 'Show details'}
-										>
-											{expandedStudent === student.id ? (
-												<ChevronUp className='w-4 h-4' />
-											) : (
-												<ChevronDown className='w-4 h-4' />
-											)}
-										</motion.button>
+										{/* Only show expand/collapse button if not admin in student view */}
+										{!(student.role === 'admin' && !isAdminView) && (
+											<motion.button
+												onClick={(e) => {
+													e.stopPropagation();
+													setExpandedStudent(
+														expandedStudent === student.id ? null : student.id
+													);
+												}}
+												className='p-2 text-gray-500 hover:text-gray-700 transition-colors'
+												whileHover={{ scale: 1.1 }}
+												whileTap={{ scale: 0.95 }}
+												title={expandedStudent === student.id ? 'Hide details' : 'Show details'}
+											>
+												{expandedStudent === student.id ? (
+													<ChevronUp className='w-4 h-4' />
+												) : (
+													<ChevronDown className='w-4 h-4' />
+												)}
+											</motion.button>
+										)}
 									</div>
 								</div>
 							</div>
@@ -308,7 +400,8 @@ const StudentList = ({
 							{/* Expanded Profile Details */}
 							<AnimatePresence>
 								{expandedStudent === student.id &&
-									(isAdminView || student.privacy.profile === 'public') && (
+									(isAdminView || student.privacy.profile === 'public') &&
+									!(student.role === 'admin' && !isAdminView) && (
 										<motion.div
 											initial={{ opacity: 0, height: 0 }}
 											animate={{ opacity: 1, height: 'auto' }}
@@ -435,6 +528,51 @@ const StudentList = ({
 																		{student.privacy.courses}
 																	</span>
 																</div>
+																<div className='flex justify-between'>
+																	<span className='text-gray-600'>
+																		Terms Accepted:
+																	</span>
+																	<span className={`flex items-center justify-center w-6 h-6 rounded-full ${
+																		termsStatus[student.id] 
+																			? 'bg-green-100 text-green-600' 
+																			: 'bg-red-100 text-red-600'
+																	}`}>
+																		{termsStatus[student.id] ? (
+																			<Check className='w-4 h-4' />
+																		) : (
+																			<X className='w-4 h-4' />
+																		)}
+																	</span>
+																</div>
+																<div className='flex justify-between'>
+																	<span className='text-gray-600'>
+																		Account Status:
+																	</span>
+																	<span className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 ${
+																		student.deletion_requested
+																			? 'bg-red-100 text-red-800'
+																			: student.is_active !== false
+																				? 'bg-green-100 text-green-800'
+																				: 'bg-yellow-100 text-yellow-800'
+																	}`}>
+																		{student.deletion_requested ? (
+																			<>
+																				<X className='w-3 h-3' />
+																				Deletion Requested
+																			</>
+																		) : student.is_active !== false ? (
+																			<>
+																				<Check className='w-3 h-3' />
+																				Active
+																			</>
+																		) : (
+																			<>
+																				<UserX className='w-3 h-3' />
+																				Deactivated
+																			</>
+																		)}
+																	</span>
+																</div>
 															</div>
 														</div>
 													</div>
@@ -534,7 +672,7 @@ const StudentList = ({
 	return (
 		<>
 			{instructors.length > 0 && renderStudentList(instructors, 'Instructors')}
-			{renderStudentList(
+			{regularStudents.length > 0 && renderStudentList(
 				regularStudents,
 				isAdminView ? 'All Students' : 'Course Students'
 			)}
