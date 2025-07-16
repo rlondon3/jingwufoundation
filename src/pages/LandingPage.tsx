@@ -881,7 +881,7 @@ const LandingPage = () => {
 										to='/workshops'
 										className='text-white/60 hover:text-white transition-colors'
 									>
-										Workshops
+										Book Session
 									</Link>
 								</li>
 								<li>
