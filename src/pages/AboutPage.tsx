@@ -1,0 +1,587 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+	ArrowLeft,
+	Scroll,
+	Users,
+	Brain,
+	BookOpen,
+	ArrowRight,
+} from 'lucide-react';
+import lineage from '../assets/lineage.jpeg';
+import logo from '../assets/logo.png';
+import raphael from '../assets/raphael.jpg';
+import lily from '../assets/lily.jpeg';
+
+const AboutPage: React.FC = () => {
+	const navigate = useNavigate();
+
+	// Animation variants
+	const cardVariants = {
+		hidden: {
+			opacity: 0,
+			scale: 0.8,
+			y: 50,
+		},
+		visible: {
+			opacity: 1,
+			scale: 1,
+			y: 0,
+			transition: {
+				duration: 0.8,
+				ease: 'easeOut',
+			},
+		},
+		hover: {
+			scale: 1.05,
+			y: -10,
+			transition: {
+				duration: 0.3,
+				ease: 'easeInOut',
+			},
+		},
+	};
+
+	const leadershipVariants = {
+		hidden: {
+			opacity: 0,
+			scale: 0.8,
+			y: 50,
+		},
+		visible: {
+			opacity: 1,
+			scale: 1,
+			y: 0,
+			transition: {
+				duration: 0.8,
+				ease: 'easeOut',
+			},
+		},
+	};
+
+	const slideInLeft = {
+		hidden: {
+			opacity: 0,
+			x: -100,
+			scale: 0.9,
+		},
+		visible: {
+			opacity: 1,
+			x: 0,
+			scale: 1,
+			transition: {
+				duration: 1,
+				ease: 'easeOut',
+			},
+		},
+	};
+
+	const slideInRight = {
+		hidden: {
+			opacity: 0,
+			x: 100,
+			scale: 0.9,
+		},
+		visible: {
+			opacity: 1,
+			x: 0,
+			scale: 1,
+			transition: {
+				duration: 1,
+				ease: 'easeOut',
+			},
+		},
+	};
+
+	const fadeInUp = {
+		hidden: {
+			opacity: 0,
+			y: 60,
+			scale: 0.95,
+		},
+		visible: {
+			opacity: 1,
+			y: 0,
+			scale: 1,
+			transition: {
+				duration: 0.8,
+				ease: 'easeOut',
+			},
+		},
+	};
+
+	const staggerContainer = {
+		hidden: { opacity: 0 },
+		visible: {
+			opacity: 1,
+			transition: {
+				staggerChildren: 0.2,
+				delayChildren: 0.1,
+			},
+		},
+	};
+
+	return (
+		<div className='min-h-screen bg-gray-50'>
+			{/* Hero Section */}
+			<div className='relative h-80 overflow-hidden'>
+				<div
+					className='absolute inset-0 bg-cover'
+					style={{
+						backgroundImage: `url(${lineage})`,
+						backgroundPosition: 'center 15%',
+					}}
+				/>
+				<div className='absolute inset-0 bg-black/75' />
+
+				{/* Back to Home Button */}
+				<div className='absolute top-6 left-6 z-10'>
+					<motion.button
+						initial={{ opacity: 0, x: -20 }}
+						animate={{ opacity: 1, x: 0 }}
+						transition={{ duration: 0.6 }}
+						onClick={() => navigate('/')}
+						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
+					>
+						<ArrowLeft className='w-4 h-4' />
+						<span className='font-medium'>Back to Home</span>
+					</motion.button>
+				</div>
+
+				<div className='relative h-full flex items-center justify-center'>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.8 }}
+						className='text-center text-white'
+					>
+						<h1 className='text-4xl md:text-5xl font-bold mb-4'>About Us</h1>
+						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
+							Exploring human potential through authentic practice and rigorous
+							research
+						</p>
+					</motion.div>
+				</div>
+			</div>
+
+			{/* Main Content */}
+			<div className='max-w-screen-2xl mx-auto px-4 py-12'>
+				<div className='grid grid-cols-1 lg:grid-cols-4 gap-8'>
+					{/* About Section */}
+					<div className='lg:col-span-3'>
+						<motion.div
+							initial={{ opacity: 0, y: 20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8, delay: 0.2 }}
+							className='bg-white rounded-xl shadow-lg p-8 mb-8'
+						>
+							<div className='flex items-center justify-between mb-6'>
+								<h2 className='text-2xl font-bold text-gray-900'>
+									About the Jing Wu Foundation
+								</h2>
+								<div className='flex items-center gap-2 text-sm text-gray-600'>
+									<BookOpen className='w-4 h-4' />
+									<span>Our Story</span>
+								</div>
+							</div>
+
+							{/* About Content */}
+							<div className='space-y-8'>
+								<motion.div
+									initial={{ opacity: 0, y: 20 }}
+									whileInView={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.8 }}
+									viewport={{ once: true }}
+								>
+									<p className='text-gray-700 leading-relaxed text-lg'>
+										The Jing Wu Foundation stands as a beacon of authentic
+										Chinese martial arts education, dedicated to preserving and
+										transmitting the profound wisdom of internal martial arts
+										through rigorous research and authentic practice. Our
+										approach bridges ancient wisdom with modern understanding,
+										ensuring that traditional knowledge is not lost but rather
+										enhanced and made accessible to contemporary practitioners.
+									</p>
+								</motion.div>
+
+								{/* Two-Column Content */}
+								<div className='grid grid-cols-1 md:grid-cols-2 gap-8'>
+									<motion.div
+										variants={slideInLeft}
+										initial='hidden'
+										whileInView='visible'
+										viewport={{ once: true }}
+										className='space-y-4'
+									>
+										<h3 className='text-xl font-semibold text-gray-900 mb-4'>
+											Our Origin Story
+										</h3>
+										<p className='text-gray-600 leading-relaxed'>
+											Founded by martial arts scholar and practitioner Raphael
+											Smith, the Jing Wu Foundation emerged from a deep
+											commitment to preserving the authentic transmission of
+											Chinese internal martial arts. Through decades of study
+											under traditional masters and extensive research into
+											classical texts, we've developed a unique approach that
+											honors traditional methods while making them accessible to
+											modern practitioners.
+										</p>
+									</motion.div>
+
+									<motion.div
+										variants={slideInRight}
+										initial='hidden'
+										whileInView='visible'
+										viewport={{ once: true }}
+										className='space-y-4'
+									>
+										<h3 className='text-xl font-semibold text-gray-900 mb-4'>
+											The Jing Wu Method
+										</h3>
+										<div className='space-y-4'>
+											<div className='flex items-start gap-3'>
+												<img
+													src={logo}
+													alt='Questioning'
+													className='w-8 h-8 object-contain mt-1'
+												/>
+												<div>
+													<h4 className='font-medium text-gray-900'>
+														Questioning
+													</h4>
+													<p className='text-sm text-gray-600'>
+														We encourage deep inquiry into the principles and
+														applications of each technique.
+													</p>
+												</div>
+											</div>
+											<div className='flex items-start gap-3'>
+												<img
+													src={logo}
+													alt='Scaffolding'
+													className='w-8 h-8 object-contain mt-1'
+												/>
+												<div>
+													<h4 className='font-medium text-gray-900'>
+														Scaffolding
+													</h4>
+													<p className='text-sm text-gray-600'>
+														Progressive learning structures that build
+														understanding step by step.
+													</p>
+												</div>
+											</div>
+											<div className='flex items-start gap-3'>
+												<img
+													src={logo}
+													alt='Standardizing'
+													className='w-8 h-8 object-contain mt-1'
+												/>
+												<div>
+													<h4 className='font-medium text-gray-900'>
+														Standardizing
+													</h4>
+													<p className='text-sm text-gray-600'>
+														Consistent methods that preserve authentic
+														transmission across generations.
+													</p>
+												</div>
+											</div>
+										</div>
+									</motion.div>
+								</div>
+
+								{/* Leadership Team */}
+								<motion.div
+									initial={{ opacity: 0, y: 20 }}
+									whileInView={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.8 }}
+									viewport={{ once: true }}
+									className='mt-12'
+								>
+									<h3 className='text-2xl font-bold text-gray-900 mb-8 text-center'>
+										Leadership Team
+									</h3>
+									<div className='grid grid-cols-1 md:grid-cols-2 gap-8'>
+										{/* Raphael Smith */}
+										<motion.div
+											variants={leadershipVariants}
+											initial='hidden'
+											whileInView='visible'
+											viewport={{ once: true }}
+											className='bg-gray-50 rounded-lg p-6'
+										>
+											<div className='flex items-center gap-4 mb-4'>
+												<img
+													src={raphael}
+													alt='Raphael Smith'
+													className='w-16 h-16 rounded-full object-cover'
+												/>
+												<div>
+													<h4 className='font-bold text-gray-900'>
+														Raphael Smith
+													</h4>
+													<p className='text-sm text-gray-600'>
+														Director & Head Instructor
+													</p>
+												</div>
+											</div>
+											<div>
+												<p className='text-gray-700 text-sm leading-relaxed'>
+													Raphael Smith is a dedicated martial arts scholar and
+													practitioner with over two decades of experience in
+													Chinese internal martial arts. As the founder and
+													director of the Jing Wu Foundation, he has devoted his
+													career to preserving and transmitting authentic
+													traditional knowledge through rigorous research and
+													practical application. His approach combines
+													traditional lineage training with modern pedagogical
+													methods, ensuring that students receive both authentic
+													transmission and effective learning experiences.
+												</p>
+												<div className='mt-4 pt-4 border-t border-gray-200'>
+													<p className='text-gray-700 text-sm leading-relaxed'>
+														Raphael is a 5th generation lineage holder of Song
+														Style Xingyiquan. He is a licensed teacher of the
+														Bejing Xingyiquan Research Association. He holds a
+														5th Duan in martial arts from China's Martial Art
+														Association.
+													</p>
+												</div>
+											</div>
+										</motion.div>
+
+										{/* Chang Linglin */}
+										<motion.div
+											variants={leadershipVariants}
+											initial='hidden'
+											whileInView='visible'
+											viewport={{ once: true }}
+											className='bg-gray-50 rounded-lg p-6'
+										>
+											<div className='flex items-center gap-4 mb-4'>
+												<img
+													src={lily}
+													alt='Chang Linglin'
+													className='w-16 h-16 rounded-full object-cover'
+												/>
+												<div>
+													<h4 className='font-bold text-gray-900'>
+														Chang Linglin
+													</h4>
+													<p className='text-sm text-gray-600'>
+														CFO & Chinese Culture Director
+													</p>
+												</div>
+											</div>
+											<div>
+												<p className='text-gray-700 text-sm leading-relaxed'>
+													Chang Linglin brings invaluable expertise in Chinese
+													culture and language to the Jing Wu Foundation. As CFO
+													and Chinese Culture Director, she ensures that our
+													programs maintain authentic cultural context while
+													managing the foundation's financial operations with
+													precision and integrity. Her deep understanding of
+													Chinese philosophy, language, and cultural nuances
+													provides essential guidance for accurate translation
+													and interpretation of classical texts.
+												</p>
+												<br />
+												<div className='mt-4 pt-4 border-t border-gray-200'>
+													<p className='text-gray-700 text-sm leading-relaxed'>
+														Chang Linglin's leadership ensures that our
+														educational programs honor traditional Chinese
+														values while remaining accessible to Western
+														practitioners.
+													</p>
+												</div>
+											</div>
+										</motion.div>
+									</div>
+								</motion.div>
+
+								{/* Research Approach */}
+								<motion.div
+									initial={{ opacity: 0, y: 20 }}
+									whileInView={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.8 }}
+									viewport={{ once: true }}
+									className='mt-12 pt-12 border-t border-gray-200'
+								>
+									<h3 className='text-2xl font-bold text-gray-900 mb-8 text-center'>
+										Preservation of Traditional Chinese Internal Martial Arts
+									</h3>
+									<div className='grid grid-cols-1 md:grid-cols-3 gap-8'>
+										<motion.div
+											variants={cardVariants}
+											initial='hidden'
+											whileInView='visible'
+											viewport={{ once: true }}
+											className='text-center p-6 bg-gray-50 rounded-lg'
+										>
+											<div className='inline-flex items-center justify-center w-16 h-16 bg-secondary-500 text-white rounded-full mb-4'>
+												<Scroll className='w-8 h-8' />
+											</div>
+											<h4 className='text-lg font-semibold text-gray-900 mb-3'>
+												Linguistic Analysis & Classical Context
+											</h4>
+											<p className='text-gray-600 text-sm leading-relaxed'>
+												We examine original Chinese texts and terminology to
+												understand the authentic meaning and context of
+												traditional practices, ensuring accurate transmission of
+												knowledge across cultural and linguistic boundaries.
+											</p>
+										</motion.div>
+
+										<motion.div
+											variants={cardVariants}
+											initial='hidden'
+											whileInView='visible'
+											viewport={{ once: true }}
+											className='text-center p-6 bg-gray-50 rounded-lg'
+										>
+											<div className='inline-flex items-center justify-center w-16 h-16 bg-secondary-500 text-white rounded-full mb-4'>
+												<Users className='w-8 h-8' />
+											</div>
+											<h4 className='text-lg font-semibold text-gray-900 mb-3'>
+												Lineage Documentation & Oral Transmission
+											</h4>
+											<p className='text-gray-600 text-sm leading-relaxed'>
+												We carefully document and preserve the oral traditions
+												and lineage knowledge passed down through generations of
+												masters, maintaining the integrity of traditional
+												transmission methods.
+											</p>
+										</motion.div>
+
+										<motion.div
+											variants={cardVariants}
+											initial='hidden'
+											whileInView='visible'
+											viewport={{ once: true }}
+											className='text-center p-6 bg-gray-50 rounded-lg'
+										>
+											<div className='inline-flex items-center justify-center w-16 h-16 bg-secondary-500 text-white rounded-full mb-4'>
+												<Brain className='w-8 h-8' />
+											</div>
+											<h4 className='text-lg font-semibold text-gray-900 mb-3'>
+												Objective Measurement & Translation
+											</h4>
+											<p className='text-gray-600 text-sm leading-relaxed'>
+												We develop systematic approaches to measure and
+												translate traditional concepts into modern
+												understanding, making ancient wisdom accessible to
+												contemporary practitioners.
+											</p>
+										</motion.div>
+									</div>
+								</motion.div>
+							</div>
+						</motion.div>
+					</div>
+
+					{/* Sidebar */}
+					<div className='lg:col-span-1'>
+						<motion.div
+							initial={{ opacity: 0, x: 20 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ duration: 0.8, delay: 0.4 }}
+							className='bg-white rounded-xl shadow-lg p-6 sticky top-6'
+						>
+							<h3 className='text-xl font-bold text-gray-900 mb-4'>
+								Quick Links
+							</h3>
+
+							<div className='space-y-4'>
+								<Link
+									to='/classes'
+									className='block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
+								>
+									<h4 className='font-medium text-gray-900'>Classes</h4>
+									<p className='text-sm text-gray-600'>
+										Join our regular training sessions
+									</p>
+								</Link>
+
+								<Link
+									to='/app'
+									className='block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
+								>
+									<h4 className='font-medium text-gray-900'>E-Learning</h4>
+									<p className='text-sm text-gray-600'>
+										Access our online platform
+									</p>
+								</Link>
+
+								<Link
+									to='/blog'
+									className='block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
+								>
+									<h4 className='font-medium text-gray-900'>Blog</h4>
+									<p className='text-sm text-gray-600'>
+										Read our latest articles
+									</p>
+								</Link>
+							</div>
+
+							<div className='mt-8 pt-6 border-t border-gray-200'>
+								<h4 className='font-semibold text-gray-900 mb-2'>
+									Contact Information
+								</h4>
+								<div className='space-y-2 text-sm text-gray-600'>
+									<p>Email: admin@jingwupai.org</p>
+									<p>Phone: (916) 707-4373</p>
+									<p>Location: Shasta Lake, CA</p>
+								</div>
+							</div>
+						</motion.div>
+					</div>
+				</div>
+			</div>
+
+			{/* Vision Section - Full Width */}
+			<div className='bg-gray-100 py-16'>
+				<div className='max-w-7xl mx-auto px-4'>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						whileInView={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.8 }}
+						viewport={{ once: true }}
+						className='text-center'
+					>
+						<h3 className='text-3xl font-bold text-gray-900 mb-8'>
+							Our Vision
+						</h3>
+						<div className='max-w-4xl mx-auto'>
+							<p className='text-gray-700 leading-relaxed text-lg mb-8'>
+								We envision a world where the profound wisdom of Chinese
+								internal martial arts is preserved, understood, and practiced
+								with authenticity and depth. Our mission is to bridge the gap
+								between ancient knowledge and modern understanding, ensuring
+								that these invaluable traditions continue to flourish for future
+								generations.
+							</p>
+							<motion.div
+								initial={{ opacity: 0, scale: 0.8 }}
+								whileInView={{ opacity: 1, scale: 1 }}
+								transition={{ delay: 0.3, duration: 0.8 }}
+								viewport={{ once: true }}
+								className='text-center'
+							>
+								<p className='font-chinese text-3xl font-bold text-secondary-500 mb-4'>
+									劲功之道
+								</p>
+								<p className='font-chinese text-gray-600 italic text-lg'>
+									The Path of Internal Power Training
+								</p>
+							</motion.div>
+						</div>
+					</motion.div>
+				</div>
+			</div>
+		</div>
+	);
+};
+
+export default AboutPage;

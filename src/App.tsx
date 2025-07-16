@@ -28,6 +28,7 @@ import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
+import AboutPage from './pages/AboutPage';
 import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
@@ -135,6 +136,12 @@ function App() {
 					<Route
 						path='/classes'
 						element={<ClassesPage />}
+					/>
+
+					{/* About route - public route */}
+					<Route
+						path='/about'
+						element={<AboutPage />}
 					/>
 
 					{/* Blog routes - public routes */}

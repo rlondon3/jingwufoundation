@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { 
-	Plus, 
-	Search, 
-	Filter, 
-	Edit, 
-	Trash2, 
-	Eye, 
-	Calendar, 
-	User, 
+import {
+	Plus,
+	Search,
+	Filter,
+	Edit,
+	Trash2,
+	Eye,
+	Calendar,
+	User,
 	Tag as TagIcon,
-	ExternalLink
+	ExternalLink,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -17,7 +17,10 @@ import { blogService, BlogPost, BlogTag } from '../services/blogService';
 import BlogEditor from '../components/blog/BlogEditor';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
-import { deleteCloudinaryImage, deleteMultipleCloudinaryImages } from '../utils/cloudinaryUtils';
+import {
+	deleteCloudinaryImage,
+	deleteMultipleCloudinaryImages,
+} from '../utils/cloudinaryUtils';
 
 const AdminBlogPage = () => {
 	const { showToast } = useToast();
@@ -25,7 +28,9 @@ const AdminBlogPage = () => {
 	const [tags, setTags] = useState<BlogTag[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [searchQuery, setSearchQuery] = useState('');
-	const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'published'>('all');
+	const [statusFilter, setStatusFilter] = useState<
+		'all' | 'draft' | 'published'
+	>('all');
 	const [selectedTags, setSelectedTags] = useState<string[]>([]);
 	const [showEditor, setShowEditor] = useState(false);
 	const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
@@ -33,7 +38,7 @@ const AdminBlogPage = () => {
 	const [deleteDialog, setDeleteDialog] = useState({
 		isOpen: false,
 		postId: 0,
-		postTitle: ''
+		postTitle: '',
 	});
 
 	useEffect(() => {
@@ -45,7 +50,7 @@ const AdminBlogPage = () => {
 			setLoading(true);
 			const [postsData, tagsData] = await Promise.all([
 				blogService.getAllPosts(),
-				blogService.getAllTags()
+				blogService.getAllTags(),
 			]);
 			setPosts(postsData);
 			setTags(tagsData);
@@ -74,9 +79,9 @@ const AdminBlogPage = () => {
 	};
 
 	const handleTagSelect = (tagName: string) => {
-		setSelectedTags(prev => 
-			prev.includes(tagName) 
-				? prev.filter(tag => tag !== tagName)
+		setSelectedTags((prev) =>
+			prev.includes(tagName)
+				? prev.filter((tag) => tag !== tagName)
 				: [...prev, tagName]
 		);
 	};
@@ -102,35 +107,35 @@ const AdminBlogPage = () => {
 		setDeleteDialog({
 			isOpen: true,
 			postId: post.id,
-			postTitle: post.title
+			postTitle: post.title,
 		});
 	};
 
 	const confirmDelete = async () => {
 		try {
-			const postToDelete = posts.find(p => p.id === deleteDialog.postId);
-			
+			const postToDelete = posts.find((p) => p.id === deleteDialog.postId);
+
 			// Delete the post from backend
 			await blogService.deletePost(deleteDialog.postId);
-			
+
 			// Clean up Cloudinary images
 			const imagesToCleanup: string[] = [];
-			
+
 			if (postToDelete?.banner_image) {
 				imagesToCleanup.push(postToDelete.banner_image);
 			}
-			
+
 			if (postToDelete?.media_urls && postToDelete.media_urls.length > 0) {
 				imagesToCleanup.push(...postToDelete.media_urls);
 			}
-			
+
 			// Clean up images in background (don't block UI)
 			if (imagesToCleanup.length > 0) {
-				deleteMultipleCloudinaryImages(imagesToCleanup).catch(error => {
+				deleteMultipleCloudinaryImages(imagesToCleanup).catch((error) => {
 					console.warn('Failed to cleanup some Cloudinary images:', error);
 				});
 			}
-			
+
 			setDeleteDialog({ isOpen: false, postId: 0, postTitle: '' });
 			showToast('Blog post deleted successfully', 'success');
 			await fetchData();
@@ -160,8 +165,8 @@ const AdminBlogPage = () => {
 	};
 
 	const getStatusColor = (status: string) => {
-		return status === 'published' 
-			? 'bg-green-100 text-green-800' 
+		return status === 'published'
+			? 'bg-green-100 text-green-800'
 			: 'bg-yellow-100 text-yellow-800';
 	};
 
@@ -169,7 +174,7 @@ const AdminBlogPage = () => {
 		return new Date(dateString).toLocaleDateString('en-US', {
 			year: 'numeric',
 			month: 'short',
-			day: 'numeric'
+			day: 'numeric',
 		});
 	};
 
@@ -186,84 +191,90 @@ const AdminBlogPage = () => {
 
 	if (loading) {
 		return (
-			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
-				<div className="text-center">
-					<div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto"></div>
-					<p className="mt-4 text-gray-600">Loading blog posts...</p>
+			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<div className='text-center'>
+					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
+					<p className='mt-4 text-gray-600'>Loading blog posts...</p>
 				</div>
 			</div>
 		);
 	}
 
 	return (
-		<div className="min-h-screen bg-gray-50">
-			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+		<div className='min-h-screen bg-gray-50'>
+			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
 				{/* Header */}
-				<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-					<div className="flex items-center justify-between mb-4">
+				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+					<div className='flex items-center justify-between mb-4'>
 						<div>
-							<h1 className="text-2xl font-bold text-gray-900">Blog Management</h1>
-							<p className="text-gray-600">Create and manage blog posts</p>
+							<h1 className='text-2xl font-bold text-gray-900'>
+								Blog Management
+							</h1>
+							<p className='text-gray-600'>Create and manage blog posts</p>
 						</div>
-						<div className="flex gap-3">
+						<div className='flex gap-3'>
 							<Link
-								to="/blog"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="flex items-center gap-2 px-4 py-2 text-primary-600 border border-primary-600 rounded-lg hover:bg-primary-50 transition-colors"
+								to='/blog'
+								target='_blank'
+								rel='noopener noreferrer'
+								className='flex items-center gap-2 px-4 py-2 text-primary-600 border border-primary-600 rounded-lg hover:bg-primary-50 transition-colors'
 							>
-								<ExternalLink className="w-4 h-4" />
+								<ExternalLink className='w-4 h-4' />
 								View Public Blog
 							</Link>
 							<button
 								onClick={handleCreatePost}
-								className="flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+								className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 							>
-								<Plus className="w-4 h-4" />
+								<Plus className='w-4 h-4' />
 								Create Post
 							</button>
 						</div>
 					</div>
 
 					{/* Stats */}
-					<div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-						<div className="bg-gray-50 rounded-lg p-4">
-							<div className="text-sm text-gray-600">Total Posts</div>
-							<div className="text-2xl font-bold text-gray-900">{posts.length}</div>
-						</div>
-						<div className="bg-gray-50 rounded-lg p-4">
-							<div className="text-sm text-gray-600">Published</div>
-							<div className="text-2xl font-bold text-green-600">
-								{posts.filter(p => p.status === 'published').length}
+					<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
+						<div className='bg-gray-50 rounded-lg p-4'>
+							<div className='text-sm text-gray-600'>Total Posts</div>
+							<div className='text-2xl font-bold text-gray-900'>
+								{posts.length}
 							</div>
 						</div>
-						<div className="bg-gray-50 rounded-lg p-4">
-							<div className="text-sm text-gray-600">Drafts</div>
-							<div className="text-2xl font-bold text-yellow-600">
-								{posts.filter(p => p.status === 'draft').length}
+						<div className='bg-gray-50 rounded-lg p-4'>
+							<div className='text-sm text-gray-600'>Published</div>
+							<div className='text-2xl font-bold text-green-600'>
+								{posts.filter((p) => p.status === 'published').length}
 							</div>
 						</div>
-						<div className="bg-gray-50 rounded-lg p-4">
-							<div className="text-sm text-gray-600">Categories</div>
-							<div className="text-2xl font-bold text-primary-600">{tags.length}</div>
+						<div className='bg-gray-50 rounded-lg p-4'>
+							<div className='text-sm text-gray-600'>Drafts</div>
+							<div className='text-2xl font-bold text-yellow-600'>
+								{posts.filter((p) => p.status === 'draft').length}
+							</div>
+						</div>
+						<div className='bg-gray-50 rounded-lg p-4'>
+							<div className='text-sm text-gray-600'>Categories</div>
+							<div className='text-2xl font-bold text-primary-600'>
+								{tags.length}
+							</div>
 						</div>
 					</div>
 				</div>
 
 				{/* Search and Filters */}
-				<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-					<div className="flex flex-col lg:flex-row gap-4">
+				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+					<div className='flex flex-col lg:flex-row gap-4'>
 						{/* Search Bar */}
-						<div className="flex-1">
-							<div className="relative">
-								<Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+						<div className='flex-1'>
+							<div className='relative'>
+								<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
 								<input
-									type="text"
-									placeholder="Search blog posts..."
+									type='text'
+									placeholder='Search blog posts...'
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
 									onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-									className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+									className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								/>
 							</div>
 						</div>
@@ -271,27 +282,29 @@ const AdminBlogPage = () => {
 						{/* Status Filter */}
 						<select
 							value={statusFilter}
-							onChange={(e) => setStatusFilter(e.target.value as 'all' | 'draft' | 'published')}
-							className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+							onChange={(e) =>
+								setStatusFilter(e.target.value as 'all' | 'draft' | 'published')
+							}
+							className='px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 						>
-							<option value="all">All Status</option>
-							<option value="published">Published</option>
-							<option value="draft">Drafts</option>
+							<option value='all'>All Status</option>
+							<option value='published'>Published</option>
+							<option value='draft'>Drafts</option>
 						</select>
 
 						{/* Filter Button */}
 						<button
 							onClick={() => setShowFilters(!showFilters)}
-							className="flex items-center gap-2 px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+							className='flex items-center gap-2 px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors'
 						>
-							<Filter className="w-5 h-5" />
+							<Filter className='w-5 h-5' />
 							Tags
 						</button>
 
 						{/* Search Button */}
 						<button
 							onClick={handleSearch}
-							className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+							className='px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 						>
 							Search
 						</button>
@@ -303,12 +316,14 @@ const AdminBlogPage = () => {
 							initial={{ opacity: 0, height: 0 }}
 							animate={{ opacity: 1, height: 'auto' }}
 							exit={{ opacity: 0, height: 0 }}
-							className="mt-6 pt-6 border-t border-gray-200"
+							className='mt-6 pt-6 border-t border-gray-200'
 						>
-							<div className="mb-4">
-								<h3 className="text-sm font-medium text-gray-700 mb-3">Filter by Tags</h3>
-								<div className="flex flex-wrap gap-2">
-									{tags.map(tag => (
+							<div className='mb-4'>
+								<h3 className='text-sm font-medium text-gray-700 mb-3'>
+									Filter by Tags
+								</h3>
+								<div className='flex flex-wrap gap-2'>
+									{tags.map((tag) => (
 										<button
 											key={tag.tag_name}
 											onClick={() => handleTagSelect(tag.tag_name)}
@@ -324,10 +339,12 @@ const AdminBlogPage = () => {
 								</div>
 							</div>
 
-							{(searchQuery || statusFilter !== 'all' || selectedTags.length > 0) && (
+							{(searchQuery ||
+								statusFilter !== 'all' ||
+								selectedTags.length > 0) && (
 								<button
 									onClick={clearFilters}
-									className="text-sm text-primary-600 hover:text-primary-700"
+									className='text-sm text-primary-600 hover:text-primary-700'
 								>
 									Clear all filters
 								</button>
@@ -337,118 +354,131 @@ const AdminBlogPage = () => {
 				</div>
 
 				{/* Posts Table */}
-				<div className="bg-white rounded-lg shadow-sm overflow-hidden">
+				<div className='bg-white rounded-lg shadow-sm overflow-hidden'>
 					{posts.length === 0 ? (
-						<div className="text-center py-12">
-							<h3 className="text-xl font-medium text-gray-900 mb-2">No blog posts found</h3>
-							<p className="text-gray-600 mb-6">Create your first blog post to get started.</p>
+						<div className='text-center py-12'>
+							<h3 className='text-xl font-medium text-gray-900 mb-2'>
+								No blog posts found
+							</h3>
+							<p className='text-gray-600 mb-6'>
+								Create your first blog post to get started.
+							</p>
 							<button
 								onClick={handleCreatePost}
-								className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+								className='inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 							>
-								<Plus className="w-4 h-4" />
+								<Plus className='w-4 h-4' />
 								Create First Post
 							</button>
 						</div>
 					) : (
-						<div className="overflow-x-auto">
-							<table className="min-w-full divide-y divide-gray-200">
-								<thead className="bg-gray-50">
+						<div className='overflow-x-auto'>
+							<table className='min-w-full divide-y divide-gray-200'>
+								<thead className='bg-gray-50'>
 									<tr>
-										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Title
 										</th>
-										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Status
 										</th>
-										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Author
 										</th>
-										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Date
 										</th>
-										<th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Tags
 										</th>
-										<th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+										<th className='px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Actions
 										</th>
 									</tr>
 								</thead>
-								<tbody className="bg-white divide-y divide-gray-200">
+								<tbody className='bg-white divide-y divide-gray-200'>
 									{posts.map((post) => (
-										<tr key={post.id} className="hover:bg-gray-50">
-											<td className="px-6 py-4">
+										<tr
+											key={post.id}
+											className='hover:bg-gray-50'
+										>
+											<td className='px-6 py-4'>
 												<div>
-													<div className="text-sm font-medium text-gray-900 max-w-xs truncate">
+													<div className='text-sm font-medium text-gray-900 max-w-xs truncate'>
 														{post.title}
 													</div>
-													<div className="text-sm text-gray-500 max-w-xs truncate">
+													<div className='text-sm text-gray-500 max-w-xs truncate'>
 														{post.excerpt}
 													</div>
 												</div>
 											</td>
-											<td className="px-6 py-4 whitespace-nowrap">
-												<span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(post.status)}`}>
+											<td className='px-6 py-4 whitespace-nowrap'>
+												<span
+													className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
+														post.status
+													)}`}
+												>
 													{post.status}
 												</span>
 											</td>
-											<td className="px-6 py-4 whitespace-nowrap">
-												<div className="flex items-center">
-													<User className="w-4 h-4 text-gray-400 mr-2" />
-													<span className="text-sm text-gray-900">{post.author}</span>
+											<td className='px-6 py-4 whitespace-nowrap'>
+												<div className='flex items-center'>
+													<User className='w-4 h-4 text-gray-400 mr-2' />
+													<span className='text-sm text-gray-900'>
+														{post.author}
+													</span>
 												</div>
 											</td>
-											<td className="px-6 py-4 whitespace-nowrap">
-												<div className="flex items-center text-sm text-gray-500">
-													<Calendar className="w-4 h-4 mr-2" />
+											<td className='px-6 py-4 whitespace-nowrap'>
+												<div className='flex items-center text-sm text-gray-500'>
+													<Calendar className='w-4 h-4 mr-2' />
 													{formatDate(post.published_at || post.created_at)}
 												</div>
 											</td>
-											<td className="px-6 py-4">
-												<div className="flex flex-wrap gap-1">
-													{post.tags?.slice(0, 2).map(tag => (
+											<td className='px-6 py-4'>
+												<div className='flex flex-wrap gap-1'>
+													{post.tags?.slice(0, 2).map((tag) => (
 														<span
 															key={tag}
-															className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-primary-100 text-primary-800"
+															className='inline-flex items-center px-2 py-1 rounded-full text-xs bg-primary-100 text-primary-800'
 														>
-															<TagIcon className="w-3 h-3 mr-1" />
+															<TagIcon className='w-3 h-3 mr-1' />
 															{tag}
 														</span>
 													))}
 													{post.tags && post.tags.length > 2 && (
-														<span className="text-xs text-gray-500">
+														<span className='text-xs text-gray-500'>
 															+{post.tags.length - 2}
 														</span>
 													)}
 												</div>
 											</td>
-											<td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-												<div className="flex justify-end gap-2">
+											<td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium'>
+												<div className='flex justify-end gap-2'>
 													{post.status === 'published' && (
 														<Link
 															to={`/blog/${post.slug}`}
-															target="_blank"
-															rel="noopener noreferrer"
-															className="text-blue-600 hover:text-blue-900"
-															title="View public post"
+															target='_blank'
+															rel='noopener noreferrer'
+															className='text-gray-500 hover:text-blue-500'
+															title='View public post'
 														>
-															<Eye className="w-4 h-4" />
+															<Eye className='w-4 h-4' />
 														</Link>
 													)}
 													<button
 														onClick={() => handleEditPost(post)}
-														className="text-primary-600 hover:text-primary-900"
-														title="Edit post"
+														className='text-gray-500 hover:text-secondary-500'
+														title='Edit post'
 													>
-														<Edit className="w-4 h-4" />
+														<Edit className='w-4 h-4' />
 													</button>
 													<button
 														onClick={() => handleDeletePost(post)}
-														className="text-red-600 hover:text-red-900"
-														title="Delete post"
+														className='text-gray-500 hover:text-red-500'
+														title='Delete post'
 													>
-														<Trash2 className="w-4 h-4" />
+														<Trash2 className='w-4 h-4' />
 													</button>
 												</div>
 											</td>
@@ -464,11 +494,11 @@ const AdminBlogPage = () => {
 			{/* Confirm Dialog */}
 			<ConfirmDialog
 				isOpen={deleteDialog.isOpen}
-				title="Delete Blog Post"
+				title='Delete Blog Post'
 				message={`Are you sure you want to delete "${deleteDialog.postTitle}"? This action cannot be undone and will also remove all associated images.`}
-				confirmText="Delete"
-				cancelText="Cancel"
-				variant="danger"
+				confirmText='Delete'
+				cancelText='Cancel'
+				variant='danger'
 				onConfirm={confirmDelete}
 				onCancel={cancelDelete}
 			/>

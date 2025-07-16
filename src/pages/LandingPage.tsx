@@ -19,6 +19,8 @@ import visionImg from '../assets/visionImg.png';
 import raphael from '../assets/raphael.jpg';
 import logo from '../assets/logo.png';
 import lily from '../assets/lily.jpeg';
+import xingyi from '../assets/xingyi.jpeg';
+import taijiquan from '../assets/taijiquan.jpeg';
 const backgrounds = [visionImg, bannerImg, aboutImg];
 
 const LandingPage = () => {
@@ -66,15 +68,15 @@ const LandingPage = () => {
 
 		const updateScrollDirection = () => {
 			const scrollY = window.scrollY;
-			
+
 			// Only update if we've scrolled more than 10px
 			if (Math.abs(scrollY - lastScrollY) < 10) {
 				ticking = false;
 				return;
 			}
-			
+
 			const direction = scrollY > lastScrollY ? 'down' : 'up';
-			
+
 			if (direction !== scrollDirection) {
 				setScrollDirection(direction);
 			}
@@ -236,16 +238,16 @@ const LandingPage = () => {
 			<motion.nav
 				className='bg-black/20 backdrop-blur-sm z-50'
 				initial={{ opacity: 0, y: -50 }}
-				animate={{ 
-					opacity: 1, 
-					y: scrollDirection === 'down' ? -64 : 0  // -64px is the height of the navbar (h-16 = 4rem = 64px)
+				animate={{
+					opacity: 1,
+					y: scrollDirection === 'down' ? -64 : 0, // -64px is the height of the navbar (h-16 = 4rem = 64px)
 				}}
 				transition={{ duration: 0.3, ease: 'easeInOut' }}
-				style={{ 
+				style={{
 					position: 'fixed',
 					top: 0,
 					left: 0,
-					right: 0
+					right: 0,
 				}}
 			>
 				<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
@@ -282,24 +284,12 @@ const LandingPage = () => {
 							>
 								Home
 							</a>
-							<a
-								href='#about'
+							<Link
+								to='/about'
 								className='text-white/80 hover:text-white transition-colors'
 							>
 								About
-							</a>
-							<a
-								href='#research'
-								className='text-white/80 hover:text-white transition-colors'
-							>
-								Research
-							</a>
-							<a
-								href='#vision'
-								className='text-white/80 hover:text-white transition-colors'
-							>
-								Vision
-							</a>
+							</Link>
 							<Link
 								to='/classes'
 								className='text-white/80 hover:text-white transition-colors'
@@ -363,33 +353,18 @@ const LandingPage = () => {
 							>
 								Home
 							</motion.a>
-							<motion.a
-								href='#about'
-								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
-								onClick={() => setIsMobileMenuOpen(false)}
+							<motion.div
 								whileHover={{ x: 10 }}
 								transition={{ duration: 0.2 }}
 							>
-								About
-							</motion.a>
-							<motion.a
-								href='#research'
-								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
-								onClick={() => setIsMobileMenuOpen(false)}
-								whileHover={{ x: 10 }}
-								transition={{ duration: 0.2 }}
-							>
-								Research
-							</motion.a>
-							<motion.a
-								href='#vision'
-								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
-								onClick={() => setIsMobileMenuOpen(false)}
-								whileHover={{ x: 10 }}
-								transition={{ duration: 0.2 }}
-							>
-								Vision
-							</motion.a>
+								<Link
+									to='/about'
+									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+									onClick={() => setIsMobileMenuOpen(false)}
+								>
+									About
+								</Link>
+							</motion.div>
 							<motion.div
 								whileHover={{ x: 10 }}
 								transition={{ duration: 0.2 }}
@@ -447,15 +422,14 @@ const LandingPage = () => {
 						transition={{ duration: 0.8 }}
 					>
 						<h1 className='text-5xl font-bold text-white mb-6'>
-							Discovering Human Potential through
-							<span className='block text-secondary-500 mt-2'>
-								Chinese Internal Martial Arts
-							</span>
+							Discovering Human{' '}
+							<span className='text-secondary-500 mt-2'>Potential</span>
 						</h1>
 						<p className='text-xl text-white/90 mb-8 max-w-3xl mx-auto'>
-							The Jing Wu Foundation is a nonprofit organization dedicated to
-							preserving and advancing traditional Chinese culture through
-							rigorous research into Chinese Internal Martial Arts.
+							A nonprofit dedicated to preserving authentic Chinese internal
+							martial arts. Learn traditional Xingyiquan, Taijiquan, and
+							cultural practices from certified instructors in a supportive,
+							mission-driven environment.
 						</p>
 						<div className='flex justify-center gap-4'>
 							<Link
@@ -490,7 +464,7 @@ const LandingPage = () => {
 						className='text-center mb-16'
 					>
 						<h2 className='text-3xl font-bold text-white mb-4'>
-							About the Jing Wu Foundation
+							What are Chinese Internal Arts?
 						</h2>
 						<p className='text-xl text-white/80 max-w-3xl mx-auto'>
 							Exploring Human Potential through Authentic Practice and Rigorous
@@ -506,119 +480,22 @@ const LandingPage = () => {
 						className='prose prose-lg prose-invert mx-auto mb-16'
 					>
 						<p className='text-white/80 text-center'>
-							The Jing Wu Foundation is dedicated to exploring and sharing the
-							remarkable possibilities of human development through traditional
-							Chinese Internal Martial Arts. We believe that extraordinary
-							physical and mental abilities represent natural human potential
-							waiting to be awakened through dedicated practice and proper
-							guidance. Our mission is to preserve, study, and teach these
-							time-honored methods while bridging ancient wisdom with modern
-							understanding. Through careful research and authentic training, we
-							invite practitioners to discover what becomes possible when mind
-							and body work in harmony. Whether you're a curious beginner or an
-							experienced practitioner, we welcome you to explore these profound
-							arts that have quietly transformed lives for generations. Join us
-							in rediscovering what humans are truly capable of achieving.
+							What are Chinese Internal Arts? These are traditional practices
+							that focus on developing internal power through mind-body
+							integration. Unlike external martial arts that emphasize physical
+							strength and technique, internal arts cultivate qi (vital energy)
+							and develop extraordinary abilities through dedicated practice.
+							These time-honored methods include Xingyiquan, Taijiquan, and
+							Baguazhang, each offering unique approaches to discovering human
+							potential. Through careful study and authentic training,
+							practitioners learn to harmonize mind and body, accessing natural
+							abilities that may seem extraordinary but represent our true
+							capabilities. Whether you're seeking health benefits, martial
+							skills, or personal development, these profound arts offer
+							transformative experiences that have quietly changed lives for
+							generations.
 						</p>
 					</motion.div>
-
-					<div className='grid grid-cols-1 md:grid-cols-2 gap-12 mb-16'>
-						<motion.div
-							initial='hidden'
-							whileInView='visible'
-							viewport={{ once: true, amount: 0.3 }}
-							variants={slideInLeft}
-						>
-							<h3 className='text-2xl font-bold text-white mb-4'>
-								Our Origin Story
-							</h3>
-							<p className='text-white/80'>
-								While officially founded in 2023, our journey began in 2014 when
-								Director Raphael Smith witnessed extraordinary internal power
-								from a little-known master. This encounter sparked a fundamental
-								question that would shape our mission: "How does this practice
-								(neigong) look for a beginner?"
-							</p>
-							<p className='text-white/80 mt-4'>
-								After fifteen years of researching and studying with masters
-								throughout Asia, Raphael recognized that access to these
-								transformative arts was often hindered by unnecessary
-								obstacles—inconsistent curriculum, doctrinal rigidity, and other
-								barriers that prevented students from developing practical
-								internal skills.
-							</p>
-						</motion.div>
-
-						<motion.div
-							initial='hidden'
-							whileInView='visible'
-							viewport={{ once: true, amount: 0.3 }}
-							variants={slideInRight}
-						>
-							<h3 className='text-2xl font-bold text-white mb-4'>
-								The Jing Wu Method
-							</h3>
-							<motion.div
-								className='space-y-4'
-								variants={staggerContainer}
-							>
-								{[
-									{
-										icon: (
-											<img
-												src={logo}
-												className='w-12 h-12'
-											/>
-										),
-										title: 'Questioning',
-										description: 'Critical inquiry drives understanding',
-									},
-									{
-										icon: (
-											<img
-												src={logo}
-												className='w-12 h-12'
-											/>
-										),
-										title: 'Scaffolding',
-										description:
-											'Building skills systematically and accessibly',
-									},
-									{
-										icon: (
-											<img
-												src={logo}
-												className='w-12 h-12'
-											/>
-										),
-										title: 'Standardizing',
-										description: 'Creating reproducible, measurable outcomes',
-									},
-								].map((item, index) => (
-									<motion.div
-										key={index}
-										className='flex items-start gap-4'
-										variants={fadeInUp}
-										whileHover={{ x: 10, transition: { duration: 0.2 } }}
-									>
-										<motion.div
-											className='mt-1'
-											whileHover={{ scale: 1.2, rotate: 360 }}
-											transition={{ duration: 0.3 }}
-										>
-											{item.icon}
-										</motion.div>
-										<div>
-											<h4 className='text-lg font-semibold text-white'>
-												{item.title}
-											</h4>
-											<p className='text-white/80'>{item.description}</p>
-										</div>
-									</motion.div>
-								))}
-							</motion.div>
-						</motion.div>
-					</div>
 
 					{/* Leadership Team */}
 					<motion.div
@@ -632,30 +509,30 @@ const LandingPage = () => {
 							className='text-2xl font-bold text-white text-center mb-8'
 							variants={fadeInUp}
 						>
-							Our Leadership Team
+							The Internal Arts We Specialize In
 						</motion.h3>
 						<div className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
 							{[
 								{
-									name: 'Raphael Smith',
-									title: 'Director & Head Instructor',
-									backgroundImage: raphael,
+									name: 'Song Style Xingyiquan',
+									title: 'The Art of Form and Intent',
+									backgroundImage: xingyi,
 									credentials: [
-										'5th Generation Song Family Boxing Lineage Holder',
-										"5th Duan, China's Wushu Association",
-										'Certified Coach, Beijing Xingyiquan Research Association',
-										'Multi Champion, International Wushu Competitions(China)',
+										'Based on the movements of twelve animals',
+										'Emphasizes explosive power and direct linear attacks',
+										'Develops internal strength through five elements theory',
+										'Cultivates mind-body unity through form and intention',
 									],
 								},
 								{
-									name: 'Chang Linglin',
-									title: 'Chief Financial Officer & Chinese Culture Director',
-									backgroundImage: lily,
+									name: 'Chen Style Taijiquan Practical Method',
+									title: 'The Art of Poles',
+									backgroundImage: taijiquan,
 									credentials: [
-										'BA, University of Colorado Denver',
-										'BA, China Agricultural University',
-										'Experienced Translator',
-										'Artist in Chinese Brush Painting and Calligraphy',
+										'Ancient art emphasizing the interplay of softness and hardness',
+										'Combines martial application with health cultivation',
+										'Develops internal energy through yin/yang theory',
+										'Cultivates one\'s natural ability to be "according to" the nature of things',
 									],
 								},
 							].map((person, index) => {
@@ -664,17 +541,19 @@ const LandingPage = () => {
 								return (
 									<motion.div
 										key={index}
-										className='relative group h-64 cursor-pointer overflow-hidden'
+										className={`relative group cursor-pointer overflow-hidden ${
+											isExpanded ? 'h-auto min-h-96' : 'h-64'
+										}`}
 										variants={cardVariants}
 										onClick={() => handleLeaderCardClick(index)}
 									>
 										{/* Circle State - Default */}
 										<motion.div
-											className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
-												isExpanded ? 'opacity-0' : 'opacity-100'
+											className={`absolute inset-0 flex items-center justify-center ${
+												isExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
 											}`}
-											initial={{ opacity: 1 }}
-											transition={{ duration: 0.3 }}
+											animate={{ opacity: isExpanded ? 0 : 1 }}
+											transition={{ duration: 0.4, ease: 'easeInOut' }}
 										>
 											<motion.div
 												className='w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 rounded-full overflow-hidden relative mx-auto'
@@ -687,8 +566,8 @@ const LandingPage = () => {
 												transition={{ duration: 0.3 }}
 											>
 												{/* Name overlay on circle */}
-												<div className='absolute inset-0 flex items-end justify-center pb-8'>
-													<h4 className='text-xl font-bold text-white text-center px-4'>
+												<div className='absolute inset-0 flex items-center justify-center p-6'>
+													<h4 className='text-lg font-bold text-white text-center leading-tight'>
 														{person.name}
 													</h4>
 												</div>
@@ -703,9 +582,9 @@ const LandingPage = () => {
 
 										{/* Card State - On Click */}
 										<motion.div
-											className={`absolute inset-0 rounded-lg p-6 transition-opacity duration-300 ${
-												isExpanded ? 'opacity-100' : 'opacity-0'
-											}`}
+											className={`absolute inset-0 rounded-lg p-6 ${
+												isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+											} ${isExpanded ? 'h-auto min-h-96' : ''}`}
 											style={{
 												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
 												backgroundSize: 'cover',
@@ -713,14 +592,8 @@ const LandingPage = () => {
 											}}
 											initial={{
 												opacity: 0,
-												scale: 0.8,
+												scale: 0.9,
 												borderRadius: '50%',
-												width: '256px',
-												height: '256px',
-												left: '50%',
-												top: '50%',
-												x: '-50%',
-												y: '-50%',
 											}}
 											animate={
 												isExpanded
@@ -728,25 +601,25 @@ const LandingPage = () => {
 															opacity: 1,
 															scale: 1,
 															borderRadius: '8px',
-															width: '100%',
-															height: '100%',
-															left: '0%',
-															top: '0%',
-															x: '0%',
-															y: '0%',
 													  }
-													: {}
+													: {
+															opacity: 0,
+															scale: 0.9,
+															borderRadius: '50%',
+													  }
 											}
 											transition={{
-												duration: 0.3,
-												ease: 'easeOut',
-												borderRadius: { duration: 0.3 },
+												duration: 0.4,
+												ease: 'easeInOut',
 											}}
 										>
-											<div
-												className={`transition-opacity duration-300 delay-200 ${
-													isExpanded ? 'opacity-100' : 'opacity-0'
-												}`}
+											<motion.div
+												animate={{ opacity: isExpanded ? 1 : 0 }}
+												transition={{ 
+													duration: 0.3, 
+													delay: isExpanded ? 0.2 : 0,
+													ease: 'easeInOut' 
+												}}
 											>
 												{/* Close button */}
 												{isExpanded && (
@@ -766,11 +639,11 @@ const LandingPage = () => {
 												<p className='text-secondary-500 mb-4'>
 													{person.title}
 												</p>
-												<ul className='text-white/80 space-y-2'>
+												<ul className='text-white/80 space-y-2 pb-4'>
 													{person.credentials.map((credential, credIndex) => (
 														<li
 															key={credIndex}
-															className={`text-sm transition-opacity duration-200 ${
+															className={`text-sm leading-relaxed transition-opacity duration-200 ${
 																isExpanded ? 'opacity-100' : 'opacity-0'
 															}`}
 															style={{
@@ -783,7 +656,7 @@ const LandingPage = () => {
 														</li>
 													))}
 												</ul>
-											</div>
+											</motion.div>
 										</motion.div>
 									</motion.div>
 								);
@@ -806,7 +679,8 @@ const LandingPage = () => {
 						viewport={{ once: true }}
 						variants={fadeInUp}
 					>
-						Our Research Approach
+						Why lineage is important for preservation of traditional Chinese
+						arts?
 					</motion.h2>
 					<motion.div
 						className='grid grid-cols-1 md:grid-cols-3 gap-12'
@@ -818,21 +692,21 @@ const LandingPage = () => {
 						{[
 							{
 								icon: <Scroll className='w-8 h-8 text-secondary-500' />,
-								title: 'Linguistic Analysis & Classical Context',
+								title: 'Authentic Transmission',
 								description:
-									'We examine historical texts and classical terminology to understand the authentic foundations of internal martial arts practices.',
+									'Lineage ensures that techniques and principles are passed down accurately from master to student, maintaining the integrity of the original teachings.',
 							},
 							{
 								icon: <Users className='w-8 h-8 text-secondary-500' />,
-								title: 'Lineage Documentation & Oral Transmission',
+								title: 'Living Tradition',
 								description:
-									'Through comprehensive interviews and study of established lineages, we document the clear transmission of neigong.',
+									'Direct teacher-student relationships preserve subtle nuances and corrections that cannot be captured in books or videos alone.',
 							},
 							{
 								icon: <Brain className='w-8 h-8 text-secondary-500' />,
-								title: 'Objective Measurement & Translation',
+								title: 'Cultural Context',
 								description:
-									'We work to demystify neigong by developing measurable, reproducible methods for modern practitioners.',
+									'Proper lineage maintains the philosophical and cultural foundations that give these arts their depth and meaning.',
 							},
 						].map((item, index) => (
 							<motion.div
@@ -875,12 +749,12 @@ const LandingPage = () => {
 							viewport={{ once: true, amount: 0.3 }}
 							variants={slideInLeft}
 						>
-							<h2 className='text-3xl font-bold mb-6'>Our Vision</h2>
+							<h2 className='text-3xl font-bold mb-6'>
+								Try in person or online
+							</h2>
 							<p className='text-xl text-white/80 mb-8'>
-								To bridge the gap between ancient wisdom and contemporary
-								understanding, making the profound benefits of Chinese Internal
-								Martial Arts accessible through evidence-based research and
-								clear transmission of authentic practices.
+								Join our classes whether you're a complete beginner or
+								experienced practitioner.
 							</p>
 							<motion.p
 								className='text-2xl font-chinese text-secondary-400'
@@ -899,11 +773,14 @@ const LandingPage = () => {
 							viewport={{ once: true, amount: 0.3 }}
 							variants={slideInRight}
 						>
-							<h2 className='text-3xl font-bold mb-6'>Start Your Journey</h2>
+							<h2 className='text-3xl font-bold mb-6'>
+								Flexible Learning Options
+							</h2>
 							<p className='text-xl text-white/80 mb-8'>
-								Access our comprehensive e-learning platform and begin your
-								journey into Chinese Internal Martial Arts with expert guidance
-								and structured curriculum.
+								Choose from in-person classes in Shasta County, California, or
+								join our online sessions from anywhere in the world. Our
+								structured curriculum accommodates all skill levels with expert
+								guidance and community support.
 							</p>
 							<div className='flex flex-col sm:flex-row gap-4'>
 								<motion.div

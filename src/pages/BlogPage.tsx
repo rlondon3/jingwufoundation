@@ -12,7 +12,7 @@ import {
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { blogService, BlogPost, BlogTag } from '../services/blogService';
-import aboutImg from '../assets/aboutImg.jpeg';
+import xingyi2 from '../assets/Xingyi2.jpg';
 
 const BlogPage = () => {
 	const navigate = useNavigate();
@@ -111,14 +111,16 @@ const BlogPage = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			{/* Hero Section */}
-			<div className='relative h-64 overflow-hidden'>
+			<div className='relative h-80 overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-center'
 					style={{
-						backgroundImage: `url(${aboutImg})`,
+						backgroundImage: `url(${xingyi2})`,
+						backgroundSize: '120%',
+						backgroundPosition: 'center 30%',
 					}}
 				/>
-				<div className='absolute inset-0 bg-black/60' />
+				<div className='absolute inset-0 bg-black/75' />
 
 				{/* Back to Home Button */}
 				<div className='absolute top-6 left-6 z-10'>
@@ -171,7 +173,7 @@ const BlogPage = () => {
 											placeholder='Search blog posts by title or keywords...'
 											value={searchQuery}
 											onChange={(e) => setSearchQuery(e.target.value)}
-											onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+											onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
 											className='w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 										/>
 									</div>
