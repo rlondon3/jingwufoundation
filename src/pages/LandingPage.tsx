@@ -431,7 +431,20 @@ const LandingPage = () => {
 							cultural practices from certified instructors in a supportive,
 							mission-driven environment.
 						</p>
-						<div className='flex justify-center gap-4'>
+
+						{/* Call to Action Section */}
+						<motion.div
+							initial={{ opacity: 0, y: 20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8, delay: 0.3 }}
+							className='mb-8 text-center max-w-3xl mx-auto'
+						>
+							<h2 className='text-2xl font-bold text-white mb-3'>
+								Ready to Start Your Martial Arts Journey?
+							</h2>
+						</motion.div>
+
+						<div className='flex justify-center gap-4 mb-8'>
 							<Link
 								to='/app'
 								className='bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2'
@@ -445,6 +458,12 @@ const LandingPage = () => {
 							>
 								Book Session
 							</Link>
+						</div>
+
+						<div className='text-center'>
+							<p className='text-white/80 text-sm'>
+								First week free for in-person courses • Beginner-friendly
+							</p>
 						</div>
 					</motion.div>
 				</div>
@@ -550,7 +569,9 @@ const LandingPage = () => {
 										{/* Circle State - Default */}
 										<motion.div
 											className={`absolute inset-0 flex items-center justify-center ${
-												isExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+												isExpanded
+													? 'opacity-0 pointer-events-none'
+													: 'opacity-100'
 											}`}
 											animate={{ opacity: isExpanded ? 0 : 1 }}
 											transition={{ duration: 0.4, ease: 'easeInOut' }}
@@ -583,7 +604,9 @@ const LandingPage = () => {
 										{/* Card State - On Click */}
 										<motion.div
 											className={`absolute inset-0 rounded-lg p-6 ${
-												isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+												isExpanded
+													? 'opacity-100'
+													: 'opacity-0 pointer-events-none'
 											} ${isExpanded ? 'h-auto min-h-96' : ''}`}
 											style={{
 												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
@@ -615,10 +638,10 @@ const LandingPage = () => {
 										>
 											<motion.div
 												animate={{ opacity: isExpanded ? 1 : 0 }}
-												transition={{ 
-													duration: 0.3, 
+												transition={{
+													duration: 0.3,
 													delay: isExpanded ? 0.2 : 0,
-													ease: 'easeInOut' 
+													ease: 'easeInOut',
 												}}
 											>
 												{/* Close button */}

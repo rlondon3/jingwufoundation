@@ -11,7 +11,7 @@ import {
 	ChevronRight,
 	ArrowLeft,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import bookingService, {
 	Booking,
@@ -1080,6 +1080,15 @@ const WorkshopsPage = () => {
 																	{classItem.description}
 																</div>
 															)}
+															
+															<div className='mt-3 pt-3 border-t border-gray-200'>
+																<Link
+																	to='/classes'
+																	className='inline-flex items-center text-sm text-primary-600 hover:text-primary-700 font-medium'
+																>
+																	More info
+																</Link>
+															</div>
 														</div>
 													) : null
 												);
