@@ -538,7 +538,7 @@ const LandingPage = () => {
 									backgroundImage: xingyi,
 									credentials: [
 										'Based on the movements of twelve animals',
-										'Emphasizes explosive power and direct linear attacks',
+										'Emphasizes explosive power and direct linear techniques',
 										'Develops internal strength through five elements theory',
 										'Cultivates mind-body unity through form and intention',
 									],
