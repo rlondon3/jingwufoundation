@@ -3,16 +3,15 @@ import {
 	Search,
 	Filter,
 	Calendar,
-	User,
 	Tag,
 	ArrowRight,
-	Eye,
 	ArrowLeft,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { blogService, BlogPost, BlogTag } from '../services/blogService';
 import xingyi2 from '../assets/Xingyi2.jpg';
+import logo from '../assets/logo.png';
 
 const BlogPage = () => {
 	const navigate = useNavigate();
@@ -309,8 +308,12 @@ const BlogPage = () => {
 											{/* Meta */}
 											<div className='flex items-center justify-between text-sm text-gray-500 mb-4'>
 												<div className='flex items-center gap-4'>
-													<div className='flex items-center gap-1'>
-														<User className='w-4 h-4' />
+													<div className='flex items-center gap-0.5'>
+														<img 
+															src={logo} 
+															alt="Author avatar" 
+															className='w-8 h-8 rounded-full object-contain'
+														/>
 														{post.author}
 													</div>
 													<div className='flex items-center gap-1'>

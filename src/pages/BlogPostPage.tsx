@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, User, Tag, Share2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
+import logo from '../assets/logo.png';
 
 const BlogPostPage = () => {
 	const { slug } = useParams<{ slug: string }>();
@@ -198,8 +199,12 @@ const BlogPostPage = () => {
 
 						{/* Meta */}
 						<div className="flex flex-wrap items-center gap-6 text-gray-600 mb-6">
-							<div className="flex items-center gap-2">
-								<User className="w-5 h-5" />
+							<div className="flex items-center gap-0.5">
+								<img 
+									src={logo} 
+									alt="Author avatar" 
+									className="w-10 h-10 rounded-full object-contain"
+								/>
 								<span>{post.author}</span>
 							</div>
 							<div className="flex items-center gap-2">
