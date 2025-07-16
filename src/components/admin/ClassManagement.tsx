@@ -20,6 +20,7 @@ import classService, {
 	ClassEnrollment,
 } from '../../services/classService';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { useToast } from '../../contexts/ToastContext';
 
 interface ClassManagementProps {
 	className?: string;
@@ -28,6 +29,7 @@ interface ClassManagementProps {
 const ClassManagement: React.FC<ClassManagementProps> = ({
 	className = '',
 }) => {
+	const { showToast } = useToast();
 	const [classes, setClasses] = useState<Class[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [showModal, setShowModal] = useState(false);
@@ -66,6 +68,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 		requires_membership: false,
 		waitlist_enabled: true,
 		is_published: false,
+		video_embed_url: '',
 		sessions: [
 			{
 				day_of_week: 'monday',
@@ -125,6 +128,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			requires_membership: false,
 			waitlist_enabled: true,
 			is_published: false,
+			video_embed_url: '',
 			sessions: [
 				{
 					day_of_week: 'monday',
@@ -204,6 +208,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			requires_membership: classItem.requires_membership,
 			waitlist_enabled: classItem.waitlist_enabled,
 			is_published: classItem.is_published,
+			video_embed_url: classItem.video_embed_url || '',
 			// Handle sessions - use existing sessions or create from legacy data
 			sessions:
 				classItem.sessions && classItem.sessions.length > 0
@@ -279,8 +284,10 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 
 			if (modalMode === 'create') {
 				await classService.createClass(formData);
+				showToast('Class has been successfully created', 'success');
 			} else if (modalMode === 'edit' && selectedClass) {
 				await classService.updateClass(selectedClass.id, formData);
+				showToast('Class has been successfully updated', 'success');
 			}
 
 			setShowModal(false);
@@ -739,6 +746,27 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 														rows={3}
 														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
 													/>
+												</div>
+
+												<div>
+													<label className='block text-sm font-medium text-gray-700 mb-1'>
+														Video Embed URL (Optional)
+													</label>
+													<input
+														type='url'
+														value={formData.video_embed_url}
+														onChange={(e) =>
+															setFormData((prev) => ({
+																...prev,
+																video_embed_url: e.target.value,
+															}))
+														}
+														placeholder='https://www.youtube.com/embed/...'
+														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
+													/>
+													<p className='text-xs text-gray-500 mt-1'>
+														Enter a YouTube or Vimeo embed URL to display a video for this class
+													</p>
 												</div>
 
 												<div className='grid grid-cols-2 gap-4'>

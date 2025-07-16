@@ -5,6 +5,12 @@
 @layer base {
 	body {
 		@apply antialiased text-gray-900 font-sans;
+		/* Override any inline styles that might constrain body width */
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		font-family: inherit !important;
+		background-color: inherit !important;
 	}
 }
 
@@ -23,5 +29,99 @@
 
 	.btn-accent {
 		@apply bg-accent-500 text-white hover:bg-accent-600;
+	}
+
+	/* 3D Card Flip Styles */
+	.perspective-1000 {
+		perspective: 1000px;
+	}
+
+	.transform-style-preserve-3d {
+		transform-style: preserve-3d;
+	}
+
+	.backface-hidden {
+		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+	}
+
+	.rotate-y-180 {
+		transform: rotateY(180deg);
+	}
+
+	/* Additional flip animation styles */
+	.flip-card {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		transform-style: preserve-3d;
+		transition: transform 0.7s;
+	}
+
+	.flip-card.flipped {
+		transform: rotateY(180deg);
+	}
+
+	.flip-card-front,
+	.flip-card-back {
+		position: absolute;
+		width: 100%;
+		height: 100%;
+		backface-visibility: hidden;
+		-webkit-backface-visibility: hidden;
+	}
+
+	.flip-card-back {
+		transform: rotateY(180deg);
+	}
+
+	/* Auto-hide navbar on scroll */
+	.navbar-autohide {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		transition: transform 0.3s ease-in-out;
+		transform: translateY(0);
+	}
+
+	.navbar-autohide.scrolled-down {
+		transform: translateY(-100%);
+	}
+
+	.navbar-autohide.scrolled-up {
+		transform: translateY(0);
+	}
+
+	/* Smooth scroll behavior */
+	html {
+		scroll-behavior: smooth;
+	}
+
+	/* Hide navbar on scroll using CSS only */
+	body {
+		scroll-behavior: smooth;
+	}
+
+	/* Alternative pure CSS approach using scroll-driven animations */
+	@supports (animation-timeline: scroll()) {
+		.navbar-scroll-hide {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			animation: navbar-hide-on-scroll linear both;
+			animation-timeline: scroll();
+			animation-range: 0 200px;
+		}
+
+		@keyframes navbar-hide-on-scroll {
+			0% {
+				transform: translateY(0);
+			}
+			100% {
+				transform: translateY(-100%);
+			}
+		}
 	}
 }

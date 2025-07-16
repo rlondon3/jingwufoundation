@@ -28,6 +28,7 @@ const LandingPage = () => {
 	const [expandedLeaderCard, setExpandedLeaderCard] = useState<number | null>(
 		null
 	);
+	const [scrollDirection, setScrollDirection] = useState('up');
 
 	const leadershipVariants = {
 		hidden: {
@@ -57,6 +58,40 @@ const LandingPage = () => {
 
 		return () => unsubscribe();
 	}, [scrollYProgress]);
+
+	// Simple scroll direction detection
+	useEffect(() => {
+		let lastScrollY = window.scrollY;
+		let ticking = false;
+
+		const updateScrollDirection = () => {
+			const scrollY = window.scrollY;
+			
+			// Only update if we've scrolled more than 10px
+			if (Math.abs(scrollY - lastScrollY) < 10) {
+				ticking = false;
+				return;
+			}
+			
+			const direction = scrollY > lastScrollY ? 'down' : 'up';
+			
+			if (direction !== scrollDirection) {
+				setScrollDirection(direction);
+			}
+			lastScrollY = scrollY > 0 ? scrollY : 0;
+			ticking = false;
+		};
+
+		const handleScroll = () => {
+			if (!ticking) {
+				requestAnimationFrame(updateScrollDirection);
+				ticking = true;
+			}
+		};
+
+		window.addEventListener('scroll', handleScroll, { passive: true });
+		return () => window.removeEventListener('scroll', handleScroll);
+	}, [scrollDirection]);
 
 	// Close mobile menu when clicking outside
 	useEffect(() => {
@@ -199,10 +234,19 @@ const LandingPage = () => {
 
 			{/* Navigation */}
 			<motion.nav
-				className='bg-black/20 backdrop-blur-sm sticky top-0 z-50'
+				className='bg-black/20 backdrop-blur-sm z-50'
 				initial={{ opacity: 0, y: -50 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: 0.8 }}
+				animate={{ 
+					opacity: 1, 
+					y: scrollDirection === 'down' ? -64 : 0  // -64px is the height of the navbar (h-16 = 4rem = 64px)
+				}}
+				transition={{ duration: 0.3, ease: 'easeInOut' }}
+				style={{ 
+					position: 'fixed',
+					top: 0,
+					left: 0,
+					right: 0
+				}}
 			>
 				<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
 					<div className='flex items-center justify-between h-16'>
@@ -213,8 +257,15 @@ const LandingPage = () => {
 						>
 							<Link
 								to='/'
-								className='flex items-center gap-2'
+								className='flex items-center gap-3'
 							>
+								<motion.img
+									src={logo}
+									alt='Jing Wu Foundation Logo'
+									className='h-10 w-10 object-contain'
+									whileHover={{ rotate: 360 }}
+									transition={{ duration: 0.6 }}
+								/>
 								<motion.div>
 									<span className='font-chinese text-xl font-bold text-white'>
 										Jing Wu Foundation
@@ -254,6 +305,12 @@ const LandingPage = () => {
 								className='text-white/80 hover:text-white transition-colors'
 							>
 								Classes
+							</Link>
+							<Link
+								to='/blog'
+								className='text-white/80 hover:text-white transition-colors'
+							>
+								Blog
 							</Link>
 							<motion.div
 								whileHover={{ scale: 1.05 }}
@@ -350,6 +407,18 @@ const LandingPage = () => {
 								transition={{ duration: 0.2 }}
 							>
 								<Link
+									to='/blog'
+									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+									onClick={() => setIsMobileMenuOpen(false)}
+								>
+									Blog
+								</Link>
+							</motion.div>
+							<motion.div
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								<Link
 									to='/app'
 									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
 									onClick={() => setIsMobileMenuOpen(false)}
@@ -364,7 +433,7 @@ const LandingPage = () => {
 
 			{/* Hero Section */}
 			<motion.div
-				className='relative min-h-screen flex items-center overflow-hidden'
+				className='relative min-h-screen flex items-center overflow-hidden pt-16'
 				style={{ opacity, y }}
 			>
 				<div
@@ -440,17 +509,16 @@ const LandingPage = () => {
 							The Jing Wu Foundation is dedicated to exploring and sharing the
 							remarkable possibilities of human development through traditional
 							Chinese Internal Martial Arts. We believe that extraordinary
-							physical, mental, and spiritual abilities represent natural human
-							potential waiting to be awakened through dedicated practice and
-							proper guidance. Our mission is to preserve, study, and teach
-							these time-honored methods while bridging ancient wisdom with
-							modern understanding. Through careful research and authentic
-							training, we invite practitioners to discover what becomes
-							possible when mind, body, and spirit work in harmony. Whether
-							you're a curious beginner or an experienced practitioner, we
-							welcome you to explore these profound arts that have quietly
-							transformed lives for generations. Join us in rediscovering what
-							humans are truly capable of achieving.
+							physical and mental abilities represent natural human potential
+							waiting to be awakened through dedicated practice and proper
+							guidance. Our mission is to preserve, study, and teach these
+							time-honored methods while bridging ancient wisdom with modern
+							understanding. Through careful research and authentic training, we
+							invite practitioners to discover what becomes possible when mind
+							and body work in harmony. Whether you're a curious beginner or an
+							experienced practitioner, we welcome you to explore these profound
+							arts that have quietly transformed lives for generations. Join us
+							in rediscovering what humans are truly capable of achieving.
 						</p>
 					</motion.div>
 
@@ -914,6 +982,14 @@ const LandingPage = () => {
 										className='text-white/60 hover:text-white transition-colors'
 									>
 										Workshops
+									</Link>
+								</li>
+								<li>
+									<Link
+										to='/blog'
+										className='text-white/60 hover:text-white transition-colors'
+									>
+										Blog
 									</Link>
 								</li>
 								<li>

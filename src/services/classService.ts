@@ -26,6 +26,7 @@ export interface Class {
   requires_membership: boolean;
   waitlist_enabled: boolean;
   is_published: boolean;
+  video_embed_url?: string; // YouTube/Vimeo embed URL
   created_at: string;
   updated_at: string;
   current_enrollment?: number;
@@ -52,6 +53,7 @@ export interface CreateClassData {
   requires_membership?: boolean;
   waitlist_enabled?: boolean;
   is_published?: boolean;
+  video_embed_url?: string; // YouTube/Vimeo embed URL
   // New sessions support
   sessions?: ClassSession[];
 }

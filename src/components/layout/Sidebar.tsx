@@ -10,6 +10,7 @@ import {
 	Bot,
 	HelpCircle,
 	PlayCircle,
+	PenTool,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 
@@ -95,6 +96,16 @@ const Sidebar = ({
 					icon={<Bot />}
 					label="Sifu's Notes"
 					active={location.pathname === '/app/sifu-notes'}
+					isCollapsed={isCollapsed}
+				/>
+				<NavItem
+					to='/app/blog'
+					icon={<PenTool />}
+					label='Blog'
+					active={
+						location.pathname === '/app/blog' ||
+						location.pathname.startsWith('/app/blog/')
+					}
 					isCollapsed={isCollapsed}
 				/>
 			</nav>

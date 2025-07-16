@@ -28,6 +28,9 @@ import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
+import BlogPage from './pages/BlogPage';
+import BlogPostPage from './pages/BlogPostPage';
+import AdminBlogPage from './pages/AdminBlogPage';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ReviewProvider } from './contexts/ReviewContext';
@@ -134,6 +137,16 @@ function App() {
 						element={<ClassesPage />}
 					/>
 
+					{/* Blog routes - public routes */}
+					<Route
+						path='/blog'
+						element={<BlogPage />}
+					/>
+					<Route
+						path='/blog/:slug'
+						element={<BlogPostPage />}
+					/>
+
 					{/* App routes - require authentication */}
 					<Route
 						path='/app'
@@ -183,6 +196,10 @@ function App() {
 							<Route
 								path='news/:id'
 								element={<NewsPage />}
+							/>
+							<Route
+								path='blog'
+								element={<AdminBlogPage />}
 							/>
 						</Route>
 					</Route>
