@@ -125,19 +125,6 @@ const LandingPage = () => {
 		setExpandedLeaderCard(expandedLeaderCard === index ? null : index);
 	};
 
-	// Disable scroll transforms on mobile to fix scrolling issues
-	const [isMobile, setIsMobile] = useState(false);
-	
-	useEffect(() => {
-		const checkMobile = () => {
-			setIsMobile(window.innerWidth < 768);
-		};
-		
-		checkMobile();
-		window.addEventListener('resize', checkMobile);
-		return () => window.removeEventListener('resize', checkMobile);
-	}, []);
-
 	const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
 	const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
 
@@ -230,10 +217,7 @@ const LandingPage = () => {
 	};
 
 	return (
-		<div className='min-h-screen overflow-x-hidden' style={{ 
-			WebkitOverflowScrolling: 'touch',
-			touchAction: 'pan-y'
-		}}>
+		<div className='min-h-screen overflow-x-hidden'>
 			{/* Fixed background images */}
 			<div className='fixed inset-0 -z-10'>
 				{backgrounds.map((bg, index) => (
@@ -425,7 +409,7 @@ const LandingPage = () => {
 			{/* Hero Section */}
 			<motion.div
 				className='relative min-h-screen flex items-center overflow-hidden pt-16'
-				style={isMobile ? {} : { opacity, y }}
+				style={{ opacity, y }}
 			>
 				<div
 					id='home'
