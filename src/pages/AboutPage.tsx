@@ -75,8 +75,8 @@ const AboutPage: React.FC = () => {
 	const getSlideInLeft = () => ({
 		hidden: {
 			opacity: 0,
-			x: isMobile ? 0 : -100,
-			y: isMobile ? 60 : 0,
+			x: 0,
+			y: 60,
 			scale: 0.9,
 		},
 		visible: {
@@ -94,8 +94,8 @@ const AboutPage: React.FC = () => {
 	const getSlideInRight = () => ({
 		hidden: {
 			opacity: 0,
-			x: isMobile ? 0 : 100,
-			y: isMobile ? 60 : 0,
+			x: 0,
+			y: 60,
 			scale: 0.9,
 		},
 		visible: {
