@@ -440,7 +440,7 @@ const ClassesPage: React.FC = () => {
 																	</div>
 
 																	{/* Media Button */}
-																	{(classItem.video_embed_url || true) && (
+																	{classItem.video_embed_url && (
 																		<button
 																			onClick={(e) => {
 																				e.stopPropagation();
