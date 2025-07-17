@@ -65,7 +65,6 @@ const LandingPage = () => {
 	useEffect(() => {
 		let lastScrollY = window.scrollY;
 		let ticking = false;
-		let currentDirection = 'up';
 
 		const updateScrollDirection = () => {
 			const scrollY = window.scrollY;
@@ -78,8 +77,7 @@ const LandingPage = () => {
 
 			const direction = scrollY > lastScrollY ? 'down' : 'up';
 
-			if (direction !== currentDirection) {
-				currentDirection = direction;
+			if (direction !== scrollDirection) {
 				setScrollDirection(direction);
 			}
 			lastScrollY = scrollY > 0 ? scrollY : 0;
@@ -95,7 +93,7 @@ const LandingPage = () => {
 
 		window.addEventListener('scroll', handleScroll, { passive: true });
 		return () => window.removeEventListener('scroll', handleScroll);
-	}, []);
+	}, [scrollDirection]);
 
 	// Close mobile menu when clicking outside
 	useEffect(() => {
@@ -410,7 +408,7 @@ const LandingPage = () => {
 
 			{/* Hero Section */}
 			<motion.div
-				className='relative min-h-screen flex items-center overflow-hidden pt-16'
+				className='relative min-h-screen flex items-center pt-16'
 				style={{ opacity, y }}
 			>
 				<div
