@@ -123,7 +123,7 @@ const AboutPage: React.FC = () => {
 	};
 
 	return (
-		<div className='min-h-screen bg-gray-50'>
+		<div className='min-h-screen bg-gray-50' style={{ transform: 'translate3d(0,0,0)' }}>
 			{/* Hero Section */}
 			<div className='relative h-80 overflow-hidden'>
 				<div
