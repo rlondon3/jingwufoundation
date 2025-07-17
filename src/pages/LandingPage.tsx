@@ -65,6 +65,7 @@ const LandingPage = () => {
 	useEffect(() => {
 		let lastScrollY = window.scrollY;
 		let ticking = false;
+		let currentDirection = 'up';
 
 		const updateScrollDirection = () => {
 			const scrollY = window.scrollY;
@@ -77,7 +78,8 @@ const LandingPage = () => {
 
 			const direction = scrollY > lastScrollY ? 'down' : 'up';
 
-			if (direction !== scrollDirection) {
+			if (direction !== currentDirection) {
+				currentDirection = direction;
 				setScrollDirection(direction);
 			}
 			lastScrollY = scrollY > 0 ? scrollY : 0;
@@ -93,7 +95,7 @@ const LandingPage = () => {
 
 		window.addEventListener('scroll', handleScroll, { passive: true });
 		return () => window.removeEventListener('scroll', handleScroll);
-	}, [scrollDirection]);
+	}, []);
 
 	// Close mobile menu when clicking outside
 	useEffect(() => {
