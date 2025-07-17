@@ -123,7 +123,7 @@ const AboutPage: React.FC = () => {
 	};
 
 	return (
-		<div className='min-h-screen bg-gray-50' style={{ transform: 'translate3d(0,0,0)' }}>
+		<div className='min-h-screen bg-gray-50'>
 			{/* Hero Section */}
 			<div className='relative h-80 overflow-hidden'>
 				<div
@@ -187,7 +187,7 @@ const AboutPage: React.FC = () => {
 							</div>
 
 							{/* About Content */}
-							<div className='space-y-8'>
+							<div className='space-y-8' style={{ transform: 'translate3d(0,0,0)' }}>
 								<motion.div
 									initial={{ opacity: 0, y: 20 }}
 									whileInView={{ opacity: 1, y: 0 }}

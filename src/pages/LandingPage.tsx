@@ -217,7 +217,7 @@ const LandingPage = () => {
 	};
 
 	return (
-		<div className='min-h-screen' style={{ transform: 'translate3d(0,0,0)' }}>
+		<div className='min-h-screen'>
 			{/* Fixed background images */}
 			<div className='fixed inset-0 -z-10'>
 				{backgrounds.map((bg, index) => (
@@ -762,6 +762,7 @@ const LandingPage = () => {
 			<div
 				id='vision'
 				className='relative bg-black/40 backdrop-blur-sm text-white py-24 border-t border-white/10'
+				style={{ transform: 'translate3d(0,0,0)' }}
 			>
 				<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
 					<div className='grid grid-cols-1 md:grid-cols-2 gap-12 items-center'>
