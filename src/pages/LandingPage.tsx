@@ -166,7 +166,7 @@ const LandingPage = () => {
 		},
 	};
 
-	const slideInLeft = {
+	const getSlideInLeft = () => ({
 		hidden: {
 			opacity: 0,
 			x: isMobile ? 0 : -100,
@@ -183,9 +183,9 @@ const LandingPage = () => {
 				ease: 'easeOut',
 			},
 		},
-	};
+	});
 
-	const slideInRight = {
+	const getSlideInRight = () => ({
 		hidden: {
 			opacity: 0,
 			x: isMobile ? 0 : 100,
@@ -202,7 +202,7 @@ const LandingPage = () => {
 				ease: 'easeOut',
 			},
 		},
-	};
+	});
 
 	const fadeInUp = {
 		hidden: {
@@ -786,7 +786,7 @@ const LandingPage = () => {
 							initial='hidden'
 							whileInView='visible'
 							viewport={{ once: true, amount: 0.3 }}
-							variants={slideInLeft}
+							variants={getSlideInLeft()}
 						>
 							<h2 className='text-3xl font-bold mb-6'>
 								Try in person or online
@@ -810,7 +810,7 @@ const LandingPage = () => {
 							initial='hidden'
 							whileInView='visible'
 							viewport={{ once: true, amount: 0.3 }}
-							variants={slideInRight}
+							variants={getSlideInRight()}
 						>
 							<h2 className='text-3xl font-bold mb-6'>
 								Flexible Learning Options

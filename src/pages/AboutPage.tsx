@@ -72,7 +72,7 @@ const AboutPage: React.FC = () => {
 		},
 	};
 
-	const slideInLeft = {
+	const getSlideInLeft = () => ({
 		hidden: {
 			opacity: 0,
 			x: isMobile ? 0 : -100,
@@ -89,9 +89,9 @@ const AboutPage: React.FC = () => {
 				ease: 'easeOut',
 			},
 		},
-	};
+	});
 
-	const slideInRight = {
+	const getSlideInRight = () => ({
 		hidden: {
 			opacity: 0,
 			x: isMobile ? 0 : 100,
@@ -108,7 +108,7 @@ const AboutPage: React.FC = () => {
 				ease: 'easeOut',
 			},
 		},
-	};
+	});
 
 	const fadeInUp = {
 		hidden: {
@@ -224,7 +224,7 @@ const AboutPage: React.FC = () => {
 								{/* Two-Column Content */}
 								<div className='grid grid-cols-1 md:grid-cols-2 gap-8'>
 									<motion.div
-										variants={slideInLeft}
+										variants={getSlideInLeft()}
 										initial='hidden'
 										whileInView='visible'
 										viewport={{ once: true }}
@@ -246,7 +246,7 @@ const AboutPage: React.FC = () => {
 									</motion.div>
 
 									<motion.div
-										variants={slideInRight}
+										variants={getSlideInRight()}
 										initial='hidden'
 										whileInView='visible'
 										viewport={{ once: true }}
