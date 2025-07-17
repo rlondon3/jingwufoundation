@@ -1,5 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Lock, MessageSquare, Edit, Trash2, ChevronDown, ChevronUp, User, Check, X, UserX, UserPlus } from 'lucide-react';
+import {
+	Users,
+	Lock,
+	MessageSquare,
+	Edit,
+	Trash2,
+	ChevronDown,
+	ChevronUp,
+	User,
+	Check,
+	X,
+	UserX,
+	UserPlus,
+	Copy,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
 import { termsOfServiceService } from '../../services/termsOfServiceService';
@@ -44,7 +58,10 @@ interface StudentListProps {
 	students: Student[];
 	isAdminView: boolean;
 	currentUserId: string;
-	onEditUser?: (user: Student, reactivateFunction?: (student: Student) => Promise<void>) => void;
+	onEditUser?: (
+		user: Student,
+		reactivateFunction?: (student: Student) => Promise<void>
+	) => void;
 	onDeleteUser?: (user: Student) => void;
 	onDeleteRequest?: (user: Student) => void;
 	onCancelDeleteRequest?: (user: Student) => void;
@@ -62,7 +79,10 @@ const StudentList = ({
 	const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 	const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
 	const [termsStatus, setTermsStatus] = useState<Record<string, boolean>>({});
-	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(new Set());
+	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(
+		new Set()
+	);
+	const [copySuccess, setCopySuccess] = useState(false);
 	const { showToast } = useToast();
 
 	// Fetch terms of service status for all students
@@ -75,7 +95,10 @@ const StudentList = ({
 					const status = await termsOfServiceService.getStatus(student.id);
 					return { id: student.id, accepted: !status.requiresAcceptance };
 				} catch (error) {
-					console.error(`Error fetching terms status for user ${student.id}:`, error);
+					console.error(
+						`Error fetching terms status for user ${student.id}:`,
+						error
+					);
 					return { id: student.id, accepted: false };
 				}
 			});
@@ -96,22 +119,57 @@ const StudentList = ({
 	const handleReactivateAccount = async (student: Student) => {
 		if (!student.id) return;
 
-		setReactivatingUsers(prev => new Set(prev).add(student.id));
+		setReactivatingUsers((prev) => new Set(prev).add(student.id));
 		try {
 			await userService.reactivateAccount(student.id);
-			showToast(`Account for ${student.name} has been reactivated successfully`, 'success');
-			
+			showToast(
+				`Account for ${student.name} has been reactivated successfully`,
+				'success'
+			);
+
 			// Update the student's status locally
 			student.is_active = true;
 		} catch (error: any) {
 			console.error('Error reactivating account:', error);
-			showToast(error.response?.data?.error || 'Failed to reactivate account', 'error');
+			showToast(
+				error.response?.data?.error || 'Failed to reactivate account',
+				'error'
+			);
 		} finally {
-			setReactivatingUsers(prev => {
+			setReactivatingUsers((prev) => {
 				const newSet = new Set(prev);
 				newSet.delete(student.id);
 				return newSet;
 			});
+		}
+	};
+
+	// Handle copying all user emails
+	const copyAllEmails = async (studentsList: Student[]) => {
+		try {
+			// Filter out students without emails and format for Gmail
+			const emails = studentsList
+				.filter((student) => student.email && student.email.trim() !== '')
+				.map((student) => student.email.trim())
+				.join(', ');
+
+			if (emails.length === 0) {
+				showToast('No email addresses found to copy', 'warning');
+				return;
+			}
+
+			await navigator.clipboard.writeText(emails);
+			setCopySuccess(true);
+			showToast(
+				`Copied ${studentsList.length} email addresses to clipboard`,
+				'success'
+			);
+
+			// Reset copy success after 2 seconds
+			setTimeout(() => setCopySuccess(false), 2000);
+		} catch (error) {
+			console.error('Error copying emails:', error);
+			showToast('Failed to copy email addresses', 'error');
 		}
 	};
 
@@ -226,9 +284,37 @@ const StudentList = ({
 			>
 				<div className='flex items-center justify-between'>
 					<h2 className='text-lg font-semibold'>{title}</h2>
-					<div className='flex items-center gap-2 text-sm text-gray-500'>
-						<Users className='w-4 h-4' />
-						<span>{students.length}</span>
+					<div className='flex items-center gap-4'>
+						{/* Copy emails button for All Students in admin view */}
+						{isAdminView && title === 'All Students' && (
+							<motion.button
+								onClick={() => copyAllEmails(students)}
+								className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
+									copySuccess
+										? 'bg-green-100 text-green-700'
+										: 'bg-primary-700 text-white hover:bg-secondary-500'
+								}`}
+								whileHover={{ scale: 1.05 }}
+								whileTap={{ scale: 0.95 }}
+								title='Copy all email addresses for Gmail'
+							>
+								{copySuccess ? (
+									<>
+										<Check className='w-4 h-4' />
+										<span>Copied!</span>
+									</>
+								) : (
+									<>
+										<Copy className='w-4 h-4' />
+										<span>Copy Emails</span>
+									</>
+								)}
+							</motion.button>
+						)}
+						<div className='flex items-center gap-2 text-sm text-gray-500'>
+							<Users className='w-4 h-4' />
+							<span>{students.length}</span>
+						</div>
 					</div>
 				</div>
 			</motion.div>
@@ -259,55 +345,65 @@ const StudentList = ({
 								transition: { duration: 0.2 },
 							}}
 						>
-							<div className={`flex items-center gap-6 ${student.is_active === false ? 'opacity-60' : ''}`}>
+							<div
+								className={`flex items-center gap-6 ${
+									student.is_active === false ? 'opacity-60' : ''
+								}`}
+							>
 								<div className='flex items-center gap-4 min-w-[250px]'>
 									<div className='relative'>
 										<motion.div
 											whileHover={{ scale: 1.1 }}
 											whileTap={{ scale: 0.95 }}
-											transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+											transition={{
+												type: 'spring',
+												stiffness: 400,
+												damping: 17,
+											}}
 										>
-										{isAdminView ||
-										student.privacy.profile === 'public' ||
-										student.role === 'admin' ? (
-											student.avatar ? (
-												<motion.img
-													src={student.avatar}
-													alt={student.name}
-													className='w-10 h-10 rounded-full object-cover'
+											{isAdminView ||
+											student.privacy.profile === 'public' ||
+											student.role === 'admin' ? (
+												student.avatar ? (
+													<motion.img
+														src={student.avatar}
+														alt={student.name}
+														className='w-10 h-10 rounded-full object-cover'
+														whileHover={{ rotate: 5 }}
+														onError={(e) => {
+															e.currentTarget.style.display = 'none';
+															e.currentTarget.nextElementSibling.style.display =
+																'flex';
+														}}
+													/>
+												) : null
+											) : (
+												<motion.div
+													className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center'
 													whileHover={{ rotate: 5 }}
-													onError={(e) => {
-														e.currentTarget.style.display = 'none';
-														e.currentTarget.nextElementSibling.style.display = 'flex';
-													}}
-												/>
-											) : null
-										) : (
+												>
+													<Users className='w-6 h-6 text-gray-400' />
+												</motion.div>
+											)}
+											{/* Fallback icon for when avatar fails to load or doesn't exist */}
 											<motion.div
-												className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center'
+												className='w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center'
+												style={{ display: student.avatar ? 'none' : 'flex' }}
 												whileHover={{ rotate: 5 }}
 											>
-												<Users className='w-6 h-6 text-gray-400' />
+												<User className='w-5 h-5 text-gray-500' />
 											</motion.div>
-										)}
-										{/* Fallback icon for when avatar fails to load or doesn't exist */}
-										<motion.div
-											className='w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center'
-											style={{ display: student.avatar ? 'none' : 'flex' }}
-											whileHover={{ rotate: 5 }}
-										>
-											<User className='w-5 h-5 text-gray-500' />
-										</motion.div>
-										{student.deletion_requested && (
-											<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
-												<X className='w-2.5 h-2.5 text-white' />
-											</div>
-										)}
-										{!student.deletion_requested && student.is_active === false && (
-											<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
-												<UserX className='w-2.5 h-2.5 text-white' />
-											</div>
-										)}
+											{student.deletion_requested && (
+												<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
+													<X className='w-2.5 h-2.5 text-white' />
+												</div>
+											)}
+											{!student.deletion_requested &&
+												student.is_active === false && (
+													<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
+														<UserX className='w-2.5 h-2.5 text-white' />
+													</div>
+												)}
 										</motion.div>
 									</div>
 									{renderStudentInfo(student)}
@@ -335,7 +431,11 @@ const StudentList = ({
 														e.stopPropagation();
 														if (student.deletion_requested) {
 															// If deletion is requested, admin can confirm delete or cancel request
-															if (window.confirm(`Confirm permanent deletion of ${student.name}? This cannot be undone.`)) {
+															if (
+																window.confirm(
+																	`Confirm permanent deletion of ${student.name}? This cannot be undone.`
+																)
+															) {
 																onDeleteUser?.(student);
 															} else {
 																onCancelDeleteRequest?.(student);
@@ -346,13 +446,17 @@ const StudentList = ({
 														}
 													}}
 													className={`p-2 transition-colors ${
-														student.deletion_requested 
-															? 'text-red-500 hover:text-red-700' 
+														student.deletion_requested
+															? 'text-red-500 hover:text-red-700'
 															: 'text-gray-500 hover:text-red-500'
 													}`}
 													whileHover={{ scale: 1.1 }}
 													whileTap={{ scale: 0.95 }}
-													title={student.deletion_requested ? 'Confirm Delete or Cancel Request' : 'Request Delete'}
+													title={
+														student.deletion_requested
+															? 'Confirm Delete or Cancel Request'
+															: 'Request Delete'
+													}
 												>
 													<Trash2 className='w-4 h-4' />
 												</motion.button>
@@ -384,7 +488,11 @@ const StudentList = ({
 												className='p-2 text-gray-500 hover:text-gray-700 transition-colors'
 												whileHover={{ scale: 1.1 }}
 												whileTap={{ scale: 0.95 }}
-												title={expandedStudent === student.id ? 'Hide details' : 'Show details'}
+												title={
+													expandedStudent === student.id
+														? 'Hide details'
+														: 'Show details'
+												}
 											>
 												{expandedStudent === student.id ? (
 													<ChevronUp className='w-4 h-4' />
@@ -532,11 +640,13 @@ const StudentList = ({
 																	<span className='text-gray-600'>
 																		Terms Accepted:
 																	</span>
-																	<span className={`flex items-center justify-center w-6 h-6 rounded-full ${
-																		termsStatus[student.id] 
-																			? 'bg-green-100 text-green-600' 
-																			: 'bg-red-100 text-red-600'
-																	}`}>
+																	<span
+																		className={`flex items-center justify-center w-6 h-6 rounded-full ${
+																			termsStatus[student.id]
+																				? 'bg-green-100 text-green-600'
+																				: 'bg-red-100 text-red-600'
+																		}`}
+																	>
 																		{termsStatus[student.id] ? (
 																			<Check className='w-4 h-4' />
 																		) : (
@@ -548,13 +658,15 @@ const StudentList = ({
 																	<span className='text-gray-600'>
 																		Account Status:
 																	</span>
-																	<span className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 ${
-																		student.deletion_requested
-																			? 'bg-red-100 text-red-800'
-																			: student.is_active !== false
+																	<span
+																		className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 ${
+																			student.deletion_requested
+																				? 'bg-red-100 text-red-800'
+																				: student.is_active !== false
 																				? 'bg-green-100 text-green-800'
 																				: 'bg-yellow-100 text-yellow-800'
-																	}`}>
+																		}`}
+																	>
 																		{student.deletion_requested ? (
 																			<>
 																				<X className='w-3 h-3' />
@@ -672,10 +784,11 @@ const StudentList = ({
 	return (
 		<>
 			{instructors.length > 0 && renderStudentList(instructors, 'Instructors')}
-			{regularStudents.length > 0 && renderStudentList(
-				regularStudents,
-				isAdminView ? 'All Students' : 'Course Students'
-			)}
+			{regularStudents.length > 0 &&
+				renderStudentList(
+					regularStudents,
+					isAdminView ? 'All Students' : 'Course Students'
+				)}
 
 			{selectedStudent && (
 				<ChatWindow
