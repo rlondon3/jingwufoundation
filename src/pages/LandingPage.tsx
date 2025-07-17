@@ -217,7 +217,7 @@ const LandingPage = () => {
 	};
 
 	return (
-		<div className='min-h-screen overflow-x-hidden'>
+		<div className='min-h-screen'>
 			{/* Fixed background images */}
 			<div className='fixed inset-0 -z-10'>
 				{backgrounds.map((bg, index) => (
@@ -408,7 +408,7 @@ const LandingPage = () => {
 
 			{/* Hero Section */}
 			<motion.div
-				className='relative min-h-screen flex items-center pt-16'
+				className='relative min-h-screen flex items-center overflow-hidden pt-16'
 				style={{ opacity, y }}
 			>
 				<div
