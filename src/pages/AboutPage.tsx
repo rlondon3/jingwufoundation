@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -16,6 +16,18 @@ import lily from '../assets/lily.jpeg';
 
 const AboutPage: React.FC = () => {
 	const navigate = useNavigate();
+	const [isMobile, setIsMobile] = useState(false);
+
+	// Mobile detection
+	useEffect(() => {
+		const checkMobile = () => {
+			setIsMobile(window.innerWidth < 768);
+		};
+		
+		checkMobile();
+		window.addEventListener('resize', checkMobile);
+		return () => window.removeEventListener('resize', checkMobile);
+	}, []);
 
 	// Animation variants
 	const cardVariants = {
@@ -63,12 +75,14 @@ const AboutPage: React.FC = () => {
 	const slideInLeft = {
 		hidden: {
 			opacity: 0,
-			x: -100,
+			x: isMobile ? 0 : -100,
+			y: isMobile ? 60 : 0,
 			scale: 0.9,
 		},
 		visible: {
 			opacity: 1,
 			x: 0,
+			y: 0,
 			scale: 1,
 			transition: {
 				duration: 1,
@@ -80,12 +94,14 @@ const AboutPage: React.FC = () => {
 	const slideInRight = {
 		hidden: {
 			opacity: 0,
-			x: 100,
+			x: isMobile ? 0 : 100,
+			y: isMobile ? 60 : 0,
 			scale: 0.9,
 		},
 		visible: {
 			opacity: 1,
 			x: 0,
+			y: 0,
 			scale: 1,
 			transition: {
 				duration: 1,
@@ -187,7 +203,7 @@ const AboutPage: React.FC = () => {
 							</div>
 
 							{/* About Content */}
-							<div className='space-y-8' style={{ transform: 'translate3d(0,0,0)' }}>
+							<div className='space-y-8'>
 								<motion.div
 									initial={{ opacity: 0, y: 20 }}
 									whileInView={{ opacity: 1, y: 0 }}

@@ -31,6 +31,7 @@ const LandingPage = () => {
 		null
 	);
 	const [scrollDirection, setScrollDirection] = useState('up');
+	const [isMobile, setIsMobile] = useState(false);
 
 	const leadershipVariants = {
 		hidden: {
@@ -95,6 +96,17 @@ const LandingPage = () => {
 		return () => window.removeEventListener('scroll', handleScroll);
 	}, [scrollDirection]);
 
+	// Mobile detection
+	useEffect(() => {
+		const checkMobile = () => {
+			setIsMobile(window.innerWidth < 768);
+		};
+		
+		checkMobile();
+		window.addEventListener('resize', checkMobile);
+		return () => window.removeEventListener('resize', checkMobile);
+	}, []);
+
 	// Close mobile menu when clicking outside
 	useEffect(() => {
 		const handleClickOutside = (event: MouseEvent) => {
@@ -157,12 +169,14 @@ const LandingPage = () => {
 	const slideInLeft = {
 		hidden: {
 			opacity: 0,
-			x: -100,
+			x: isMobile ? 0 : -100,
+			y: isMobile ? 60 : 0,
 			scale: 0.9,
 		},
 		visible: {
 			opacity: 1,
 			x: 0,
+			y: 0,
 			scale: 1,
 			transition: {
 				duration: 1,
@@ -174,12 +188,14 @@ const LandingPage = () => {
 	const slideInRight = {
 		hidden: {
 			opacity: 0,
-			x: 100,
+			x: isMobile ? 0 : 100,
+			y: isMobile ? 60 : 0,
 			scale: 0.9,
 		},
 		visible: {
 			opacity: 1,
 			x: 0,
+			y: 0,
 			scale: 1,
 			transition: {
 				duration: 1,
@@ -330,20 +346,21 @@ const LandingPage = () => {
 							</motion.button>
 						</div>
 					</div>
+				</div>
 
-					{/* Mobile Navigation Menu */}
-					<motion.div
-						className={`md:hidden overflow-hidden ${
-							isMobileMenuOpen ? 'max-h-96' : 'max-h-0'
-						}`}
-						initial={false}
-						animate={{
-							height: isMobileMenuOpen ? 'auto' : 0,
-							opacity: isMobileMenuOpen ? 1 : 0,
-						}}
-						transition={{ duration: 0.3, ease: 'easeInOut' }}
-					>
-						<div className='px-2 pt-2 pb-3 space-y-1 bg-black/40 backdrop-blur-sm rounded-b-lg border-t border-white/10'>
+				{/* Mobile Navigation Menu */}
+				<motion.div
+					className={`md:hidden overflow-hidden ${
+						isMobileMenuOpen ? 'max-h-96' : 'max-h-0'
+					}`}
+					initial={false}
+					animate={{
+						height: isMobileMenuOpen ? 'auto' : 0,
+						opacity: isMobileMenuOpen ? 1 : 0,
+					}}
+					transition={{ duration: 0.3, ease: 'easeInOut' }}
+				>
+					<div className='pt-2 pb-3 space-y-1 bg-black/40 backdrop-blur-sm border-t border-white/10'>
 							<motion.a
 								href='#home'
 								className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
@@ -403,7 +420,6 @@ const LandingPage = () => {
 							</motion.div>
 						</div>
 					</motion.div>
-				</div>
 			</motion.nav>
 
 			{/* Hero Section */}
@@ -762,7 +778,6 @@ const LandingPage = () => {
 			<div
 				id='vision'
 				className='relative bg-black/40 backdrop-blur-sm text-white py-24 border-t border-white/10'
-				style={{ transform: 'translate3d(0,0,0)' }}
 			>
 				<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
 					<div className='grid grid-cols-1 md:grid-cols-2 gap-12 items-center'>
