@@ -256,7 +256,7 @@ const ClassesPage: React.FC = () => {
 										classItem && classItem.id ? (
 											<div
 												key={classItem.id}
-												className='relative min-h-[600px] h-auto'
+												className='relative h-[600px]'
 											>
 												{!flippedCards.has(classItem.id) ? (
 													<motion.div
