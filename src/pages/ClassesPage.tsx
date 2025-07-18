@@ -12,6 +12,8 @@ import {
 	Play,
 } from 'lucide-react';
 import classService, { Class } from '../services/classService';
+import InterestFormModal from '../components/classes/InterestFormModal';
+import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import visionImg from '../assets/visionImg.png';
 
 const ClassesPage: React.FC = () => {
@@ -23,6 +25,9 @@ const ClassesPage: React.FC = () => {
 	const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(
 		new Set()
 	);
+	const [interestModalOpen, setInterestModalOpen] = useState(false);
+	const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
+	const [selectedClass, setSelectedClass] = useState<Class | null>(null);
 
 	useEffect(() => {
 		const fetchClasses = async () => {
@@ -99,6 +104,37 @@ const ClassesPage: React.FC = () => {
 		}
 		// If already an embed URL or other format, return as is
 		return url;
+	};
+
+	const handleInterestClick = (classItem: Class) => {
+		setSelectedClass(classItem);
+		setInterestModalOpen(true);
+	};
+
+	const handleWaitlistClick = (classItem: Class) => {
+		setSelectedClass(classItem);
+		setWaitlistModalOpen(true);
+	};
+
+	const handleInterestSubmit = async (data: { name: string; email: string; phone?: string }) => {
+		if (!selectedClass) return;
+		
+		try {
+			await classService.registerInterest(selectedClass.id, data);
+		} catch (error: any) {
+			throw new Error(error.response?.data?.error || 'Failed to register interest');
+		}
+	};
+
+	const handleWaitlistSubmit = async (data: { name: string; email: string; phone?: string }) => {
+		if (!selectedClass) return;
+		
+		try {
+			// Register interest with waitlist status - the backend will handle this appropriately
+			await classService.registerInterest(selectedClass.id, data);
+		} catch (error: any) {
+			throw new Error(error.response?.data?.error || 'Failed to join waitlist');
+		}
 	};
 
 	const getClassTypeColor = (type: string) => {
@@ -433,9 +469,26 @@ const ClassesPage: React.FC = () => {
 																			</span>
 																		)}
 																		{classItem.waitlist_enabled && (
-																			<span className='px-2 py-1 bg-green-100 text-green-700 text-xs rounded'>
-																				Waitlist Available
-																			</span>
+																			<>
+																				{/* Show Interest List when class is not at capacity */}
+																				{(classItem.current_enrollment || 0) < classItem.max_capacity && (
+																					<button
+																						onClick={() => handleInterestClick(classItem)}
+																						className='px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded hover:bg-purple-200 transition-colors cursor-pointer'
+																					>
+																						Interest List
+																					</button>
+																				)}
+																				{/* Show Waitlist when class is at capacity */}
+																				{(classItem.current_enrollment || 0) >= classItem.max_capacity && (
+																					<button
+																						onClick={() => handleWaitlistClick(classItem)}
+																						className='px-2 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition-colors cursor-pointer'
+																					>
+																						Waitlist Available
+																					</button>
+																				)}
+																			</>
 																		)}
 																	</div>
 
@@ -615,6 +668,26 @@ const ClassesPage: React.FC = () => {
 					</div>
 				</div>
 			</div>
+
+			{/* Interest Form Modal */}
+			{selectedClass && (
+				<InterestFormModal
+					isOpen={interestModalOpen}
+					onClose={() => setInterestModalOpen(false)}
+					classItem={selectedClass}
+					onSubmit={handleInterestSubmit}
+				/>
+			)}
+
+			{/* Waitlist Form Modal */}
+			{selectedClass && (
+				<WaitlistFormModal
+					isOpen={waitlistModalOpen}
+					onClose={() => setWaitlistModalOpen(false)}
+					classItem={selectedClass}
+					onSubmit={handleWaitlistSubmit}
+				/>
+			)}
 		</div>
 	);
 };

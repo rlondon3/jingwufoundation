@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import type { Lesson } from '../../types';
+import QuizPlayer from '../lessons/QuizPlayer';
+import courseService from '../../services/courseService';
 
 interface LessonViewerProps {
   lesson: Lesson;
+  userId: string;
   onClose: () => void;
   onNext?: () => void;
   onPrevious?: () => void;
@@ -12,8 +15,17 @@ interface LessonViewerProps {
   hasPrevious: boolean;
 }
 
+interface QuizQuestion {
+  id: string;
+  text: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+}
+
 const LessonViewer = ({
   lesson,
+  userId,
   onClose,
   onNext,
   onPrevious,
@@ -21,6 +33,75 @@ const LessonViewer = ({
   hasNext,
   hasPrevious
 }: LessonViewerProps) => {
+  const [quizCompleted, setQuizCompleted] = useState(false);
+  const [quizState, setQuizState] = useState<{
+    selectedAnswers: (number | null)[];
+    showResults: boolean;
+    answers: boolean[];
+    quizCompleted: boolean;
+    score: number;
+  } | null>(null);
+  const [loadingQuizState, setLoadingQuizState] = useState(true);
+
+  // Load quiz responses when lesson opens (for quiz lessons)
+  useEffect(() => {
+    if (lesson.type === 'quiz' && lesson.content.questions && lesson.content.questions.length > 0) {
+      loadQuizResponses();
+    } else {
+      setLoadingQuizState(false);
+    }
+  }, [lesson.id, lesson.type]);
+
+  const loadQuizResponses = async () => {
+    try {
+      const responses = await courseService.getQuizResponses(userId, lesson.id);
+      
+      if (responses.length > 0) {
+        // Get the latest attempt
+        const latestAttempt = Math.max(...responses.map(r => r.attempt_number));
+        const latestResponses = responses.filter(r => r.attempt_number === latestAttempt);
+        
+        // Convert backend responses to quiz state format
+        const selectedAnswers = new Array(lesson.content.questions.length).fill(null);
+        const answers = new Array(lesson.content.questions.length).fill(false);
+        let score = 0;
+        let correctCount = 0;
+        
+        latestResponses.forEach(response => {
+          const questionIndex = lesson.content.questions.findIndex(q => q.id === response.question_id);
+          if (questionIndex !== -1) {
+            selectedAnswers[questionIndex] = parseInt(response.user_answer);
+            answers[questionIndex] = response.is_correct;
+            if (response.is_correct) correctCount++;
+          }
+        });
+        
+        score = (correctCount / lesson.content.questions.length) * 100;
+        
+        setQuizState({
+          selectedAnswers,
+          showResults: false, // Start with completion screen, not results
+          answers,
+          quizCompleted: true,
+          score
+        });
+        
+        setQuizCompleted(true);
+      }
+    } catch (error) {
+      console.error('Error loading quiz responses:', error);
+    } finally {
+      setLoadingQuizState(false);
+    }
+  };
+  
+  const handleQuizComplete = (score: number) => {
+    console.log('Quiz completed with score:', score);
+    setQuizCompleted(true);
+    // Auto-mark lesson as complete when quiz is finished
+    onMarkComplete(lesson.id);
+  };
+
   const renderLessonContent = () => {
     switch (lesson.type) {
       case 'video':
@@ -65,34 +146,24 @@ const LessonViewer = ({
       case 'quiz':
         return (
           <div className="space-y-6">
-            {lesson.content.questions && lesson.content.questions.length > 0 ? (
-              lesson.content.questions.map((question: any, index: number) => (
-                <div key={index} className="border border-gray-200 rounded-lg p-4">
-                  <h4 className="font-medium mb-3">
-                    Question {index + 1}: {question.question}
-                  </h4>
-                  <div className="space-y-2">
-                    {question.options?.map((option: string, optionIndex: number) => (
-                      <label key={optionIndex} className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="radio"
-                          name={`question-${index}`}
-                          value={optionIndex}
-                          className="w-4 h-4 text-secondary-600"
-                        />
-                        <span>{option}</span>
-                      </label>
-                    ))}
-                  </div>
-                  {question.explanation && (
-                    <div className="mt-3 p-3 bg-blue-50 rounded border-l-4 border-blue-400">
-                      <p className="text-sm text-blue-800">
-                        <strong>Explanation:</strong> {question.explanation}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ))
+            {loadingQuizState ? (
+              <div className="flex justify-center items-center p-8">
+                <div className="text-gray-500">Loading quiz...</div>
+              </div>
+            ) : lesson.content.questions && lesson.content.questions.length > 0 ? (
+              <QuizPlayer
+                questions={lesson.content.questions.map((q: any) => ({
+                  id: q.id || Math.random().toString(),
+                  text: q.question || q.text,
+                  options: q.options || [],
+                  correctAnswer: q.correctAnswer || 0,
+                  explanation: q.explanation || ''
+                }))}
+                userId={userId}
+                lessonId={lesson.id}
+                onComplete={handleQuizComplete}
+                initialState={quizState}
+              />
             ) : (
               <p className="text-gray-500">No quiz questions available</p>
             )}
@@ -147,12 +218,20 @@ const LessonViewer = ({
           </button>
 
           <div className="flex items-center gap-3">
-            {!lesson.completed && (
+            {!lesson.completed && lesson.type !== 'quiz' && (
               <button
                 onClick={() => onMarkComplete(lesson.id)}
                 className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
               >
                 Mark as Complete
+              </button>
+            )}
+            {!lesson.completed && lesson.type === 'quiz' && !quizCompleted && (
+              <button
+                disabled
+                className="px-4 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed"
+              >
+                Complete Quiz to Mark as Done
               </button>
             )}
           </div>

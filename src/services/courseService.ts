@@ -679,6 +679,75 @@ export const courseService = {
 			return [];
 		}
 	},
+
+	// Submit quiz responses
+	submitQuiz: async (
+		userId: string,
+		lessonId: string,
+		responses: {
+			question_id: string;
+			question_text: string;
+			user_answer: number;
+			correct_answer: number;
+			is_correct: boolean;
+		}[],
+		quizScore: number
+	): Promise<any> => {
+		try {
+			const response = await api.post(`/lessons/${lessonId}/submit-quiz`, {
+				userId,
+				responses,
+				quizScore
+			});
+			return response.data;
+		} catch (error: any) {
+			console.error(
+				`Error submitting quiz for user ${userId} lesson ${lessonId}:`,
+				error.message
+			);
+			throw error;
+		}
+	},
+
+	// Get user's quiz responses for a lesson
+	getQuizResponses: async (
+		userId: string,
+		lessonId: string,
+		attemptNumber?: number
+	): Promise<any[]> => {
+		try {
+			const params = new URLSearchParams({ userId: userId.toString() });
+			if (attemptNumber) {
+				params.append('attempt', attemptNumber.toString());
+			}
+			
+			const response = await api.get(`/lessons/${lessonId}/quiz-responses?${params}`);
+			return response.data || [];
+		} catch (error: any) {
+			console.error(
+				`Error fetching quiz responses for user ${userId} lesson ${lessonId}:`,
+				error.message
+			);
+			return [];
+		}
+	},
+
+	// Get user's quiz attempt history
+	getQuizAttempts: async (
+		userId: string,
+		lessonId: string
+	): Promise<any[]> => {
+		try {
+			const response = await api.get(`/lessons/${lessonId}/quiz-attempts?userId=${userId}`);
+			return response.data || [];
+		} catch (error: any) {
+			console.error(
+				`Error fetching quiz attempts for user ${userId} lesson ${lessonId}:`,
+				error.message
+			);
+			return [];
+		}
+	},
 };
 
 export default courseService;

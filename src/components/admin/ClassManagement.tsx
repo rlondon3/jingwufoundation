@@ -11,6 +11,8 @@ import {
 	Eye,
 	Filter,
 	Star,
+	List,
+	Heart,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import classService, {
@@ -655,7 +657,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 												</span>
 											</div>
 											<div className='flex items-center gap-2'>
-												<span>Waitlist Enabled:</span>
+												<span>Waitlist & Interest List Enabled:</span>
 												<span
 													className={
 														selectedClass.waitlist_enabled
@@ -1080,7 +1082,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 															className='w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500'
 														/>
 														<span className='text-sm text-gray-700'>
-															Enable Waitlist
+															Enable Waitlist & Interest List
 														</span>
 													</label>
 													<label className='flex items-center gap-2'>
@@ -1136,14 +1138,36 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 															{enrollments.length} of{' '}
 															{selectedClass?.max_capacity} enrolled
 														</div>
-														<button
-															type='button'
-															onClick={() => setShowAddStudentModal(true)}
-															className='flex items-center gap-2 px-3 py-1 btn-primary text-sm rounded-lg transition-colors'
-														>
-															<Plus className='w-4 h-4' />
-															Add Student
-														</button>
+														<div className='flex items-center gap-2'>
+															{selectedClass?.waitlist_enabled && (
+																<>
+																	<button
+																		type='button'
+																		onClick={() => {/* TODO: Show waitlist modal */}}
+																		className='flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-lg hover:bg-green-200 transition-colors'
+																	>
+																		<List className='w-4 h-4' />
+																		View Waitlist
+																	</button>
+																	<button
+																		type='button'
+																		onClick={() => {/* TODO: Show interest list modal */}}
+																		className='flex items-center gap-2 px-3 py-1 bg-purple-100 text-purple-700 text-sm rounded-lg hover:bg-purple-200 transition-colors'
+																	>
+																		<Heart className='w-4 h-4' />
+																		View Interest List
+																	</button>
+																</>
+															)}
+															<button
+																type='button'
+																onClick={() => setShowAddStudentModal(true)}
+																className='flex items-center gap-2 px-3 py-1 btn-primary text-sm rounded-lg transition-colors'
+															>
+																<Plus className='w-4 h-4' />
+																Add Student
+															</button>
+														</div>
 													</div>
 												</div>
 

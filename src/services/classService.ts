@@ -275,6 +275,17 @@ class ClassService {
       throw error;
     }
   }
+
+  // Register interest in a class (public)
+  async registerInterest(classId: number, data: { name: string; email: string; phone?: string }): Promise<{ message: string }> {
+    try {
+      const response = await api.post(`/classes/${classId}/interest`, data);
+      return response.data;
+    } catch (error) {
+      console.error('Error registering interest:', error);
+      throw error;
+    }
+  }
 }
 
 const classService = new ClassService();

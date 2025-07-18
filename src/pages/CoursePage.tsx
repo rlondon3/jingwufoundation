@@ -44,6 +44,7 @@ const CoursePage = () => {
 		fetchCourse();
 	}, [courseId, user?.id]);
 
+
 	// Fetch rating data using ReviewContext
 	const fetchRatingData = async () => {
 		if (!courseId) return;
@@ -290,6 +291,7 @@ const CoursePage = () => {
 			setSearchParams(newSearchParams);
 		}
 	};
+
 
 	const handleMarkComplete = async (lessonId: string) => {
 		try {
@@ -655,9 +657,10 @@ const CoursePage = () => {
 			</div>
 
 			{/* Lesson Viewer Modal */}
-			{currentLesson && (
+			{currentLesson && user?.id && (
 				<LessonViewer
 					lesson={currentLesson}
+					userId={user.id.toString()}
 					onClose={handleLessonClose}
 					onNext={handleNextLesson}
 					onPrevious={handlePreviousLesson}
