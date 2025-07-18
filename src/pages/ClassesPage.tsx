@@ -116,19 +116,29 @@ const ClassesPage: React.FC = () => {
 		setWaitlistModalOpen(true);
 	};
 
-	const handleInterestSubmit = async (data: { name: string; email: string; phone?: string }) => {
+	const handleInterestSubmit = async (data: {
+		name: string;
+		email: string;
+		phone?: string;
+	}) => {
 		if (!selectedClass) return;
-		
+
 		try {
 			await classService.registerInterest(selectedClass.id, data);
 		} catch (error: any) {
-			throw new Error(error.response?.data?.error || 'Failed to register interest');
+			throw new Error(
+				error.response?.data?.error || 'Failed to register interest'
+			);
 		}
 	};
 
-	const handleWaitlistSubmit = async (data: { name: string; email: string; phone?: string }) => {
+	const handleWaitlistSubmit = async (data: {
+		name: string;
+		email: string;
+		phone?: string;
+	}) => {
 		if (!selectedClass) return;
-		
+
 		try {
 			// Register interest with waitlist status - the backend will handle this appropriately
 			await classService.registerInterest(selectedClass.id, data);
@@ -267,9 +277,9 @@ const ClassesPage: React.FC = () => {
 														className='w-full h-full'
 													>
 														{/* Front Side */}
-														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden h-[600px] flex flex-col'>
+														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden h-[540px] flex flex-col'>
 															{/* Class Header */}
-															<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white h-[100px] flex flex-col justify-center'>
+															<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white h-[120px] flex flex-col justify-center'>
 																<div className='flex items-center justify-between mb-2'>
 																	<span
 																		className={`px-2 py-1 rounded-full text-xs font-medium ${getClassTypeColor(
@@ -471,18 +481,24 @@ const ClassesPage: React.FC = () => {
 																		{classItem.waitlist_enabled && (
 																			<>
 																				{/* Show Interest List when class is not at capacity */}
-																				{(classItem.current_enrollment || 0) < classItem.max_capacity && (
+																				{(classItem.current_enrollment || 0) <
+																					classItem.max_capacity && (
 																					<button
-																						onClick={() => handleInterestClick(classItem)}
+																						onClick={() =>
+																							handleInterestClick(classItem)
+																						}
 																						className='px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded hover:bg-purple-200 transition-colors cursor-pointer'
 																					>
 																						Interest List
 																					</button>
 																				)}
 																				{/* Show Waitlist when class is at capacity */}
-																				{(classItem.current_enrollment || 0) >= classItem.max_capacity && (
+																				{(classItem.current_enrollment || 0) >=
+																					classItem.max_capacity && (
 																					<button
-																						onClick={() => handleWaitlistClick(classItem)}
+																						onClick={() =>
+																							handleWaitlistClick(classItem)
+																						}
 																						className='px-2 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition-colors cursor-pointer'
 																					>
 																						Waitlist Available
