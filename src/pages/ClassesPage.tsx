@@ -277,7 +277,7 @@ const ClassesPage: React.FC = () => {
 														className='w-full h-full'
 													>
 														{/* Front Side */}
-														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden h-[540px] flex flex-col'>
+														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden min-h-[540px] flex flex-col'>
 															{/* Class Header */}
 															<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white h-[120px] flex flex-col justify-center'>
 																<div className='flex items-center justify-between mb-2'>
