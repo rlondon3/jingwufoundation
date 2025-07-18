@@ -256,7 +256,7 @@ const ClassesPage: React.FC = () => {
 										classItem && classItem.id ? (
 											<div
 												key={classItem.id}
-												className='relative h-[600px]'
+												className='relative'
 											>
 												{!flippedCards.has(classItem.id) ? (
 													<motion.div
@@ -267,9 +267,9 @@ const ClassesPage: React.FC = () => {
 														className='w-full h-full'
 													>
 														{/* Front Side */}
-														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden'>
+														<div className='bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden h-[600px] flex flex-col'>
 															{/* Class Header */}
-															<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white'>
+															<div className='bg-gradient-to-r from-primary-800 to-secondary-500 p-4 text-white h-[100px] flex flex-col justify-center'>
 																<div className='flex items-center justify-between mb-2'>
 																	<span
 																		className={`px-2 py-1 rounded-full text-xs font-medium ${getClassTypeColor(
@@ -291,7 +291,7 @@ const ClassesPage: React.FC = () => {
 															</div>
 
 															{/* Class Details */}
-															<div className='p-4'>
+															<div className='p-4 flex-1 flex flex-col'>
 																<div className='space-y-3'>
 																	{/* Instructor */}
 																	<div className='flex items-center space-x-3'>
