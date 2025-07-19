@@ -14,6 +14,7 @@ import {
 import classService, { Class } from '../services/classService';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
+import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
 import visionImg from '../assets/visionImg.png';
 
 const ClassesPage: React.FC = () => {
@@ -682,6 +683,15 @@ const ClassesPage: React.FC = () => {
 							</div>
 						</motion.div>
 					</div>
+				</div>
+
+				{/* Testimonials Section */}
+				<div className='mt-8'>
+					<TestimonialsSlider
+						limit={8}
+						featuredOnly={false}
+						className='max-w-none'
+					/>
 				</div>
 			</div>
 
