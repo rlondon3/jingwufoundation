@@ -114,11 +114,13 @@ const AdminPage = () => {
 	const [newsPage, setNewsPage] = useState(0);
 	const itemsPerPage = 3;
 	const enrollmentsPerPage = 5;
-	
+
 	// Testimonials state
 	const [showTestimonialsModal, setShowTestimonialsModal] = useState(false);
 	const [testimonials, setTestimonials] = useState<any[]>([]);
-	const [testimonialsView, setTestimonialsView] = useState<'list' | 'add' | 'edit'>('list');
+	const [testimonialsView, setTestimonialsView] = useState<
+		'list' | 'add' | 'edit'
+	>('list');
 	const [editingTestimonial, setEditingTestimonial] = useState<any>(null);
 	const [testimonialsLoading, setTestimonialsLoading] = useState(false);
 	const [testimonialDeleteDialog, setTestimonialDeleteDialog] = useState({
@@ -676,7 +678,10 @@ const AdminPage = () => {
 		}
 	};
 
-	const handleDeleteTestimonial = (testimonialId: number, testimonialTitle: string) => {
+	const handleDeleteTestimonial = (
+		testimonialId: number,
+		testimonialTitle: string
+	) => {
 		setTestimonialDeleteDialog({
 			isOpen: true,
 			testimonialId,
@@ -686,7 +691,9 @@ const AdminPage = () => {
 
 	const confirmDeleteTestimonial = async () => {
 		try {
-			await testimonialService.deleteTestimonial(testimonialDeleteDialog.testimonialId);
+			await testimonialService.deleteTestimonial(
+				testimonialDeleteDialog.testimonialId
+			);
 			await fetchTestimonials();
 			showToast('Testimonial deleted successfully', 'success');
 		} catch (error) {
@@ -753,12 +760,15 @@ const AdminPage = () => {
 		e.preventDefault();
 		try {
 			setTestimonialsLoading(true);
-			
+
 			if (testimonialsView === 'add') {
 				await testimonialService.submitTestimonial(testimonialFormData);
 				showToast('Testimonial created successfully', 'success');
 			} else if (testimonialsView === 'edit' && editingTestimonial) {
-				await testimonialService.updateTestimonial(editingTestimonial.id, testimonialFormData);
+				await testimonialService.updateTestimonial(
+					editingTestimonial.id,
+					testimonialFormData
+				);
 				showToast('Testimonial updated successfully', 'success');
 			}
 
@@ -1071,7 +1081,7 @@ const AdminPage = () => {
 									}}
 									className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-primary-400 transition-colors'
 								>
-									<Megaphone className='w-5 h-5' />
+									<Plus className='w-5 h-5' />
 									Add News
 								</button>
 								<button
@@ -1080,7 +1090,7 @@ const AdminPage = () => {
 										setTestimonialsView('list');
 										fetchTestimonials();
 									}}
-									className='flex items-center gap-2 bg-secondary-500 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors'
+									className='flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors'
 								>
 									<MessageSquare className='w-5 h-5' />
 									Testimonials
@@ -2265,12 +2275,11 @@ const AdminPage = () => {
 					<div className='bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto'>
 						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
 							<h2 className='text-lg font-semibold'>
-								{testimonialsView === 'list' 
+								{testimonialsView === 'list'
 									? 'Testimonials Management'
 									: testimonialsView === 'add'
 									? 'Add New Testimonial'
-									: 'Edit Testimonial'
-								}
+									: 'Edit Testimonial'}
 							</h2>
 							<button
 								onClick={() => {
@@ -2308,7 +2317,9 @@ const AdminPage = () => {
 									{testimonialsLoading ? (
 										<div className='text-center py-8'>
 											<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-secondary-600 mx-auto'></div>
-											<p className='text-gray-500 mt-2'>Loading testimonials...</p>
+											<p className='text-gray-500 mt-2'>
+												Loading testimonials...
+											</p>
 										</div>
 									) : testimonials.length === 0 ? (
 										<div className='text-center py-8'>
@@ -2346,7 +2357,9 @@ const AdminPage = () => {
 																				: 'bg-yellow-100 text-yellow-800'
 																		}`}
 																	>
-																		{testimonial.is_approved ? 'Approved' : 'Pending'}
+																		{testimonial.is_approved
+																			? 'Approved'
+																			: 'Pending'}
 																	</span>
 																	{testimonial.is_featured && (
 																		<span className='px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800'>
@@ -2370,12 +2383,24 @@ const AdminPage = () => {
 															</blockquote>
 
 															<div className='flex items-center gap-4 text-xs text-gray-500'>
-																<span>Submitted: {new Date(testimonial.submitted_at).toLocaleDateString()}</span>
+																<span>
+																	Submitted:{' '}
+																	{new Date(
+																		testimonial.submitted_at
+																	).toLocaleDateString()}
+																</span>
 																{testimonial.approved_at && (
-																	<span>Approved: {new Date(testimonial.approved_at).toLocaleDateString()}</span>
+																	<span>
+																		Approved:{' '}
+																		{new Date(
+																			testimonial.approved_at
+																		).toLocaleDateString()}
+																	</span>
 																)}
 																{testimonial.student_email && (
-																	<span>Email: {testimonial.student_email}</span>
+																	<span>
+																		Email: {testimonial.student_email}
+																	</span>
 																)}
 															</div>
 														</div>
@@ -2383,7 +2408,9 @@ const AdminPage = () => {
 														<div className='flex items-center gap-2 ml-4'>
 															{!testimonial.is_approved && (
 																<button
-																	onClick={() => handleApproveTestimonial(testimonial.id)}
+																	onClick={() =>
+																		handleApproveTestimonial(testimonial.id)
+																	}
 																	className='p-2 text-green-500 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors'
 																	title='Approve testimonial'
 																>
@@ -2391,25 +2418,46 @@ const AdminPage = () => {
 																</button>
 															)}
 															<button
-																onClick={() => handleToggleTestimonialFeatured(testimonial.id)}
+																onClick={() =>
+																	handleToggleTestimonialFeatured(
+																		testimonial.id
+																	)
+																}
 																className={`p-2 rounded-lg transition-colors ${
 																	testimonial.is_featured
 																		? 'text-blue-600 hover:text-blue-800 hover:bg-blue-50'
 																		: 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'
 																}`}
-																title={testimonial.is_featured ? 'Remove from featured' : 'Mark as featured'}
+																title={
+																	testimonial.is_featured
+																		? 'Remove from featured'
+																		: 'Mark as featured'
+																}
 															>
-																<Star className={`w-4 h-4 ${testimonial.is_featured ? 'fill-current' : ''}`} />
+																<Star
+																	className={`w-4 h-4 ${
+																		testimonial.is_featured
+																			? 'fill-current'
+																			: ''
+																	}`}
+																/>
 															</button>
 															<button
-																onClick={() => handleEditTestimonial(testimonial)}
+																onClick={() =>
+																	handleEditTestimonial(testimonial)
+																}
 																className='p-2 text-gray-500 hover:text-secondary-500 hover:bg-secondary-50 rounded-lg transition-colors'
 																title='Edit testimonial'
 															>
 																<Pencil className='w-4 h-4' />
 															</button>
 															<button
-																onClick={() => handleDeleteTestimonial(testimonial.id, testimonial.student_name)}
+																onClick={() =>
+																	handleDeleteTestimonial(
+																		testimonial.id,
+																		testimonial.student_name
+																	)
+																}
 																className='p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors'
 																title='Delete testimonial'
 															>
@@ -2424,7 +2472,10 @@ const AdminPage = () => {
 								</div>
 							) : (
 								// Add/Edit form view
-								<form onSubmit={handleSubmitTestimonial} className='space-y-6'>
+								<form
+									onSubmit={handleSubmitTestimonial}
+									className='space-y-6'
+								>
 									<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
 										<div>
 											<label className='block text-sm font-medium text-gray-700 mb-2'>
@@ -2518,7 +2569,8 @@ const AdminPage = () => {
 											required
 										/>
 										<p className='text-xs text-gray-500 mt-1'>
-											Describe the training context or relationship with instructor
+											Describe the training context or relationship with
+											instructor
 										</p>
 									</div>
 
@@ -2542,7 +2594,8 @@ const AdminPage = () => {
 											maxLength={2000}
 										/>
 										<p className='text-xs text-gray-500 mt-1'>
-											{testimonialFormData.testimonial_text.length}/2000 characters (minimum 100 required)
+											{testimonialFormData.testimonial_text.length}/2000
+											characters (minimum 100 required)
 										</p>
 									</div>
 
