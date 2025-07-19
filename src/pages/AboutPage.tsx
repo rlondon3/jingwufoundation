@@ -8,15 +8,25 @@ import {
 	Brain,
 	BookOpen,
 	ArrowRight,
+	Mic,
+	ExternalLink,
+	Play,
+	Calendar,
+	ChevronDown,
+	ChevronUp,
 } from 'lucide-react';
 import lineage from '../assets/lineage.jpeg';
 import logo from '../assets/logo.png';
 import raphael from '../assets/raphael.jpg';
 import lily from '../assets/lily.jpeg';
+import kungfu2009 from '../assets/kungfu2009.webp';
+import kungfu2010 from '../assets/kungfu2010.webp';
+import podcastsData from '../data/podcasts.json';
 
 const AboutPage: React.FC = () => {
 	const navigate = useNavigate();
 	const [isMobile, setIsMobile] = useState(false);
+	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(new Set());
 
 	// Mobile detection
 	useEffect(() => {
@@ -136,6 +146,27 @@ const AboutPage: React.FC = () => {
 				delayChildren: 0.1,
 			},
 		},
+	};
+
+	const togglePodcastExpanded = (index: number) => {
+		setExpandedPodcasts((prev) => {
+			const newSet = new Set(prev);
+			if (newSet.has(index)) {
+				newSet.delete(index);
+			} else {
+				newSet.add(index);
+			}
+			return newSet;
+		});
+	};
+
+	const shouldTruncatePodcast = (text: string, maxLength: number = 120) => {
+		return text.length > maxLength;
+	};
+
+	const getTruncatedPodcastText = (text: string, maxLength: number = 120) => {
+		if (text.length <= maxLength) return text;
+		return text.substr(0, maxLength).trim() + '...';
 	};
 
 	return (
@@ -417,7 +448,177 @@ const AboutPage: React.FC = () => {
 									</div>
 								</motion.div>
 
+								{/* Media & Publications Section */}
+								<motion.div
+									initial={{ opacity: 0, y: 20 }}
+									whileInView={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.8 }}
+									viewport={{ once: true }}
+									className='mt-12'
+								>
+									<h3 className='text-2xl font-bold text-gray-900 mb-8 text-center'>
+										Media & Publications
+									</h3>
+									<p className='text-center text-gray-600 mb-12 max-w-3xl mx-auto'>
+										Our founder has shared expertise through various media outlets:
+									</p>
+
+									{/* Podcast Appearances Subsection */}
+									<div className='mb-16'>
+										<h4 className='text-xl font-semibold text-gray-900 mb-6'>
+											Podcast Appearances
+										</h4>
+										<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
+											{podcastsData.podcasts.map((podcast, index) => (
+												<motion.div
+													key={index}
+													variants={cardVariants}
+													initial='hidden'
+													whileInView='visible'
+													viewport={{ once: true }}
+													className={`bg-gray-50 rounded-lg p-6 hover:shadow-md transition-all duration-300 flex flex-col ${
+														expandedPodcasts.has(index) ? 'shadow-lg' : ''
+													}`}
+												>
+													<div className='flex items-start gap-3 mb-4'>
+														<div className='flex-shrink-0'>
+															{podcast.platform === 'Apple Podcasts' && (
+																<div className='w-10 h-10 bg-gray-900 rounded-lg flex items-center justify-center'>
+																	<Mic className='w-5 h-5 text-white' />
+																</div>
+															)}
+															{podcast.platform === 'YouTube' && (
+																<div className='w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center'>
+																	<Play className='w-5 h-5 text-white' />
+																</div>
+															)}
+															{podcast.platform === 'Spotify' && (
+																<div className='w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center'>
+																	<Mic className='w-5 h-5 text-white' />
+																</div>
+															)}
+														</div>
+														<div className='flex-1 min-w-0'>
+															<h4 className='font-semibold text-gray-900 text-sm leading-tight'>
+																{podcast.name}
+															</h4>
+															<p className='text-xs text-gray-500 mt-1'>
+																{podcast.episode}
+															</p>
+														</div>
+													</div>
+													
+													<div className='flex-1 mb-4'>
+														<p className='text-gray-600 text-sm leading-relaxed'>
+															{expandedPodcasts.has(index)
+																? podcast.description
+																: shouldTruncatePodcast(podcast.description)
+																? getTruncatedPodcastText(podcast.description)
+																: podcast.description
+															}
+														</p>
+														
+														{shouldTruncatePodcast(podcast.description) && (
+															<button
+																onClick={() => togglePodcastExpanded(index)}
+																className='flex items-center gap-1 text-secondary-600 hover:text-secondary-800 text-sm font-medium transition-colors mt-2'
+															>
+																{expandedPodcasts.has(index) ? (
+																	<>
+																		Read less
+																		<ChevronUp className='w-3 h-3' />
+																	</>
+																) : (
+																	<>
+																		Read more
+																		<ChevronDown className='w-3 h-3' />
+																	</>
+																)}
+															</button>
+														)}
+													</div>
+													
+													<div className='flex justify-end mt-auto'>
+														<a
+															href={podcast.url}
+															target='_blank'
+															rel='noopener noreferrer'
+															className='inline-flex items-center gap-1 text-secondary-600 hover:text-secondary-800 text-sm font-medium transition-colors'
+														>
+															Listen
+															<ExternalLink className='w-3 h-3' />
+														</a>
+													</div>
+												</motion.div>
+											))}
+										</div>
+									</div>
+
+									{/* Published Articles Subsection */}
+									<div>
+										<h4 className='text-xl font-semibold text-gray-900 mb-6'>
+											Published Articles
+										</h4>
+										<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+											<motion.div
+												variants={cardVariants}
+												initial='hidden'
+												whileInView='visible'
+												viewport={{ once: true }}
+												className='bg-gray-50 rounded-lg p-6 hover:shadow-md transition-shadow'
+											>
+												<div className='flex items-start gap-4'>
+													<img
+														src={kungfu2009}
+														alt='Kung Fu Tai Chi Magazine 2009 Article'
+														className='w-20 h-24 object-cover rounded-lg border-2 border-gray-200'
+													/>
+													<div className='flex-1'>
+														<h5 className='font-semibold text-gray-900 mb-2'>
+															Kung Fu Tai Chi Magazine
+														</h5>
+														<p className='text-sm text-gray-700 mb-3'>
+															Get Back to Basics: Stance Work
+														</p>
+														<p className='text-xs text-gray-500'>
+															2009 Publication
+														</p>
+													</div>
+												</div>
+											</motion.div>
+
+											<motion.div
+												variants={cardVariants}
+												initial='hidden'
+												whileInView='visible'
+												viewport={{ once: true }}
+												className='bg-gray-50 rounded-lg p-6 hover:shadow-md transition-shadow'
+											>
+												<div className='flex items-start gap-4'>
+													<img
+														src={kungfu2010}
+														alt='Kung Fu Tai Chi Magazine 2010 Article'
+														className='w-20 h-24 object-cover rounded-lg border-2 border-gray-200'
+													/>
+													<div className='flex-1'>
+														<h5 className='font-semibold text-gray-900 mb-2'>
+															Kung Fu Tai Chi Magazine
+														</h5>
+														<p className='text-sm text-gray-700 mb-3'>
+															Taiji vs. Xingyi
+														</p>
+														<p className='text-xs text-gray-500'>
+															2010 Publication
+														</p>
+													</div>
+												</div>
+											</motion.div>
+										</div>
+									</div>
+								</motion.div>
+
 								{/* Research Approach */}
+								{/*
 								<motion.div
 									initial={{ opacity: 0, y: 20 }}
 									whileInView={{ opacity: 1, y: 0 }}
@@ -493,6 +694,7 @@ const AboutPage: React.FC = () => {
 										</motion.div>
 									</div>
 								</motion.div>
+								*/}
 							</div>
 						</motion.div>
 					</div>
