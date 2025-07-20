@@ -9,6 +9,7 @@ import { useReviews } from '../contexts/ReviewContext';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
+import { CourseDescription } from '../components/admin/CourseEditor';
 import logo from '../assets/logo.png';
 
 const SeriesPage = () => {
@@ -274,9 +275,9 @@ const SeriesPage = () => {
 														<h2 className='text-xl font-semibold mb-2'>
 															{course.title}
 														</h2>
-														<p className='text-gray-600 mb-4 whitespace-pre-wrap'>
-															{course.description}
-														</p>
+														<div className='mb-4'>
+															<CourseDescription content={course.description} className="text-gray-600" />
+														</div>
 													</div>
 													<div className='flex flex-col items-end'>
 														<div className='flex items-center gap-1'>

@@ -10,6 +10,7 @@ import LessonViewer from '../components/course/LessonViewer';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import AiSifu from '../components/ai/AiSifu';
+import { CourseDescription } from '../components/admin/CourseEditor';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import logo from '../assets/logo.png';
@@ -594,7 +595,7 @@ const CoursePage = () => {
 
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Course Description</h2>
-							<p className='text-gray-600 whitespace-pre-wrap'>{course.description}</p>
+							<CourseDescription content={course.description} className="text-gray-600" />
 						</div>
 
 						<div className='mb-8'>
@@ -667,7 +668,7 @@ const CoursePage = () => {
 														<div className='flex-1'>
 															<h4 className='font-medium'>{lesson.title}</h4>
 															<p className='text-sm text-gray-500'>
-																{lesson.duration} • {lesson.type}
+																{lesson.type === 'video' && lesson.duration ? `${lesson.duration} • ` : ''}{lesson.type}
 															</p>
 														</div>
 													</div>

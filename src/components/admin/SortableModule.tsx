@@ -252,7 +252,9 @@ const SortableModule = ({
 							)}
 
 							<span className='flex-1 text-left'>{lesson.title}</span>
-							<span className='text-sm text-gray-500'>{lesson.duration}</span>
+							{lesson.type === 'video' && lesson.duration && (
+								<span className='text-sm text-gray-500'>{lesson.duration}</span>
+							)}
 
 							<button
 								onClick={(e) => {

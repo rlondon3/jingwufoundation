@@ -1,6 +1,52 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Camera } from 'lucide-react';
+import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
+
+// Component to handle both HTML and plain text content for description preview (admin)
+const DescriptionPreview = ({ content }: { content: string }) => {
+  // Check if content contains HTML tags
+  const isHtml = /<[a-z][\s\S]*>/i.test(content);
+
+  if (isHtml) {
+    // Render HTML content safely
+    return (
+      <div 
+        className="article-content prose prose-sm max-w-none text-gray-700 p-4 border border-gray-300 rounded-lg bg-gray-50 min-h-[120px]"
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+    );
+  } else {
+    // Render plain text with preserved formatting
+    return (
+      <div className="whitespace-pre-wrap text-gray-700 leading-relaxed p-4 border border-gray-300 rounded-lg bg-gray-50 min-h-[120px]">
+        {content || <span className="text-gray-400">Description preview will appear here...</span>}
+      </div>
+    );
+  }
+};
+
+// Shared component to render course descriptions (for public display)
+export const CourseDescription = ({ content, className = '' }: { content: string; className?: string }) => {
+  // Check if content contains HTML tags
+  const isHtml = /<[a-z][\s\S]*>/i.test(content);
+
+  if (isHtml) {
+    // Render HTML content safely
+    return (
+      <div 
+        className={`article-content prose prose-sm max-w-none ${className}`}
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+    );
+  } else {
+    // Render plain text with preserved formatting
+    return (
+      <div className={`whitespace-pre-wrap ${className}`}>
+        {content}
+      </div>
+    );
+  }
+};
 
 // Available course features from the database
 const AVAILABLE_FEATURES = [
@@ -59,6 +105,7 @@ const CourseEditor = ({
 	const [newObjective, setNewObjective] = useState('');
 	const [selectedFeatureId, setSelectedFeatureId] = useState<number>(0);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
+	const [descriptionTab, setDescriptionTab] = useState<'edit' | 'preview'>('edit');
 
 	const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -337,18 +384,58 @@ const CourseEditor = ({
 					</div>
 
 					<div>
-						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Description
-						</label>
-						<textarea
-							value={course.description}
-							onChange={(e) =>
-								setCourse({ ...course, description: e.target.value })
-							}
-							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
-							rows={4}
-							placeholder='Enter course description'
-						/>
+						<div className="flex items-center justify-between mb-3">
+							<label className='block text-sm font-medium text-gray-700'>
+								Description
+							</label>
+							
+							{/* Tab buttons */}
+							<div className="flex bg-gray-100 rounded-lg p-1">
+								<button
+									type="button"
+									onClick={() => setDescriptionTab('edit')}
+									className={`flex items-center px-3 py-1 rounded-md text-sm transition-colors ${
+										descriptionTab === 'edit'
+											? 'bg-white text-gray-900 shadow-sm'
+											: 'text-gray-600 hover:text-gray-900'
+									}`}
+								>
+									<Code className="w-4 h-4 mr-1" />
+									Edit
+								</button>
+								<button
+									type="button"
+									onClick={() => setDescriptionTab('preview')}
+									className={`flex items-center px-3 py-1 rounded-md text-sm transition-colors ${
+										descriptionTab === 'preview'
+											? 'bg-white text-gray-900 shadow-sm'
+											: 'text-gray-600 hover:text-gray-900'
+									}`}
+								>
+									<Eye className="w-4 h-4 mr-1" />
+									Preview
+								</button>
+							</div>
+						</div>
+
+						{descriptionTab === 'edit' ? (
+							<div className="space-y-2">
+								<textarea
+									value={course.description}
+									onChange={(e) =>
+										setCourse({ ...course, description: e.target.value })
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent font-mono text-sm'
+									rows={6}
+									placeholder='Enter course description. You can use plain text or HTML...'
+								/>
+								<div className="text-xs text-gray-500">
+									<strong>Tip:</strong> You can use HTML tags for rich formatting (e.g., &lt;h2&gt;, &lt;p&gt;, &lt;strong&gt;, &lt;em&gt;, &lt;ul&gt;, &lt;li&gt;, etc.) or just write plain text.
+								</div>
+							</div>
+						) : (
+							<DescriptionPreview content={course.description || ''} />
+						)}
 					</div>
 
 					<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>

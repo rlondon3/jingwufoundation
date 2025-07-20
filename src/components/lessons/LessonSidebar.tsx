@@ -53,7 +53,9 @@ const LessonSidebar = ({ modules, currentLessonId, onLessonSelect }: LessonSideb
                     {getLessonIcon(lesson.type, lesson.completed)}
                     <div>
                       <p className="text-sm font-medium">{lesson.title}</p>
-                      <p className="text-xs text-gray-500">{lesson.duration}</p>
+                      {lesson.type === 'video' && lesson.duration && (
+                        <p className="text-xs text-gray-500">{lesson.duration}</p>
+                      )}
                     </div>
                   </button>
                 ))}
