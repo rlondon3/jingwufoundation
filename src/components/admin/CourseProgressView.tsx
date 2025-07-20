@@ -1,4 +1,4 @@
-import { Star, X, Eye } from 'lucide-react';
+import { Star, X, Eye, Play } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useReviews } from '../../contexts/ReviewContext';
 import ratingService from '../../services/ratingService';
@@ -92,12 +92,21 @@ const CourseProgressView = ({ course, onClose }: CourseProgressViewProps) => {
 						<h2 className='text-xl font-semibold'>{course.title}</h2>
 						<p className='text-sm text-gray-500'>Student Progress Overview</p>
 					</div>
-					<button
-						onClick={onClose}
-						className='text-gray-400 hover:text-gray-600 transition-colors'
-					>
-						<X className='w-6 h-6' />
-					</button>
+					<div className='flex items-center gap-2'>
+						<a
+							href={`/app/course/${course.id}`}
+							className='flex items-center gap-2 px-3 py-1.5 bg-secondary-500 text-white rounded-md hover:bg-secondary-600 transition-colors text-sm font-medium'
+						>
+							<Play className='w-4 h-4' />
+							Preview Course
+						</a>
+						<button
+							onClick={onClose}
+							className='text-gray-400 hover:text-gray-600 transition-colors'
+						>
+							<X className='w-6 h-6' />
+						</button>
+					</div>
 				</div>
 
 				<div className='p-4'>

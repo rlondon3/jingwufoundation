@@ -102,8 +102,8 @@ const SeriesPage = () => {
 
 	const handleCourseClick = (course: Course) => {
 		if (isAdmin) {
-			setSelectedCourse(course);
-			setShowProgressView(true);
+			// Admin users navigate directly to course page
+			window.location.href = `/app/course/${course.id}`;
 			return;
 		}
 
@@ -337,8 +337,18 @@ const SeriesPage = () => {
 														</span>
 													</div>
 
-													{!isAdmin &&
-														(isCompleted(course.id) ? (
+													{isAdmin ? (
+														<button
+															className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+															onClick={(e) => {
+																e.stopPropagation();
+																window.location.href = `/app/course/${course.id}`;
+															}}
+														>
+															Preview Course
+														</button>
+													) : (
+														isCompleted(course.id) ? (
 															<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
 																Completed
 															</span>
@@ -368,7 +378,8 @@ const SeriesPage = () => {
 																		: 'Enroll Now'}
 																</button>
 															</div>
-														))}
+														)
+													)}
 												</div>
 											</motion.div>
 										</div>

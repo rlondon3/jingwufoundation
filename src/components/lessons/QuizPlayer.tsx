@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, ArrowRight, RotateCcw, ChevronLeft } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { useToast } from '../../contexts/ToastContext';
 import courseService from '../../services/courseService';
 
 interface Question {
@@ -23,9 +24,11 @@ interface QuizPlayerProps {
     quizCompleted: boolean;
     score: number;
   };
+  isAdmin?: boolean;
 }
 
-const QuizPlayer = ({ questions, userId, lessonId, onComplete, initialState }: QuizPlayerProps) => {
+const QuizPlayer = ({ questions, userId, lessonId, onComplete, initialState, isAdmin = false }: QuizPlayerProps) => {
+  const { showToast } = useToast();
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<(number | null)[]>(
     initialState?.selectedAnswers || Array(questions.length).fill(null)
@@ -67,7 +70,14 @@ const QuizPlayer = ({ questions, userId, lessonId, onComplete, initialState }: Q
     setQuizScore(score);
     setQuizCompleted(true);
 
-    // Submit quiz responses to backend
+    // For admin users, skip database save but show UI feedback
+    if (isAdmin) {
+      showToast(`Quiz completed with ${score.toFixed(0)}% (Admin Preview - not saved)`, 'info');
+      onComplete(score);
+      return;
+    }
+
+    // Submit quiz responses to backend for regular users
     try {
       const responses = selectedAnswers.map((selectedAnswer, index) => ({
         question_id: questions[index].id,
@@ -78,8 +88,10 @@ const QuizPlayer = ({ questions, userId, lessonId, onComplete, initialState }: Q
       }));
 
       await courseService.submitQuiz(userId, lessonId, responses, score);
+      showToast(`Quiz completed with ${score.toFixed(0)}%!`, 'success');
     } catch (error) {
       console.error('Error submitting quiz:', error);
+      showToast('Quiz completed but failed to save results. Please try again.', 'error');
       // Continue with local completion even if backend fails
     }
     

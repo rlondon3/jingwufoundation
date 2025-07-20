@@ -5,6 +5,7 @@ import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
+import { useToast } from '../contexts/ToastContext';
 import LessonViewer from '../components/course/LessonViewer';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
@@ -18,6 +19,7 @@ const CoursePage = () => {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const { user, refreshUserData } = useAuth();
+	const { showToast } = useToast();
 	const {
 		fetchCourseReviews,
 		fetchCourseRatingSummary,
@@ -105,7 +107,7 @@ const CoursePage = () => {
 			await fetchRatingData();
 		} catch (error) {
 			console.error('Error updating rating:', error);
-			alert('Failed to update rating. Please try again.');
+			showToast('Failed to update rating. Please try again.', 'error');
 		}
 	};
 
@@ -301,39 +303,46 @@ const CoursePage = () => {
 
 
 	const handleMarkComplete = async (lessonId: string) => {
+		// Update local state first (for UI experience)
+		let updatedCourse: any;
+		setCourse((prevCourse: any) => {
+			updatedCourse = {
+				...prevCourse,
+				modules: prevCourse.modules.map((module: any) => ({
+					...module,
+					lessons: module.lessons.map((lesson: any) =>
+						lesson.id === lessonId ? { ...lesson, completed: true } : lesson
+					),
+				})),
+			};
+			return updatedCourse;
+		});
+
+		// Update allLessons array
+		setAllLessons((prevLessons) =>
+			prevLessons.map((lesson) =>
+				lesson.id === lessonId ? { ...lesson, completed: true } : lesson
+			)
+		);
+
+		// Update current lesson if it's the one being marked complete
+		if (currentLesson && currentLesson.id === lessonId) {
+			setCurrentLesson({ ...currentLesson, completed: true });
+		}
+
+		// For admin users, stop here - don't save to database
+		if (isAdmin) {
+			showToast('Lesson marked complete (Admin Preview - not saved)', 'info');
+			return;
+		}
+
+		// For regular users, save to database
 		try {
 			// Call API to mark lesson complete
 			await courseService.markLessonComplete(
 				user?.id?.toString() || '',
 				lessonId
 			);
-
-			// Update local state
-			let updatedCourse: any;
-			setCourse((prevCourse: any) => {
-				updatedCourse = {
-					...prevCourse,
-					modules: prevCourse.modules.map((module: any) => ({
-						...module,
-						lessons: module.lessons.map((lesson: any) =>
-							lesson.id === lessonId ? { ...lesson, completed: true } : lesson
-						),
-					})),
-				};
-				return updatedCourse;
-			});
-
-			// Update allLessons array
-			setAllLessons((prevLessons) =>
-				prevLessons.map((lesson) =>
-					lesson.id === lessonId ? { ...lesson, completed: true } : lesson
-				)
-			);
-
-			// Update current lesson if it's the one being marked complete
-			if (currentLesson && currentLesson.id === lessonId) {
-				setCurrentLesson({ ...currentLesson, completed: true });
-			}
 
 			// Calculate and update course progress
 			if (updatedCourse && user?.id && courseId) {
@@ -363,9 +372,10 @@ const CoursePage = () => {
 					);
 				}
 			}
+			showToast('Lesson completed successfully!', 'success');
 		} catch (error) {
 			console.error('Error marking lesson complete:', error);
-			alert('Failed to mark lesson as complete. Please try again.');
+			showToast('Failed to mark lesson as complete. Please try again.', 'error');
 		}
 	};
 
@@ -376,12 +386,12 @@ const CoursePage = () => {
 
 	const handleEnrollment = async () => {
 		if (!user?.id || !courseId) {
-			alert('Please log in to enroll in this course.');
+			showToast('Please log in to enroll in this course.', 'error');
 			return;
 		}
 
 		if (!course?.pricing?.regular) {
-			alert('Course pricing information is not available.');
+			showToast('Course pricing information is not available.', 'error');
 			return;
 		}
 
@@ -393,7 +403,7 @@ const CoursePage = () => {
 			);
 		} catch (error) {
 			console.error('Error initiating course purchase:', error);
-			alert('Failed to start payment process. Please try again.');
+			showToast('Failed to start payment process. Please try again.', 'error');
 		}
 	};
 
@@ -423,6 +433,7 @@ const CoursePage = () => {
 
 	// Use the actual authenticated user instead of a hardcoded one
 	const isCompleted = user?.completedCourses?.includes(course.id);
+	const isAdmin = user?.isAdmin || false;
 	const hasModules = course.modules && course.modules.length > 0;
 	const totalLessons = hasModules
 		? course.modules.reduce(
@@ -517,7 +528,7 @@ const CoursePage = () => {
 											</h3>
 											<p className='text-gray-500'>Lead Instructor</p>
 										</div>
-										{isEnrolled && course.isPublished && hasModules && totalLessons > 0 && (
+										{isEnrolled && course.isPublished && !isAdmin && hasModules && totalLessons > 0 && (
 											<button
 												onClick={() => setShowReviewModal(true)}
 												className='text-secondary-500 hover:text-secondary-600 italic text-sm transition-colors'
@@ -528,10 +539,16 @@ const CoursePage = () => {
 									</div>
 								</div>
 							</div>
-							{!course.isPublished ? (
+							{!course.isPublished && !isAdmin ? (
 								<div className='text-center'>
 									<div className='px-6 py-3 bg-gray-400 text-white rounded-lg cursor-not-allowed font-medium'>
 										Under Construction
+									</div>
+								</div>
+							) : isAdmin ? (
+								<div className='text-center'>
+									<div className='px-6 py-3 bg-blue-100 text-blue-700 rounded-lg font-medium'>
+										Admin Preview Mode
 									</div>
 								</div>
 							) : isEnrolled ? (
@@ -596,7 +613,7 @@ const CoursePage = () => {
 
 						<div>
 							<h2 className='text-xl font-semibold mb-4'>Course Content</h2>
-							{!course.isPublished ? (
+							{!course.isPublished && !isAdmin ? (
 								<div className='bg-gray-50 border border-gray-200 rounded-lg p-8 text-center'>
 									<div className='text-gray-400 mb-4'>
 										<Play className='w-16 h-16 mx-auto' />
@@ -655,6 +672,13 @@ const CoursePage = () => {
 								))}
 								</div>
 							)}
+							{!course.isPublished && isAdmin && (
+								<div className='mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg'>
+									<p className='text-yellow-700 text-sm'>
+										<strong>Admin Preview:</strong> This course is unpublished. Students will see "Under Construction" instead of this content.
+									</p>
+								</div>
+							)}
 						</div>
 					</div>
 				</div>
@@ -671,11 +695,12 @@ const CoursePage = () => {
 					onMarkComplete={handleMarkComplete}
 					hasNext={getCurrentLessonIndex() < allLessons.length - 1}
 					hasPrevious={getCurrentLessonIndex() > 0}
+					isAdmin={isAdmin}
 				/>
 			)}
 
 			{/* Leave Review Modal */}
-			{course?.isPublished && (
+			{(course?.isPublished || isAdmin) && (
 				<LeaveReviewModal
 					isOpen={showReviewModal}
 					onClose={() => setShowReviewModal(false)}

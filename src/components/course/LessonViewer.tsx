@@ -13,6 +13,7 @@ interface LessonViewerProps {
   onMarkComplete: (lessonId: string) => void;
   hasNext: boolean;
   hasPrevious: boolean;
+  isAdmin?: boolean;
 }
 
 interface QuizQuestion {
@@ -31,7 +32,8 @@ const LessonViewer = ({
   onPrevious,
   onMarkComplete,
   hasNext,
-  hasPrevious
+  hasPrevious,
+  isAdmin = false
 }: LessonViewerProps) => {
   const [quizCompleted, setQuizCompleted] = useState(false);
   const [quizState, setQuizState] = useState<{
@@ -163,6 +165,7 @@ const LessonViewer = ({
                 lessonId={lesson.id}
                 onComplete={handleQuizComplete}
                 initialState={quizState}
+                isAdmin={isAdmin}
               />
             ) : (
               <p className="text-gray-500">No quiz questions available</p>
