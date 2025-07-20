@@ -730,6 +730,23 @@ const AdminPage = () => {
 		}
 	};
 
+	// Course publish/unpublish handler
+	const handleToggleCoursePublished = async (courseId: string) => {
+		try {
+			const updatedCourse = await courseService.togglePublished(courseId);
+			setCourses(
+				courses.map((c) => (c.id === courseId ? updatedCourse : c))
+			);
+			showToast(
+				`Course ${updatedCourse.isPublished ? 'published' : 'unpublished'} successfully`,
+				'success'
+			);
+		} catch (error) {
+			console.error('Error toggling course published status:', error);
+			showToast('Failed to update course status', 'error');
+		}
+	};
+
 	const resetTestimonialForm = () => {
 		setTestimonialFormData({
 			student_name: '',
@@ -1461,9 +1478,20 @@ const AdminPage = () => {
 												<div className='flex items-center justify-between mb-4'>
 													<div className='flex items-center gap-3'>
 														<div>
-															<h3 className='text-lg font-semibold'>
-																{course.title}
-															</h3>
+															<div className='flex items-center gap-2 mb-1'>
+																<h3 className='text-lg font-semibold'>
+																	{course.title}
+																</h3>
+																<span
+																	className={`px-2 py-1 rounded-full text-xs font-medium ${
+																		course.isPublished
+																			? 'bg-green-100 text-green-800'
+																			: 'bg-gray-100 text-gray-600'
+																	}`}
+																>
+																	{course.isPublished ? 'Published' : 'Unpublished'}
+																</span>
+															</div>
 															<p className='text-sm text-gray-500'>
 																{course.instructor}
 															</p>
@@ -1486,6 +1514,21 @@ const AdminPage = () => {
 														</button>
 													</div>
 													<div className='flex items-center gap-2'>
+														<button
+															onClick={() => handleToggleCoursePublished(course.id)}
+															className={`p-2 transition-colors ${
+																course.isPublished
+																	? 'text-green-600 hover:text-green-800'
+																	: 'text-gray-400 hover:text-green-600'
+															}`}
+															title={
+																course.isPublished
+																	? 'Unpublish course'
+																	: 'Publish course'
+															}
+														>
+															<CheckCircle className='w-5 h-5' />
+														</button>
 														<button
 															onClick={() => handleDeleteCourse(course)}
 															className='p-2 text-gray-500 hover:text-red-500 transition-colors'

@@ -11,7 +11,7 @@ interface CourseCardProps {
 
 const CourseCard = ({ course }: CourseCardProps) => {
 	const isCompleted = course.completedLessons === course.totalLessons;
-	const hasContent = course.totalLessons > 0;
+	const hasContent = course.isPublished; // Show "Enter" only if course is published
 
 	return (
 		<motion.div

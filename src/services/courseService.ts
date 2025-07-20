@@ -748,6 +748,30 @@ export const courseService = {
 			return [];
 		}
 	},
+
+	// Toggle course published status (similar to testimonials approval)
+	togglePublished: async (courseId: string): Promise<Course> => {
+		try {
+			// First get the current course data
+			const currentCourse = await courseService.getCourse(courseId);
+			
+			// Toggle the published status
+			const updatedCourse = {
+				...currentCourse,
+				isPublished: !currentCourse.isPublished
+			};
+			
+			// Update the course with new published status
+			return await courseService.updateCourse(courseId, updatedCourse);
+		} catch (error: any) {
+			console.error(`Error toggling published status for course ${courseId}:`, error.message);
+			if (error.response) {
+				console.error('Error response data:', error.response.data);
+				console.error('Error response status:', error.response.status);
+			}
+			throw error;
+		}
+	},
 };
 
 export default courseService;

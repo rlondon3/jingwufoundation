@@ -153,6 +153,8 @@ const CoursePage = () => {
 			// Get the course details
 			const courseData = await courseService.getCourse(courseId!);
 
+			// We'll check access after enrollment check - need to get enrollment status first
+
 			// Get enrollment data using the dedicated enrollments endpoint
 			try {
 				const allEnrollments = await courseService.getAllEnrollments();
@@ -220,6 +222,7 @@ const CoursePage = () => {
 			}
 
 			// Check if current user is enrolled in this course
+			let userIsEnrolled = false;
 			if (user?.id && courseId) {
 				try {
 					setCheckingEnrollment(true);
@@ -232,13 +235,17 @@ const CoursePage = () => {
 						courseId
 					);
 					setIsEnrolled(enrollmentStatus);
+					userIsEnrolled = enrollmentStatus;
 				} catch (enrollmentError) {
 					console.error('Error checking user enrollment:', enrollmentError);
 					setIsEnrolled(false);
+					userIsEnrolled = false;
 				} finally {
 					setCheckingEnrollment(false);
 				}
 			}
+
+			// Allow access to all courses - unpublished courses will show "Under Construction"
 
 			// Fetch rating data
 			await fetchRatingData();
@@ -510,7 +517,7 @@ const CoursePage = () => {
 											</h3>
 											<p className='text-gray-500'>Lead Instructor</p>
 										</div>
-										{isEnrolled && hasModules && totalLessons > 0 && (
+										{isEnrolled && course.isPublished && hasModules && totalLessons > 0 && (
 											<button
 												onClick={() => setShowReviewModal(true)}
 												className='text-secondary-500 hover:text-secondary-600 italic text-sm transition-colors'
@@ -521,12 +528,9 @@ const CoursePage = () => {
 									</div>
 								</div>
 							</div>
-							{!hasModules || totalLessons === 0 ? (
+							{!course.isPublished ? (
 								<div className='text-center'>
-									<div
-										className='px-6 py-3 bg-gray-400 text-white rounded-lg cursor-not-allowed font-medium'
-										disabled
-									>
+									<div className='px-6 py-3 bg-gray-400 text-white rounded-lg cursor-not-allowed font-medium'>
 										Under Construction
 									</div>
 								</div>
@@ -592,7 +596,7 @@ const CoursePage = () => {
 
 						<div>
 							<h2 className='text-xl font-semibold mb-4'>Course Content</h2>
-							{!hasModules || totalLessons === 0 ? (
+							{!course.isPublished ? (
 								<div className='bg-gray-50 border border-gray-200 rounded-lg p-8 text-center'>
 									<div className='text-gray-400 mb-4'>
 										<Play className='w-16 h-16 mx-auto' />
@@ -607,48 +611,48 @@ const CoursePage = () => {
 								</div>
 							) : (
 								<div className='space-y-4'>
-									{course.modules.map((module: any, index: number) => (
-										<div
-											key={module.id}
-											className='border border-gray-200 rounded-lg overflow-hidden'
-										>
-											<div className='p-4 bg-gray-50 flex items-center justify-between'>
-												<h3 className='font-medium'>
-													Module {index + 1}: {module.title}
-												</h3>
-												<span className='text-sm text-gray-500'>
-													{module.lessons
-														? module.lessons.filter((l: any) => l.completed)
-																.length
-														: 0}{' '}
-													/ {module.lessons ? module.lessons.length : 0} lessons
-												</span>
-											</div>
-											{module.lessons && module.lessons.length > 0 && (
-												<div className='divide-y divide-gray-200'>
-													{module.lessons.map((lesson: any) => (
-														<div
-															key={lesson.id}
-															onClick={() => handleLessonClick(lesson)}
-															className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
-														>
-															{lesson.completed ? (
-																<CheckCircle className='w-5 h-5 text-green-500' />
-															) : (
-																<Play className='w-5 h-5 text-gray-400' />
-															)}
-															<div className='flex-1'>
-																<h4 className='font-medium'>{lesson.title}</h4>
-																<p className='text-sm text-gray-500'>
-																	{lesson.duration} • {lesson.type}
-																</p>
-															</div>
-														</div>
-													))}
-												</div>
-											)}
+								{course.modules.map((module: any, index: number) => (
+									<div
+										key={module.id}
+										className='border border-gray-200 rounded-lg overflow-hidden'
+									>
+										<div className='p-4 bg-gray-50 flex items-center justify-between'>
+											<h3 className='font-medium'>
+												Module {index + 1}: {module.title}
+											</h3>
+											<span className='text-sm text-gray-500'>
+												{module.lessons
+													? module.lessons.filter((l: any) => l.completed)
+															.length
+													: 0}{' '}
+												/ {module.lessons ? module.lessons.length : 0} lessons
+											</span>
 										</div>
-									))}
+										{module.lessons && module.lessons.length > 0 && (
+											<div className='divide-y divide-gray-200'>
+												{module.lessons.map((lesson: any) => (
+													<div
+														key={lesson.id}
+														onClick={() => handleLessonClick(lesson)}
+														className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
+													>
+														{lesson.completed ? (
+															<CheckCircle className='w-5 h-5 text-green-500' />
+														) : (
+															<Play className='w-5 h-5 text-gray-400' />
+														)}
+														<div className='flex-1'>
+															<h4 className='font-medium'>{lesson.title}</h4>
+															<p className='text-sm text-gray-500'>
+																{lesson.duration} • {lesson.type}
+															</p>
+														</div>
+													</div>
+												))}
+											</div>
+										)}
+									</div>
+								))}
 								</div>
 							)}
 						</div>
@@ -671,15 +675,17 @@ const CoursePage = () => {
 			)}
 
 			{/* Leave Review Modal */}
-			<LeaveReviewModal
-				isOpen={showReviewModal}
-				onClose={() => setShowReviewModal(false)}
-				onSubmit={handleReviewSubmit}
-				courseTitle={course?.title || ''}
+			{course?.isPublished && (
+				<LeaveReviewModal
+					isOpen={showReviewModal}
+					onClose={() => setShowReviewModal(false)}
+					onSubmit={handleReviewSubmit}
+					courseTitle={course?.title || ''}
 				currentRating={userRating}
 				currentReviewText={userReviewText}
 				isEditing={hasUserReviewed}
 			/>
+			)}
 
 			{/* AI Sifu - Course-specific guidance */}
 			{user && !user.isAdmin && isEnrolled && <AiSifu />}

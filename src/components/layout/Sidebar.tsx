@@ -98,16 +98,18 @@ const Sidebar = ({
 					active={location.pathname === '/app/sifu-notes'}
 					isCollapsed={isCollapsed}
 				/>
-				<NavItem
-					to='/app/blog'
-					icon={<PenTool />}
-					label='Blog'
-					active={
-						location.pathname === '/app/blog' ||
-						location.pathname.startsWith('/app/blog/')
-					}
-					isCollapsed={isCollapsed}
-				/>
+				{user?.isAdmin && (
+					<NavItem
+						to='/app/admin/blog'
+						icon={<PenTool />}
+						label='Blog'
+						active={
+							location.pathname === '/app/admin/blog' ||
+							location.pathname.startsWith('/app/admin/blog/')
+						}
+						isCollapsed={isCollapsed}
+					/>
+				)}
 			</nav>
 
 			<div

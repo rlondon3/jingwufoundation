@@ -204,10 +204,6 @@ function App() {
 								path='news/:id'
 								element={<NewsPage />}
 							/>
-							<Route
-								path='blog'
-								element={<AdminBlogPage />}
-							/>
 						</Route>
 					</Route>
 
@@ -220,6 +216,10 @@ function App() {
 							<Route
 								index
 								element={<Dashboard />}
+							/>
+							<Route
+								path='blog'
+								element={<AdminBlogPage />}
 							/>
 							{/* Other admin-specific routes can go here */}
 						</Route>
