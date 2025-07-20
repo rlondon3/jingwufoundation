@@ -305,6 +305,21 @@ const AdminPage = () => {
 		fetchData();
 	}, []);
 
+	// Check for course content management request from localStorage
+	useEffect(() => {
+		const editCourseId = localStorage.getItem('editCourseId');
+		if (editCourseId && courses.length > 0) {
+			// Clear the localStorage item
+			localStorage.removeItem('editCourseId');
+			
+			// Find the course to manage content for
+			const courseToEdit = courses.find(course => course.id === editCourseId);
+			if (courseToEdit) {
+				setSelectedCourse(courseToEdit); // This shows the content management interface
+			}
+		}
+	}, [courses]); // Run when courses are loaded
+
 	// Fetch student ratings when courses are loaded
 	useEffect(() => {
 		if (courses.length > 0) {

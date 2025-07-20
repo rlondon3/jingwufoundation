@@ -364,19 +364,29 @@ const StudentList = ({
 											{isAdminView ||
 											student.privacy.profile === 'public' ||
 											student.role === 'admin' ? (
-												student.avatar ? (
-													<motion.img
-														src={student.avatar}
-														alt={student.name}
-														className='w-10 h-10 rounded-full object-cover'
+												<>
+													{student.avatar ? (
+														<motion.img
+															src={student.avatar}
+															alt={student.name}
+															className='w-10 h-10 rounded-full object-cover'
+															whileHover={{ rotate: 5 }}
+															onError={(e) => {
+																e.currentTarget.style.display = 'none';
+																const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+																if (fallback) fallback.style.display = 'flex';
+															}}
+														/>
+													) : null}
+													{/* Fallback with icon for when avatar fails to load or doesn't exist */
+													<motion.div
+														className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
+														style={{ display: student.avatar ? 'none' : 'flex' }}
 														whileHover={{ rotate: 5 }}
-														onError={(e) => {
-															e.currentTarget.style.display = 'none';
-															e.currentTarget.nextElementSibling.style.display =
-																'flex';
-														}}
-													/>
-												) : null
+													>
+														<User className='w-6 h-6 text-gray-600' />
+													</motion.div>
+												</>
 											) : (
 												<motion.div
 													className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center'
@@ -385,14 +395,6 @@ const StudentList = ({
 													<Users className='w-6 h-6 text-gray-400' />
 												</motion.div>
 											)}
-											{/* Fallback icon for when avatar fails to load or doesn't exist */}
-											<motion.div
-												className='w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center'
-												style={{ display: student.avatar ? 'none' : 'flex' }}
-												whileHover={{ rotate: 5 }}
-											>
-												<User className='w-5 h-5 text-gray-500' />
-											</motion.div>
 											{student.deletion_requested && (
 												<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
 													<X className='w-2.5 h-2.5 text-white' />

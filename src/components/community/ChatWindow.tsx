@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, User } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Message } from '../../services/messageService';
@@ -95,11 +95,24 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
       <div className="bg-white rounded-lg w-full max-w-lg h-[600px] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <div className="flex items-center gap-3">
-            <img
-              src={recipient.avatar}
-              alt={recipient.name}
-              className="w-10 h-10 rounded-full object-cover"
-            />
+            {recipient.avatar ? (
+              <img
+                src={recipient.avatar}
+                alt={recipient.name}
+                className="w-10 h-10 rounded-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+              />
+            ) : null}
+            <div 
+              className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center"
+              style={{ display: recipient.avatar ? 'none' : 'flex' }}
+            >
+              <User className="w-6 h-6 text-gray-600" />
+            </div>
             <div>
               <h3 className="font-medium">{recipient.name}</h3>
             </div>

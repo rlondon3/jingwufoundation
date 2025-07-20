@@ -547,9 +547,15 @@ const CoursePage = () => {
 								</div>
 							) : isAdmin ? (
 								<div className='text-center'>
-									<div className='px-6 py-3 bg-blue-100 text-blue-700 rounded-lg font-medium'>
-										Admin Preview Mode
-									</div>
+									<button
+										onClick={() => {
+											localStorage.setItem('editCourseId', course.id);
+											window.location.href = '/app/admin';
+										}}
+										className='px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium'
+									>
+										Edit Course
+									</button>
 								</div>
 							) : isEnrolled ? (
 								<div className='text-center'></div>

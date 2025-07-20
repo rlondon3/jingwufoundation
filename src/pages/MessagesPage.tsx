@@ -237,13 +237,24 @@ const MessagesPage = () => {
 								}`}
 							>
 								<div className='flex items-center space-x-3'>
-									<img
-										src={
-											conversation.other_user?.avatar || '/default-avatar.png'
-										}
-										alt={conversation.other_user?.name}
-										className='w-12 h-12 rounded-full object-cover'
-									/>
+									{conversation.other_user?.avatar ? (
+										<img
+											src={conversation.other_user.avatar}
+											alt={conversation.other_user?.name}
+											className='w-12 h-12 rounded-full object-cover'
+											onError={(e) => {
+												e.currentTarget.style.display = 'none';
+												const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+												if (fallback) fallback.style.display = 'flex';
+											}}
+										/>
+									) : null}
+									<div 
+										className='w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center'
+										style={{ display: conversation.other_user?.avatar ? 'none' : 'flex' }}
+									>
+										<User className='w-6 h-6 text-gray-600' />
+									</div>
 									<div className='flex-1 min-w-0'>
 										<div className='flex items-center justify-between'>
 											<h3 className='text-sm font-medium text-gray-900 truncate'>
@@ -289,14 +300,24 @@ const MessagesPage = () => {
 								>
 									<ArrowLeft className='w-5 h-5' />
 								</button>
-								<img
-									src={
-										selectedConversation.other_user?.avatar ||
-										'/default-avatar.png'
-									}
-									alt={selectedConversation.other_user?.name}
-									className='w-10 h-10 rounded-full object-cover'
-								/>
+								{selectedConversation.other_user?.avatar ? (
+									<img
+										src={selectedConversation.other_user.avatar}
+										alt={selectedConversation.other_user?.name}
+										className='w-10 h-10 rounded-full object-cover'
+										onError={(e) => {
+											e.currentTarget.style.display = 'none';
+											const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+											if (fallback) fallback.style.display = 'flex';
+										}}
+									/>
+								) : null}
+								<div 
+									className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
+									style={{ display: selectedConversation.other_user?.avatar ? 'none' : 'flex' }}
+								>
+									<User className='w-6 h-6 text-gray-600' />
+								</div>
 								<div>
 									<h2 className='font-medium text-gray-900'>
 										{selectedConversation.other_user?.name}
