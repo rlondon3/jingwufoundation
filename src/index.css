@@ -123,5 +123,90 @@
 				transform: translateY(-100%);
 			}
 		}
+
+		/* Article content styling */
+		.article-content h1 {
+			@apply text-3xl font-bold text-gray-900 mt-8 mb-4 first:mt-0;
+		}
+		
+		.article-content h2 {
+			@apply text-2xl font-semibold text-gray-800 mt-6 mb-3;
+		}
+		
+		.article-content h3 {
+			@apply text-xl font-medium text-gray-800 mt-5 mb-2;
+		}
+		
+		.article-content h4 {
+			@apply text-lg font-medium text-gray-700 mt-4 mb-2;
+		}
+		
+		.article-content p {
+			@apply mb-4 text-gray-700 leading-relaxed;
+		}
+		
+		.article-content ul, .article-content ol {
+			@apply mb-4 ml-6 space-y-1;
+		}
+		
+		.article-content ul {
+			@apply list-disc;
+		}
+		
+		.article-content ol {
+			@apply list-decimal;
+		}
+		
+		.article-content li {
+			@apply text-gray-700 leading-relaxed;
+		}
+		
+		.article-content blockquote {
+			@apply border-l-4 border-blue-500 pl-4 py-2 mb-4 bg-blue-50 italic text-gray-700;
+		}
+		
+		.article-content strong, .article-content b {
+			@apply font-semibold text-gray-900;
+		}
+		
+		.article-content em, .article-content i {
+			@apply italic;
+		}
+		
+		.article-content code {
+			@apply bg-gray-100 px-1 py-0.5 rounded text-sm font-mono text-gray-800;
+		}
+		
+		.article-content pre {
+			@apply bg-gray-100 p-4 rounded-lg mb-4 overflow-x-auto;
+		}
+		
+		.article-content pre code {
+			@apply bg-transparent p-0;
+		}
+		
+		.article-content a {
+			@apply text-blue-600 hover:text-blue-800 underline;
+		}
+		
+		.article-content img {
+			@apply max-w-full h-auto rounded-lg shadow-sm mb-4;
+		}
+		
+		.article-content table {
+			@apply w-full border-collapse border border-gray-300 mb-4;
+		}
+		
+		.article-content th {
+			@apply bg-gray-100 border border-gray-300 px-4 py-2 text-left font-semibold;
+		}
+		
+		.article-content td {
+			@apply border border-gray-300 px-4 py-2;
+		}
+		
+		.article-content hr {
+			@apply border-t border-gray-300 my-6;
+		}
 	}
 }

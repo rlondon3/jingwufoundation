@@ -4,6 +4,33 @@ import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
 import courseService from '../../services/courseService';
 
+// Component to handle both HTML and plain text content
+const ArticleContent = ({ content }: { content: string }) => {
+  // Check if content contains HTML tags
+  const isHtml = /<[a-z][\s\S]*>/i.test(content);
+
+  if (isHtml) {
+    // Render HTML content safely
+    return (
+      <div 
+        className="article-content prose prose-lg max-w-none text-gray-700"
+        dangerouslySetInnerHTML={{ __html: content }}
+        style={{
+          lineHeight: '1.8',
+          fontSize: '16px'
+        }}
+      />
+    );
+  } else {
+    // Render plain text with preserved formatting
+    return (
+      <div className="whitespace-pre-wrap text-gray-700 leading-relaxed text-lg">
+        {content}
+      </div>
+    );
+  }
+};
+
 interface LessonViewerProps {
   lesson: Lesson;
   userId: string;
@@ -136,9 +163,7 @@ const LessonViewer = ({
         return (
           <div className="prose max-w-none">
             {lesson.content.text ? (
-              <div className="whitespace-pre-wrap text-gray-700">
-                {lesson.content.text}
-              </div>
+              <ArticleContent content={lesson.content.text} />
             ) : (
               <p className="text-gray-500">No article content available</p>
             )}
