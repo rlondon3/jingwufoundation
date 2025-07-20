@@ -378,7 +378,7 @@ const StudentList = ({
 															}}
 														/>
 													) : null}
-													{/* Fallback with icon for when avatar fails to load or doesn't exist */
+													{/* Fallback with icon for when avatar fails to load or doesn't exist */}
 													<motion.div
 														className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
 														style={{ display: student.avatar ? 'none' : 'flex' }}
