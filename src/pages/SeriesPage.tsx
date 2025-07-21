@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Course } from '../types';
 import CourseProgressView from '../components/admin/CourseProgressView';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,6 +16,7 @@ const SeriesPage = () => {
 	const { user, refreshUserData } = useAuth();
 	const { fetchCourseRatingSummary, ratingSummaries } = useReviews();
 	const [searchParams] = useSearchParams();
+	const navigate = useNavigate();
 	const highlightedCourseId = searchParams.get('highlight');
 	const isAdmin = user?.isAdmin || false;
 	const [courses, setCourses] = useState<Course[]>([]);
@@ -104,12 +105,12 @@ const SeriesPage = () => {
 	const handleCourseClick = (course: Course) => {
 		if (isAdmin) {
 			// Admin users navigate directly to course page
-			window.location.href = `/app/course/${course.id}`;
+			navigate(`/app/course/${course.id}?from=series`);
 			return;
 		}
 
 		if (isEnrolled(course.id) || isCompleted(course.id)) {
-			window.location.href = `/app/course/${course.id}`;
+			navigate(`/app/course/${course.id}?from=series`);
 		}
 	};
 
@@ -343,7 +344,7 @@ const SeriesPage = () => {
 															className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
 															onClick={(e) => {
 																e.stopPropagation();
-																window.location.href = `/app/course/${course.id}`;
+																navigate(`/app/course/${course.id}?from=series`);
 															}}
 														>
 															Preview Course

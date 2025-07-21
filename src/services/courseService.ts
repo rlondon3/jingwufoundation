@@ -610,13 +610,51 @@ export const courseService = {
 		}
 	},
 
-	// Unenroll user from a course
+	// Toggle enrollment active status (suspend/reactivate access)
+	toggleEnrollmentStatus: async (
+		userId: string,
+		courseId: string,
+		isActive: boolean
+	): Promise<any> => {
+		try {
+			const response = await api.post(`/admin/user/${userId}/enroll/${courseId}/status`, {
+				is_active: isActive
+			});
+			return response.data;
+		} catch (error: any) {
+			console.error(
+				`Error updating enrollment status for user ${userId} in course ${courseId}:`,
+				error.message
+			);
+			if (error.response) {
+				console.error('Error response data:', error.response.data);
+				console.error('Error response status:', error.response.status);
+			}
+			throw error;
+		}
+	},
+
+	// Admin enroll user in course (direct enrollment, bypasses payment)
+	adminEnrollUser: async (
+		userId: string,
+		courseId: string
+	): Promise<any> => {
+		try {
+			const response = await api.post(`/admin/user/${userId}/enroll/${courseId}`);
+			return response.data;
+		} catch (error) {
+			console.error('Admin enroll user error:', error);
+			throw error;
+		}
+	},
+
+	// Unenroll user from a course (completely remove enrollment)
 	unenrollFromCourse: async (
 		userId: string,
 		courseId: string
 	): Promise<any> => {
 		try {
-			const response = await api.delete(`/user/${userId}/enroll/${courseId}`);
+			const response = await api.delete(`/admin/user/${userId}/enroll/${courseId}`);
 			return response.data;
 		} catch (error: any) {
 			console.error(
@@ -746,6 +784,29 @@ export const courseService = {
 				error.message
 			);
 			return [];
+		}
+	},
+
+	// Calculate course progress with integrated feedback trigger checking
+	calculateCourseProgress: async (
+		userId: string,
+		courseId: string
+	): Promise<any> => {
+		try {
+			const response = await api.put(
+				`/user/${userId}/course/${courseId}/calculate-progress`
+			);
+			return response.data;
+		} catch (error: any) {
+			console.error(
+				`Error calculating course progress for user ${userId} in course ${courseId}:`,
+				error.message
+			);
+			if (error.response) {
+				console.error('Error response data:', error.response.data);
+				console.error('Error response status:', error.response.status);
+			}
+			throw error;
 		}
 	},
 

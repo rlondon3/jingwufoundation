@@ -23,7 +23,7 @@ interface ToastProviderProps {
 export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
 	const [toasts, setToasts] = useState<ToastProps[]>([]);
 
-	const showToast = (message: string, type: ToastProps['type'], duration = 5000) => {
+	const showToast = (message: string, type: ToastProps['type'], duration = 3000) => {
 		const id = Math.random().toString(36).substr(2, 9);
 		const newToast: ToastProps = {
 			id,

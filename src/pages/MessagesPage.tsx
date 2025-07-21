@@ -38,6 +38,18 @@ const MessagesPage = () => {
 	const [showDeleteNavbar, setShowDeleteNavbar] = useState(false);
 	const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
+	// Check if message is a support message (contains support message formatting)
+	const isSupportMessage = (text: string) => {
+		return text.includes('**Support Request**') || text.includes('**Category:**');
+	};
+
+	// Format message text to handle basic markdown-style formatting used in support messages
+	const formatMessageText = (text: string) => {
+		// Convert **bold** to <strong> tags
+		const boldFormatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+		return boldFormatted;
+	};
+
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
 	};
@@ -415,7 +427,14 @@ const MessagesPage = () => {
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
-											<p className='text-sm'>{message.text}</p>
+											{isSupportMessage(message.text) ? (
+												<div 
+													className='text-sm whitespace-pre-wrap'
+													dangerouslySetInnerHTML={{ __html: formatMessageText(message.text) }}
+												/>
+											) : (
+												<p className='text-sm'>{message.text}</p>
+											)}
 											<p
 												className={`text-xs mt-1 ${
 													message.sender_id === user?.id

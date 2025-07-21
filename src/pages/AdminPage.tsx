@@ -28,11 +28,18 @@ import {
 	ChevronDown,
 	ChevronUp,
 	MessageSquare,
+	Settings,
+	UserMinus,
+	UserX,
+	UserPlus,
+	Check,
+	AlertTriangle,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
 import type { Course, Module, Lesson } from '../types';
 import courseService from '../services/courseService';
+import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
 import ratingService from '../services/ratingService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -42,6 +49,7 @@ import { useReviews } from '../contexts/ReviewContext';
 import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
 import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
+import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import testimonialService from '../services/testimonialService';
 import { useToast } from '../contexts/ToastContext';
 import logo from '../assets/logo.png';
@@ -76,6 +84,17 @@ const AdminPage = () => {
 		isOpen: false,
 		course: null as Course | null,
 	});
+	const [userDeleteDialog, setUserDeleteDialog] = useState({
+		isOpen: false,
+		user: null as any,
+	});
+	const [enrollUserDialog, setEnrollUserDialog] = useState({
+		isOpen: false,
+		course: null as Course | null,
+		selectedUserId: '',
+		availableUsers: [] as any[],
+		loading: false,
+	});
 	const [newsDeleteDialog, setNewsDeleteDialog] = useState({
 		isOpen: false,
 		newsId: 0,
@@ -97,6 +116,14 @@ const AdminPage = () => {
 		reviewId: 0,
 		reviewText: '',
 	});
+	const [studentActionDialog, setStudentActionDialog] = useState({
+		isOpen: false,
+		action: '' as 'unenroll' | 'remove' | 'reactivate',
+		studentId: '',
+		studentName: '',
+		courseId: '',
+		courseName: '',
+	});
 	const [editingReview, setEditingReview] = useState<any>(null);
 	const [showReviewModal, setShowReviewModal] = useState(false);
 	const [alert, setAlert] = useState({
@@ -108,6 +135,7 @@ const AdminPage = () => {
 	const [expandedCourses, setExpandedCourses] = useState<Set<string>>(
 		new Set()
 	);
+	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(new Set());
 	const [recentEnrollments, setRecentEnrollments] = useState<any[]>([]);
 	const [reviewsPage, setReviewsPage] = useState(0);
 	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -137,6 +165,10 @@ const AdminPage = () => {
 		photo_url: '',
 		video_url: '',
 	});
+
+	// Guided feedback state
+	const [showGuidedFeedbackModal, setShowGuidedFeedbackModal] = useState(false);
+	const [selectedFeedbackCourse, setSelectedFeedbackCourse] = useState<Course | null>(null);
 
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
@@ -174,6 +206,9 @@ const AdminPage = () => {
 				title: 'Review Deleted',
 				message: 'The review has been successfully deleted.',
 			});
+			setTimeout(() => {
+				setAlert((prev) => ({ ...prev, isOpen: false }));
+			}, 3000);
 		} catch (error) {
 			console.error('Error deleting review:', error);
 			setAlert({
@@ -184,6 +219,225 @@ const AdminPage = () => {
 			});
 		} finally {
 			setReviewDeleteDialog({ isOpen: false, reviewId: 0, reviewText: '' });
+		}
+	};
+
+	const handleStudentUnenroll = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+		setStudentActionDialog({
+			isOpen: true,
+			action: 'unenroll',
+			studentId,
+			studentName,
+			courseId,
+			courseName,
+		});
+	};
+
+	const handleStudentRemove = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+		setStudentActionDialog({
+			isOpen: true,
+			action: 'remove',
+			studentId,
+			studentName,
+			courseId,
+			courseName,
+		});
+	};
+
+	const handleStudentReactivate = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+		setStudentActionDialog({
+			isOpen: true,
+			action: 'reactivate',
+			studentId,
+			studentName,
+			courseId,
+			courseName,
+		});
+	};
+
+	// User Account Management Methods
+	const handleReactivateAccount = async (student: any) => {
+		if (!student.id) return;
+		
+		setReactivatingUsers(prev => new Set(prev).add(student.id));
+		try {
+			await userService.reactivateAccount(student.id);
+			showToast(`Account for ${student.name} has been reactivated successfully`, 'success');
+			// Update student status locally
+			student.is_active = true;
+			// Refresh data to get updated user status
+			await fetchData();
+		} catch (error: any) {
+			console.error('Error reactivating account:', error);
+			showToast(error.response?.data?.error || 'Failed to reactivate account', 'error');
+		} finally {
+			setReactivatingUsers(prev => {
+				const newSet = new Set(prev);
+				newSet.delete(student.id);
+				return newSet;
+			});
+		}
+	};
+
+
+	const handleDeleteUser = (student: any) => {
+		setUserDeleteDialog({
+			isOpen: true,
+			user: student,
+		});
+	};
+
+	const confirmDeleteUser = async () => {
+		if (!userDeleteDialog.user?.id) return;
+
+		try {
+			await userService.deleteUser(userDeleteDialog.user.id);
+			showToast(`User ${userDeleteDialog.user.name} has been permanently deleted`, 'success');
+			// Refresh data to remove deleted user from lists
+			await fetchData();
+		} catch (error: any) {
+			console.error('Error deleting user:', error);
+			showToast(error.response?.data?.error || 'Failed to delete user', 'error');
+		} finally {
+			setUserDeleteDialog({ isOpen: false, user: null });
+		}
+	};
+
+	const handleEnrollUser = async (course: Course) => {
+		setEnrollUserDialog({
+			isOpen: true,
+			course,
+			selectedUserId: '',
+			availableUsers: [],
+			loading: true,
+		});
+
+		try {
+			// Fetch all users
+			const allUsers = await userService.getAllUsers();
+			
+			// Get current enrolled users for this course
+			const enrolledUserIds = course.enrollmentData?.map((e: any) => e.user_id) || [];
+			
+			// Filter out already enrolled users AND admin users
+			const availableUsers = allUsers.filter((user: any) => 
+				!enrolledUserIds.includes(user.id) && !user.is_admin
+			);
+
+			setEnrollUserDialog(prev => ({
+				...prev,
+				availableUsers,
+				loading: false,
+			}));
+		} catch (error: any) {
+			console.error('Error fetching users:', error);
+			showToast('Failed to load users', 'error');
+			setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false });
+		}
+	};
+
+	const confirmEnrollUser = async () => {
+		if (!enrollUserDialog.course?.id || !enrollUserDialog.selectedUserId) return;
+
+		try {
+			const result = await courseService.adminEnrollUser(
+				enrollUserDialog.selectedUserId,
+				enrollUserDialog.course.id
+			);
+			
+			showToast(
+				`Successfully enrolled ${result.user_name} in ${result.course_title}`,
+				'success'
+			);
+			
+			// Refresh course data
+			await fetchData();
+		} catch (error: any) {
+			console.error('Error enrolling user:', error);
+			showToast(error.response?.data?.error || 'Failed to enroll user', 'error');
+		} finally {
+			setEnrollUserDialog({ 
+				isOpen: false, 
+				course: null, 
+				selectedUserId: '', 
+				availableUsers: [], 
+				loading: false 
+			});
+		}
+	};
+
+	const confirmStudentAction = async () => {
+		if (!studentActionDialog.studentId || !studentActionDialog.courseId) return;
+
+		try {
+			if (studentActionDialog.action === 'unenroll') {
+				// Suspend access by setting is_active to false
+				await courseService.toggleEnrollmentStatus(
+					studentActionDialog.studentId,
+					studentActionDialog.courseId,
+					false
+				);
+				setAlert({
+					isOpen: true,
+					type: 'success',
+					title: 'Student Access Suspended',
+					message: `${studentActionDialog.studentName}'s access to "${studentActionDialog.courseName}" has been suspended. Their progress data is preserved.`,
+				});
+				setTimeout(() => {
+					setAlert((prev) => ({ ...prev, isOpen: false }));
+				}, 3000);
+			} else if (studentActionDialog.action === 'reactivate') {
+				// Reactivate access by setting is_active to true
+				await courseService.toggleEnrollmentStatus(
+					studentActionDialog.studentId,
+					studentActionDialog.courseId,
+					true
+				);
+				setAlert({
+					isOpen: true,
+					type: 'success',
+					title: 'Student Access Reactivated',
+					message: `${studentActionDialog.studentName}'s access to "${studentActionDialog.courseName}" has been reactivated.`,
+				});
+				setTimeout(() => {
+					setAlert((prev) => ({ ...prev, isOpen: false }));
+				}, 3000);
+			} else if (studentActionDialog.action === 'remove') {
+				// Remove completely (delete enrollment and all course data)
+				await courseService.unenrollFromCourse(
+					studentActionDialog.studentId,
+					studentActionDialog.courseId
+				);
+				setAlert({
+					isOpen: true,
+					type: 'success',
+					title: 'Student Removed',
+					message: `${studentActionDialog.studentName} has been completely removed from "${studentActionDialog.courseName}".`,
+				});
+				setTimeout(() => {
+					setAlert((prev) => ({ ...prev, isOpen: false }));
+				}, 3000);
+			}
+
+			// Refresh the data to update the student lists
+			await fetchData();
+		} catch (error) {
+			console.error('Error managing student:', error);
+			setAlert({
+				isOpen: true,
+				type: 'error',
+				title: 'Action Failed',
+				message: `Failed to ${studentActionDialog.action} student. Please try again.`,
+			});
+		} finally {
+			setStudentActionDialog({
+				isOpen: false,
+				action: '' as 'unenroll' | 'remove',
+				studentId: '',
+				studentName: '',
+				courseId: '',
+				courseName: '',
+			});
 		}
 	};
 
@@ -209,6 +463,9 @@ const AdminPage = () => {
 				title: 'Review Updated',
 				message: 'The review has been successfully updated.',
 			});
+			setTimeout(() => {
+				setAlert((prev) => ({ ...prev, isOpen: false }));
+			}, 3000);
 
 			setShowReviewModal(false);
 			setEditingReview(null);
@@ -418,7 +675,6 @@ const AdminPage = () => {
 						)}&background=random&size=64`,
 				},
 				progress: enrollment.progress || 0,
-				lastModule: 'N/A',
 				lastLogin: enrollment.start_date
 					? formatDate(enrollment.start_date)
 					: 'Never',
@@ -600,6 +856,9 @@ const AdminPage = () => {
 				title: 'News Deleted',
 				message: `"${newsDeleteDialog.newsTitle}" has been successfully deleted.`,
 			});
+			setTimeout(() => {
+				setAlert((prev) => ({ ...prev, isOpen: false }));
+			}, 3000);
 		} catch (error) {
 			console.error('Error deleting news:', error);
 			setAlert({
@@ -670,6 +929,9 @@ const AdminPage = () => {
 				title: 'Image Uploaded',
 				message: 'Thumbnail image has been uploaded successfully.',
 			});
+			setTimeout(() => {
+				setAlert((prev) => ({ ...prev, isOpen: false }));
+			}, 3000);
 		} catch (error) {
 			console.error('Upload error:', error);
 			alert('Failed to upload image. Please try again.');
@@ -1293,11 +1555,35 @@ const AdminPage = () => {
 														</button>
 													</div>
 												</div>
-												<p className='text-sm text-gray-600 mb-2'>
-													{review.review_text
-														? `"${review.review_text}"`
-														: 'No written review'}
-												</p>
+												<div className='text-sm text-gray-600 mb-2'>
+													{/* Display regular review text if it exists */}
+													{review.review_text ? (
+														<p>"{review.review_text}"</p>
+													) : review.is_guided_feedback && review.guided_feedback_responses && review.guided_feedback_responses.length > 0 ? (
+														<div className='space-y-2'>
+															<p className='text-xs text-blue-600 font-medium'>Guided Feedback:</p>
+															{review.guided_feedback_responses.map((response: {
+																id: number;
+																question_text: string;
+																question_type: string;
+																response_text?: string;
+																response_boolean?: boolean;
+															}) => (
+																<div key={response.id} className='text-xs space-y-1 pl-2 border-l-2 border-blue-200'>
+																	<p className='font-medium'>{response.question_text}</p>
+																	<p className='text-gray-500'>
+																		{response.question_type === 'text' 
+																			? `"${response.response_text}"` 
+																			: (response.response_boolean ? 'Yes' : 'No')
+																		}
+																	</p>
+																</div>
+															))}
+														</div>
+													) : (
+														<p className='italic text-gray-500'>No written review</p>
+													)}
+												</div>
 												<div className='flex justify-between items-center'>
 													<span className='text-xs text-gray-500'>
 														Course: {course?.title || 'Unknown Course'}
@@ -1562,6 +1848,16 @@ const AdminPage = () => {
 														>
 															Manage Content
 														</button>
+														<button
+															onClick={() => {
+																setSelectedFeedbackCourse(course);
+																setShowGuidedFeedbackModal(true);
+															}}
+															className='p-2 text-gray-500 hover:text-blue-500 transition-colors'
+															title='Manage Guided Feedback'
+														>
+															<Settings className='w-4 h-4' />
+														</button>
 													</div>
 												</div>
 
@@ -1623,18 +1919,17 @@ const AdminPage = () => {
 															<thead>
 																<tr className='text-left text-sm text-gray-500 border-b border-gray-200'>
 																	<th className='pb-2'>Student</th>
-																	<th className='pb-2'>Last Module</th>
+																	<th className='pb-2'>Actions</th>
 																	<th className='pb-2'>Last Login</th>
 																	<th className='pb-2'>Rating</th>
 																	<th className='pb-2'>Progress</th>
-																	<th className='pb-2'></th>
+																	<th className='pb-2'>Details</th>
 																</tr>
 															</thead>
 															<tbody className='divide-y divide-gray-100'>
 																{studentProgress.map(
 																	({
 																		student,
-																		lastModule,
 																		lastLogin,
 																		rating,
 																		progress,
@@ -1646,11 +1941,29 @@ const AdminPage = () => {
 																		>
 																			<td className='py-3'>
 																				<div className='flex items-center gap-2'>
-																					<img
-																						src={student.avatar}
-																						alt={student.name}
-																						className='w-8 h-8 rounded-full object-cover'
-																					/>
+																					<div className='relative'>
+																						<img
+																							src={student.avatar}
+																							alt={student.name}
+																							className={`w-8 h-8 rounded-full object-cover transition-all ${
+																								student.is_active === false ? 'opacity-60' : ''
+																							} ${
+																								course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false
+																									? 'ring-2 ring-yellow-400'
+																									: ''
+																							}`}
+																						/>
+																						{/* Account Status Indicators */}
+																						{student.is_active === false && (
+																							<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
+																								<UserX className='w-2.5 h-2.5 text-white' />
+																							</div>
+																						)}
+																						{/* Course Enrollment Status Indicator */}
+																						{student.is_active !== false && course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false && (
+																							<div className='absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white'></div>
+																						)}
+																					</div>
 																					<div>
 																						<p className='font-medium'>
 																							{student.name}
@@ -1661,7 +1974,103 @@ const AdminPage = () => {
 																					</div>
 																				</div>
 																			</td>
-																			<td className='py-3'>{lastModule}</td>
+																			<td className='py-3'>
+																				<div className='flex items-center gap-1'>
+																					{/* Account Status Toggle */}
+																					{student.is_active === false && (
+																						<button
+																							onClick={() => handleReactivateAccount(student)}
+																							disabled={reactivatingUsers.has(student.id)}
+																							className="p-1 text-green-600 hover:text-green-800 transition-colors disabled:opacity-50"
+																							title="Reactivate Account"
+																						>
+																							{reactivatingUsers.has(student.id) ? (
+																								<div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
+																							) : (
+																								<UserPlus className='w-3 h-3' />
+																							)}
+																						</button>
+																					)}
+
+																					{/* Course Enrollment Actions */}
+																					{student.is_active !== false && (
+																						<>
+																							{course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false ? (
+																								<>
+																									<button
+																										onClick={() =>
+																											handleStudentReactivate(
+																												student.id,
+																												student.name,
+																												course.id,
+																												course.title
+																											)
+																										}
+																										className='p-1 text-green-500 hover:text-green-600 transition-colors'
+																										title='Reactivate Course Access'
+																									>
+																										<UserCheck className='w-4 h-4' />
+																									</button>
+																									<button
+																										onClick={() =>
+																											handleStudentRemove(
+																												student.id,
+																												student.name,
+																												course.id,
+																												course.title
+																											)
+																										}
+																										className='p-1 text-red-500 hover:text-red-600 transition-colors'
+																										title='Remove from Course (delete all data)'
+																									>
+																										<UserX className='w-4 h-4' />
+																									</button>
+																								</>
+																							) : (
+																								<>
+																									<button
+																										onClick={() =>
+																											handleStudentUnenroll(
+																												student.id,
+																												student.name,
+																												course.id,
+																												course.title
+																											)
+																										}
+																										className='p-1 text-orange-500 hover:text-orange-600 transition-colors'
+																										title='Suspend Course Access (preserve data)'
+																									>
+																										<UserMinus className='w-4 h-4' />
+																									</button>
+																									<button
+																										onClick={() =>
+																											handleStudentRemove(
+																												student.id,
+																												student.name,
+																												course.id,
+																												course.title
+																											)
+																										}
+																										className='p-1 text-red-500 hover:text-red-600 transition-colors'
+																										title='Remove from Course (delete all data)'
+																									>
+																										<UserX className='w-4 h-4' />
+																									</button>
+																								</>
+																							)}
+																						</>
+																					)}
+
+																					{/* Admin Direct Delete Button */}
+																					<button
+																						onClick={() => handleDeleteUser(student)}
+																						className='p-1 text-red-500 hover:text-red-600 transition-colors'
+																						title='Delete User Account'
+																					>
+																						<Trash2 className='w-3 h-3' />
+																					</button>
+																				</div>
+																			</td>
 																			<td className='py-3'>{lastLogin}</td>
 																			<td className='py-3'>
 																				<div className='flex items-center gap-1'>
@@ -1702,7 +2111,7 @@ const AdminPage = () => {
 																								),
 																						})
 																					}
-																					className='text-secondary-500 hover:text-secondary-600'
+																					className='text-secondary-500 hover:text-secondary-600 text-sm'
 																				>
 																					View Details
 																				</button>
@@ -1710,6 +2119,24 @@ const AdminPage = () => {
 																		</tr>
 																	)
 																)}
+																
+																{/* Add User Row */}
+																<tr className='text-sm bg-gray-50 hover:bg-gray-100 transition-colors'>
+																	<td className='py-3' colSpan={6}>
+																		<button
+																			onClick={() => handleEnrollUser(course)}
+																			className='flex items-center gap-2 text-green-600 hover:text-green-700 font-medium w-full text-left'
+																		>
+																			<UserPlus className='w-4 h-4' />
+																			<span>
+																				{studentProgress.length === 0 
+																					? 'Enroll first user in this course' 
+																					: 'Enroll another user in this course'
+																				}
+																			</span>
+																		</button>
+																	</td>
+																</tr>
 															</tbody>
 														</table>
 													</div>
@@ -2327,6 +2754,87 @@ const AdminPage = () => {
 				}
 			/>
 
+			{/* User Delete Dialog */}
+			<ConfirmDialog
+				isOpen={userDeleteDialog.isOpen}
+				title='Delete User Account'
+				message={`Are you sure you want to permanently delete ${userDeleteDialog.user?.name}'s account? This action cannot be undone and will remove all user data including course progress, reviews, and account information.`}
+				confirmText='Delete User'
+				cancelText='Cancel'
+				variant='danger'
+				onConfirm={confirmDeleteUser}
+				onCancel={() => setUserDeleteDialog({ isOpen: false, user: null })}
+			/>
+
+			{/* Enroll User Dialog */}
+			{enrollUserDialog.isOpen && (
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg w-full max-w-md'>
+						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
+							<h2 className='text-lg font-semibold'>
+								Enroll User in {enrollUserDialog.course?.title}
+							</h2>
+							<button
+								onClick={() => setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false })}
+								className='text-gray-400 hover:text-gray-600'
+							>
+								<X className='w-5 h-5' />
+							</button>
+						</div>
+						<div className='p-4'>
+							{enrollUserDialog.loading ? (
+								<div className='flex items-center justify-center py-8'>
+									<div className='w-8 h-8 border-2 border-secondary-500 border-t-transparent rounded-full animate-spin'></div>
+								</div>
+							) : (
+								<>
+									<div className='mb-4'>
+										<label className='block text-sm font-medium text-gray-700 mb-2'>
+											Select User to Enroll
+										</label>
+										{enrollUserDialog.availableUsers.length === 0 ? (
+											<div className='text-sm text-gray-500 p-4 bg-gray-50 rounded-lg text-center'>
+												All users are already enrolled in this course.
+											</div>
+										) : (
+											<select
+												value={enrollUserDialog.selectedUserId}
+												onChange={(e) => setEnrollUserDialog(prev => ({ ...prev, selectedUserId: e.target.value }))}
+												className='w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+											>
+												<option value=''>Select a user...</option>
+												{enrollUserDialog.availableUsers.map((user) => (
+													<option key={user.id} value={user.id}>
+														{user.name} ({user.email})
+													</option>
+												))}
+											</select>
+										)}
+									</div>
+									{enrollUserDialog.availableUsers.length > 0 && (
+										<div className='flex items-center justify-end gap-3 pt-4 border-t border-gray-200'>
+											<button
+												onClick={() => setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false })}
+												className='px-4 py-2 text-gray-600 hover:text-gray-800'
+											>
+												Cancel
+											</button>
+											<button
+												onClick={confirmEnrollUser}
+												disabled={!enrollUserDialog.selectedUserId}
+												className='px-4 py-2 bg-secondary-500 text-white rounded hover:bg-secondary-600 disabled:opacity-50 disabled:cursor-not-allowed'
+											>
+												Enroll User
+											</button>
+										</div>
+									)}
+								</>
+							)}
+						</div>
+					</div>
+				</div>
+			)}
+
 			{/* Testimonials Management Modal */}
 			{showTestimonialsModal && (
 				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
@@ -2734,6 +3242,55 @@ const AdminPage = () => {
 					isEditing={true}
 				/>
 			)}
+
+			{/* Guided Feedback Manager Modal */}
+			{showGuidedFeedbackModal && selectedFeedbackCourse && (
+				<GuidedFeedbackManager
+					courseId={parseInt(selectedFeedbackCourse.id)}
+					courseName={selectedFeedbackCourse.title}
+					onClose={() => {
+						setShowGuidedFeedbackModal(false);
+						setSelectedFeedbackCourse(null);
+					}}
+				/>
+			)}
+
+			{/* Student Action Confirmation Dialog */}
+			<ConfirmDialog
+				isOpen={studentActionDialog.isOpen}
+				title={
+					studentActionDialog.action === 'unenroll' ? 'Suspend Student Access' :
+					studentActionDialog.action === 'reactivate' ? 'Reactivate Student Access' :
+					'Remove Student Completely'
+				}
+				message={
+					studentActionDialog.action === 'unenroll' 
+						? `Are you sure you want to suspend "${studentActionDialog.studentName}"'s access to "${studentActionDialog.courseName}"? Their progress and data will be preserved, but they won't be able to access the course until reactivated.`
+						: studentActionDialog.action === 'reactivate'
+						? `Are you sure you want to reactivate "${studentActionDialog.studentName}"'s access to "${studentActionDialog.courseName}"? They will be able to access the course and continue their progress.`
+						: `Are you sure you want to completely remove "${studentActionDialog.studentName}" from "${studentActionDialog.courseName}"? This will delete ALL their progress data and cannot be undone.`
+				}
+				confirmText={
+					studentActionDialog.action === 'unenroll' ? 'Suspend Access' :
+					studentActionDialog.action === 'reactivate' ? 'Reactivate Access' :
+					'Remove Completely'
+				}
+				cancelText='Cancel'
+				variant={
+					studentActionDialog.action === 'unenroll' ? 'warning' :
+					studentActionDialog.action === 'reactivate' ? 'info' :
+					'danger'
+				}
+				onConfirm={confirmStudentAction}
+				onCancel={() => setStudentActionDialog({
+					isOpen: false,
+					action: '' as 'unenroll' | 'remove' | 'reactivate',
+					studentId: '',
+					studentName: '',
+					courseId: '',
+					courseName: '',
+				})}
+			/>
 
 			{/* Alert */}
 			{alert.isOpen && (

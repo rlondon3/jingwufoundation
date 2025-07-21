@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
 	BrowserRouter,
 	Routes,
 	Route,
 	Navigate,
 	Outlet,
+	useLocation,
 } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
@@ -60,7 +61,20 @@ const ResourcesPage = () => {
 // AppLayout component that contains the common layout elements
 const AppLayout = () => {
 	const { user, logout } = useAuth();
+	const location = useLocation();
 	const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+	// Auto-close sidebar when entering individual course or series pages (not listing pages)
+	useEffect(() => {
+		const path = location.pathname;
+		// Only close for individual course pages (/app/course/123) and series pages (/app/series/123)
+		// NOT for listing pages (/app/courses, /app/series)
+		if (path.startsWith('/app/course/') && path !== '/app/course') {
+			setIsSidebarCollapsed(true);
+		}
+		// Note: Series individual pages would be /app/series/123 if they exist
+		// Currently series seems to redirect to course pages, so /app/course/ check covers it
+	}, [location.pathname]);
 
 	if (!user) {
 		return null; // This should never happen due to ProtectedRoute

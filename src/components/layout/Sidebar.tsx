@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
 	Home,
 	BookOpen,
@@ -29,6 +29,7 @@ const Sidebar = ({
 }: SidebarProps) => {
 	const { unreadCount } = useMessages();
 	const location = useLocation();
+	const [searchParams] = useSearchParams();
 
 	return (
 		<aside
@@ -58,7 +59,7 @@ const Sidebar = ({
 					label='Courses'
 					active={
 						location.pathname === '/app/courses' ||
-						location.pathname.startsWith('/app/course/')
+						(location.pathname.startsWith('/app/course/') && searchParams.get('from') !== 'series')
 					}
 					isCollapsed={isCollapsed}
 				/>
@@ -66,7 +67,10 @@ const Sidebar = ({
 					to='/app/series'
 					icon={<PlayCircle />}
 					label='Series'
-					active={location.pathname === '/app/series'}
+					active={
+						location.pathname === '/app/series' ||
+						(location.pathname.startsWith('/app/course/') && searchParams.get('from') === 'series')
+					}
 					isCollapsed={isCollapsed}
 				/>
 				<NavItem

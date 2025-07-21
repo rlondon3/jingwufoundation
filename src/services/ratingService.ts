@@ -13,6 +13,19 @@ export interface Review {
   updated_at: string;
   user_name?: string;
   user_avatar?: string;
+  is_guided_feedback?: boolean;
+  triggered_at_percentage?: number;
+  feedback_completed_at?: string;
+  guided_feedback_responses?: {
+    id: number;
+    question_id: number;
+    user_id: number;
+    response_text?: string;
+    response_boolean?: boolean;
+    question_text: string;
+    question_type: string;
+    created_at: string;
+  }[];
 }
 
 export interface RatingSummary {

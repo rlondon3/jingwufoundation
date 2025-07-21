@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock, Users, Star, CheckCircle, Play } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
+import guidedFeedbackService from '../services/guidedFeedbackService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
@@ -13,6 +14,7 @@ import AiSifu from '../components/ai/AiSifu';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
+import type { GuidedFeedbackQuestion, GuidedFeedbackResponse, FeedbackSession } from '../services/guidedFeedbackService';
 import logo from '../assets/logo.png';
 
 const CoursePage = () => {
@@ -41,6 +43,13 @@ const CoursePage = () => {
 	const [hasUserReviewed, setHasUserReviewed] = useState<boolean>(false);
 	const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
 	const [userReviewText, setUserReviewText] = useState<string>('');
+
+	// Guided feedback state
+	const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
+	const [feedbackSession, setFeedbackSession] = useState<FeedbackSession | null>(null);
+	const [feedbackResponses, setFeedbackResponses] = useState<GuidedFeedbackResponse[]>([]);
+	const [submittingFeedback, setSubmittingFeedback] = useState<boolean>(false);
+	const [feedbackRating, setFeedbackRating] = useState<number>(0);
 
 	// Fetch course data from API
 	useEffect(() => {
@@ -345,32 +354,35 @@ const CoursePage = () => {
 				lessonId
 			);
 
-			// Calculate and update course progress
-			if (updatedCourse && user?.id && courseId) {
-				const totalLessons = updatedCourse.modules.reduce(
-					(acc: number, module: any) =>
-						acc + (module.lessons ? module.lessons.length : 0),
-					0
-				);
-				const completedLessons = updatedCourse.modules.reduce(
-					(acc: number, module: any) =>
-						acc +
-						(module.lessons
-							? module.lessons.filter((lesson: any) => lesson.completed).length
-							: 0),
-					0
-				);
-
-				if (totalLessons > 0) {
-					const progressPercentage = Math.round(
-						(completedLessons / totalLessons) * 100
-					);
-					// Update course progress
-					await courseService.updateCourseProgress(
+			// Use integrated backend progress calculation with feedback trigger checking
+			if (user?.id && courseId) {
+				try {
+					console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Calling calculateCourseProgress for user ${user.id}, course ${courseId}`);
+					const progressResult = await courseService.calculateCourseProgress(
 						user.id.toString(),
-						courseId,
-						progressPercentage
+						courseId
 					);
+					console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Progress result:`, progressResult);
+
+					// Check if feedback was triggered by the progress calculation
+					if (progressResult.feedbackTrigger) {
+						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Feedback trigger detected:`, progressResult.feedbackTrigger);
+						// Initiate feedback session
+						const session = await guidedFeedbackService.initiateFeedback(
+							parseInt(courseId),
+							progressResult.feedbackTrigger.trigger_percentage
+						);
+						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Feedback session created:`, session);
+						setFeedbackSession(session);
+						setShowFeedbackModal(true);
+						showToast('Please provide your feedback to continue!', 'info');
+						return; // Don't show success toast yet
+					} else {
+						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - No feedback trigger in response`);
+					}
+				} catch (progressError) {
+					console.error('[GUIDED FEEDBACK DEBUG] Frontend - Error calculating progress and checking feedback triggers:', progressError);
+					// Continue without blocking the user if progress calculation fails
 				}
 			}
 			showToast('Lesson completed successfully!', 'success');
@@ -378,6 +390,56 @@ const CoursePage = () => {
 			console.error('Error marking lesson complete:', error);
 			showToast('Failed to mark lesson as complete. Please try again.', 'error');
 		}
+	};
+
+	const handleFeedbackSubmit = async () => {
+		if (!feedbackSession || !user?.id || feedbackRating === 0) return;
+
+		try {
+			setSubmittingFeedback(true);
+			
+			// Submit feedback responses
+			await guidedFeedbackService.submitFeedbackResponses(
+				feedbackSession.review_id,
+				feedbackResponses,
+				feedbackRating
+			);
+
+			// Close modal and show success message
+			setShowFeedbackModal(false);
+			setFeedbackSession(null);
+			setFeedbackResponses([]);
+			setFeedbackRating(0);
+			showToast('Thank you for your feedback! Lesson completed successfully!', 'success');
+		} catch (error) {
+			console.error('Error submitting feedback:', error);
+			showToast('Failed to submit feedback. Please try again.', 'error');
+		} finally {
+			setSubmittingFeedback(false);
+		}
+	};
+
+	const handleFeedbackResponseChange = (questionId: number, response: string | boolean) => {
+		setFeedbackResponses(prev => {
+			const existing = prev.find(r => r.question_id === questionId);
+			if (existing) {
+				return prev.map(r => 
+					r.question_id === questionId 
+						? { 
+							...r, 
+							response_text: typeof response === 'string' ? response : undefined,
+							response_boolean: typeof response === 'boolean' ? response : undefined 
+						}
+						: r
+				);
+			} else {
+				return [...prev, {
+					question_id: questionId,
+					response_text: typeof response === 'string' ? response : undefined,
+					response_boolean: typeof response === 'boolean' ? response : undefined
+				}];
+			}
+		});
 	};
 
 	const getCurrentLessonIndex = () => {
@@ -551,7 +613,7 @@ const CoursePage = () => {
 									<button
 										onClick={() => {
 											localStorage.setItem('editCourseId', course.id);
-											window.location.href = '/app/admin';
+											navigate('/app/admin');
 										}}
 										className='px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium'
 									>
@@ -717,6 +779,98 @@ const CoursePage = () => {
 				currentReviewText={userReviewText}
 				isEditing={hasUserReviewed}
 			/>
+			)}
+
+			{/* Guided Feedback Modal */}
+			{showFeedbackModal && feedbackSession && (
+				<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+					<div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden">
+						{/* Header */}
+						<div className="px-6 py-4 border-b border-gray-200">
+							<h2 className="text-xl font-semibold text-gray-900">Course Feedback</h2>
+							<p className="text-gray-600 mt-1">Please share your thoughts to help us improve this course.</p>
+						</div>
+
+						{/* Content */}
+						<div className="p-6 overflow-y-auto max-h-[calc(90vh-180px)]">
+							<div className="space-y-6">
+								{/* Star Rating Section */}
+								<div className="space-y-3 pb-4 border-b border-gray-200">
+									<label className="block text-sm font-medium text-gray-700">
+										Rate this course <span className="text-red-500 text-sm">*</span>
+									</label>
+									<StarRating
+										rating={feedbackRating}
+										onRatingChange={setFeedbackRating}
+										interactive={true}
+										size="lg"
+										showValue={false}
+									/>
+									{feedbackRating > 0 && (
+										<p className="text-sm text-gray-600">
+											{feedbackRating} out of 5 stars
+										</p>
+									)}
+								</div>
+
+								{/* Questions Section */}
+								{feedbackSession.questions.map((question) => (
+									<div key={question.id} className="space-y-3">
+										<div className="flex items-start gap-2">
+											<label className="block text-sm font-medium text-gray-700 flex-1">
+												{question.question_text}
+											</label>
+											{question.is_required && (
+												<span className="text-red-500 text-sm">*</span>
+											)}
+										</div>
+										
+										{question.question_type === 'text' ? (
+											<textarea
+												rows={3}
+												className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+												placeholder="Enter your feedback..."
+												onChange={(e) => handleFeedbackResponseChange(question.id, e.target.value)}
+											/>
+										) : (
+											<div className="flex gap-4">
+												<label className="flex items-center gap-2">
+													<input
+														type="radio"
+														name={`question-${question.id}`}
+														className="text-primary-600 focus:ring-primary-500"
+														onChange={() => handleFeedbackResponseChange(question.id, true)}
+													/>
+													<span className="text-sm text-gray-700">Yes</span>
+												</label>
+												<label className="flex items-center gap-2">
+													<input
+														type="radio"
+														name={`question-${question.id}`}
+														className="text-primary-600 focus:ring-primary-500"
+														onChange={() => handleFeedbackResponseChange(question.id, false)}
+													/>
+													<span className="text-sm text-gray-700">No</span>
+												</label>
+											</div>
+										)}
+									</div>
+								))}
+							</div>
+						</div>
+
+						{/* Footer */}
+						<div className="px-6 py-4 border-t border-gray-200 flex gap-3">
+							<button
+								onClick={handleFeedbackSubmit}
+								disabled={submittingFeedback || feedbackRating === 0}
+								className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+							>
+								{submittingFeedback ? 'Submitting...' : 'Submit Feedback'}
+							</button>
+						</div>
+					</div>
+				</div>
 			)}
 
 			{/* AI Sifu - Course-specific guidance */}

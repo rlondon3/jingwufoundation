@@ -10,7 +10,7 @@ export interface ToastProps {
 	onClose: (id: string) => void;
 }
 
-const Toast: React.FC<ToastProps> = ({ id, message, type, duration = 5000, onClose }) => {
+const Toast: React.FC<ToastProps> = ({ id, message, type, duration = 3000, onClose }) => {
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			onClose(id);
