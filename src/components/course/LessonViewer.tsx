@@ -4,7 +4,7 @@ import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
 import courseService from '../../services/courseService';
 
-// Component to handle both HTML and plain text content
+// Component to handle both HTML and plain text content for articles
 const ArticleContent = ({ content }: { content: string }) => {
   // Check if content contains HTML tags
   const isHtml = /<[a-z][\s\S]*>/i.test(content);
@@ -25,6 +25,33 @@ const ArticleContent = ({ content }: { content: string }) => {
     // Render plain text with preserved formatting
     return (
       <div className="whitespace-pre-wrap text-gray-700 leading-relaxed text-lg">
+        {content}
+      </div>
+    );
+  }
+};
+
+// Component to handle both HTML and plain text content for video lesson descriptions
+const VideoLessonContent = ({ content }: { content: string }) => {
+  // Check if content contains HTML tags
+  const isHtml = /<[a-z][\s\S]*>/i.test(content);
+
+  if (isHtml) {
+    // Render HTML content safely
+    return (
+      <div 
+        className="article-content prose prose-lg max-w-none text-gray-700"
+        dangerouslySetInnerHTML={{ __html: content }}
+        style={{
+          lineHeight: '1.8',
+          fontSize: '16px'
+        }}
+      />
+    );
+  } else {
+    // Render plain text with preserved formatting
+    return (
+      <div className="whitespace-pre-wrap text-gray-700 leading-relaxed">
         {content}
       </div>
     );
@@ -153,7 +180,7 @@ const LessonViewer = ({
             )}
             {lesson.content.description && (
               <div className="prose max-w-none">
-                <p className="text-gray-700">{lesson.content.description}</p>
+                <VideoLessonContent content={lesson.content.description} />
               </div>
             )}
           </div>
