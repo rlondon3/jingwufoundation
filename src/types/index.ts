@@ -66,6 +66,7 @@ export interface Course {
 	enrollmentData?: any[]; // Array of enrolled student data
 	isPublished?: boolean; // Added field to match backend's is_published
 	isSeries?: boolean; // Added field to match backend's is_series
+	has_guided_feedback?: boolean; // Added field for guided feedback indicator
 	pricing: {
 		regular: number;
 		currency: string;

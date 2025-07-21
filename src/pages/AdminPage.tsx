@@ -51,6 +51,7 @@ import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import testimonialService from '../services/testimonialService';
+import guidedFeedbackService from '../services/guidedFeedbackService';
 import { useToast } from '../contexts/ToastContext';
 import logo from '../assets/logo.png';
 
@@ -169,6 +170,7 @@ const AdminPage = () => {
 	// Guided feedback state
 	const [showGuidedFeedbackModal, setShowGuidedFeedbackModal] = useState(false);
 	const [selectedFeedbackCourse, setSelectedFeedbackCourse] = useState<Course | null>(null);
+	const [coursesWithGuidedFeedback, setCoursesWithGuidedFeedback] = useState<Set<string>>(new Set());
 
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
@@ -550,12 +552,32 @@ const AdminPage = () => {
 			setNews(newsData);
 			setRecentEnrollments(enrollmentsWithDetails);
 			setError(null);
+			
+			// Check for guided feedback after courses are loaded
+			await checkCoursesForGuidedFeedback(coursesWithEnrollments);
 		} catch (err) {
 			console.error('Failed to fetch data:', err);
 			setError('Failed to load data. Please try again later.');
 		} finally {
 			setLoading(false);
 		}
+	};
+
+	const checkCoursesForGuidedFeedback = async (courseList: Course[]) => {
+		const coursesWithFeedback = new Set<string>();
+		
+		for (const course of courseList) {
+			try {
+				const triggers = await guidedFeedbackService.getCourseTriggers(parseInt(course.id));
+				if (triggers.length > 0) {
+					coursesWithFeedback.add(course.id);
+				}
+			} catch (error) {
+				console.error(`Error checking guided feedback for course ${course.id}:`, error);
+			}
+		}
+		
+		setCoursesWithGuidedFeedback(coursesWithFeedback);
 	};
 
 	useEffect(() => {
@@ -1792,6 +1814,11 @@ const AdminPage = () => {
 																>
 																	{course.isPublished ? 'Published' : 'Unpublished'}
 																</span>
+																{coursesWithGuidedFeedback.has(course.id) && (
+																	<span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+																		Guided Feedback
+																	</span>
+																)}
 															</div>
 															<p className='text-sm text-gray-500'>
 																{course.instructor}
@@ -1843,12 +1870,6 @@ const AdminPage = () => {
 															<Pencil className='w-4 h-4' />
 														</button>
 														<button
-															onClick={() => setSelectedCourse(course)}
-															className='px-3 py-1 bg-secondary-500 text-white rounded hover:bg-secondary-600 transition-colors'
-														>
-															Manage Content
-														</button>
-														<button
 															onClick={() => {
 																setSelectedFeedbackCourse(course);
 																setShowGuidedFeedbackModal(true);
@@ -1857,6 +1878,12 @@ const AdminPage = () => {
 															title='Manage Guided Feedback'
 														>
 															<Settings className='w-4 h-4' />
+														</button>
+														<button
+															onClick={() => setSelectedCourse(course)}
+															className='px-3 py-1 bg-secondary-500 text-white rounded hover:bg-secondary-600 transition-colors'
+														>
+															Manage Content
 														</button>
 													</div>
 												</div>
