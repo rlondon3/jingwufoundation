@@ -128,6 +128,19 @@ class GuidedFeedbackService {
 		}
 	}
 
+	/**
+	 * Check if feedback should be triggered for a user at current progress
+	 */
+	async shouldTriggerFeedback(userId: number, courseId: number, progress: number): Promise<GuidedFeedbackTrigger | null> {
+		try {
+			const response = await api.get(`/courses/${courseId}/feedback/should-trigger?progress=${progress}`);
+			return response.data;
+		} catch (error) {
+			console.error('Error checking if feedback should trigger:', error);
+			throw error;
+		}
+	}
+
 	// ========================
 	// ADMIN QUESTION METHODS
 	// ========================

@@ -211,6 +211,50 @@ const CoursePage = () => {
 			setCourse(courseData);
 			setError(null);
 
+			// Check for pending guided feedback triggers after course data is loaded
+			if (user?.id && courseId) {
+				try {
+					// Calculate current progress
+					const hasModules = courseData.modules && courseData.modules.length > 0;
+					const totalLessons = hasModules
+						? courseData.modules.reduce(
+								(acc: number, module: any) => acc + (module.lessons ? module.lessons.length : 0),
+								0
+						  )
+						: 0;
+					const completedLessons = hasModules
+						? courseData.modules.reduce(
+								(acc: number, module: any) =>
+									acc +
+									(module.lessons
+										? module.lessons.filter((lesson: any) => lesson.completed).length
+										: 0),
+								0
+						  )
+						: 0;
+					const currentProgress = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+					// Check for feedback triggers at current progress
+					const trigger = await guidedFeedbackService.shouldTriggerFeedback(
+						parseInt(user.id),
+						parseInt(courseId),
+						currentProgress
+					);
+
+					if (trigger) {
+						// Initiate feedback session
+						const feedbackData = await guidedFeedbackService.initiateFeedback(
+							parseInt(courseId),
+							trigger.trigger_percentage
+						);
+						setFeedbackSession(feedbackData);
+						setShowFeedbackModal(true);
+					}
+				} catch (error) {
+					console.error('Error checking for feedback triggers on course entry:', error);
+				}
+			}
+
 			// Build flattened lessons array for navigation
 			if (courseData && courseData.modules) {
 				const lessons: Lesson[] = [];
@@ -394,6 +438,17 @@ const CoursePage = () => {
 
 	const handleFeedbackSubmit = async () => {
 		if (!feedbackSession || !user?.id || feedbackRating === 0) return;
+
+		// Validate text responses have minimum character count
+		for (const question of feedbackSession.questions) {
+			const response = feedbackResponses.find(r => r.question_id === question.id);
+			if (question.question_type === 'text' && response?.response_text) {
+				if (response.response_text.trim().length < 10) {
+					showToast(`Please provide at least 10 characters for: "${question.question_text}"`, 'error');
+					return;
+				}
+			}
+		}
 
 		try {
 			setSubmittingFeedback(true);
@@ -826,12 +881,23 @@ const CoursePage = () => {
 										</div>
 										
 										{question.question_type === 'text' ? (
-											<textarea
-												rows={3}
-												className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-												placeholder="Enter your feedback..."
-												onChange={(e) => handleFeedbackResponseChange(question.id, e.target.value)}
-											/>
+											<div className="space-y-1">
+												<textarea
+													rows={3}
+													className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+													placeholder="Enter your feedback (minimum 10 characters)..."
+													onChange={(e) => handleFeedbackResponseChange(question.id, e.target.value)}
+												/>
+												{(() => {
+													const response = feedbackResponses.find(r => r.question_id === question.id);
+													const charCount = response?.response_text?.length || 0;
+													return (
+														<div className={`text-xs ${charCount < 10 ? 'text-red-500' : 'text-gray-500'}`}>
+															{charCount}/10 characters minimum
+														</div>
+													);
+												})()}
+											</div>
 										) : (
 											<div className="flex gap-4">
 												<label className="flex items-center gap-2">

@@ -1824,22 +1824,6 @@ const AdminPage = () => {
 																{course.instructor}
 															</p>
 														</div>
-														<button
-															onClick={() => toggleCourseExpansion(course.id)}
-															className='flex items-center p-2 text-gray-400 hover:text-gray-600 transition-colors'
-															title={
-																expandedCourses.has(course.id)
-																	? 'Hide students'
-																	: 'Show students'
-															}
-														>
-															<UserCheck className='w-5 h-5' />
-															{expandedCourses.has(course.id) ? (
-																<ChevronUp className='w-4 h-4 ml-1' />
-															) : (
-																<ChevronDown className='w-4 h-4 ml-1' />
-															)}
-														</button>
 													</div>
 													<div className='flex items-center gap-2'>
 														<button
@@ -1891,7 +1875,22 @@ const AdminPage = () => {
 												<div className='grid grid-cols-4 gap-4 mb-6'>
 													<div className='bg-gray-50 p-3 rounded-lg'>
 														<div className='flex items-center gap-2 text-gray-600 mb-1'>
-															<Users className='w-4 h-4' />
+															<button
+																onClick={() => toggleCourseExpansion(course.id)}
+																className='flex items-center p-2 text-gray-400 hover:text-gray-600 transition-colors'
+																title={
+																	expandedCourses.has(course.id)
+																		? 'Hide students'
+																		: 'Show students'
+																}
+															>
+																<UserCheck className='w-5 h-5' />
+																{expandedCourses.has(course.id) ? (
+																	<ChevronDown className='w-4 h-4 ml-1' />
+																) : (
+																	<ChevronUp className='w-4 h-4 ml-1' />
+																)}
+															</button>
 															<span className='text-sm'>Enrolled Students</span>
 														</div>
 														<span className='text-2xl font-bold'>
