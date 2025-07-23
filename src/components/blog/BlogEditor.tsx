@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { 
-	Save, 
-	X, 
-	Upload, 
-	Image as ImageIcon, 
-	Video, 
-	Trash2, 
+import {
+	Save,
+	X,
+	Upload,
+	Image as ImageIcon,
+	Video,
+	Trash2,
 	Plus,
 	Eye,
 	EyeOff,
 	Tag as TagIcon,
-	Link2
+	Link2,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { blogService, BlogPost, CreateBlogPost, MediaItem } from '../../services/blogService';
+import {
+	blogService,
+	BlogPost,
+	CreateBlogPost,
+	MediaItem,
+} from '../../services/blogService';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteCloudinaryImage } from '../../utils/cloudinaryUtils';
 
@@ -24,7 +29,12 @@ interface BlogEditorProps {
 	mode: 'create' | 'edit';
 }
 
-const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode }) => {
+const BlogEditor: React.FC<BlogEditorProps> = ({
+	post,
+	onSave,
+	onCancel,
+	mode,
+}) => {
 	const { showToast } = useToast();
 	const [formData, setFormData] = useState<CreateBlogPost>({
 		title: '',
@@ -35,7 +45,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 		meta_description: '',
 		status: 'draft',
 		tags: [],
-		media: []
+		media: [],
 	});
 
 	const [isLoading, setIsLoading] = useState(false);
@@ -60,10 +70,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 				meta_description: post.meta_description || '',
 				status: post.status,
 				tags: post.tags || [],
-				media: post.media_urls?.map((url, index) => ({
-					url,
-					type: (post.media_types?.[index] as 'image' | 'video') || 'image'
-				})) || []
+				media:
+					post.media_urls?.map((url, index) => ({
+						url,
+						type: (post.media_types?.[index] as 'image' | 'video') || 'image',
+					})) || [],
 			});
 		}
 	}, [post, mode]);
@@ -103,11 +114,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 				meta_description: formData.meta_description || '',
 				status,
 				tags: formData.tags || [],
-				media: (formData.media || []).map(m => ({
+				media: (formData.media || []).map((m) => ({
 					url: m.url,
 					type: m.type || 'image',
-					caption: m.caption || ''
-				}))
+					caption: m.caption || '',
+				})),
 			};
 
 			console.log('Submitting blog data:', submitData); // Debug log
@@ -121,24 +132,32 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 			if (result) {
 				// Fetch the complete post data
-				const savedPost = mode === 'create' 
-					? await blogService.getPostById(result.post.id)
-					: await blogService.getPostById(post!.id);
-				
+				const savedPost =
+					mode === 'create'
+						? await blogService.getPostById(result.post.id)
+						: await blogService.getPostById(post!.id);
+
 				// Show success toast based on status
 				const action = mode === 'create' ? 'created' : 'updated';
-				const statusText = status === 'published' ? 'published' : 'saved as draft';
-				showToast(`Blog post ${action} and ${statusText} successfully!`, 'success');
-				
+				const statusText =
+					status === 'published' ? 'published' : 'saved as draft';
+				showToast(
+					`Blog post ${action} and ${statusText} successfully!`,
+					'success'
+				);
+
 				onSave(savedPost);
 			}
 		} catch (error: any) {
 			console.error('Error saving blog post:', error);
-			
+
 			// Extract specific error message from backend
-			const errorMessage = error.response?.data?.error || error.message || 'Failed to save blog post. Please try again.';
+			const errorMessage =
+				error.response?.data?.error ||
+				error.message ||
+				'Failed to save blog post. Please try again.';
 			console.error('Backend error:', errorMessage);
-			
+
 			setErrors({ submit: errorMessage });
 			showToast(errorMessage, 'error');
 		} finally {
@@ -167,18 +186,23 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 			// Clean up old banner image if it exists
 			if (formData.banner_image) {
-				deleteCloudinaryImage(formData.banner_image).catch(error => {
+				deleteCloudinaryImage(formData.banner_image).catch((error) => {
 					console.warn('Failed to cleanup old banner image:', error);
 				});
 			}
 
 			const uploadData = new FormData();
 			uploadData.append('file', file);
-			uploadData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+			uploadData.append(
+				'upload_preset',
+				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+			);
 			uploadData.append('folder', 'blog-banners');
 
 			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
+				`https://api.cloudinary.com/v1_1/${
+					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+				}/image/upload`,
 				{
 					method: 'POST',
 					body: uploadData,
@@ -187,7 +211,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 			const data = await response.json();
 			if (data.secure_url) {
-				setFormData(prev => ({ ...prev, banner_image: data.secure_url }));
+				setFormData((prev) => ({ ...prev, banner_image: data.secure_url }));
 			} else {
 				throw new Error('Upload failed');
 			}
@@ -206,7 +230,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 		// Validate file
 		const isImage = file.type.startsWith('image/');
 		const isVideo = file.type.startsWith('video/');
-		
+
 		if (!isImage && !isVideo) {
 			setErrors({ media: 'Please select an image or video file' });
 			return;
@@ -214,7 +238,9 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 		const maxSize = isVideo ? 50 * 1024 * 1024 : 5 * 1024 * 1024; // 50MB for video, 5MB for image
 		if (file.size > maxSize) {
-			setErrors({ media: `File must be less than ${isVideo ? '50MB' : '5MB'}` });
+			setErrors({
+				media: `File must be less than ${isVideo ? '50MB' : '5MB'}`,
+			});
 			return;
 		}
 
@@ -224,16 +250,21 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 			const uploadData = new FormData();
 			uploadData.append('file', file);
-			uploadData.append('upload_preset', import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET);
+			uploadData.append(
+				'upload_preset',
+				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+			);
 			uploadData.append('folder', 'blog-content');
-			
+
 			if (isVideo) {
 				uploadData.append('resource_type', 'video');
 			}
 
 			const endpoint = isVideo ? 'video' : 'image';
 			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/${endpoint}/upload`,
+				`https://api.cloudinary.com/v1_1/${
+					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+				}/${endpoint}/upload`,
 				{
 					method: 'POST',
 					body: uploadData,
@@ -244,11 +275,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 			if (data.secure_url) {
 				const newMedia: MediaItem = {
 					url: data.secure_url,
-					type: isVideo ? 'video' : 'image'
+					type: isVideo ? 'video' : 'image',
 				};
-				setFormData(prev => ({
+				setFormData((prev) => ({
 					...prev,
-					media: [...(prev.media || []), newMedia]
+					media: [...(prev.media || []), newMedia],
 				}));
 			} else {
 				throw new Error('Upload failed');
@@ -265,7 +296,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 		if (!embedUrl.trim()) return;
 
 		let processedUrl = embedUrl.trim();
-		
+
 		// Convert YouTube URLs to embed format
 		if (processedUrl.includes('youtube.com/watch?v=')) {
 			const videoId = processedUrl.split('v=')[1]?.split('&')[0];
@@ -282,12 +313,12 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 		const newMedia: MediaItem = {
 			url: processedUrl,
-			type: 'video'
+			type: 'video',
 		};
 
-		setFormData(prev => ({
+		setFormData((prev) => ({
 			...prev,
-			media: [...(prev.media || []), newMedia]
+			media: [...(prev.media || []), newMedia],
 		}));
 
 		setEmbedUrl('');
@@ -295,9 +326,9 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 	};
 
 	const removeMedia = (index: number) => {
-		setFormData(prev => ({
+		setFormData((prev) => ({
 			...prev,
-			media: prev.media?.filter((_, i) => i !== index) || []
+			media: prev.media?.filter((_, i) => i !== index) || [],
 		}));
 	};
 
@@ -305,50 +336,54 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 		if (!newTag.trim()) return;
 		const tag = newTag.trim().toLowerCase();
 		if (!formData.tags?.includes(tag)) {
-			setFormData(prev => ({
+			setFormData((prev) => ({
 				...prev,
-				tags: [...(prev.tags || []), tag]
+				tags: [...(prev.tags || []), tag],
 			}));
 		}
 		setNewTag('');
 	};
 
 	const removeTag = (tagToRemove: string) => {
-		setFormData(prev => ({
+		setFormData((prev) => ({
 			...prev,
-			tags: prev.tags?.filter(tag => tag !== tagToRemove) || []
+			tags: prev.tags?.filter((tag) => tag !== tagToRemove) || [],
 		}));
 	};
 
 	return (
-		<div className="min-h-screen bg-gray-50">
-			<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+		<div className='min-h-screen bg-gray-50'>
+			<div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
 				{/* Header */}
-				<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-					<div className="flex items-center justify-between mb-4">
-						<h1 className="text-2xl font-bold text-gray-900">
+				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+					<div className='flex items-center justify-between mb-4'>
+						<h1 className='text-2xl font-bold text-gray-900'>
 							{mode === 'create' ? 'Create New Blog Post' : 'Edit Blog Post'}
 						</h1>
-						<div className="flex items-center gap-2">
+						<div className='flex items-center gap-2'>
 							<button
 								onClick={() => setPreviewMode(!previewMode)}
-								className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+								className='flex items-center gap-2 px-3 py-2 text-gray-600 hover:text-gray-800 transition-colors'
 							>
-								{previewMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+								{previewMode ? (
+									<EyeOff className='w-4 h-4' />
+								) : (
+									<Eye className='w-4 h-4' />
+								)}
 								{previewMode ? 'Edit' : 'Preview'}
 							</button>
 							<button
 								onClick={onCancel}
-								className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+								className='flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors'
 							>
-								<X className="w-4 h-4" />
+								<X className='w-4 h-4' />
 								Cancel
 							</button>
 						</div>
 					</div>
 
 					{errors.submit && (
-						<div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+						<div className='mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded'>
 							{errors.submit}
 						</div>
 					)}
@@ -357,164 +392,210 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 				{!previewMode ? (
 					<>
 						{/* Basic Information */}
-						<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-							<h2 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h2>
-							
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-4'>
+								Basic Information
+							</h2>
+
 							{/* Title */}
-							<div className="mb-4">
-								<label className="block text-sm font-medium text-gray-700 mb-2">
+							<div className='mb-4'>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
 									Title *
 								</label>
 								<input
-									type="text"
+									type='text'
 									value={formData.title}
-									onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-									className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-									placeholder="Enter blog post title..."
+									onChange={(e) =>
+										setFormData((prev) => ({ ...prev, title: e.target.value }))
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+									placeholder='Enter blog post title...'
 								/>
-								{errors.title && <p className="text-red-500 text-sm mt-1">{errors.title}</p>}
+								{errors.title && (
+									<p className='text-red-500 text-sm mt-1'>{errors.title}</p>
+								)}
 							</div>
 
 							{/* Excerpt */}
-							<div className="mb-4">
-								<label className="block text-sm font-medium text-gray-700 mb-2">
+							<div className='mb-4'>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
 									Excerpt * ({formData.excerpt.length}/500)
 								</label>
 								<textarea
 									value={formData.excerpt}
-									onChange={(e) => setFormData(prev => ({ ...prev, excerpt: e.target.value }))}
+									onChange={(e) =>
+										setFormData((prev) => ({
+											...prev,
+											excerpt: e.target.value,
+										}))
+									}
 									rows={3}
-									className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-									placeholder="Brief description of the blog post..."
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+									placeholder='Brief description of the blog post...'
 								/>
-								{errors.excerpt && <p className="text-red-500 text-sm mt-1">{errors.excerpt}</p>}
+								{errors.excerpt && (
+									<p className='text-red-500 text-sm mt-1'>{errors.excerpt}</p>
+								)}
 							</div>
 
 							{/* Author */}
-							<div className="mb-4">
-								<label className="block text-sm font-medium text-gray-700 mb-2">
+							<div className='mb-4'>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
 									Author
 								</label>
 								<input
-									type="text"
+									type='text'
 									value={formData.author}
-									onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))}
-									className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+									onChange={(e) =>
+										setFormData((prev) => ({ ...prev, author: e.target.value }))
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 								/>
 							</div>
 
 							{/* Meta Description */}
-							<div className="mb-4">
-								<label className="block text-sm font-medium text-gray-700 mb-2">
-									Meta Description (SEO) ({formData.meta_description?.length || 0}/160)
+							<div className='mb-4'>
+								<label className='block text-sm font-medium text-gray-700 mb-2'>
+									Meta Description (SEO) (
+									{formData.meta_description?.length || 0}/160)
 								</label>
 								<textarea
 									value={formData.meta_description}
-									onChange={(e) => setFormData(prev => ({ ...prev, meta_description: e.target.value }))}
+									onChange={(e) =>
+										setFormData((prev) => ({
+											...prev,
+											meta_description: e.target.value,
+										}))
+									}
 									rows={2}
-									className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-									placeholder="SEO meta description..."
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+									placeholder='SEO meta description...'
 								/>
 							</div>
 						</div>
 
 						{/* Banner Image */}
-						<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-							<h2 className="text-lg font-semibold text-gray-900 mb-4">Banner Image</h2>
-							
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-4'>
+								Banner Image
+							</h2>
+
 							{formData.banner_image ? (
-								<div className="relative">
+								<div className='relative'>
 									<img
 										src={formData.banner_image}
-										alt="Banner preview"
-										className="w-full h-48 object-cover rounded-lg"
+										alt='Banner preview'
+										className='w-full h-48 object-cover rounded-lg'
 									/>
 									<button
 										onClick={() => {
 											// Clean up the current banner image
 											if (formData.banner_image) {
-												deleteCloudinaryImage(formData.banner_image).catch(error => {
-													console.warn('Failed to cleanup banner image:', error);
-												});
+												deleteCloudinaryImage(formData.banner_image).catch(
+													(error) => {
+														console.warn(
+															'Failed to cleanup banner image:',
+															error
+														);
+													}
+												);
 											}
-											setFormData(prev => ({ ...prev, banner_image: '' }));
+											setFormData((prev) => ({ ...prev, banner_image: '' }));
 										}}
-										className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+										className='absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors'
 									>
-										<X className="w-4 h-4" />
+										<X className='w-4 h-4' />
 									</button>
 								</div>
 							) : (
-								<div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-									<ImageIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-									<p className="text-gray-600 mb-4">Upload a banner image for your blog post</p>
-									<label className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 cursor-pointer transition-colors">
-										<Upload className="w-4 h-4" />
+								<div className='border-2 border-dashed border-gray-300 rounded-lg p-8 text-center'>
+									<ImageIcon className='mx-auto h-12 w-12 text-gray-400 mb-4' />
+									<p className='text-gray-600 mb-4'>
+										Upload a banner image for your blog post
+									</p>
+									<label className='inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 cursor-pointer transition-colors'>
+										<Upload className='w-4 h-4' />
 										{uploadingBanner ? 'Uploading...' : 'Choose Image'}
 										<input
-											type="file"
-											accept="image/*"
+											type='file'
+											accept='image/*'
 											onChange={handleBannerUpload}
-											className="hidden"
+											className='hidden'
 											disabled={uploadingBanner}
 										/>
 									</label>
-									{errors.banner && <p className="text-red-500 text-sm mt-2">{errors.banner}</p>}
+									{errors.banner && (
+										<p className='text-red-500 text-sm mt-2'>{errors.banner}</p>
+									)}
 								</div>
 							)}
 						</div>
 
 						{/* Content */}
-						<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-							<h2 className="text-lg font-semibold text-gray-900 mb-4">Content *</h2>
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-4'>
+								Content *
+							</h2>
 							<textarea
 								value={formData.content}
-								onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+								onChange={(e) =>
+									setFormData((prev) => ({ ...prev, content: e.target.value }))
+								}
 								rows={15}
-								className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
-								placeholder="Write your blog post content here... You can use HTML tags for formatting."
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono'
+								placeholder='Write your blog post content here... You can use HTML tags for formatting.'
 							/>
-							{errors.content && <p className="text-red-500 text-sm mt-1">{errors.content}</p>}
+							{errors.content && (
+								<p className='text-red-500 text-sm mt-1'>{errors.content}</p>
+							)}
 						</div>
 
 						{/* Media Gallery */}
-						<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-							<div className="flex items-center justify-between mb-4">
-								<h2 className="text-lg font-semibold text-gray-900">Media Gallery</h2>
-								<div className="flex gap-2">
-									<label className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition-colors">
-										<Plus className="w-4 h-4" />
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<div className='flex items-center justify-between mb-4'>
+								<h2 className='text-lg font-semibold text-gray-900'>
+									Media Gallery
+								</h2>
+								<div className='flex gap-2'>
+									<label className='inline-flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition-colors'>
+										<Plus className='w-4 h-4' />
 										{uploadingMedia ? 'Uploading...' : 'Upload Media'}
 										<input
-											type="file"
-											accept="image/*,video/*"
+											type='file'
+											accept='image/*,video/*'
 											onChange={handleMediaUpload}
-											className="hidden"
+											className='hidden'
 											disabled={uploadingMedia}
 										/>
 									</label>
 									<button
 										onClick={() => setShowEmbedModal(true)}
-										className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+										className='inline-flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
 									>
-										<Link2 className="w-4 h-4" />
+										<Link2 className='w-4 h-4' />
 										Add Embed
 									</button>
 								</div>
 							</div>
 
-							{errors.media && <p className="text-red-500 text-sm mb-4">{errors.media}</p>}
+							{errors.media && (
+								<p className='text-red-500 text-sm mb-4'>{errors.media}</p>
+							)}
 
 							{formData.media && formData.media.length > 0 ? (
-								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+								<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
 									{formData.media.map((media, index) => (
-										<div key={index} className="relative group">
+										<div
+											key={index}
+											className='relative group'
+										>
 											{media.type === 'video' ? (
-												media.url.includes('youtube.com') || media.url.includes('vimeo.com') ? (
-													<div className="aspect-video">
+												media.url.includes('youtube.com') ||
+												media.url.includes('vimeo.com') ? (
+													<div className='aspect-video'>
 														<iframe
 															src={media.url}
-															className="w-full h-full rounded-lg"
+															className='w-full h-full rounded-lg'
 															allowFullScreen
 															title={`Video ${index + 1}`}
 														/>
@@ -523,65 +604,67 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 													<video
 														src={media.url}
 														controls
-														className="w-full aspect-video rounded-lg object-cover"
+														className='w-full aspect-video rounded-lg object-cover'
 													/>
 												)
 											) : (
 												<img
 													src={media.url}
 													alt={`Media ${index + 1}`}
-													className="w-full aspect-video rounded-lg object-cover"
+													className='w-full aspect-video rounded-lg object-cover'
 												/>
 											)}
 											<button
 												onClick={() => removeMedia(index)}
-												className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+												className='absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity'
 											>
-												<Trash2 className="w-4 h-4" />
+												<Trash2 className='w-4 h-4' />
 											</button>
 										</div>
 									))}
 								</div>
 							) : (
-								<p className="text-gray-500 text-center py-8">No media added yet</p>
+								<p className='text-gray-500 text-center py-8'>
+									No media added yet
+								</p>
 							)}
 						</div>
 
 						{/* Tags */}
-						<div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-							<h2 className="text-lg font-semibold text-gray-900 mb-4">Tags</h2>
-							
-							<div className="flex gap-2 mb-4">
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-4'>Tags</h2>
+
+							<div className='flex gap-2 mb-4'>
 								<input
-									type="text"
+									type='text'
 									value={newTag}
 									onChange={(e) => setNewTag(e.target.value)}
 									onKeyPress={(e) => e.key === 'Enter' && addTag()}
-									className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-									placeholder="Add a tag..."
+									className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+									placeholder='Add a tag...'
 								/>
 								<button
 									onClick={addTag}
-									className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+									className='px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 								>
 									Add
 								</button>
 							</div>
 
 							{formData.tags && formData.tags.length > 0 && (
-								<div className="flex flex-wrap gap-2">
-									{formData.tags.map(tag => (
+								<div className='flex flex-wrap gap-2'>
+									{formData.tags.map((tag) => (
 										<span
 											key={tag}
-											className="inline-flex items-center gap-1 px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-sm"
+											className='inline-flex items-center gap-1 px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-sm'
 										>
-											<TagIcon className="w-3 h-3" />
+											<TagIcon className='w-3 h-3' />
 											{tag}
 											<button
 												onClick={() => removeTag(tag)}
-												className="ml-1 text-primary-600 hover:text-primary-800"
+												className='ml-1 text-primary-600 hover:text-primary-800'
 											>
-												<X className="w-3 h-3" />
+												<X className='w-3 h-3' />
 											</button>
 										</span>
 									))}
@@ -590,25 +673,25 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 						</div>
 
 						{/* Actions */}
-						<div className="bg-white rounded-lg shadow-sm p-6">
-							<div className="flex justify-between items-center">
-								<div className="text-sm text-gray-600">
+						<div className='bg-white rounded-lg shadow-sm p-6'>
+							<div className='flex justify-between items-center'>
+								<div className='text-sm text-gray-600'>
 									Changes will be saved as {formData.status}
 								</div>
-								<div className="flex gap-3">
+								<div className='flex gap-3'>
 									<button
 										onClick={() => handleSubmit('draft')}
 										disabled={isLoading}
-										className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+										className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50'
 									>
 										Save as Draft
 									</button>
 									<button
 										onClick={() => handleSubmit('published')}
 										disabled={isLoading}
-										className="flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50"
+										className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50'
 									>
-										<Save className="w-4 h-4" />
+										<Save className='w-4 h-4' />
 										{isLoading ? 'Publishing...' : 'Publish'}
 									</button>
 								</div>
@@ -617,46 +700,53 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 					</>
 				) : (
 					// Preview Mode
-					<div className="bg-white rounded-lg shadow-sm p-8">
-						<h2 className="text-2xl font-bold text-gray-900 mb-4">Preview</h2>
-						
+					<div className='bg-white rounded-lg shadow-sm p-8'>
+						<h2 className='text-2xl font-bold text-gray-900 mb-4'>Preview</h2>
+
 						{formData.banner_image && (
 							<img
 								src={formData.banner_image}
-								alt="Banner"
-								className="w-full h-64 object-cover rounded-lg mb-6"
+								alt='Banner'
+								className='w-full h-64 object-cover rounded-lg mb-6'
 							/>
 						)}
 
-						<h1 className="text-4xl font-bold text-gray-900 mb-4">{formData.title}</h1>
-						
-						<div className="text-gray-600 mb-6">
-							By {formData.author}
-						</div>
+						<h1 className='text-4xl font-bold text-gray-900 mb-4'>
+							{formData.title}
+						</h1>
+
+						<div className='text-gray-600 mb-6'>By {formData.author}</div>
 
 						{formData.tags && formData.tags.length > 0 && (
-							<div className="flex flex-wrap gap-2 mb-6">
-								{formData.tags.map(tag => (
-									<span key={tag} className="px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-sm">
+							<div className='flex flex-wrap gap-2 mb-6 mt-6'>
+								{formData.tags.map((tag) => (
+									<span
+										key={tag}
+										className='px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-sm'
+									>
 										{tag}
 									</span>
 								))}
 							</div>
 						)}
 
-						<div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: formData.content }} />
+						<div
+							className='prose max-w-none'
+							dangerouslySetInnerHTML={{ __html: formData.content }}
+						/>
 
 						{formData.media && formData.media.length > 0 && (
-							<div className="mt-8">
-								<h3 className="text-lg font-semibold mb-4">Media Gallery</h3>
-								<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div className='mt-8'>
+								<h3 className='text-lg font-semibold mb-4'>Media Gallery</h3>
+								<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
 									{formData.media.map((media, index) => (
 										<div key={index}>
 											{media.type === 'video' ? (
-												media.url.includes('youtube.com') || media.url.includes('vimeo.com') ? (
+												media.url.includes('youtube.com') ||
+												media.url.includes('vimeo.com') ? (
 													<iframe
 														src={media.url}
-														className="w-full aspect-video rounded-lg"
+														className='w-full aspect-video rounded-lg'
 														allowFullScreen
 														title={`Video ${index + 1}`}
 													/>
@@ -664,14 +754,14 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 													<video
 														src={media.url}
 														controls
-														className="w-full aspect-video rounded-lg"
+														className='w-full aspect-video rounded-lg'
 													/>
 												)
 											) : (
 												<img
 													src={media.url}
 													alt={`Media ${index + 1}`}
-													className="w-full aspect-video rounded-lg object-cover"
+													className='w-full aspect-video rounded-lg object-cover'
 												/>
 											)}
 										</div>
@@ -685,29 +775,29 @@ const BlogEditor: React.FC<BlogEditorProps> = ({ post, onSave, onCancel, mode })
 
 			{/* Embed Modal */}
 			{showEmbedModal && (
-				<div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-					<div className="bg-white rounded-lg p-6 w-full max-w-md">
-						<h3 className="text-lg font-semibold mb-4">Add Video Embed</h3>
-						<p className="text-sm text-gray-600 mb-4">
+				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
+					<div className='bg-white rounded-lg p-6 w-full max-w-md'>
+						<h3 className='text-lg font-semibold mb-4'>Add Video Embed</h3>
+						<p className='text-sm text-gray-600 mb-4'>
 							Paste a YouTube or Vimeo URL to embed a video
 						</p>
 						<input
-							type="url"
+							type='url'
 							value={embedUrl}
 							onChange={(e) => setEmbedUrl(e.target.value)}
-							className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent mb-4"
-							placeholder="https://www.youtube.com/watch?v=..."
+							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent mb-4'
+							placeholder='https://www.youtube.com/watch?v=...'
 						/>
-						<div className="flex justify-end gap-2">
+						<div className='flex justify-end gap-2'>
 							<button
 								onClick={() => setShowEmbedModal(false)}
-								className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+								className='px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors'
 							>
 								Cancel
 							</button>
 							<button
 								onClick={handleAddEmbed}
-								className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+								className='px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 							>
 								Add Embed
 							</button>

@@ -16,8 +16,6 @@ const lily = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily
 const kungfu2009 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753075064/course-thumbnails/mxeukqbomqpkcozudcum.webp';
 const kungfu2010 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
 import podcastsData from '../data/podcasts.json';
-import PublicNavigation from '../components/layout/PublicNavigation';
-import PublicFooter from '../components/layout/PublicFooter';
 
 const AboutPage: React.FC = () => {
 	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(new Set());
@@ -154,7 +152,6 @@ const AboutPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<PublicNavigation />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
@@ -769,7 +766,6 @@ const AboutPage: React.FC = () => {
 					</motion.div>
 				</div>
 			</div>
-			<PublicFooter />
 		</div>
 	);
 };

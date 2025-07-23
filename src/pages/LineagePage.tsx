@@ -24,8 +24,6 @@ const SifuRalph3 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240650/SifuRalph3_shem5d.jpg';
 const raphael =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
-import PublicNavigation from '../components/layout/PublicNavigation';
-import PublicFooter from '../components/layout/PublicFooter';
 
 const LineagePage = () => {
 	const [selectedImage, setSelectedImage] = useState<number | null>(null);
@@ -137,7 +135,6 @@ const LineagePage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<PublicNavigation />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
@@ -752,8 +749,6 @@ const LineagePage = () => {
 					</motion.div>
 				</div>
 			)}
-
-			<PublicFooter />
 		</div>
 	);
 };

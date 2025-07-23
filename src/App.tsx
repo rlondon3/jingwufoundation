@@ -34,6 +34,7 @@ import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import LineagePage from './pages/LineagePage';
+import PublicLayout from './components/layout/PublicLayout';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ReviewProvider } from './contexts/ReviewContext';
@@ -119,19 +120,26 @@ function App() {
 			<AuthProvider>
 				<ToastProvider>
 					<Routes>
-					{/* Public route - no auth needed */}
-					<Route
-						path='/'
-						element={<LandingPage />}
-					/>
+					{/* Landing page with its own built-in navigation/footer */}
+					<Route path='/' element={<LandingPage />} />
 
-					{/* Login route */}
+					{/* Other public routes with shared layout */}
+					<Route path='/' element={<PublicLayout />}>
+						<Route path='about' element={<AboutPage />} />
+						<Route path='lineage' element={<LineagePage />} />
+						<Route path='classes' element={<ClassesPage />} />
+						<Route path='workshops' element={<WorkshopsPage />} />
+						<Route path='blog' element={<BlogPage />} />
+						<Route path='blog/:slug' element={<BlogPostPage />} />
+					</Route>
+
+					{/* Login route - no shared layout */}
 					<Route
 						path='/app/login'
 						element={<LoginPage />}
 					/>
 
-					{/* Payment routes - public routes */}
+					{/* Payment routes - no shared layout */}
 					<Route
 						path='/payment/success'
 						element={<PaymentSuccessPage />}
@@ -139,40 +147,6 @@ function App() {
 					<Route
 						path='/payment/failed'
 						element={<PaymentFailedPage />}
-					/>
-
-					{/* Workshops route - public route */}
-					<Route
-						path='/workshops'
-						element={<WorkshopsPage />}
-					/>
-
-					{/* Classes route - public route */}
-					<Route
-						path='/classes'
-						element={<ClassesPage />}
-					/>
-
-					{/* About route - public route */}
-					<Route
-						path='/about'
-						element={<AboutPage />}
-					/>
-
-					{/* Lineage route - public route */}
-					<Route
-						path='/lineage'
-						element={<LineagePage />}
-					/>
-
-					{/* Blog routes - public routes */}
-					<Route
-						path='/blog'
-						element={<BlogPage />}
-					/>
-					<Route
-						path='/blog/:slug'
-						element={<BlogPostPage />}
 					/>
 
 					{/* App routes - require authentication */}

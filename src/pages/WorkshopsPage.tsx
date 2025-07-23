@@ -19,8 +19,6 @@ import bookingService, {
 import classService, { Class } from '../services/classService';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import PublicNavigation from '../components/layout/PublicNavigation';
-import PublicFooter from '../components/layout/PublicFooter';
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
 const WorkshopsPage = () => {
@@ -429,7 +427,6 @@ const WorkshopsPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<PublicNavigation />
 			{/* Hero Section */}
 			<div className='relative h-64 overflow-hidden mt-16'>
 				<div
@@ -1217,7 +1214,6 @@ const WorkshopsPage = () => {
 					</motion.div>
 				)}
 			</AnimatePresence>
-			<PublicFooter />
 		</div>
 	);
 };

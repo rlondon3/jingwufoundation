@@ -13,8 +13,6 @@ import classService, { Class } from '../services/classService';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
-import PublicNavigation from '../components/layout/PublicNavigation';
-import PublicFooter from '../components/layout/PublicFooter';
 const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
 const ClassesPage: React.FC = () => {
@@ -175,7 +173,6 @@ const ClassesPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<PublicNavigation />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
@@ -701,7 +698,6 @@ const ClassesPage: React.FC = () => {
 					onSubmit={handleWaitlistSubmit}
 				/>
 			)}
-			<PublicFooter />
 		</div>
 	);
 };

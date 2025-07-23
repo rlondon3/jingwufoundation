@@ -97,11 +97,12 @@ const PublicNavigation = () => {
 								src={logo}
 								alt='Jing Wu Foundation Logo'
 								className='h-10 w-10 object-contain'
+								style={{ filter: 'none', boxShadow: 'none' }}
 								whileHover={{ rotate: 360 }}
 								transition={{ duration: 0.6 }}
 							/>
 							<motion.div>
-								<span className='font-chinese text-xl font-bold text-white'>
+								<span className='font-chinese text-xl font-bold text-white' style={{ textShadow: 'none', boxShadow: 'none' }}>
 									Jing Wu Foundation
 								</span>
 							</motion.div>
