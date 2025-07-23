@@ -1,43 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-	ArrowLeft,
-	Scroll,
-	Users,
-	Brain,
 	BookOpen,
-	ArrowRight,
 	Mic,
 	ExternalLink,
 	Play,
-	Calendar,
 	ChevronDown,
 	ChevronUp,
 } from 'lucide-react';
-import lineage from '../assets/lineage.jpeg';
-import logo from '../assets/logo.png';
-import raphael from '../assets/raphael.jpg';
-import lily from '../assets/lily.jpeg';
-import kungfu2009 from '../assets/kungfu2009.webp';
-import kungfu2010 from '../assets/kungfu2010.webp';
+const lineage = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240645/lineage_mkdizr.jpg';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+const raphael = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
+const lily = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily_yvxeok.jpg';
+const kungfu2009 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753075064/course-thumbnails/mxeukqbomqpkcozudcum.webp';
+const kungfu2010 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
 import podcastsData from '../data/podcasts.json';
+import PublicNavigation from '../components/layout/PublicNavigation';
+import PublicFooter from '../components/layout/PublicFooter';
 
 const AboutPage: React.FC = () => {
-	const navigate = useNavigate();
-	const [isMobile, setIsMobile] = useState(false);
 	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(new Set());
-
-	// Mobile detection
-	useEffect(() => {
-		const checkMobile = () => {
-			setIsMobile(window.innerWidth < 768);
-		};
-		
-		checkMobile();
-		window.addEventListener('resize', checkMobile);
-		return () => window.removeEventListener('resize', checkMobile);
-	}, []);
 
 	// Animation variants
 	const cardVariants = {
@@ -171,30 +154,18 @@ const AboutPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<PublicNavigation />
 			{/* Hero Section */}
-			<div className='relative h-80 overflow-hidden'>
+			<div className='relative h-96 overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover'
 					style={{
 						backgroundImage: `url(${lineage})`,
 						backgroundPosition: 'center 15%',
+						backgroundSize: '97%',
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/75' />
-
-				{/* Back to Home Button */}
-				<div className='absolute top-6 left-6 z-10'>
-					<motion.button
-						initial={{ opacity: 0, x: -20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ duration: 0.6 }}
-						onClick={() => navigate('/')}
-						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
-					>
-						<ArrowLeft className='w-4 h-4' />
-						<span className='font-medium'>Back to Home</span>
-					</motion.button>
-				</div>
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
@@ -798,6 +769,7 @@ const AboutPage: React.FC = () => {
 					</motion.div>
 				</div>
 			</div>
+			<PublicFooter />
 		</div>
 	);
 };

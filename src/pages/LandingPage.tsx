@@ -13,14 +13,14 @@ import {
 	X,
 } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import bannerImg from '../assets/bannerImg.jpeg';
-import aboutImg from '../assets/aboutImg.jpeg';
-import visionImg from '../assets/visionImg.png';
-import raphael from '../assets/raphael.jpg';
-import logo from '../assets/logo.png';
-import lily from '../assets/lily.jpeg';
-import xingyi from '../assets/xingyi.jpeg';
-import taijiquan from '../assets/taijiquan.jpeg';
+const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
+const aboutImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/aboutImg_rhshqt.jpg';
+const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
+const raphael = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+const lily = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily_yvxeok.jpg';
+const xingyi = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240654/xingyi_n5wj01.jpg';
+const taijiquan = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240651/taijiquan_ic2qtd.jpg';
 const backgrounds = [visionImg, bannerImg, aboutImg];
 
 const LandingPage = () => {
@@ -313,6 +313,12 @@ const LandingPage = () => {
 								Classes
 							</Link>
 							<Link
+								to='/lineage'
+								className='text-white/80 hover:text-white transition-colors'
+							>
+								Lineage
+							</Link>
+							<Link
 								to='/blog'
 								className='text-white/80 hover:text-white transition-colors'
 							>
@@ -392,6 +398,18 @@ const LandingPage = () => {
 									onClick={() => setIsMobileMenuOpen(false)}
 								>
 									Classes
+								</Link>
+							</motion.div>
+							<motion.div
+								whileHover={{ x: 10 }}
+								transition={{ duration: 0.2 }}
+							>
+								<Link
+									to='/lineage'
+									className='block px-3 py-2 text-white/80 hover:text-white transition-colors'
+									onClick={() => setIsMobileMenuOpen(false)}
+								>
+									Lineage
 								</Link>
 							</motion.div>
 							<motion.div
@@ -703,6 +721,27 @@ const LandingPage = () => {
 						</div>
 					</motion.div>
 				</div>
+
+				{/* Study with us button */}
+				<motion.div
+					className="text-center mt-16"
+					initial="hidden"
+					whileInView="visible"
+					viewport={{ once: true, amount: 0.3 }}
+					variants={fadeInUp}
+				>
+					<motion.div
+						whileHover={{ scale: 1.05 }}
+						whileTap={{ scale: 0.95 }}
+					>
+						<Link
+							to="/lineage"
+							className="inline-block border-2 border-secondary-500 text-secondary-500 bg-transparent px-8 py-4 rounded-lg hover:border-secondary-400 hover:text-secondary-400 transition-all duration-300 text-lg font-semibold"
+						>
+							Study with us
+						</Link>
+					</motion.div>
+				</motion.div>
 			</div>
 
 			{/* Research Approach Section */}

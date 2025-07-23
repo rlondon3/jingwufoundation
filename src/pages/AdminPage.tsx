@@ -53,7 +53,7 @@ import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
 import { useToast } from '../contexts/ToastContext';
-import logo from '../assets/logo.png';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const AdminPage = () => {
 	const { showToast } = useToast();

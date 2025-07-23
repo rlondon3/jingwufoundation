@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-	ArrowLeft,
 	Clock,
 	MapPin,
 	Users,
@@ -15,10 +13,11 @@ import classService, { Class } from '../services/classService';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
-import visionImg from '../assets/visionImg.png';
+import PublicNavigation from '../components/layout/PublicNavigation';
+import PublicFooter from '../components/layout/PublicFooter';
+const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
 const ClassesPage: React.FC = () => {
-	const navigate = useNavigate();
 	const [classes, setClasses] = useState<Class[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -176,29 +175,17 @@ const ClassesPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<PublicNavigation />
 			{/* Hero Section */}
-			<div className='relative h-80 overflow-hidden'>
+			<div className='relative h-96 overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-center'
 					style={{
 						backgroundImage: `url(${visionImg})`,
+						backgroundSize: '97%',
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/60' />
-
-				{/* Back to Home Button */}
-				<div className='absolute top-6 left-6 z-10'>
-					<motion.button
-						initial={{ opacity: 0, x: -20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ duration: 0.6 }}
-						onClick={() => navigate('/')}
-						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
-					>
-						<ArrowLeft className='w-4 h-4' />
-						<span className='font-medium'>Back to Home</span>
-					</motion.button>
-				</div>
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
@@ -714,6 +701,7 @@ const ClassesPage: React.FC = () => {
 					onSubmit={handleWaitlistSubmit}
 				/>
 			)}
+			<PublicFooter />
 		</div>
 	);
 };

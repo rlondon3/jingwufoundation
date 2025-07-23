@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, Tag, Share2 } from 'lucide-react';
+import { Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
-import logo from '../assets/logo.png';
+import PublicNavigation from '../components/layout/PublicNavigation';
+import PublicFooter from '../components/layout/PublicFooter';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const BlogPostPage = () => {
 	const { slug } = useParams<{ slug: string }>();
@@ -137,36 +139,28 @@ const BlogPostPage = () => {
 
 	if (error || !post) {
 		return (
-			<div className="min-h-screen bg-gray-50 flex items-center justify-center">
-				<div className="text-center">
-					<h1 className="text-2xl font-bold text-gray-900 mb-4">Post Not Found</h1>
-					<p className="text-gray-600 mb-8">The blog post you're looking for doesn't exist.</p>
-					<Link
-						to="/blog"
-						className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-					>
-						<ArrowLeft className="w-4 h-4" />
-						Back to Blog
-					</Link>
+			<div className="min-h-screen bg-gray-50">
+				<PublicNavigation />
+				<div className="flex items-center justify-center pt-32">
+					<div className="text-center">
+						<h1 className="text-2xl font-bold text-gray-900 mb-4">Post Not Found</h1>
+						<p className="text-gray-600 mb-8">The blog post you're looking for doesn't exist.</p>
+						<Link
+							to="/blog"
+							className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+						>
+							Back to Blog
+						</Link>
+					</div>
 				</div>
+				<PublicFooter />
 			</div>
 		);
 	}
 
 	return (
 		<div className="min-h-screen bg-gray-50">
-			{/* Back Button */}
-			<div className="bg-white border-b">
-				<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-					<Link
-						to="/blog"
-						className="inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors"
-					>
-						<ArrowLeft className="w-4 h-4" />
-						Back to Blog
-					</Link>
-				</div>
-			</div>
+			<PublicNavigation />
 
 			{/* Article */}
 			<article className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -276,6 +270,7 @@ const BlogPostPage = () => {
 					</footer>
 				</motion.div>
 			</article>
+			<PublicFooter />
 		</div>
 	);
 };

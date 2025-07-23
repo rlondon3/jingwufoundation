@@ -10,7 +10,7 @@ import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
-import logo from '../assets/logo.png';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const SeriesPage = () => {
 	const { user, refreshUserData } = useAuth();

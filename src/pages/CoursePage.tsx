@@ -15,7 +15,7 @@ import { CourseDescription } from '../components/admin/CourseEditor';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type { GuidedFeedbackQuestion, GuidedFeedbackResponse, FeedbackSession } from '../services/guidedFeedbackService';
-import logo from '../assets/logo.png';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const CoursePage = () => {
 	const { courseId } = useParams();

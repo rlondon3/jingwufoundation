@@ -9,9 +9,8 @@ import {
 	X,
 	ChevronLeft,
 	ChevronRight,
-	ArrowLeft,
 } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import bookingService, {
 	Booking,
@@ -20,11 +19,12 @@ import bookingService, {
 import classService, { Class } from '../services/classService';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import bannerImg from '../assets/bannerImg.jpeg';
+import PublicNavigation from '../components/layout/PublicNavigation';
+import PublicFooter from '../components/layout/PublicFooter';
+const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
 const WorkshopsPage = () => {
 	const { user } = useAuth();
-	const navigate = useNavigate();
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 	const [endDate, setEndDate] = useState<Date | null>(null);
@@ -429,8 +429,9 @@ const WorkshopsPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<PublicNavigation />
 			{/* Hero Section */}
-			<div className='relative h-64 overflow-hidden'>
+			<div className='relative h-64 overflow-hidden mt-16'>
 				<div
 					className='absolute inset-0 bg-cover bg-center'
 					style={{
@@ -438,20 +439,6 @@ const WorkshopsPage = () => {
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/60' />
-
-				{/* Back to Home Button */}
-				<div className='absolute top-6 left-6 z-10'>
-					<motion.button
-						initial={{ opacity: 0, x: -20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ duration: 0.6 }}
-						onClick={() => navigate('/')}
-						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
-					>
-						<ArrowLeft className='w-4 h-4' />
-						<span className='font-medium'>Back to Home</span>
-					</motion.button>
-				</div>
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
@@ -1230,6 +1217,7 @@ const WorkshopsPage = () => {
 					</motion.div>
 				)}
 			</AnimatePresence>
+			<PublicFooter />
 		</div>
 	);
 };

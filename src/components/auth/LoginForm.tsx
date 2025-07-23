@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import bannerImg from '../../assets/bannerImg.jpeg';
+const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordResetModal from './PasswordResetModal';
 import passwordResetService, {

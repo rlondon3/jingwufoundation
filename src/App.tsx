@@ -33,6 +33,7 @@ import AboutPage from './pages/AboutPage';
 import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
+import LineagePage from './pages/LineagePage';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ReviewProvider } from './contexts/ReviewContext';
@@ -156,6 +157,12 @@ function App() {
 					<Route
 						path='/about'
 						element={<AboutPage />}
+					/>
+
+					{/* Lineage route - public route */}
+					<Route
+						path='/lineage'
+						element={<LineagePage />}
 					/>
 
 					{/* Blog routes - public routes */}

@@ -5,7 +5,7 @@ import resourceService, { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
-import logo from '../../assets/logo.png';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const StudentResourcesPage = () => {
   const [resources, setResources] = useState<Resource[]>([]);

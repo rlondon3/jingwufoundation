@@ -5,16 +5,16 @@ import {
 	Calendar,
 	Tag,
 	ArrowRight,
-	ArrowLeft,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { blogService, BlogPost, BlogTag } from '../services/blogService';
-import xingyi2 from '../assets/Xingyi2.jpg';
-import logo from '../assets/logo.png';
+import PublicNavigation from '../components/layout/PublicNavigation';
+import PublicFooter from '../components/layout/PublicFooter';
+const xingyi2 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240654/Xingyi2_vvsdp6.jpg';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const BlogPage = () => {
-	const navigate = useNavigate();
 	const [posts, setPosts] = useState<BlogPost[]>([]);
 	const [tags, setTags] = useState<BlogTag[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -109,31 +109,18 @@ const BlogPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<PublicNavigation />
 			{/* Hero Section */}
-			<div className='relative h-80 overflow-hidden'>
+			<div className='relative h-96 overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-center'
 					style={{
 						backgroundImage: `url(${xingyi2})`,
-						backgroundSize: '120%',
+						backgroundSize: '97%',
 						backgroundPosition: 'center 30%',
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/75' />
-
-				{/* Back to Home Button */}
-				<div className='absolute top-6 left-6 z-10'>
-					<motion.button
-						initial={{ opacity: 0, x: -20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ duration: 0.6 }}
-						onClick={() => navigate('/')}
-						className='flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md text-white rounded-lg hover:bg-white/20 transition-all duration-300 border border-white/20'
-					>
-						<ArrowLeft className='w-4 h-4' />
-						<span className='font-medium'>Back to Home</span>
-					</motion.button>
-				</div>
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
@@ -339,6 +326,7 @@ const BlogPage = () => {
 					</div>
 				</div>
 			</div>
+			<PublicFooter />
 		</div>
 	);
 };

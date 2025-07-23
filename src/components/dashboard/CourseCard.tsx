@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Play, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Course } from '../../types';
-import logo from '../../assets/logo.png';
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 interface CourseCardProps {
 	course: Course;
