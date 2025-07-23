@@ -736,7 +736,7 @@ const LandingPage = () => {
 					>
 						<Link
 							to="/lineage"
-							className="inline-block border-2 border-secondary-500 text-secondary-500 bg-transparent px-8 py-4 rounded-lg hover:border-secondary-400 hover:text-secondary-400 transition-all duration-300 text-lg font-semibold"
+							className="inline-block bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-all duration-300 text-lg font-semibold"
 						>
 							Study with us
 						</Link>
@@ -867,7 +867,7 @@ const LandingPage = () => {
 								>
 									<Link
 										to='/app'
-										className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center gap-2 text-lg'
+										className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
 									>
 										E-learning Platform
 									</Link>
@@ -878,7 +878,7 @@ const LandingPage = () => {
 								>
 									<Link
 										to='/classes'
-										className='bg-primary-800 text-white px-8 py-4 rounded-lg hover:bg-primary-400 transition-colors inline-flex items-center gap-2 text-lg'
+										className='bg-primary-800 text-white px-8 py-4 rounded-lg hover:bg-primary-400 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
 									>
 										Explore Classes
 									</Link>

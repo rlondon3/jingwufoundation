@@ -684,7 +684,7 @@ const LineagePage = () => {
 						variants={staggerContainer}
 					>
 						<motion.button
-							className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors text-lg font-semibold flex-1'
+							className='bg-black/10 backdrop-blur-sm text-gray-800 px-8 py-4 rounded-lg hover:bg-black/20 hover:text-gray-900 transition-all duration-300 text-lg font-semibold flex-1 border border-gray-200'
 							variants={cardVariants}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
@@ -693,7 +693,7 @@ const LineagePage = () => {
 							Class Schedule
 						</motion.button>
 						<motion.button
-							className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors text-lg font-semibold flex-1'
+							className='bg-secondary-500/10 text-secondary-700 px-8 py-4 rounded-lg hover:bg-secondary-500/20 hover:text-secondary-800 transition-all duration-300 text-lg font-semibold flex-1 border border-secondary-200'
 							variants={cardVariants}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
