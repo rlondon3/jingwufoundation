@@ -27,6 +27,8 @@ const raphael =
 
 const LineagePage = () => {
 	const [selectedImage, setSelectedImage] = useState<number | null>(null);
+	const [showSongLineage, setShowSongLineage] = useState(false);
+	const [showChenLineage, setShowChenLineage] = useState(false);
 	const navigate = useNavigate();
 
 	const imageData = [
@@ -36,7 +38,7 @@ const LineagePage = () => {
 			chineseName: '宋虎臣',
 			years: '1881–1947',
 			description:
-				'Song Huchen became a key second-generation representative of the Song-style. He, alongside figures like Song Tielin, Ren Erqi, and Jia Yunga, were known as the "Four Pillars of the Song School" (宋门四大金刚).',
+				'Song Huchen became a key generational representative of the Song-style. He, alongside figures like Song Tielin, Ren Erqi, and Jia Yunga, were known as the "Four Pillars of the Song School" (宋门四大金刚).',
 		},
 		{
 			id: 2,
@@ -138,13 +140,17 @@ const LineagePage = () => {
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
-					className='absolute inset-0 bg-cover bg-center'
+					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
 					style={{
 						backgroundImage: `url(${lineage2})`,
 						backgroundSize: '97%',
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/60' />
+				{/* Left gradient */}
+				<div className='absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-black to-transparent' />
+				{/* Right gradient */}
+				<div className='absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-black to-transparent' />
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
@@ -444,7 +450,7 @@ const LineagePage = () => {
 								title: 'Song Style Xingyiquan',
 								subtitle: 'The Art of Form and Intent',
 								description:
-									'Based on the movements of twelve animals, emphasizing explosive power and direct linear techniques through five elements theory.',
+									'Raphael Smith is a 5th generation lineage holder of Song Style Xingyiquan, a refined and complete system of internal martial arts.',
 								icon: <Trophy className='w-8 h-8 text-secondary-500' />,
 								features: [
 									'Animal Forms',
@@ -479,21 +485,174 @@ const LineagePage = () => {
 									<h3 className='text-xl font-semibold text-gray-900'>
 										{art.title}
 									</h3>
-									<p className='text-secondary-600 text-sm'>{art.subtitle}</p>
+									<p
+										className={`text-secondary-600 text-sm ${
+											art.title === 'Song Style Xingyiquan' ||
+											art.title === 'Chen Style Taijiquan'
+												? 'cursor-pointer hover:text-secondary-800 transition-colors'
+												: ''
+										}`}
+										onClick={() => {
+											if (art.title === 'Song Style Xingyiquan') {
+												setShowSongLineage(!showSongLineage);
+											} else if (art.title === 'Chen Style Taijiquan') {
+												setShowChenLineage(!showChenLineage);
+											}
+										}}
+									>
+										{art.title === 'Song Style Xingyiquan' && showSongLineage
+											? 'Back'
+											: art.title === 'Chen Style Taijiquan' && showChenLineage
+											? 'Back'
+											: art.subtitle}
+									</p>
 								</div>
-								<p className='text-gray-600 mb-6'>{art.description}</p>
+								{art.title === 'Song Style Xingyiquan' && showSongLineage ? (
+									<div className='space-y-6'>
+										{/* Avatar Images */}
+										<div className='flex justify-center space-x-8'>
+											<div className='text-center'>
+												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto'>
+													<img
+														src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/songshirong_pyl41q.jpg'
+														alt='Song Shirong'
+														className='w-full h-full object-cover'
+													/>
+												</div>
+												<p className='text-sm font-semibold text-gray-900'>
+													Song Shirong-宋世荣
+												</p>
+												<p className='text-xs text-gray-600'>
+													(1849–1927) founder
+												</p>
+											</div>
+											<div className='text-center'>
+												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto'>
+													<img
+														src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp'
+														alt='Li Yujie'
+														className='w-full h-full object-cover'
+													/>
+												</div>
+												<p className='text-sm font-semibold text-gray-900'>
+													Li Yujie - 李雨洁
+												</p>
+												<p className='text-xs text-gray-600'>
+													(1973 - ) 4th Generation Lineage Holder
+												</p>
+											</div>
+										</div>
 
-								{/* YouTube Video */}
-								<div className='aspect-video rounded-lg overflow-hidden bg-black'>
-									<iframe
-										src={`https://www.youtube.com/embed/${art.videoId}`}
-										title={`${art.title} demonstration`}
-										frameBorder='0'
-										allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
-										allowFullScreen
-										className='w-full h-full'
-									></iframe>
-								</div>
+										{/* Lineage Description */}
+										<div className='text-left text-gray-700 leading-relaxed'>
+											<p className='mb-4'>
+												Our foundation preserves an unbroken transmission from
+												the originator of the system to the present day. The
+												curriculum passed down through Li Yujie (李雨洁)
+												reflects this authentic lineage and includes:
+											</p>
+											<ul className='mb-4 space-y-2 text-sm'>
+												<li>
+													• San Ti Shi (三体式) – Three-Body Standing Posture
+												</li>
+												<li>
+													• Pan Gen Neigong (盘根内功) – Root-Drilling Internal
+													Skill
+												</li>
+												<li>
+													• Wuxing Quan (五行拳) – Five Element Fists: Pi (劈),
+													Zuan (钻), Beng (崩), Pao (炮), Heng (横)
+												</li>
+												<li>• Shier Xing (十二形) – Twelve Animal Forms</li>
+												<li>• Da Qiang (大枪) – 3.5-meter Long Spear</li>
+												<li>• Linjiao Dao (麟角刀) – Deerhorn Sabers</li>
+											</ul>
+											<p>
+												Song-style Xingyiquan (宋氏形意拳) is one of the most
+												refined and internally complete branches of Chinese
+												martial arts. It harmonizes philosophy, healing, combat
+												strategy, and classical tradition into a cohesive and
+												practical system, grounded in deep internal cultivation
+												and preserved through strict generational lineage.
+											</p>
+										</div>
+									</div>
+								) : art.title === 'Chen Style Taijiquan' && showChenLineage ? (
+									<div className='space-y-6'>
+										{/* Avatar Images */}
+										<div className='flex justify-center space-x-8'>
+											<div className='text-center'>
+												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto'>
+													<img
+														src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/chenwangting_uvrdbl.jpg'
+														alt='Chen Wangting'
+														className='w-full h-full object-cover'
+													/>
+												</div>
+												<p className='text-sm font-semibold text-gray-900'>
+													Chen Wangting - 陳王廷
+												</p>
+												<p className='text-xs text-gray-600'>
+													(1580–1660) founder
+												</p>
+											</div>
+											<div className='text-center'>
+												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto'>
+													<img
+														src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753331461/MasterJeong_pivfzu.jpg'
+														alt='Master Jeong'
+														className='w-full h-full object-cover'
+													/>
+												</div>
+												<p className='text-sm font-semibold text-gray-900'>
+													Jeong Won‑Il - 정원일
+												</p>
+												<p className='text-xs text-gray-600'>
+													(Chinese name 郑远一) Direct student of Fan Dechen
+												</p>
+											</div>
+										</div>
+
+										{/* Lineage Description */}
+										<div className='text-left text-gray-700 leading-relaxed'>
+											<p className='mb-4'>
+												Our foundation has been given permission to transmit Chen-style Taijiquan Practical Method (陳式太極拳 實用拳法), as passed down from Chen Fake (陳發科) through Hong Junsheng (洪均生), and maintained in Korea by Jeong Won-il (정원일 / 郑远一), a direct student of Fan Dechen (范德臣). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
+											</p>
+											<ul className='mb-4 space-y-2 text-sm'>
+												<li>
+													• Zhan Zhuang (站桩) – Standing Meditation for Rooting and Structural Integrity
+												</li>
+												<li>
+													• Zheng Fan Quan (正反圈) – Positive and Negative Circles for Silk-Reeling Mechanics
+												</li>
+												<li>
+													• Yilu (一路) – First Routine: 81 Postures focusing on internal structure and rotation
+												</li>
+												<li>• Erlu (二路 / 炮锤) – Cannon Fist: explosive power (发劲 / Fajin) and martial strategy</li>
+												<li>• Tui Shou (推手) – Push Hands: listening energy, structure testing, and application</li>
+											</ul>
+											<p>
+												Chen-style Practical Method (陳式實用拳法) is a methodical and combat-effective system of internal martial arts. It emphasizes precise body mechanics, Yin–Yang separation, spiraling force, and structure-based movement. Rooted in tradition and refined through practical training, it offers one of the clearest paths to authentic internal skill.
+											</p>
+										</div>
+									</div>
+								) : (
+									<>
+										<p className='text-gray-600 mb-6'>{art.description}</p>
+
+										{/* YouTube Video */}
+										<div className='aspect-video rounded-lg overflow-hidden bg-black'>
+											<iframe
+												src={`https://www.youtube.com/embed/${art.videoId}`}
+												title={`${art.title} demonstration`}
+												frameBorder='0'
+												allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+												allowFullScreen
+												className='w-full h-full'
+											></iframe>
+										</div>
+									</>
+								)}
 							</motion.div>
 						))}
 					</motion.div>
@@ -541,7 +700,7 @@ const LineagePage = () => {
 						>
 							<div className='relative bg-white rounded-lg shadow-lg p-6 overflow-hidden h-44'>
 								<div
-									className='absolute inset-0 bg-cover bg-center opacity-20'
+									className='absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20'
 									style={{ backgroundImage: `url(${sifuRalph})` }}
 								/>
 								<div className='relative z-10'>
@@ -557,7 +716,7 @@ const LineagePage = () => {
 							</div>
 							<div className='relative bg-white rounded-lg shadow-lg p-6 overflow-hidden h-44'>
 								<div
-									className='absolute inset-0 bg-cover bg-center opacity-20'
+									className='absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20'
 									style={{ backgroundImage: `url(${SifuRalph3})` }}
 								/>
 								<div className='relative z-10'>
@@ -573,7 +732,7 @@ const LineagePage = () => {
 							</div>
 							<div className='relative bg-white rounded-lg shadow-lg p-6 overflow-hidden h-44'>
 								<div
-									className='absolute inset-0 bg-cover bg-center opacity-20'
+									className='absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20'
 									style={{ backgroundImage: `url(${raphael})` }}
 								/>
 								<div className='relative z-10'>
@@ -743,6 +902,68 @@ const LineagePage = () => {
 											</p>
 										))}
 									</div>
+
+									{/* Video for Xu Fanzeng */}
+									{image.id === 3 && (
+										<div className='mt-6'>
+											<div className='aspect-video bg-black rounded-lg overflow-hidden'>
+												<iframe
+													src='//player.bilibili.com/player.html?isOutside=true&aid=968866485&bvid=BV11p4y1S71K&cid=212030991&p=1&muted=1&autoplay=1'
+													scrolling='no'
+													border='0'
+													frameBorder='no'
+													framespacing='0'
+													allowFullScreen={true}
+													className='w-full h-full'
+												></iframe>
+											</div>
+										</div>
+									)}
+
+									{/* Image for Chen Fake */}
+									{image.id === 4 && (
+										<div className='mt-6'>
+											<div className='rounded-lg overflow-hidden'>
+												<img
+													src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753325777/ChenFake2_q6wjvg.jpg'
+													alt='Chen Fake additional image'
+													className='w-full h-auto object-cover'
+												/>
+											</div>
+										</div>
+									)}
+
+									{/* Video for Hong Junsheng */}
+									{image.id === 5 && (
+										<div className='mt-6'>
+											<div className='aspect-video bg-black rounded-lg overflow-hidden'>
+												<iframe
+													src='https://www.youtube.com/embed/8QWq2JbCYUk?si=IuYvw7kRRACkYgDh&autoplay=1&mute=1'
+													title='Hong Junsheng video'
+													frameBorder='0'
+													allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+													allowFullScreen={true}
+													className='w-full h-full'
+												></iframe>
+											</div>
+										</div>
+									)}
+
+									{/* Video for Fan Dechen */}
+									{image.id === 6 && (
+										<div className='mt-6'>
+											<div className='aspect-video bg-black rounded-lg overflow-hidden'>
+												<iframe
+													src='https://www.youtube.com/embed/I9TvxFQLmHI?si=2Zv3eqjq_3SXsz7u&autoplay=1&mute=1'
+													title='Fan Dechen video'
+													frameBorder='0'
+													allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+													allowFullScreen={true}
+													className='w-full h-full'
+												></iframe>
+											</div>
+										</div>
+									)}
 								</div>
 							) : null
 						)}
