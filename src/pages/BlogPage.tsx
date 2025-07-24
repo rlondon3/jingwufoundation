@@ -113,15 +113,10 @@ const BlogPage = () => {
 					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
 					style={{
 						backgroundImage: `url(${xingyi2})`,
-						backgroundSize: '97%',
 						backgroundPosition: 'center 30%',
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/75' />
-				{/* Left gradient */}
-				<div className='absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-black to-transparent' />
-				{/* Right gradient */}
-				<div className='absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-black to-transparent' />
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div

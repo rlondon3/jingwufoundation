@@ -428,7 +428,7 @@ const WorkshopsPage = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			{/* Hero Section */}
-			<div className='relative h-64 overflow-hidden mt-16'>
+			<div className='relative h-80 overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-center'
 					style={{
