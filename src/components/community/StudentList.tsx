@@ -432,16 +432,8 @@ const StudentList = ({
 													onClick={(e) => {
 														e.stopPropagation();
 														if (student.deletion_requested) {
-															// If deletion is requested, admin can confirm delete or cancel request
-															if (
-																window.confirm(
-																	`Confirm permanent deletion of ${student.name}? This cannot be undone.`
-																)
-															) {
-																onDeleteUser?.(student);
-															} else {
-																onCancelDeleteRequest?.(student);
-															}
+															// If deletion is requested, admin can confirm delete
+															onDeleteUser?.(student);
 														} else {
 															// Normal users request deletion
 															onDeleteRequest?.(student);
