@@ -338,61 +338,61 @@ const BlogPage = () => {
 									</motion.article>
 								))}
 							</div>
+						)}
 
-							{/* Pagination Controls */}
-							{totalPages > 1 && (
-								<motion.div
-									className='flex justify-center items-center gap-2 mt-12'
-									initial={{ opacity: 0, y: 20 }}
-									animate={{ opacity: 1, y: 0 }}
-									transition={{ duration: 0.6, delay: 0.3 }}
+						{/* Pagination Controls */}
+						{posts.length > 0 && totalPages > 1 && (
+							<motion.div
+								className='flex justify-center items-center gap-2 mt-12'
+								initial={{ opacity: 0, y: 20 }}
+								animate={{ opacity: 1, y: 0 }}
+								transition={{ duration: 0.6, delay: 0.3 }}
+							>
+								{/* Previous Button */}
+								<button
+									onClick={() => handlePageChange(currentPage - 1)}
+									disabled={currentPage === 1}
+									className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors ${
+										currentPage === 1
+											? 'border-gray-300 text-gray-400 cursor-not-allowed'
+											: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
+									}`}
 								>
-									{/* Previous Button */}
-									<button
-										onClick={() => handlePageChange(currentPage - 1)}
-										disabled={currentPage === 1}
-										className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors ${
-											currentPage === 1
-												? 'border-gray-300 text-gray-400 cursor-not-allowed'
-												: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
-										}`}
-									>
-										<ChevronLeft className='w-4 h-4' />
-										Previous
-									</button>
+									<ChevronLeft className='w-4 h-4' />
+									Previous
+								</button>
 
-									{/* Page Numbers */}
-									<div className='flex gap-1'>
-										{Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-											<button
-												key={page}
-												onClick={() => handlePageChange(page)}
-												className={`px-3 py-2 rounded-lg border transition-colors ${
-													currentPage === page
-														? 'border-primary-500 bg-primary-500 text-white'
-														: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
-												}`}
-											>
-												{page}
-											</button>
-										))}
-									</div>
+								{/* Page Numbers */}
+								<div className='flex gap-1'>
+									{Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+										<button
+											key={page}
+											onClick={() => handlePageChange(page)}
+											className={`px-3 py-2 rounded-lg border transition-colors ${
+												currentPage === page
+													? 'border-primary-500 bg-primary-500 text-white'
+													: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
+											}`}
+										>
+											{page}
+										</button>
+									))}
+								</div>
 
-									{/* Next Button */}
-									<button
-										onClick={() => handlePageChange(currentPage + 1)}
-										disabled={currentPage === totalPages}
-										className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors ${
-											currentPage === totalPages
-												? 'border-gray-300 text-gray-400 cursor-not-allowed'
-												: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
-										}`}
-									>
-										Next
-										<ChevronRight className='w-4 h-4' />
-									</button>
-								</motion.div>
-							)}
+								{/* Next Button */}
+								<button
+									onClick={() => handlePageChange(currentPage + 1)}
+									disabled={currentPage === totalPages}
+									className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors ${
+										currentPage === totalPages
+											? 'border-gray-300 text-gray-400 cursor-not-allowed'
+											: 'border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
+									}`}
+								>
+									Next
+									<ChevronRight className='w-4 h-4' />
+								</button>
+							</motion.div>
 						)}
 					</div>
 				</div>
