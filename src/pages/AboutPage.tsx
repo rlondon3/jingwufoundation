@@ -8,17 +8,70 @@ import {
 	Play,
 	ChevronDown,
 	ChevronUp,
+	X,
 } from 'lucide-react';
-const lineage = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240645/lineage_mkdizr.jpg';
-const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
-const raphael = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
-const lily = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily_yvxeok.jpg';
-const kungfu2009 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753075064/course-thumbnails/mxeukqbomqpkcozudcum.webp';
-const kungfu2010 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
+const lineage =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240645/lineage_mkdizr.jpg';
+const logo =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+const raphael =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
+const lily =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily_yvxeok.jpg';
+const kungfu2009 =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753075064/course-thumbnails/mxeukqbomqpkcozudcum.webp';
+const kungfu2010 =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
 import podcastsData from '../data/podcasts.json';
 
 const AboutPage: React.FC = () => {
-	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(new Set());
+	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(
+		new Set()
+	);
+	const [selectedLeader, setSelectedLeader] = useState<string | null>(null);
+
+	const leadershipData = {
+		raphael: {
+			name: 'Raphael Smith',
+			chineseName: '史乐飞 (Shǐ Lèfēi)',
+			title: 'Director & Head Instructor',
+			image: raphael,
+			shortDescription:
+				'Raphael Smith is a dedicated martial arts scholar and practitioner with over two decades of experience in Chinese internal martial arts. As the founder and director of the Jing Wu Foundation, he has devoted his career to preserving and transmitting authentic traditional knowledge through rigorous research and practical application.',
+			fullDescription: `Raphael Smith, known in Chinese as 史乐飞 (Shǐ Lèfēi), is a lifelong martial artist. Raphael's martial path spans more than two decades across China, Korea, and the United States. He began his formal training in 1999, and professional training in 2005 in Dalian, China, where he immersed himself in traditional martial systems including:
+
+• Chen-style Taijiquan (陈氏太极拳)
+• Dongbei Mizong Quan (东北秘踪拳)
+• Xingyiquan (形意拳)
+
+In 2011, after years of committed training, he was formally accepted as the third disciple (老三) of Li Yujie (李雨洁) in Song-style Xingyiquan (宋氏形意拳), based in Beijing. This direct transmission placed him within an unbroken lineage of one of the most refined internal martial arts systems in China.
+
+From 2011 to 2015, Raphael expanded his training into the world of combat sports, studying submission wrestling, Brazilian Jiu-Jitsu, Muay Thai, and boxing. In 2013, after attending a Muay Thai camp in Thailand, he briefly joined China Top Team, China's premier MMA organization. While unique hurdles prevented his pursuit in  amateur or professional competition, this phase significantly sharpened his understanding of applied martial strategy and body mechanics.
+
+In 2014, Raphael relocated to Jeju Island, South Korea, where he recommitted himself to internal practice. He frequently traveled to Seoul and trained directly under Jeong Won-il (정원일 / 郑远一) in the Chen Style Taijiquan Practical Method (实用拳法) for over four years, setting aside combat sports to pursue deeper internal development.
+
+From 2018 to 2021, he returned to China to continue his studies with his Song-style teacher, diving deep into Song-style Xingyiquan's internal system—Pan Gen (盘根)—and weapon training in the Big Spear (大枪) and Deerhorn Sabers (麟角刀). During this time, he began visiting prominent masters of Xingyiquan (形意拳) and Taijiquan (太极拳) with the goal of understanding the oral traditions and handed-down curricula as they related to lineages that preserved practical neigong (内功)—internal skill systems focused on developing internal energy (气, qi) that conquers external force and strengthens the body’s ability to withstand and neutralize incoming energy.
+
+In the years that followed, Raphael formally accepted his first disciples in Beijing; extending the Song-style Xingyiquan lineage under Li Yujie into the 6th generation.
+
+He currently teaches through the Jing Wu Foundation, offering instruction in:
+• Song-style Xingyiquan (宋氏形意拳)
+• Chen-style Practical Method Taijiquan (实用拳法)
+• Neigong and traditional weapons
+• Chinese wrestling and internal striking methods
+
+Classes are available both in-person in Shasta County and Sacramento, California.`,
+		},
+		chang: {
+			name: 'Chang Linglin',
+			title: 'CFO & Chinese Culture Director',
+			image: lily,
+			shortDescription:
+				"Chang Linglin brings invaluable expertise in Chinese culture and language to the Jing Wu Foundation. As CFO and Chinese Culture Director, she ensures that our programs maintain authentic cultural context while managing the foundation's financial operations with precision and integrity.",
+			fullDescription:
+				"Chang Linglin's leadership ensures that our educational programs honor traditional Chinese values while remaining accessible to Western practitioners. Her deep understanding of Chinese philosophy, language, and cultural nuances provides essential guidance for accurate translation and interpretation of classical texts.",
+		},
+	};
 
 	// Animation variants
 	const cardVariants = {
@@ -328,41 +381,30 @@ const AboutPage: React.FC = () => {
 										>
 											<div className='flex items-center gap-4 mb-4'>
 												<img
-													src={raphael}
-													alt='Raphael Smith'
+													src={leadershipData.raphael.image}
+													alt={leadershipData.raphael.name}
 													className='w-16 h-16 rounded-full object-cover'
 												/>
 												<div>
 													<h4 className='font-bold text-gray-900'>
-														Raphael Smith
+														{leadershipData.raphael.name}
 													</h4>
 													<p className='text-sm text-gray-600'>
-														Director & Head Instructor
+														{leadershipData.raphael.title}
 													</p>
 												</div>
 											</div>
 											<div>
-												<p className='text-gray-700 text-sm leading-relaxed'>
-													Raphael Smith is a dedicated martial arts scholar and
-													practitioner with over two decades of experience in
-													Chinese internal martial arts. As the founder and
-													director of the Jing Wu Foundation, he has devoted his
-													career to preserving and transmitting authentic
-													traditional knowledge through rigorous research and
-													practical application. His approach combines
-													traditional lineage training with modern pedagogical
-													methods, ensuring that students receive both authentic
-													transmission and effective learning experiences.
+												<p className='text-gray-700 text-sm leading-relaxed mb-4'>
+													{leadershipData.raphael.shortDescription}
 												</p>
-												<div className='mt-4 pt-4 border-t border-gray-200'>
-													<p className='text-gray-700 text-sm leading-relaxed'>
-														Raphael is a 5th generation lineage holder of Song
-														Style Xingyiquan. He is a licensed teacher of the
-														Bejing Xingyiquan Research Association. He holds a
-														5th Duan in martial arts from China's Martial Art
-														Association.
-													</p>
-												</div>
+												<button
+													onClick={() => setSelectedLeader('raphael')}
+													className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm'
+												>
+													Learn More
+													<ChevronDown className='w-4 h-4' />
+												</button>
 											</div>
 										</motion.div>
 
@@ -376,40 +418,30 @@ const AboutPage: React.FC = () => {
 										>
 											<div className='flex items-center gap-4 mb-4'>
 												<img
-													src={lily}
-													alt='Chang Linglin'
+													src={leadershipData.chang.image}
+													alt={leadershipData.chang.name}
 													className='w-16 h-16 rounded-full object-cover'
 												/>
 												<div>
 													<h4 className='font-bold text-gray-900'>
-														Chang Linglin
+														{leadershipData.chang.name}
 													</h4>
 													<p className='text-sm text-gray-600'>
-														CFO & Chinese Culture Director
+														{leadershipData.chang.title}
 													</p>
 												</div>
 											</div>
 											<div>
-												<p className='text-gray-700 text-sm leading-relaxed'>
-													Chang Linglin brings invaluable expertise in Chinese
-													culture and language to the Jing Wu Foundation. As CFO
-													and Chinese Culture Director, she ensures that our
-													programs maintain authentic cultural context while
-													managing the foundation's financial operations with
-													precision and integrity. Her deep understanding of
-													Chinese philosophy, language, and cultural nuances
-													provides essential guidance for accurate translation
-													and interpretation of classical texts.
+												<p className='text-gray-700 text-sm leading-relaxed mb-4'>
+													{leadershipData.chang.shortDescription}
 												</p>
-												<br />
-												<div className='mt-4 pt-4 border-t border-gray-200'>
-													<p className='text-gray-700 text-sm leading-relaxed'>
-														Chang Linglin's leadership ensures that our
-														educational programs honor traditional Chinese
-														values while remaining accessible to Western
-														practitioners.
-													</p>
-												</div>
+												<button
+													onClick={() => setSelectedLeader('chang')}
+													className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm'
+												>
+													Learn More
+													<ChevronDown className='w-4 h-4' />
+												</button>
 											</div>
 										</motion.div>
 									</div>
@@ -427,7 +459,8 @@ const AboutPage: React.FC = () => {
 										Media & Publications
 									</h3>
 									<p className='text-center text-gray-600 mb-12 max-w-3xl mx-auto'>
-										Our founder has shared expertise through various media outlets:
+										Our founder has shared expertise through various media
+										outlets:
 									</p>
 
 									{/* Podcast Appearances Subsection */}
@@ -474,17 +507,16 @@ const AboutPage: React.FC = () => {
 															</p>
 														</div>
 													</div>
-													
+
 													<div className='flex-1 mb-4'>
 														<p className='text-gray-600 text-sm leading-relaxed'>
 															{expandedPodcasts.has(index)
 																? podcast.description
 																: shouldTruncatePodcast(podcast.description)
 																? getTruncatedPodcastText(podcast.description)
-																: podcast.description
-															}
+																: podcast.description}
 														</p>
-														
+
 														{shouldTruncatePodcast(podcast.description) && (
 															<button
 																onClick={() => togglePodcastExpanded(index)}
@@ -504,7 +536,7 @@ const AboutPage: React.FC = () => {
 															</button>
 														)}
 													</div>
-													
+
 													<div className='flex justify-end mt-auto'>
 														<a
 															href={podcast.url}
@@ -765,6 +797,84 @@ const AboutPage: React.FC = () => {
 					</motion.div>
 				</div>
 			</div>
+
+			{/* Leadership Modal */}
+			{selectedLeader && (
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<motion.div
+						initial={{ opacity: 0, scale: 0.8 }}
+						animate={{ opacity: 1, scale: 1 }}
+						exit={{ opacity: 0, scale: 0.8 }}
+						className='bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto relative'
+					>
+						<button
+							onClick={() => setSelectedLeader(null)}
+							className='absolute top-4 right-4 z-10 p-2 bg-black/10 hover:bg-black/20 rounded-full transition-colors'
+						>
+							<X className='w-5 h-5' />
+						</button>
+
+						<div className='p-6'>
+							{/* Large Avatar */}
+							<div className='text-center mb-6'>
+								<img
+									src={
+										leadershipData[
+											selectedLeader as keyof typeof leadershipData
+										].image
+									}
+									alt={
+										leadershipData[
+											selectedLeader as keyof typeof leadershipData
+										].name
+									}
+									className='w-48 h-48 rounded-full object-cover mx-auto mb-4 border-4 border-gray-200'
+								/>
+								<h2 className='text-2xl font-bold text-gray-900 mb-1'>
+									{
+										leadershipData[
+											selectedLeader as keyof typeof leadershipData
+										].name
+									}
+								</h2>
+								{leadershipData[selectedLeader as keyof typeof leadershipData]
+									.chineseName && (
+									<p className='text-lg text-gray-600 font-chinese mb-1'>
+										{
+											leadershipData[
+												selectedLeader as keyof typeof leadershipData
+											].chineseName
+										}
+									</p>
+								)}
+								<p className='text-secondary-600 font-medium'>
+									{
+										leadershipData[
+											selectedLeader as keyof typeof leadershipData
+										].title
+									}
+								</p>
+							</div>
+
+							{/* Full Description */}
+							<div className='prose prose-gray max-w-none'>
+								{leadershipData[
+									selectedLeader as keyof typeof leadershipData
+								].fullDescription
+									.split('\n')
+									.map((paragraph, index) => (
+										<p
+											key={index}
+											className='mb-4 text-gray-700 leading-relaxed'
+										>
+											{paragraph}
+										</p>
+									))}
+							</div>
+						</div>
+					</motion.div>
+				</div>
+			)}
 		</div>
 	);
 };
