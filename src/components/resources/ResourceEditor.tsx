@@ -130,7 +130,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'File Too Large',
 				message: 'Please choose a video smaller than 2GB',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -140,7 +140,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Invalid File Type',
 				message: 'Please choose a video file',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -155,8 +155,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				'upload_preset',
 				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 			);
-			uploadData.append('folder', 'resource-videos');
-			uploadData.append('resource_type', 'video'); // Important for video uploads
+			uploadData.append('resource_type', 'video');
 
 			// Upload to Cloudinary
 			const response = await fetch(
@@ -184,7 +183,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Upload Failed',
 				message: 'Failed to upload video. Please try again.',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 		} finally {
 			setIsUploadingVideo(false);
@@ -202,7 +201,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'File Too Large',
 				message: 'Please choose an audio file smaller than 2GB',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -212,7 +211,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Invalid File Type',
 				message: 'Please choose an audio file',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -227,7 +226,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				'upload_preset',
 				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 			);
-			uploadData.append('folder', 'resource-audio');
 			uploadData.append('resource_type', 'video'); // Use 'video' for audio files in Cloudinary
 
 			// Upload to Cloudinary
@@ -256,7 +254,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Upload Failed',
 				message: 'Failed to upload audio. Please try again.',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 		} finally {
 			setIsUploadingAudio(false);
@@ -276,7 +274,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'File Too Large',
 				message: 'Please choose an image smaller than 10MB',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -286,7 +284,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Invalid File Type',
 				message: 'Please choose an image file',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -301,7 +299,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				'upload_preset',
 				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 			);
-			uploadData.append('folder', 'resource-thumbnails');
 
 			// Upload to Cloudinary
 			const response = await fetch(
@@ -329,7 +326,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				type: 'error',
 				title: 'Upload Failed',
 				message: 'Failed to upload thumbnail. Please try again.',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 		} finally {
 			setIsUploadingThumbnail(false);
