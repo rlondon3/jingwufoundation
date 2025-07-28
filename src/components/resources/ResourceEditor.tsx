@@ -3,6 +3,7 @@ import { X, Upload } from 'lucide-react';
 import { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
 import { Course } from '../../types';
+import Alert, { AlertProps } from '../ui/Alert';
 
 interface ResourceEditorProps {
 	resource?: Resource | null;
@@ -36,6 +37,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 	const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 	const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 	const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+	const [alert, setAlert] = useState<AlertProps | null>(null);
 	const [formData, setFormData] = useState<FormData>({
 		type: 'blog' as const,
 		title: '',
@@ -122,14 +124,24 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		if (!file) return;
 
 		// File validation
-		if (file.size > 100 * 1024 * 1024) {
-			// 100MB limit for videos
-			alert('Please choose a video smaller than 100MB');
+		if (file.size > 2 * 1024 * 1024 * 1024) {
+			// 2GB limit for videos
+			setAlert({
+				type: 'error',
+				title: 'File Too Large',
+				message: 'Please choose a video smaller than 2GB',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
 		if (!file.type.startsWith('video/')) {
-			alert('Please choose a video file');
+			setAlert({
+				type: 'error',
+				title: 'Invalid File Type',
+				message: 'Please choose a video file',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
@@ -168,7 +180,12 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			setFormData({ ...formData, video_url: uploadedVideoUrl });
 		} catch (error) {
 			console.error('Upload error:', error);
-			alert('Failed to upload video. Please try again.');
+			setAlert({
+				type: 'error',
+				title: 'Upload Failed',
+				message: 'Failed to upload video. Please try again.',
+				onClose: () => setAlert(null)
+			});
 		} finally {
 			setIsUploadingVideo(false);
 		}
@@ -179,14 +196,24 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		if (!file) return;
 
 		// File validation
-		if (file.size > 50 * 1024 * 1024) {
-			// 50MB limit for audio
-			alert('Please choose an audio file smaller than 50MB');
+		if (file.size > 2 * 1024 * 1024 * 1024) {
+			// 2GB limit for audio
+			setAlert({
+				type: 'error',
+				title: 'File Too Large',
+				message: 'Please choose an audio file smaller than 2GB',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
 		if (!file.type.startsWith('audio/')) {
-			alert('Please choose an audio file');
+			setAlert({
+				type: 'error',
+				title: 'Invalid File Type',
+				message: 'Please choose an audio file',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
@@ -225,7 +252,12 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			setFormData({ ...formData, audio_url: uploadedAudioUrl });
 		} catch (error) {
 			console.error('Upload error:', error);
-			alert('Failed to upload audio. Please try again.');
+			setAlert({
+				type: 'error',
+				title: 'Upload Failed',
+				message: 'Failed to upload audio. Please try again.',
+				onClose: () => setAlert(null)
+			});
 		} finally {
 			setIsUploadingAudio(false);
 		}
@@ -238,14 +270,24 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		if (!file) return;
 
 		// File validation
-		if (file.size > 5 * 1024 * 1024) {
-			// 5MB limit for thumbnails
-			alert('Please choose an image smaller than 5MB');
+		if (file.size > 10 * 1024 * 1024) {
+			// 10MB limit for thumbnails
+			setAlert({
+				type: 'error',
+				title: 'File Too Large',
+				message: 'Please choose an image smaller than 10MB',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
 		if (!file.type.startsWith('image/')) {
-			alert('Please choose an image file');
+			setAlert({
+				type: 'error',
+				title: 'Invalid File Type',
+				message: 'Please choose an image file',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
@@ -283,7 +325,12 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			setFormData({ ...formData, thumbnail: uploadedThumbnailUrl });
 		} catch (error) {
 			console.error('Upload error:', error);
-			alert('Failed to upload thumbnail. Please try again.');
+			setAlert({
+				type: 'error',
+				title: 'Upload Failed',
+				message: 'Failed to upload thumbnail. Please try again.',
+				onClose: () => setAlert(null)
+			});
 		} finally {
 			setIsUploadingThumbnail(false);
 		}
@@ -300,6 +347,16 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 	return (
 		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
 			<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto'>
+				{alert && (
+					<div className='p-4'>
+						<Alert
+							type={alert.type}
+							title={alert.title}
+							message={alert.message}
+							onClose={alert.onClose}
+						/>
+					</div>
+				)}
 				<div className='flex items-center justify-between p-4 border-b border-gray-200'>
 					<h2 className='text-lg font-semibold'>
 						{resource ? 'Edit Resource' : 'Add New Resource'}

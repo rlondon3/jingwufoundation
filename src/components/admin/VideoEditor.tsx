@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Upload } from 'lucide-react';
 import type { Lesson } from '../../types';
+import Alert, { AlertProps } from '../ui/Alert';
 
 interface VideoEditorProps {
 	content: Lesson['content'];
@@ -11,6 +12,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 	const [videoUrl, setVideoUrl] = useState(content.videoUrl || '');
 	const [description, setDescription] = useState(content.description || '');
 	const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+	const [alert, setAlert] = useState<AlertProps | null>(null);
 
 	// Update local state when content prop changes (e.g., after refresh)
 	useEffect(() => {
@@ -23,14 +25,24 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 		if (!file) return;
 
 		// File validation
-		if (file.size > 100 * 1024 * 1024) {
-			// 100MB limit for videos
-			alert('Please choose a video smaller than 100MB');
+		if (file.size > 2 * 1024 * 1024 * 1024) {
+			// 2GB limit for videos
+			setAlert({
+				type: 'error',
+				title: 'File Too Large',
+				message: 'Please choose a video smaller than 2GB',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
 		if (!file.type.startsWith('video/')) {
-			alert('Please choose a video file');
+			setAlert({
+				type: 'error',
+				title: 'Invalid File Type',
+				message: 'Please choose a video file',
+				onClose: () => setAlert(null)
+			});
 			return;
 		}
 
@@ -75,7 +87,12 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 			});
 		} catch (error) {
 			console.error('Upload error:', error);
-			alert('Failed to upload video. Please try again.');
+			setAlert({
+				type: 'error',
+				title: 'Upload Failed',
+				message: 'Failed to upload video. Please try again.',
+				onClose: () => setAlert(null)
+			});
 		} finally {
 			setIsUploadingVideo(false);
 		}
@@ -97,6 +114,14 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 
 	return (
 		<div className='space-y-4'>
+			{alert && (
+				<Alert
+					type={alert.type}
+					title={alert.title}
+					message={alert.message}
+					onClose={alert.onClose}
+				/>
+			)}
 			<div>
 				<label className='block text-sm font-medium text-gray-700 mb-1'>
 					Video URL
