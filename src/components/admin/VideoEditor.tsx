@@ -20,86 +20,69 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 		setDescription(content.description || '');
 	}, [content.videoUrl, content.description]);
 
-	const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
+	// Load Cloudinary upload widget script
+	useEffect(() => {
+		const script = document.createElement('script');
+		script.src = 'https://upload-widget.cloudinary.com/global/all.js';
+		script.async = true;
+		document.head.appendChild(script);
 
-		// File validation
-		if (file.size > 2 * 1024 * 1024 * 1024) {
-			// 2GB limit for videos
-			setAlert({
-				type: 'error',
-				title: 'File Too Large',
-				message: 'Please choose a video smaller than 2GB',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		if (!file.type.startsWith('video/')) {
-			setAlert({
-				type: 'error',
-				title: 'Invalid File Type',
-				message: 'Please choose a video file',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		try {
-			setIsUploadingVideo(true);
-
-			// Prepare FormData for Cloudinary
-			const uploadData = new FormData();
-			uploadData.append('file', file);
-			uploadData.append(
-				'upload_preset',
-				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-			);
-			uploadData.append('resource_type', 'video');
-
-			// Use the chunked upload endpoint for large files
-			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${
-					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-				}/upload`,
-				{
-					method: 'POST',
-					body: uploadData,
-				}
-			);
-
-			if (!response.ok) {
-				throw new Error('Upload failed');
+		return () => {
+			if (document.head.contains(script)) {
+				document.head.removeChild(script);
 			}
+		};
+	}, []);
 
-			const data = await response.json();
-
-			// Update with Cloudinary URL
-			const uploadedVideoUrl = data.secure_url;
-			setVideoUrl(uploadedVideoUrl);
-
-			// Immediately update parent component
-			onChange({
-				...content,
-				videoUrl: uploadedVideoUrl,
-			});
-
-			setAlert({
-				type: 'success',
-				title: 'Upload Successful',
-				message: 'Video uploaded successfully!',
-				onClose: () => setAlert(null),
-			});
-		} catch (error) {
-			console.error('Upload error:', error);
+	const handleVideoUpload = () => {
+		// @ts-ignore
+		if (window.cloudinary) {
+			setIsUploadingVideo(true);
+			// @ts-ignore
+			window.cloudinary
+				.createUploadWidget(
+					{
+						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						sources: ['local'],
+						multiple: false,
+						maxFileSize: 2000000000, // 2GB
+						clientAllowedFormats: ['mp4', 'mov', 'avi', 'mkv', 'webm'],
+						resourceType: 'video',
+					},
+					(error: any, result: any) => {
+						if (!error && result && result.event === 'success') {
+							const uploadedVideoUrl = result.info.secure_url;
+							setVideoUrl(uploadedVideoUrl);
+							onChange({
+								...content,
+								videoUrl: uploadedVideoUrl,
+							});
+							setAlert({
+								type: 'success',
+								title: 'Upload Successful',
+								message: 'Video uploaded successfully!',
+								onClose: () => setAlert(null),
+							});
+						} else if (error) {
+							setAlert({
+								type: 'error',
+								title: 'Upload Failed',
+								message: error.message || 'Upload failed',
+								onClose: () => setAlert(null),
+							});
+						}
+						setIsUploadingVideo(false);
+					}
+				)
+				.open();
+		} else {
 			setAlert({
 				type: 'error',
-				title: 'Upload Failed',
-				message: 'Failed to upload video. Please try again.',
+				title: 'Widget Not Loaded',
+				message: 'Upload widget is not ready. Please try again.',
 				onClose: () => setAlert(null),
 			});
-		} finally {
 			setIsUploadingVideo(false);
 		}
 	};
@@ -144,26 +127,20 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 						placeholder='https://example.com/video.mp4 or upload video'
 					/>
 					<div className='relative'>
-						<label
-							htmlFor='video-upload'
+						<button
+							type='button'
+							onClick={handleVideoUpload}
 							className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
 								isUploadingVideo ? 'opacity-50 cursor-not-allowed' : ''
 							}`}
+							disabled={isUploadingVideo}
 						>
 							<Upload className='w-5 h-5' />
-						</label>
-						<input
-							type='file'
-							id='video-upload'
-							accept='video/*'
-							onChange={handleVideoUpload}
-							className='hidden'
-							disabled={isUploadingVideo}
-						/>
+						</button>
 					</div>
 				</div>
 				{isUploadingVideo && (
-					<p className='text-sm text-blue-600 mt-1'>Uploading video...</p>
+					<p className='text-sm text-blue-600 mt-1'>Opening upload widget...</p>
 				)}
 			</div>
 			<div>
