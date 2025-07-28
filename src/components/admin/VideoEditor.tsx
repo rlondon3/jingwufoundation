@@ -31,7 +31,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 				type: 'error',
 				title: 'File Too Large',
 				message: 'Please choose a video smaller than 2GB',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -41,7 +41,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 				type: 'error',
 				title: 'Invalid File Type',
 				message: 'Please choose a video file',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 			return;
 		}
@@ -56,14 +56,13 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 				'upload_preset',
 				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 			);
-			uploadData.append('folder', 'lesson-videos');
 			uploadData.append('resource_type', 'video'); // Important for video uploads
 
 			// Upload to Cloudinary
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-				}/video/upload`,
+				}/auto/upload`,
 				{
 					method: 'POST',
 					body: uploadData,
@@ -91,7 +90,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 				type: 'error',
 				title: 'Upload Failed',
 				message: 'Failed to upload video. Please try again.',
-				onClose: () => setAlert(null)
+				onClose: () => setAlert(null),
 			});
 		} finally {
 			setIsUploadingVideo(false);
