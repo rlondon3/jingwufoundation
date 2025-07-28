@@ -20,18 +20,6 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 		setDescription(content.description || '');
 	}, [content.videoUrl, content.description]);
 
-	useEffect(() => {
-		// Load Cloudinary upload widget script
-		const script = document.createElement('script');
-		script.src = 'https://upload-widget.cloudinary.com/global/all.js';
-		script.async = true;
-		document.head.appendChild(script);
-
-		return () => {
-			document.head.removeChild(script);
-		};
-	}, []);
-
 	const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
 		if (!file) return;
