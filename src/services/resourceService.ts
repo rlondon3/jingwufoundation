@@ -3,7 +3,7 @@ import api from './api';
 export interface Resource {
 	id: number;
 	title: string;
-	type: 'blog' | 'video' | 'audio';
+	type: 'blog' | 'video' | 'audio' | 'manual';
 	content?: string;
 	description?: string;
 	author: string;
@@ -12,9 +12,13 @@ export interface Resource {
 	audio_url?: string;
 	duration?: string;
 	is_published: boolean;
+	is_add_on: boolean;
+	price?: number;
+	stripe_price_id?: string;
 	created_at: string;
 	updated_at: string;
 	related_courses?: number[];
+	user_has_access?: boolean; // Added by backend when user is logged in
 }
 
 export interface ResourceStats {
@@ -30,7 +34,7 @@ export interface ResourceStats {
 
 class ResourceService {
 	/**
-	 * Get all published resources (public)
+	 * Get all published resources (public) - includes purchase status if user is logged in
 	 */
 	async getResources(): Promise<Resource[]> {
 		try {
@@ -58,7 +62,7 @@ class ResourceService {
 	/**
 	 * Get resources by type
 	 */
-	async getResourcesByType(type: 'blog' | 'video' | 'audio'): Promise<Resource[]> {
+	async getResourcesByType(type: 'blog' | 'video' | 'audio' | 'manual'): Promise<Resource[]> {
 		try {
 			const response = await api.get(`/resources/type/${type}`);
 			return response.data;
@@ -116,6 +120,62 @@ class ResourceService {
 			return response.data;
 		} catch (error) {
 			console.error('Error fetching authors:', error);
+			throw error;
+		}
+	}
+
+	// ========================
+	// ADD-ON PURCHASE METHODS
+	// ========================
+
+	/**
+	 * Purchase add-on resource
+	 */
+	async purchaseAddOn(resourceId: number): Promise<{ sessionId: string; url: string; orderId: number }> {
+		try {
+			const response = await api.post(`/resources/${resourceId}/purchase`);
+			return response.data;
+		} catch (error) {
+			console.error('Error purchasing add-on:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Check if user has purchased specific add-on
+	 */
+	async hasUserPurchasedAddOn(resourceId: number): Promise<boolean> {
+		try {
+			const response = await api.get(`/resources/${resourceId}/purchased`);
+			return response.data.has_purchased;
+		} catch (error) {
+			console.error('Error checking add-on purchase:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get user's purchased add-ons
+	 */
+	async getUserPurchasedAddOns(): Promise<Resource[]> {
+		try {
+			const response = await api.get('/user/add-ons');
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching user add-ons:', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Get available add-ons
+	 */
+	async getAddOns(): Promise<Resource[]> {
+		try {
+			const response = await api.get('/resources/add-ons');
+			return response.data;
+		} catch (error) {
+			console.error('Error fetching add-ons:', error);
 			throw error;
 		}
 	}

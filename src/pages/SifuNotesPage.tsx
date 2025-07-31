@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Search, Calendar, Clock, MessageSquare, Trash2, Filter, Edit2, Save, X, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useBadge } from '../contexts/BadgeContext';
 import aiSifuHistoryService, { ConversationHistory, ConversationStats } from '../services/aiSifuHistoryService';
 import studentNotesService, { StudentNote } from '../services/studentNotesService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -9,6 +10,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const SifuNotesPage = () => {
   const { user } = useAuth();
+  const { refreshSifuNotesBadge } = useBadge();
   const [conversations, setConversations] = useState<ConversationHistory[]>([]);
   const [stats, setStats] = useState<ConversationStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,6 +58,20 @@ const SifuNotesPage = () => {
       setError('Failed to load conversation history');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Mark conversations as viewed (for badge system)
+  const markConversationsAsViewed = async () => {
+    if (!user?.id) return;
+
+    try {
+      await aiSifuHistoryService.markConversationsAsViewed(user.id);
+      // Refresh the badge count to reflect the changes
+      await refreshSifuNotesBadge();
+    } catch (err) {
+      console.error('Failed to mark conversations as viewed:', err);
+      // Don't show error to user as this is a background operation
     }
   };
 
@@ -216,6 +232,19 @@ const SifuNotesPage = () => {
     fetchConversations();
     fetchStats();
   }, [user?.id, limit, offset, selectedCourse]);
+
+  // Mark conversations as viewed when the page loads (for badge system)
+  useEffect(() => {
+    const markAsViewed = async () => {
+      // Wait a bit to ensure conversations are loaded first
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await markConversationsAsViewed();
+    };
+
+    if (user?.id && conversations.length > 0) {
+      markAsViewed();
+    }
+  }, [user?.id, conversations.length]);
 
   useEffect(() => {
     // Debounce search

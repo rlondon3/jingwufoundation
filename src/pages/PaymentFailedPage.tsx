@@ -9,6 +9,7 @@ const PaymentFailedPage = () => {
   const [countdown, setCountdown] = useState(5);
 
   const courseId = searchParams.get('course_id');
+  const resourceId = searchParams.get('resource_id');
   const reason = searchParams.get('reason') || 'unknown';
 
   useEffect(() => {
@@ -19,10 +20,14 @@ const PaymentFailedPage = () => {
 
       return () => clearTimeout(timer);
     } else {
-      // Redirect to courses page
-      navigate('/app/courses');
+      // Redirect based on purchase type
+      if (resourceId) {
+        navigate('/app/resources');
+      } else {
+        navigate('/app/courses');
+      }
     }
-  }, [countdown, navigate]);
+  }, [countdown, navigate, resourceId]);
 
   const getErrorMessage = (reason: string): { title: string; message: string; icon: React.ReactNode } => {
     switch (reason.toLowerCase()) {
@@ -76,6 +81,8 @@ const PaymentFailedPage = () => {
   const handleRetryPayment = () => {
     if (courseId) {
       navigate(`/app/course/${courseId}`);
+    } else if (resourceId) {
+      navigate('/app/resources');
     } else {
       navigate('/app/courses');
     }
@@ -111,7 +118,7 @@ const PaymentFailedPage = () => {
             <span className="font-medium">What happens next?</span>
           </div>
           <p className="text-sm text-gray-600">
-            You will be redirected to the courses page in:
+            You will be redirected to the {resourceId ? 'resources' : 'courses'} page in:
           </p>
         </div>
 
@@ -131,10 +138,10 @@ const PaymentFailedPage = () => {
           )}
           
           <button
-            onClick={() => navigate('/app/courses')}
+            onClick={() => resourceId ? navigate('/app/resources') : navigate('/app/courses')}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            Browse Other Courses
+            {resourceId ? 'Browse Other Resources' : 'Browse Other Courses'}
           </button>
           
           <button

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
+import { Clock, Users, Star, X, Check, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Course } from '../types';
@@ -28,6 +28,9 @@ const SeriesPage = () => {
 	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
 		null
 	);
+	const [showCourseModal, setShowCourseModal] = useState(false);
+	const [currentPage, setCurrentPage] = useState(1);
+	const [coursesPerPage] = useState(9);
 
 	const fetchCourses = async () => {
 		try {
@@ -111,7 +114,44 @@ const SeriesPage = () => {
 
 		if (isEnrolled(course.id) || isCompleted(course.id)) {
 			navigate(`/app/course/${course.id}?from=series`);
+		} else {
+			// Show course modal for non-enrolled users
+			setSelectedCourse(course);
+			setShowCourseModal(true);
 		}
+	};
+
+	const closeCourseModal = () => {
+		setSelectedCourse(null);
+		setShowCourseModal(false);
+	};
+
+	// Pagination calculations
+	const indexOfLastCourse = currentPage * coursesPerPage;
+	const indexOfFirstCourse = indexOfLastCourse - coursesPerPage;
+	const currentCourses = courses.slice(indexOfFirstCourse, indexOfLastCourse);
+	const totalPages = Math.ceil(courses.length / coursesPerPage);
+
+	// Pagination handlers
+	const handleNextPage = () => {
+		if (currentPage < totalPages) {
+			setCurrentPage(currentPage + 1);
+		}
+	};
+
+	const handlePrevPage = () => {
+		if (currentPage > 1) {
+			setCurrentPage(currentPage - 1);
+		}
+	};
+
+	const handlePageClick = (pageNumber: number) => {
+		setCurrentPage(pageNumber);
+	};
+
+	const truncateText = (text: string, maxLength: number = 100) => {
+		if (text.length <= maxLength) return text;
+		return text.substring(0, maxLength).trimEnd() + '...';
 	};
 
 	const formatPrice = (price: number, currency: string) => {
@@ -237,12 +277,12 @@ const SeriesPage = () => {
 							</div>
 						) : (
 							<motion.div
-								className='grid grid-cols-1 gap-6'
+								className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
 								variants={container}
 								initial='hidden'
 								animate='show'
 							>
-								{courses.map((course) => (
+								{currentCourses.map((course) => (
 									<motion.div
 										key={course.id}
 										id={`course-${course.id}`}
@@ -277,7 +317,11 @@ const SeriesPage = () => {
 															{course.title}
 														</h2>
 														<div className='mb-4'>
-															<CourseDescription content={course.description} className="text-gray-600" />
+															{course.description && course.description.length > 100 
+																? (course.learningObjectives && course.learningObjectives.length > 0 
+																	? <p className="text-gray-600">{course.learningObjectives[0]}</p>
+																	: <CourseDescription content={course.description} className="text-gray-600" />)
+																: <CourseDescription content={course.description} className="text-gray-600" />}
 														</div>
 													</div>
 													<div className='flex flex-col items-end'>
@@ -327,11 +371,9 @@ const SeriesPage = () => {
 															/>
 														) : (
 															<div className='w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center'>
-																<span className='text-gray-600 font-semibold text-xs'>
-																	{course.instructor
-																		?.charAt(0)
-																		?.toUpperCase() || '?'}
-																</span>
+																<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-gray-600">
+																	<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
+																</svg>
 															</div>
 														)}
 														<span className='text-sm font-medium'>

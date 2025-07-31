@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Upload } from 'lucide-react';
+import { X, Upload, Eye, EyeOff } from 'lucide-react';
 import { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
 import { Course } from '../../types';
@@ -12,7 +12,7 @@ interface ResourceEditorProps {
 }
 
 interface FormData {
-	type: 'blog' | 'video' | 'audio';
+	type: 'blog' | 'video' | 'audio' | 'manual';
 	title: string;
 	content: string;
 	description: string;
@@ -22,6 +22,8 @@ interface FormData {
 	thumbnail: string;
 	duration: string;
 	is_published: boolean;
+	is_add_on: boolean;
+	price: string;
 	relatedCourses: string[];
 	// Include other resource fields when editing
 	id?: number;
@@ -38,6 +40,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 	const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 	const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
 	const [alert, setAlert] = useState<AlertProps | null>(null);
+	const [showPreview, setShowPreview] = useState(false);
 	const [formData, setFormData] = useState<FormData>({
 		type: 'blog' as const,
 		title: '',
@@ -49,6 +52,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		thumbnail: '',
 		duration: '',
 		is_published: false,
+		is_add_on: false,
+		price: '',
 		relatedCourses: [],
 	});
 
@@ -66,6 +71,20 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			}
 		};
 		loadCourses();
+	}, []);
+
+	// Load Cloudinary upload widget script
+	useEffect(() => {
+		const script = document.createElement('script');
+		script.src = 'https://upload-widget.cloudinary.com/global/all.js';
+		script.async = true;
+		document.head.appendChild(script);
+
+		return () => {
+			if (document.head.contains(script)) {
+				document.head.removeChild(script);
+			}
+		};
 	}, []);
 
 	// Convert course ID formats: database numeric (1,2,3) <-> frontend string ("1","2","3")
@@ -89,6 +108,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				audio_url: resource.audio_url || '',
 				thumbnail: resource.thumbnail || '',
 				duration: resource.duration || '',
+				is_add_on: resource.is_add_on || false,
+				price: resource.price ? resource.price.toString() : '',
 				// Map API format to form format - handle null values from array_agg
 				// Convert numeric IDs to string IDs for form compatibility
 				relatedCourses:
@@ -104,6 +125,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		// Convert form format back to API format - exclude fields not allowed in validation
 		const {
 			relatedCourses,
+			price,
 			id,
 			created_at,
 			updated_at,
@@ -113,222 +135,157 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		} = formData;
 		const apiData: Partial<Resource> = {
 			...resourceData,
+			// Convert string price back to number for API
+			price: price ? parseFloat(price) : undefined,
 			// Convert string course IDs back to numbers for API
 			related_courses: convertCourseIdsToApi(relatedCourses),
 		};
 		onSave(apiData);
 	};
 
-	const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-
-		// File validation
-		if (file.size > 2 * 1024 * 1024 * 1024) {
-			// 2GB limit for videos
-			setAlert({
-				type: 'error',
-				title: 'File Too Large',
-				message: 'Please choose a video smaller than 2GB',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		if (!file.type.startsWith('video/')) {
-			setAlert({
-				type: 'error',
-				title: 'Invalid File Type',
-				message: 'Please choose a video file',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		try {
+	const handleVideoUpload = () => {
+		// @ts-ignore
+		if (window.cloudinary) {
 			setIsUploadingVideo(true);
-
-			// Prepare FormData for Cloudinary
-			const uploadData = new FormData();
-			uploadData.append('file', file);
-			uploadData.append(
-				'upload_preset',
-				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-			);
-			uploadData.append('resource_type', 'video');
-
-			// Upload to Cloudinary
-			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${
-					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-				}/auto/upload`,
-				{
-					method: 'POST',
-					body: uploadData,
-				}
-			);
-
-			if (!response.ok) {
-				throw new Error('Upload failed');
-			}
-
-			const data = await response.json();
-
-			// Update with Cloudinary URL
-			const uploadedVideoUrl = data.secure_url;
-			setFormData({ ...formData, video_url: uploadedVideoUrl });
-		} catch (error) {
-			console.error('Upload error:', error);
+			// @ts-ignore
+			window.cloudinary
+				.createUploadWidget(
+					{
+						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						sources: ['local'],
+						multiple: false,
+						maxFileSize: 2000000000, // 2GB
+						clientAllowedFormats: ['mp4', 'mov', 'avi', 'mkv', 'webm'],
+						resourceType: 'video',
+					},
+					(error: any, result: any) => {
+						if (!error && result && result.event === 'success') {
+							const uploadedVideoUrl = result.info.secure_url;
+							setFormData({ ...formData, video_url: uploadedVideoUrl });
+							setAlert({
+								type: 'success',
+								title: 'Upload Successful',
+								message: 'Video uploaded successfully!',
+								onClose: () => setAlert(null),
+							});
+						} else if (error) {
+							setAlert({
+								type: 'error',
+								title: 'Upload Failed',
+								message: error.message || 'Upload failed',
+								onClose: () => setAlert(null),
+							});
+						}
+						setIsUploadingVideo(false);
+					}
+				)
+				.open();
+		} else {
 			setAlert({
 				type: 'error',
-				title: 'Upload Failed',
-				message: 'Failed to upload video. Please try again.',
+				title: 'Widget Not Loaded',
+				message: 'Upload widget is not ready. Please try again.',
 				onClose: () => setAlert(null),
 			});
-		} finally {
 			setIsUploadingVideo(false);
 		}
 	};
 
-	const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-
-		// File validation
-		if (file.size > 2 * 1024 * 1024 * 1024) {
-			// 2GB limit for audio
-			setAlert({
-				type: 'error',
-				title: 'File Too Large',
-				message: 'Please choose an audio file smaller than 2GB',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		if (!file.type.startsWith('audio/')) {
-			setAlert({
-				type: 'error',
-				title: 'Invalid File Type',
-				message: 'Please choose an audio file',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		try {
+	const handleAudioUpload = () => {
+		// @ts-ignore
+		if (window.cloudinary) {
 			setIsUploadingAudio(true);
-
-			// Prepare FormData for Cloudinary
-			const uploadData = new FormData();
-			uploadData.append('file', file);
-			uploadData.append(
-				'upload_preset',
-				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-			);
-			uploadData.append('resource_type', 'video'); // Use 'video' for audio files in Cloudinary
-
-			// Upload to Cloudinary
-			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${
-					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-				}/auto/upload`,
-				{
-					method: 'POST',
-					body: uploadData,
-				}
-			);
-
-			if (!response.ok) {
-				throw new Error('Upload failed');
-			}
-
-			const data = await response.json();
-
-			// Update with Cloudinary URL
-			const uploadedAudioUrl = data.secure_url;
-			setFormData({ ...formData, audio_url: uploadedAudioUrl });
-		} catch (error) {
-			console.error('Upload error:', error);
+			// @ts-ignore
+			window.cloudinary
+				.createUploadWidget(
+					{
+						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						sources: ['local'],
+						multiple: false,
+						maxFileSize: 2000000000, // 2GB
+						clientAllowedFormats: ['mp3', 'wav', 'aac', 'flac', 'm4a'],
+						resourceType: 'video', // Use 'video' for audio files in Cloudinary
+					},
+					(error: any, result: any) => {
+						if (!error && result && result.event === 'success') {
+							const uploadedAudioUrl = result.info.secure_url;
+							setFormData({ ...formData, audio_url: uploadedAudioUrl });
+							setAlert({
+								type: 'success',
+								title: 'Upload Successful',
+								message: 'Audio uploaded successfully!',
+								onClose: () => setAlert(null),
+							});
+						} else if (error) {
+							setAlert({
+								type: 'error',
+								title: 'Upload Failed',
+								message: error.message || 'Upload failed',
+								onClose: () => setAlert(null),
+							});
+						}
+						setIsUploadingAudio(false);
+					}
+				)
+				.open();
+		} else {
 			setAlert({
 				type: 'error',
-				title: 'Upload Failed',
-				message: 'Failed to upload audio. Please try again.',
+				title: 'Widget Not Loaded',
+				message: 'Upload widget is not ready. Please try again.',
 				onClose: () => setAlert(null),
 			});
-		} finally {
 			setIsUploadingAudio(false);
 		}
 	};
 
-	const handleThumbnailUpload = async (
-		e: React.ChangeEvent<HTMLInputElement>
-	) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-
-		// File validation
-		if (file.size > 10 * 1024 * 1024) {
-			// 10MB limit for thumbnails
-			setAlert({
-				type: 'error',
-				title: 'File Too Large',
-				message: 'Please choose an image smaller than 10MB',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		if (!file.type.startsWith('image/')) {
-			setAlert({
-				type: 'error',
-				title: 'Invalid File Type',
-				message: 'Please choose an image file',
-				onClose: () => setAlert(null),
-			});
-			return;
-		}
-
-		try {
+	const handleThumbnailUpload = () => {
+		// @ts-ignore
+		if (window.cloudinary) {
 			setIsUploadingThumbnail(true);
-
-			// Prepare FormData for Cloudinary
-			const uploadData = new FormData();
-			uploadData.append('file', file);
-			uploadData.append(
-				'upload_preset',
-				import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
-			);
-
-			// Upload to Cloudinary
-			const response = await fetch(
-				`https://api.cloudinary.com/v1_1/${
-					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-				}/image/upload`,
-				{
-					method: 'POST',
-					body: uploadData,
-				}
-			);
-
-			if (!response.ok) {
-				throw new Error('Upload failed');
-			}
-
-			const data = await response.json();
-
-			// Update with Cloudinary URL
-			const uploadedThumbnailUrl = data.secure_url;
-			setFormData({ ...formData, thumbnail: uploadedThumbnailUrl });
-		} catch (error) {
-			console.error('Upload error:', error);
+			// @ts-ignore
+			window.cloudinary
+				.createUploadWidget(
+					{
+						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						sources: ['local'],
+						multiple: false,
+						maxFileSize: 10000000, // 10MB
+						clientAllowedFormats: ['jpg', 'jpeg', 'png', 'gif', 'webp'],
+						resourceType: 'image',
+					},
+					(error: any, result: any) => {
+						if (!error && result && result.event === 'success') {
+							const uploadedThumbnailUrl = result.info.secure_url;
+							setFormData({ ...formData, thumbnail: uploadedThumbnailUrl });
+							setAlert({
+								type: 'success',
+								title: 'Upload Successful',
+								message: 'Thumbnail uploaded successfully!',
+								onClose: () => setAlert(null),
+							});
+						} else if (error) {
+							setAlert({
+								type: 'error',
+								title: 'Upload Failed',
+								message: error.message || 'Upload failed',
+								onClose: () => setAlert(null),
+							});
+						}
+						setIsUploadingThumbnail(false);
+					}
+				)
+				.open();
+		} else {
 			setAlert({
 				type: 'error',
-				title: 'Upload Failed',
-				message: 'Failed to upload thumbnail. Please try again.',
+				title: 'Widget Not Loaded',
+				message: 'Upload widget is not ready. Please try again.',
 				onClose: () => setAlert(null),
 			});
-		} finally {
 			setIsUploadingThumbnail(false);
 		}
 	};
@@ -379,12 +336,13 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 							onChange={(e) =>
 								setFormData({
 									...formData,
-									type: e.target.value as 'blog' | 'video' | 'audio',
+									type: e.target.value as 'blog' | 'video' | 'audio' | 'manual',
 								})
 							}
 							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
 						>
-							<option value='blog'>Blog Post</option>
+							<option value='blog'>Article</option>
+							<option value='manual'>Manual (Ebook)</option>
 							<option value='video'>Video</option>
 							<option value='audio'>Audio</option>
 						</select>
@@ -416,7 +374,79 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 								}
 								rows={6}
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='Write your article content here...'
 							/>
+						</div>
+					)}
+
+					{formData.type === 'manual' && (
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Manual Content (HTML)
+							</label>
+							<div className='mb-2'>
+								<p className='text-xs text-gray-500'>
+									💡 You can use HTML tags for formatting: &lt;h1&gt;, &lt;h2&gt;, &lt;p&gt;, &lt;strong&gt;, &lt;em&gt;, &lt;ul&gt;, &lt;ol&gt;, &lt;li&gt;, &lt;br&gt;, &lt;img&gt;, &lt;a&gt;, etc.
+								</p>
+							</div>
+							<textarea
+								value={formData.content}
+								onChange={(e) =>
+									setFormData({ ...formData, content: e.target.value })
+								}
+								rows={12}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent font-mono text-sm'
+								placeholder='<h1>Chapter 1: Introduction</h1>
+<p>Welcome to your <strong>ebook manual</strong>. This content supports HTML formatting.</p>
+
+<h2>Getting Started</h2>
+<p>You can include:</p>
+<ul>
+  <li>Formatted text with <em>emphasis</em></li>
+  <li>Links: <a href="https://example.com">External resources</a></li>
+  <li>Images: <img src="https://example.com/image.jpg" alt="Description" /></li>
+  <li>Lists and structured content</li>
+</ul>
+
+<h2>Advanced Topics</h2>
+<p>Continue building your comprehensive manual...</p>'
+							/>
+							<div className='mt-2 flex items-center gap-2'>
+								<button
+									type='button'
+									onClick={() => setShowPreview(!showPreview)}
+									className='flex items-center gap-2 px-3 py-2 text-sm bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors'
+								>
+									{showPreview ? (
+										<>
+											<EyeOff className='w-4 h-4' />
+											Hide Preview
+										</>
+									) : (
+										<>
+											<Eye className='w-4 h-4' />
+											Show Preview
+										</>
+									)}
+								</button>
+							</div>
+							{showPreview && (
+								<div className='mt-2 p-3 bg-blue-50 rounded-lg border border-blue-200'>
+									<h4 className='text-sm font-medium text-blue-900 mb-2'>Preview:</h4>
+									<div 
+										className='text-sm text-blue-800 prose prose-sm max-w-none overflow-hidden break-words'
+										style={{ 
+											maxHeight: '300px', 
+											overflowY: 'auto',
+											wordWrap: 'break-word',
+											overflowWrap: 'break-word'
+										}}
+										dangerouslySetInnerHTML={{ 
+											__html: formData.content || '<p class="text-gray-400">Content preview will appear here...</p>' 
+										}}
+									/>
+								</div>
+							)}
 						</div>
 					)}
 
@@ -436,26 +466,22 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 									placeholder='https://example.com/video.mp4 or upload video'
 								/>
 								<div className='relative'>
-									<label
-										htmlFor='video-upload'
+									<button
+										type='button'
+										onClick={handleVideoUpload}
 										className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
 											isUploadingVideo ? 'opacity-50 cursor-not-allowed' : ''
 										}`}
+										disabled={isUploadingVideo}
 									>
 										<Upload className='w-5 h-5' />
-									</label>
-									<input
-										type='file'
-										id='video-upload'
-										accept='video/*'
-										onChange={handleVideoUpload}
-										className='hidden'
-										disabled={isUploadingVideo}
-									/>
+									</button>
 								</div>
 							</div>
 							{isUploadingVideo && (
-								<p className='text-sm text-blue-600 mt-1'>Uploading video...</p>
+								<p className='text-sm text-blue-600 mt-1'>
+									Opening upload widget...
+								</p>
 							)}
 						</div>
 					)}
@@ -476,26 +502,22 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 									placeholder='https://example.com/audio.mp3 or upload audio'
 								/>
 								<div className='relative'>
-									<label
-										htmlFor='audio-upload'
+									<button
+										type='button'
+										onClick={handleAudioUpload}
 										className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
 											isUploadingAudio ? 'opacity-50 cursor-not-allowed' : ''
 										}`}
+										disabled={isUploadingAudio}
 									>
 										<Upload className='w-5 h-5' />
-									</label>
-									<input
-										type='file'
-										id='audio-upload'
-										accept='audio/*'
-										onChange={handleAudioUpload}
-										className='hidden'
-										disabled={isUploadingAudio}
-									/>
+									</button>
 								</div>
 							</div>
 							{isUploadingAudio && (
-								<p className='text-sm text-blue-600 mt-1'>Uploading audio...</p>
+								<p className='text-sm text-blue-600 mt-1'>
+									Opening upload widget...
+								</p>
 							)}
 						</div>
 					)}
@@ -544,27 +566,21 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 								placeholder='https://example.com/thumbnail.jpg or upload image'
 							/>
 							<div className='relative'>
-								<label
-									htmlFor='thumbnail-upload'
+								<button
+									type='button'
+									onClick={handleThumbnailUpload}
 									className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
 										isUploadingThumbnail ? 'opacity-50 cursor-not-allowed' : ''
 									}`}
+									disabled={isUploadingThumbnail}
 								>
 									<Upload className='w-5 h-5' />
-								</label>
-								<input
-									type='file'
-									id='thumbnail-upload'
-									accept='image/*'
-									onChange={handleThumbnailUpload}
-									className='hidden'
-									disabled={isUploadingThumbnail}
-								/>
+								</button>
 							</div>
 						</div>
 						{isUploadingThumbnail && (
 							<p className='text-sm text-blue-600 mt-1'>
-								Uploading thumbnail...
+								Opening upload widget...
 							</p>
 						)}
 					</div>
@@ -582,6 +598,44 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 								}
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
 								placeholder='e.g., 15:30 or 1h 30m'
+							/>
+						</div>
+					)}
+
+					<div className='flex items-center gap-2'>
+						<input
+							type='checkbox'
+							id='is_add_on'
+							checked={formData.is_add_on}
+							onChange={(e) =>
+								setFormData({ ...formData, is_add_on: e.target.checked })
+							}
+							className='rounded text-red-500 focus:ring-red-500'
+						/>
+						<label
+							htmlFor='is_add_on'
+							className='text-sm font-medium text-gray-700'
+						>
+							Add-on (requires purchase)
+						</label>
+					</div>
+
+					{formData.is_add_on && (
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Price ($)
+							</label>
+							<input
+								type='number'
+								step='0.01'
+								min='0'
+								value={formData.price}
+								onChange={(e) =>
+									setFormData({ ...formData, price: e.target.value })
+								}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								placeholder='9.99'
+								required={formData.is_add_on}
 							/>
 						</div>
 					)}

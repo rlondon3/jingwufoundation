@@ -17,6 +17,8 @@ export interface AISifuUsage {
     used: number;
     limit: number;
     remaining: number;
+    expires_at?: string;
+    course_id?: number;
   };
   courses: Array<{
     course_id: number;
@@ -25,8 +27,14 @@ export interface AISifuUsage {
     limit: number;
     remaining: number;
   }>;
+  global_free_questions: {
+    used: number;
+    limit: number;
+    remaining: number;
+  };
   total_cost_cents: number;
   is_admin: boolean;
+  aiSifu_enabled: boolean;
 }
 
 export interface QuestionHistoryItem {
@@ -92,6 +100,57 @@ class AISifuService {
       return response.data;
     } catch (error) {
       console.error('Error getting AI Sifu usage:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Purchase aiSifu subscription (standalone add-on)
+   */
+  async purchaseSubscription(courseId?: number): Promise<{ sessionId: string; url: string; orderId: number }> {
+    try {
+      const baseUrl = window.location.origin;
+      const response = await api.post('/stripe/create-checkout', {
+        ai_sifu_subscription: true, // Flag to create AI Sifu subscription
+        ai_sifu_price: 10.00, // $10/month price
+        success_url: `${baseUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&ai_sifu_subscription=true${courseId ? `&course_id=${courseId}` : ''}`,
+        cancel_url: `${baseUrl}/payment/failed?ai_sifu_subscription=true&reason=cancelled${courseId ? `&course_id=${courseId}` : ''}`,
+        mode: 'subscription'
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error purchasing aiSifu subscription:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Cancel AI Sifu subscription
+   */
+  async cancelSubscription(): Promise<{ success: boolean; message: string; cancels_at?: number }> {
+    try {
+      const response = await api.post('/ai-sifu/cancel-subscription');
+      return response.data;
+    } catch (error) {
+      console.error('Error cancelling AI Sifu subscription:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check if user has aiSifu access for a specific course
+   */
+  async checkCourseAccess(courseId: number): Promise<{
+    has_access: boolean;
+    subscription_active: boolean;
+    questions_remaining: number;
+    free_questions_remaining: number;
+  }> {
+    try {
+      const response = await api.get(`/ai-sifu/access/${courseId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error checking aiSifu access:', error);
       throw error;
     }
   }
@@ -169,6 +228,68 @@ class AISifuService {
       return response.data;
     } catch (error) {
       console.error('Error getting user usage details:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Toggle aiSifu feature for all users (admin only)
+   */
+  async toggleAiSifuEnabled(enabled: boolean): Promise<{ message: string; enabled: boolean }> {
+    try {
+      const response = await api.post('/admin/ai-sifu/toggle', { enabled });
+      return response.data;
+    } catch (error) {
+      console.error('Error toggling aiSifu:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Toggle aiSifu access for a specific user (admin only)
+   */
+  async toggleUserAiSifuEnabled(userId: string, enabled: boolean): Promise<{ message: string; enabled: boolean }> {
+    try {
+      const response = await api.post(`/admin/ai-sifu/user-toggle/${userId}`, { enabled });
+      return response.data;
+    } catch (error) {
+      console.error('Error toggling user aiSifu:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get aiSifu system settings (admin only)
+   */
+  async getAiSifuSettings(): Promise<{
+    enabled: boolean;
+    monthly_price: number;
+    monthly_question_limit: number;
+    free_question_limit: number;
+  }> {
+    try {
+      const response = await api.get('/admin/ai-sifu/settings');
+      return response.data;
+    } catch (error) {
+      console.error('Error getting aiSifu settings:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get all users' AI Sifu preferences (admin only)
+   */
+  async getAllUserAiSifuPreferences(): Promise<Array<{
+    id: string;
+    name: string;
+    email: string;
+    ai_sifu_enabled: boolean;
+  }>> {
+    try {
+      const response = await api.get('/admin/ai-sifu/user-preferences');
+      return response.data;
+    } catch (error) {
+      console.error('Error getting user AI Sifu preferences:', error);
       throw error;
     }
   }

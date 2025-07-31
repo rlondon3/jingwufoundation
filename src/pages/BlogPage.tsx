@@ -266,10 +266,10 @@ const BlogPage = () => {
 										className='bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow group'
 									>
 										{/* Featured Image */}
-										{post.banner_image && (
+										{(
 											<div className='aspect-video overflow-hidden'>
 												<img
-													src={post.banner_image}
+													src={post.banner_image || logo}
 													alt={post.title}
 													className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
 												/>

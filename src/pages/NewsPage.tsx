@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 import newsService, { NewsItem } from '../services/newsService';
 import { motion } from 'framer-motion';
 
+const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+
 const NewsPage = () => {
 	const { id } = useParams<{ id: string }>();
 	const [newsItem, setNewsItem] = useState<NewsItem | null>(null);
@@ -86,15 +88,13 @@ const NewsPage = () => {
 					className="bg-white rounded-lg shadow-lg overflow-hidden"
 				>
 					{/* Thumbnail */}
-					{newsItem.thumbnail_url && (
-						<div className="w-full h-64 md:h-80 overflow-hidden">
-							<img
-								src={newsItem.thumbnail_url}
-								alt={newsItem.title}
-								className="w-full h-full object-cover"
-							/>
-						</div>
-					)}
+					<div className="w-full h-64 md:h-80 overflow-hidden">
+						<img
+							src={newsItem.thumbnail_url || logo}
+							alt={newsItem.title}
+							className="w-full h-full object-cover"
+						/>
+					</div>
 
 					{/* Content */}
 					<div className="p-6 md:p-8">

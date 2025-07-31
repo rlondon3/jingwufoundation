@@ -286,6 +286,54 @@ class AiSifuHistoryService {
       throw error;
     }
   }
+
+  // Badge-related methods
+
+  // Mark conversations as viewed (for badge system)
+  async markConversationsAsViewed(userId: number, conversationIds?: number[]): Promise<void> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/users/${userId}/sifu-notes/mark-conversations-viewed`,
+        {
+          method: 'PUT',
+          headers: this.getHeaders(),
+          body: JSON.stringify(
+            conversationIds ? { conversation_ids: conversationIds } : {}
+          ),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to mark conversations as viewed: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Error marking conversations as viewed:', error);
+      throw error;
+    }
+  }
+
+  // Mark notes as read (for badge system)
+  async markNotesAsRead(userId: number, noteIds?: number[]): Promise<void> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/users/${userId}/sifu-notes/mark-notes-read`,
+        {
+          method: 'PUT',
+          headers: this.getHeaders(),
+          body: JSON.stringify(
+            noteIds ? { note_ids: noteIds } : {}
+          ),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to mark notes as read: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Error marking notes as read:', error);
+      throw error;
+    }
+  }
 }
 
 // Export singleton instance

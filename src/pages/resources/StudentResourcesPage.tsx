@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, Video, Music, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
+import stripeService from '../../services/stripeService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
@@ -13,8 +14,11 @@ const StudentResourcesPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [resourcesPerPage] = useState(5);
-  const [expandedBlogs, setExpandedBlogs] = useState<Set<number>>(new Set());
+  const [resourcesPerPage] = useState(9);
+  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [purchasingResource, setPurchasingResource] = useState<number | null>(null);
+  const [expandedCard, setExpandedCard] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -27,6 +31,22 @@ const StudentResourcesPage = () => {
         ]);
         setResources(resourcesData);
         setCourses(coursesData);
+        
+        // Check if we need to auto-open a resource after purchase
+        const autoOpenResourceId = localStorage.getItem('autoOpenResourceId');
+        if (autoOpenResourceId) {
+          const resourceToOpen = resourcesData.find((r: Resource) => r.id.toString() === autoOpenResourceId);
+          if (resourceToOpen && resourceToOpen.user_has_access) {
+            // Resource was successfully purchased, expand the card and open modal
+            setExpandedCard(resourceToOpen.id);
+            setSelectedResource(resourceToOpen);
+            setShowModal(true);
+            localStorage.removeItem('autoOpenResourceId'); // Clean up
+          } else {
+            // Resource not found or still not accessible, clean up
+            localStorage.removeItem('autoOpenResourceId');
+          }
+        }
       } catch (err) {
         console.error('Failed to fetch data:', err);
         setError('Failed to load resources. Please try again later.');
@@ -73,21 +93,155 @@ const StudentResourcesPage = () => {
     setCurrentPage(pageNumber);
   };
 
-  const toggleBlogExpansion = (resourceId: number) => {
-    setExpandedBlogs(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(resourceId)) {
-        newSet.delete(resourceId);
-      } else {
-        newSet.add(resourceId);
-      }
-      return newSet;
-    });
+  const openResourceModal = (resource: Resource) => {
+    // Only open modal if user has access to the resource
+    if (!resource.is_add_on || resource.user_has_access) {
+      setSelectedResource(resource);
+      setShowModal(true);
+    }
   };
 
-  const truncateText = (text: string, maxLength: number = 200) => {
+  const handleCardClick = (resource: Resource) => {
+    // Toggle card expansion
+    if (expandedCard === resource.id) {
+      setExpandedCard(null);
+    } else {
+      setExpandedCard(resource.id);
+    }
+  };
+
+  const closeResourceModal = () => {
+    setSelectedResource(null);
+    setShowModal(false);
+  };
+
+  const truncateText = (text: string, maxLength: number = 120) => {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength).trimEnd() + '...';
+  };
+
+  const downloadAsPDF = async (resource: Resource) => {
+    try {
+      // Create a new window for PDF generation
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        alert('Please allow popups to download PDF');
+        return;
+      }
+
+      // Create HTML content for PDF
+      const content = resource.type === 'manual' ? resource.content : resource.content?.replace(/\n/g, '<br>');
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <title>${resource.title}</title>
+          <style>
+            body {
+              font-family: 'Arial', sans-serif;
+              line-height: 1.6;
+              color: #333;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            h1 {
+              color: #1a202c;
+              border-bottom: 2px solid #e2e8f0;
+              padding-bottom: 10px;
+              margin-bottom: 20px;
+            }
+            h2, h3, h4, h5, h6 {
+              color: #2d3748;
+              margin-top: 24px;
+              margin-bottom: 12px;
+            }
+            p {
+              margin-bottom: 12px;
+            }
+            .meta {
+              color: #718096;
+              font-size: 14px;
+              margin-bottom: 20px;
+              padding: 10px;
+              background-color: #f7fafc;
+              border-left: 4px solid #e2e8f0;
+            }
+            .content {
+              margin-top: 20px;
+            }
+            img {
+              max-width: 100%;
+              height: auto;
+              margin: 10px 0;
+            }
+            blockquote {
+              border-left: 4px solid #e2e8f0;
+              padding-left: 16px;
+              margin: 16px 0;
+              color: #4a5568;
+            }
+            @media print {
+              body {
+                margin: 0;
+                padding: 15mm;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <h1>${resource.title}</h1>
+          <div class="meta">
+            <strong>Author:</strong> ${resource.author}<br>
+            <strong>Type:</strong> ${resource.type === 'manual' ? 'Manual (eBook)' : 'Article'}<br>
+            <strong>Created:</strong> ${new Date(resource.created_at).toLocaleDateString()}
+            ${resource.description ? `<br><strong>Description:</strong> ${resource.description}` : ''}
+          </div>
+          <div class="content">
+            ${content || 'No content available'}
+          </div>
+        </body>
+        </html>
+      `;
+
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      
+      // Wait for content to load then trigger print
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Error generating PDF. Please try again.');
+    }
+  };
+
+  const handlePurchaseAddOn = async (resource: Resource) => {
+    if (!resource.price) return;
+    
+    // Get the first related course ID for the add-on purchase
+    const courseId = resource.related_courses && resource.related_courses.length > 0 
+      ? resource.related_courses[0] 
+      : null;
+    
+    if (!courseId) {
+      setError('This resource is not linked to a course. Please contact support.');
+      return;
+    }
+    
+    try {
+      setPurchasingResource(resource.id);
+      // Store the resource to auto-open after purchase
+      localStorage.setItem('autoOpenResourceId', resource.id.toString());
+      await stripeService.purchaseAddOn(resource.id, resource.price, courseId);
+    } catch (error) {
+      console.error('Failed to purchase add-on:', error);
+      setError('Failed to initiate purchase. Please try again.');
+      setPurchasingResource(null);
+    }
   };
 
   const container = {
@@ -105,69 +259,187 @@ const StudentResourcesPage = () => {
     show: { opacity: 1, y: 0 }
   };
 
-  const renderResourceContent = (resource: Resource) => {
+  // Full content renderer for modal
+  const renderFullResourceContent = (resource: Resource) => {
+    // Check if resource is an add-on and user doesn't have access
+    if (resource.is_add_on && !resource.user_has_access) {
+      return (
+        <div className="flex flex-col items-center justify-center py-16 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+          <Lock className="w-16 h-16 text-gray-400 mb-6" />
+          <h3 className="text-xl font-semibold text-gray-700 mb-3">Premium Content</h3>
+          <p className="text-gray-500 text-center mb-8 max-w-md">
+            This is a premium add-on that requires purchase to access. Get instant access to this exclusive content.
+          </p>
+          <div className="flex items-center gap-4">
+            <span className="text-3xl font-bold text-secondary-600">${resource.price}</span>
+            <button
+              onClick={() => handlePurchaseAddOn(resource)}
+              disabled={purchasingResource === resource.id}
+              className="flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
+            >
+              {purchasingResource === resource.id ? (
+                <>Purchasing...</>
+              ) : (
+                <>
+                  <ShoppingCart className="w-4 h-4" />
+                  Purchase Access
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Render full content for free resources or purchased add-ons
     switch (resource.type) {
       case 'blog':
-        const isExpanded = expandedBlogs.has(resource.id);
-        const content = resource.content || '';
-        const shouldTruncate = content.length > 200;
-        const displayContent = isExpanded ? content : truncateText(content);
-        
         return (
-          <motion.div 
-            className="prose max-w-none"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <p className="text-gray-600 whitespace-pre-wrap">{displayContent}</p>
-            {shouldTruncate && (
-              <motion.button 
-                onClick={() => toggleBlogExpansion(resource.id)}
-                className="text-secondary-500 hover:text-secondary-600 font-medium mt-2"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                {isExpanded ? 'Read Less' : 'Read More'}
-              </motion.button>
-            )}
-          </motion.div>
+          <div className="prose max-w-none">
+            <p className="text-gray-600 whitespace-pre-wrap leading-relaxed">{resource.content || ''}</p>
+          </div>
+        );
+      case 'manual':
+        return (
+          <div className="prose prose-sm max-w-none">
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-amber-600 text-lg">📖</span>
+                <span className="text-sm font-medium text-amber-800">Interactive Manual</span>
+              </div>
+              <p className="text-xs text-amber-700">
+                This comprehensive manual includes formatted content, images, and interactive elements.
+              </p>
+            </div>
+            
+            <div 
+              className="manual-content prose prose-lg max-w-none prose-headings:text-gray-800 prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-p:text-gray-600 prose-p:leading-relaxed prose-a:text-secondary-600 prose-a:underline hover:prose-a:text-secondary-700 prose-strong:text-gray-800 prose-em:text-gray-700 prose-ul:text-gray-600 prose-ol:text-gray-600 prose-li:mb-1 prose-img:rounded-lg prose-img:shadow-md prose-blockquote:border-l-4 prose-blockquote:border-secondary-500 prose-blockquote:bg-gray-50 prose-blockquote:pl-4 prose-blockquote:py-2"
+              style={{
+                lineHeight: '1.7',
+              }}
+              dangerouslySetInnerHTML={{ __html: resource.content || '' }}
+            />
+          </div>
         );
       case 'video':
         return (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <motion.div 
-              className="aspect-video bg-gray-100 rounded-lg mb-4 overflow-hidden"
-              whileHover={{ scale: 1.02 }}
-            >
+          <div>
+            <div className="aspect-video bg-gray-100 rounded-lg mb-6 overflow-hidden">
               <video
                 src={resource.video_url}
                 controls
                 className="w-full h-full rounded-lg"
                 poster={resource.thumbnail}
               />
-            </motion.div>
-            <p className="text-gray-600">{resource.description}</p>
-          </motion.div>
+            </div>
+            {resource.description && (
+              <p className="text-gray-600 leading-relaxed">{resource.description}</p>
+            )}
+          </div>
         );
       case 'audio':
         return (
-          <motion.div 
-            className="mt-4"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-          >
+          <div className="mt-4">
             <AudioPlayer
               src={resource.audio_url || ''}
               title={resource.title}
               duration={resource.duration || ''}
             />
-          </motion.div>
+            {resource.description && (
+              <p className="text-gray-600 leading-relaxed mt-4">{resource.description}</p>
+            )}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Card preview content (truncated)
+  const renderCardPreview = (resource: Resource) => {
+    if (resource.is_add_on && !resource.user_has_access) {
+      return (
+        <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Lock className="w-4 h-4 text-amber-600" />
+            <span className="text-sm font-medium text-amber-800">Premium Content</span>
+          </div>
+          <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+            {resource.description || 'This premium resource contains exclusive content that requires purchase to access.'}
+          </p>
+          <div className="flex justify-center">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePurchaseAddOn(resource);
+              }}
+              disabled={purchasingResource === resource.id}
+              className="flex items-center gap-1 px-4 py-2 bg-secondary-500 text-white text-sm rounded-md hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
+            >
+              {purchasingResource === resource.id ? (
+                <>Purchasing...</>
+              ) : (
+                <>
+                  <ShoppingCart className="w-3 h-3" />
+                  ${resource.price}
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    switch (resource.type) {
+      case 'blog':
+        return (
+          <p className="text-gray-600 text-sm leading-relaxed">
+            {truncateText(resource.content || 'No content available', 100)}
+          </p>
+        );
+      case 'manual':
+        return (
+          <div>
+            <div className="bg-amber-50 border border-amber-200 rounded p-2 mb-2">
+              <span className="text-xs text-amber-700 font-medium">📖 Manual</span>
+            </div>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              {truncateText(resource.content?.replace(/<[^>]*>/g, '') || 'No content available', 80)}
+            </p>
+          </div>
+        );
+      case 'video':
+        return (
+          <div>
+            <div className="aspect-video bg-gray-100 rounded mb-2 overflow-hidden relative">
+              <img
+                src={resource.thumbnail || logo}
+                alt={resource.title}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20">
+                <Video className="w-8 h-8 text-white" />
+              </div>
+            </div>
+            {resource.description && (
+              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
+            )}
+          </div>
+        );
+      case 'audio':
+        return (
+          <div>
+            <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg mb-2">
+              <Music className="w-5 h-5 text-purple-500" />
+              <span className="text-sm font-medium text-purple-700">Audio Content</span>
+              {resource.duration && (
+                <span className="text-xs text-purple-600 ml-auto">{resource.duration}</span>
+              )}
+            </div>
+            {resource.description && (
+              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
+            )}
+          </div>
         );
       default:
         return null;
@@ -177,11 +449,13 @@ const StudentResourcesPage = () => {
   const getResourceIcon = (type: string) => {
     switch (type) {
       case 'blog':
-        return <FileText className="w-6 h-6 text-blue-500" />;
+        return <div className="p-2 bg-blue-100 rounded-lg"><FileText className="w-4 h-4 text-blue-600" /></div>;
+      case 'manual':
+        return <div className="p-2 bg-amber-100 rounded-lg"><BookOpen className="w-4 h-4 text-amber-600" /></div>;
       case 'video':
-        return <Video className="w-6 h-6 text-secondary-500" />;
+        return <div className="p-2 bg-red-100 rounded-lg"><Video className="w-4 h-4 text-red-600" /></div>;
       case 'audio':
-        return <Music className="w-6 h-6 text-purple-500" />;
+        return <div className="p-2 bg-purple-100 rounded-lg"><Music className="w-4 h-4 text-purple-600" /></div>;
       default:
         return null;
     }
@@ -241,87 +515,142 @@ const StudentResourcesPage = () => {
           </div>
         ) : (
           <motion.div 
-            className="space-y-8"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start"
             variants={container}
             initial="hidden"
             animate="show"
           >
             <AnimatePresence>
               {currentResources.map((resource, index) => (
-              <motion.div
-                key={resource.id}
-                variants={item}
-                className="bg-white rounded-lg border border-gray-200 overflow-hidden"
-                whileHover={{ 
-                  scale: 1.02,
-                  transition: { duration: 0.2 }
-                }}
-                initial="hidden"
-                animate="show"
-                exit={{ opacity: 0, y: -20 }}
-              >
-                {/* Thumbnail section - always show with fallback to logo */}
-                <motion.div 
-                  className="h-48 overflow-hidden"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5 }}
+                <motion.div
+                  key={resource.id}
+                  variants={item}
+                  className="bg-white rounded-lg border border-gray-200 overflow-hidden cursor-pointer group hover:shadow-lg transition-shadow"
+                  whileHover={{ 
+                    scale: 1.02,
+                    transition: { duration: 0.2 }
+                  }}
+                  initial="hidden"
+                  animate="show"
+                  exit={{ opacity: 0, y: -20 }}
+                  onClick={() => handleCardClick(resource)}
                 >
-                  <img
-                    src={resource.thumbnail || logo}
-                    alt={resource.title}
-                    className="w-full h-full object-cover"
-                  />
-                </motion.div>
-
-                <div className="p-6">
-                  <motion.div 
-                    className="flex items-center gap-3 mb-4"
-                    initial={{ x: -20, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <h2 className="text-xl font-semibold">{resource.title}</h2>
-                  </motion.div>
-
-                  {/* Show description when available */}
-                  {resource.description && (
-                    <motion.div
-                      className="mb-4"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.2 }}
-                    >
-                      <p className="text-gray-600">{resource.description}</p>
-                    </motion.div>
-                  )}
-
-                  {renderResourceContent(resource)}
-
-                  <motion.div 
-                    className="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-2"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                  >
-                    <div className="flex items-center text-sm text-gray-500">
-                      <span>By {resource.author}</span>
-                      <span className="mx-2">•</span>
-                      <span>{new Date(resource.created_at).toLocaleDateString()}</span>
+                  {/* Compact Card View */}
+                  <div className="relative">
+                    {/* Thumbnail section */}
+                    <div className="h-32 overflow-hidden relative">
+                      <img
+                        src={resource.thumbnail || logo}
+                        alt={resource.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute top-2 left-2">
+                        {getResourceIcon(resource.type)}
+                      </div>
+                      {resource.is_add_on && (
+                        <div className="absolute top-2 right-2">
+                          {resource.user_has_access ? (
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              ✓ Owned
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                              💎 ${resource.price}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <motion.div 
-                      className="text-sm text-gray-500"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.4 }}
-                    >
-                      <span className="font-medium">Related Courses: </span>
-                      {getCourseTitles(resource.related_courses)}
-                    </motion.div>
-                  </motion.div>
-                </div>
-              </motion.div>
-            ))}
+
+                    {/* Basic info - always visible */}
+                    <div className="p-4">
+                      <h3 className="font-semibold text-base mb-2 line-clamp-2 group-hover:text-secondary-600 transition-colors">
+                        {resource.title}
+                      </h3>
+                      
+                      <div className="text-xs text-gray-600 mb-2 capitalize">
+                        {resource.type === 'blog' ? 'Article' : 
+                         resource.type === 'manual' ? 'Manual (eBook)' : 
+                         resource.type}
+                      </div>
+
+                      {resource.related_courses && resource.related_courses.length > 0 && (
+                        <div className="text-xs text-secondary-600 font-medium">
+                          Resource is beneficial to {getCourseTitles(resource.related_courses)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Expanded Content */}
+                  <AnimatePresence>
+                    {expandedCard === resource.id && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3 }}
+                        className="border-t border-gray-200 overflow-hidden"
+                      >
+                        <div className="p-4 bg-gray-50">
+                          {/* Author and date */}
+                          <div className="text-xs text-gray-500 mb-3 space-y-1">
+                            <div>By {resource.author}</div>
+                            <div>{new Date(resource.created_at).toLocaleDateString()}</div>
+                          </div>
+
+                          {/* Description */}
+                          <div className="mb-4">
+                            <p className="text-sm text-gray-600 leading-relaxed">
+                              {resource.description || 'No description available.'}
+                            </p>
+                          </div>
+
+                          {/* Action buttons */}
+                          <div className="flex gap-2">
+                            {/* Premium content purchase */}
+                            {resource.is_add_on && !resource.user_has_access ? (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handlePurchaseAddOn(resource);
+                                }}
+                                disabled={purchasingResource === resource.id}
+                                className="flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white text-sm rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
+                              >
+                                {purchasingResource === resource.id ? (
+                                  <>Purchasing...</>
+                                ) : (
+                                  <>
+                                    <ShoppingCart className="w-4 h-4" />
+                                    Purchase ${resource.price}
+                                  </>
+                                )}
+                              </button>
+                            ) : (
+                              /* Open full content */
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openResourceModal(resource);
+                                }}
+                                className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white text-sm rounded-lg hover:bg-primary-600 transition-colors"
+                              >
+                                <div className="w-4 h-4">
+                                  {resource.type === 'video' ? <Video className="w-4 h-4" /> :
+                                   resource.type === 'audio' ? <Music className="w-4 h-4" /> :
+                                   <FileText className="w-4 h-4" />}
+                                </div>
+                                View Content
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              ))}
             </AnimatePresence>
           </motion.div>
         )}
@@ -394,6 +723,98 @@ const StudentResourcesPage = () => {
             </div>
           </motion.div>
         )}
+
+        {/* Resource Modal */}
+        <AnimatePresence>
+          {showModal && selectedResource && (
+            <motion.div
+              className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeResourceModal}
+            >
+              <motion.div
+                className="bg-white rounded-lg max-w-4xl max-h-[90vh] overflow-hidden w-full"
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Modal Header */}
+                <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                  <div className="flex items-center gap-3">
+                    {getResourceIcon(selectedResource.type)}
+                    <div>
+                      <h2 className="text-2xl font-bold">{selectedResource.title}</h2>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-sm text-gray-500">By {selectedResource.author}</span>
+                        <span className="text-sm text-gray-400">•</span>
+                        <span className="text-sm text-gray-500">
+                          {new Date(selectedResource.created_at).toLocaleDateString()}
+                        </span>
+                        {selectedResource.is_add_on && (
+                          <>
+                            <span className="text-sm text-gray-400">•</span>
+                            {selectedResource.user_has_access ? (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                ✓ Purchased
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                                💎 Premium - ${selectedResource.price}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {/* PDF Download Button - only show for articles and manuals */}
+                    {(selectedResource.type === 'blog' || selectedResource.type === 'manual') && 
+                     (!selectedResource.is_add_on || selectedResource.user_has_access) && (
+                      <button
+                        onClick={() => downloadAsPDF(selectedResource)}
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        title="Download as PDF"
+                      >
+                        <Download className="w-5 h-5 text-gray-600" />
+                      </button>
+                    )}
+                    <button
+                      onClick={closeResourceModal}
+                      className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                      <X className="w-6 h-6" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal Body */}
+                <div className="p-6 overflow-y-auto max-h-[70vh]">
+                  {selectedResource.description && (
+                    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                      <h3 className="font-semibold text-gray-800 mb-2">Description</h3>
+                      <p className="text-gray-600 leading-relaxed">{selectedResource.description}</p>
+                    </div>
+                  )}
+
+                  <div className="mb-6">
+                    {renderFullResourceContent(selectedResource)}
+                  </div>
+
+                  {selectedResource.related_courses && selectedResource.related_courses.length > 0 && (
+                    <div className="pt-4 border-t border-gray-100">
+                      <h3 className="font-semibold text-gray-800 mb-2">Related Courses</h3>
+                      <p className="text-sm text-gray-600">{getCourseTitles(selectedResource.related_courses)}</p>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

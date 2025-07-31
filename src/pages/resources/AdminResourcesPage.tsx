@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Pencil, Trash2, FileText, Video, Music } from 'lucide-react';
+import { Plus, Pencil, Trash2, FileText, Video, Music, BookOpen } from 'lucide-react';
 import ResourceEditor from '../../components/resources/ResourceEditor';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Alert from '../../components/ui/Alert';
@@ -39,11 +39,14 @@ const AdminResourcesPage = () => {
 	const fetchResources = async () => {
 		try {
 			setLoading(true);
+			setError(null); // Clear any previous errors
 			const data = await resourceService.getAdminResources();
-			setResources(data);
+			// Ensure data is an array before setting it
+			setResources(Array.isArray(data) ? data : []);
 		} catch (err) {
 			console.error('Failed to fetch resources:', err);
 			setError('Failed to load resources. Please try again later.');
+			setResources([]); // Ensure resources stays as an empty array on error
 		} finally {
 			setLoading(false);
 		}
@@ -56,15 +59,24 @@ const AdminResourcesPage = () => {
 					editingResource.id,
 					resource
 				);
-				setResources(resources.map((r) => (r.id === updated.id ? updated : r)));
+				setResources((prevResources) => 
+					Array.isArray(prevResources) 
+						? prevResources.map((r) => (r.id === updated.id ? updated : r))
+						: [updated]
+				);
 			} else {
 				const created = await resourceService.createResource(
 					resource as Omit<Resource, 'id' | 'created_at' | 'updated_at'>
 				);
-				setResources([...resources, created]);
+				setResources((prevResources) => 
+					Array.isArray(prevResources) 
+						? [...prevResources, created]
+						: [created]
+				);
 			}
 			setShowEditor(false);
 			setEditingResource(null);
+			setError(null); // Clear any previous errors
 		} catch (err) {
 			console.error('Failed to save resource:', err);
 			setError('Failed to save resource. Please try again.');
@@ -84,7 +96,11 @@ const AdminResourcesPage = () => {
 
 		try {
 			await resourceService.deleteResource(deleteDialog.resourceId);
-			setResources(resources.filter((r) => r.id !== deleteDialog.resourceId));
+			setResources((prevResources) => 
+				Array.isArray(prevResources) 
+					? prevResources.filter((r) => r.id !== deleteDialog.resourceId)
+					: []
+			);
 			setDeleteDialog({ isOpen: false, resourceId: null, resourceTitle: '' });
 
 			// Show success alert
@@ -121,6 +137,8 @@ const AdminResourcesPage = () => {
 		switch (type) {
 			case 'blog':
 				return <FileText className='w-5 h-5 text-blue-500' />;
+			case 'manual':
+				return <BookOpen className='w-5 h-5 text-amber-500' />;
 			case 'video':
 				return <Video className='w-5 h-5 text-red-500' />;
 			case 'audio':
@@ -178,41 +196,64 @@ const AdminResourcesPage = () => {
 				</div>
 
 				<div className='grid grid-cols-1 gap-4'>
-					{resources.map((resource) => (
-						<div
-							key={resource.id}
-							className='bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between'
-						>
-							<div className='flex items-center gap-4'>
-								{getResourceIcon(resource.type)}
-								<div>
-									<h3 className='font-medium'>{resource.title}</h3>
-									<p className='text-sm text-gray-500'>
-										Added by {resource.author} on{' '}
-										{new Date(resource.created_at).toLocaleDateString()}
-									</p>
+					{Array.isArray(resources) && resources.length > 0 ? (
+						resources.map((resource) => (
+							<div
+								key={resource.id}
+								className='bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between'
+							>
+								<div className='flex items-center gap-4'>
+									{getResourceIcon(resource.type)}
+									<div>
+										<h3 className='font-medium'>{resource.title}</h3>
+										<p className='text-sm text-gray-500'>
+											Added by {resource.author} on{' '}
+											{new Date(resource.created_at).toLocaleDateString()}
+										</p>
+										{resource.is_add_on && (
+											<span className='inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 mt-1'>
+												💎 Premium - ${resource.price}
+											</span>
+										)}
+									</div>
+								</div>
+
+								<div className='flex items-center gap-2'>
+									<button
+										onClick={() => {
+											setEditingResource(resource);
+											setShowEditor(true);
+										}}
+										className='p-2 text-gray-400 hover:text-secondary-500 transition-colors'
+									>
+										<Pencil className='w-5 h-5' />
+									</button>
+									<button
+										onClick={() => handleDelete(resource)}
+										className='p-2 text-gray-400 hover:text-red-500 transition-colors'
+									>
+										<Trash2 className='w-5 h-5' />
+									</button>
 								</div>
 							</div>
-
-							<div className='flex items-center gap-2'>
-								<button
-									onClick={() => {
-										setEditingResource(resource);
-										setShowEditor(true);
-									}}
-									className='p-2 text-gray-400 hover:text-secondary-500 transition-colors'
-								>
-									<Pencil className='w-5 h-5' />
-								</button>
-								<button
-									onClick={() => handleDelete(resource)}
-									className='p-2 text-gray-400 hover:text-red-500 transition-colors'
-								>
-									<Trash2 className='w-5 h-5' />
-								</button>
-							</div>
+						))
+					) : (
+						<div className='text-center py-12 bg-white rounded-lg border border-gray-200'>
+							<FileText className='w-12 h-12 text-gray-400 mx-auto mb-4' />
+							<h3 className='text-lg font-medium text-gray-900 mb-2'>No resources yet</h3>
+							<p className='text-gray-500 mb-4'>Get started by creating your first resource.</p>
+							<button
+								onClick={() => {
+									setEditingResource(null);
+									setShowEditor(true);
+								}}
+								className='inline-flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
+							>
+								<Plus className='w-5 h-5' />
+								Add Resource
+							</button>
 						</div>
-					))}
+					)}
 				</div>
 
 				{showEditor && (

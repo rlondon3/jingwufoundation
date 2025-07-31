@@ -39,6 +39,7 @@ import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ReviewProvider } from './contexts/ReviewContext';
 import { ToastProvider } from './contexts/ToastContext';
+import { BadgeProvider } from './contexts/BadgeContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import TermsOfServiceGuard from './components/auth/TermsOfServiceGuard';
 
@@ -85,30 +86,32 @@ const AppLayout = () => {
 	return (
 		<ReviewProvider>
 			<MessageProvider>
-				<TermsOfServiceGuard>
-					<div className='min-h-screen bg-gray-50'>
-						<Sidebar
-							user={user}
-							onLogout={logout}
-							currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
-							isCollapsed={isSidebarCollapsed}
-						/>
-						<Header
-							user={user}
-							onLogout={logout}
-							onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-							isSidebarCollapsed={isSidebarCollapsed}
-						/>
-						<main
-							className={`transition-all duration-300 ${
-								isSidebarCollapsed ? 'ml-20' : 'ml-64'
-							} pt-16`}
-						>
-							{/* Render the matched route component */}
-							<Outlet />
-						</main>
-					</div>
-				</TermsOfServiceGuard>
+				<BadgeProvider>
+					<TermsOfServiceGuard>
+						<div className='min-h-screen bg-gray-50'>
+							<Sidebar
+								user={user}
+								onLogout={logout}
+								currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
+								isCollapsed={isSidebarCollapsed}
+							/>
+							<Header
+								user={user}
+								onLogout={logout}
+								onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+								isSidebarCollapsed={isSidebarCollapsed}
+							/>
+							<main
+								className={`transition-all duration-300 ${
+									isSidebarCollapsed ? 'ml-20' : 'ml-64'
+								} pt-16`}
+							>
+								{/* Render the matched route component */}
+								<Outlet />
+							</main>
+						</div>
+					</TermsOfServiceGuard>
+				</BadgeProvider>
 			</MessageProvider>
 		</ReviewProvider>
 	);

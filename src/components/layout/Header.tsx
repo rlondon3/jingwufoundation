@@ -369,19 +369,11 @@ const Header = ({
 						onClick={() => setShowDropdown(!showDropdown)}
 						className='flex items-center gap-3 group'
 					>
-						{user.avatar ? (
-							<img
-								src={user.avatar}
-								alt={`${user.name}'s avatar`}
-								className='w-8 h-8 rounded-full object-cover transition-transform duration-300 group-hover:scale-110'
-							/>
-						) : (
-							<div className='w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white transition-transform duration-300 group-hover:scale-110'>
-								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-									<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
-								</svg>
-							</div>
-						)}
+						<div className='w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white transition-transform duration-300 group-hover:scale-110'>
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+								<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
+							</svg>
+						</div>
 						<div className='transition-transform duration-300 group-hover:scale-105 origin-left'>
 							<p className='text-sm font-medium'>{user.name}</p>
 							<p className='text-xs text-primary-200'>

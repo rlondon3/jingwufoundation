@@ -34,6 +34,7 @@ import {
 	UserPlus,
 	Check,
 	AlertTriangle,
+	Bot,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
@@ -42,6 +43,7 @@ import courseService from '../services/courseService';
 import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
 import ratingService from '../services/ratingService';
+import aiSifuService from '../services/aiSifuService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Alert from '../components/ui/Alert';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
@@ -137,6 +139,8 @@ const AdminPage = () => {
 		new Set()
 	);
 	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(new Set());
+	const [aiSifuTogglingUsers, setAiSifuTogglingUsers] = useState<Set<string>>(new Set());
+	const [userAiSifuStatus, setUserAiSifuStatus] = useState<Record<string, boolean>>({});
 	const [recentEnrollments, setRecentEnrollments] = useState<any[]>([]);
 	const [reviewsPage, setReviewsPage] = useState(0);
 	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -281,6 +285,41 @@ const AdminPage = () => {
 		}
 	};
 
+	// AI Sifu Toggle Handler
+	const handleToggleAiSifu = async (student: any) => {
+		if (!student.id) return;
+		
+		setAiSifuTogglingUsers(prev => new Set(prev).add(student.id));
+		try {
+			const currentStatus = userAiSifuStatus[student.id] ?? true; // Default to enabled
+			const newStatus = !currentStatus;
+			
+			await aiSifuService.toggleUserAiSifuEnabled(student.id, newStatus);
+			
+			// Update local state
+			setUserAiSifuStatus(prev => ({
+				...prev,
+				[student.id]: newStatus
+			}));
+			
+			showToast(
+				`AI Sifu ${newStatus ? 'enabled' : 'disabled'} for ${student.name}`, 
+				'success'
+			);
+		} catch (error: any) {
+			console.error('Error toggling AI Sifu:', error);
+			showToast(
+				error.response?.data?.error || 'Failed to toggle AI Sifu', 
+				'error'
+			);
+		} finally {
+			setAiSifuTogglingUsers(prev => {
+				const newSet = new Set(prev);
+				newSet.delete(student.id);
+				return newSet;
+			});
+		}
+	};
 
 	const handleDeleteUser = (student: any) => {
 		setUserDeleteDialog({
@@ -507,10 +546,11 @@ const AdminPage = () => {
 	const fetchData = async () => {
 		try {
 			setLoading(true);
-			const [coursesData, newsData, allEnrollments] = await Promise.all([
+			const [coursesData, newsData, allEnrollments, userAiSifuPrefs] = await Promise.all([
 				courseService.getAllCourses(),
 				newsService.getAllAdminNews(),
 				courseService.getAllEnrollments(),
+				aiSifuService.getAllUserAiSifuPreferences().catch(() => []), // Don't fail if AI Sifu not available
 			]);
 
 			// Fetch reviews through context to keep everything in sync
@@ -551,6 +591,14 @@ const AdminPage = () => {
 			setCourses(coursesWithEnrollments);
 			setNews(newsData);
 			setRecentEnrollments(enrollmentsWithDetails);
+			
+			// Initialize user AI Sifu status
+			const aiSifuStatusMap: Record<string, boolean> = {};
+			userAiSifuPrefs.forEach((user: any) => {
+				aiSifuStatusMap[user.id] = user.ai_sifu_enabled;
+			});
+			setUserAiSifuStatus(aiSifuStatusMap);
+			
 			setError(null);
 			
 			// Check for guided feedback after courses are loaded
@@ -2002,6 +2050,24 @@ const AdminPage = () => {
 																			</td>
 																			<td className='py-3'>
 																				<div className='flex items-center gap-1'>
+																					{/* AI Sifu Toggle Button */}
+																					<button
+																						onClick={() => handleToggleAiSifu(student)}
+																						disabled={aiSifuTogglingUsers.has(student.id)}
+																						className={`p-1 transition-colors disabled:opacity-50 ${
+																							userAiSifuStatus[student.id] !== false
+																								? 'text-blue-600 hover:text-blue-800'
+																								: 'text-gray-400 hover:text-gray-600'
+																						}`}
+																						title={`${userAiSifuStatus[student.id] !== false ? 'Disable' : 'Enable'} AI Sifu for ${student.name}`}
+																					>
+																						{aiSifuTogglingUsers.has(student.id) ? (
+																							<div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
+																						) : (
+																							<Bot className='w-3 h-3' />
+																						)}
+																					</button>
+
 																					{/* Account Status Toggle */}
 																					{student.is_active === false && (
 																						<button

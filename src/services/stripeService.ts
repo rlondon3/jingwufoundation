@@ -3,8 +3,10 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface CreateCheckoutData {
   price_id?: string;
-  course_id: number;
+  course_id?: number;
+  resource_id?: number;
   course_price?: number;
+  resource_price?: number;
   success_url: string;
   cancel_url: string;
   mode: 'payment' | 'subscription';
@@ -19,10 +21,13 @@ interface CheckoutResponse {
 interface StripeOrder {
   id: number;
   user_id: number;
-  course_id: number;
+  course_id?: number;
+  resource_id?: number;
   order_status: string;
   payment_method: string;
   stripe_checkout_session_id: string;
+  is_add_on: boolean;
+  item_name: string;
   created_at: string;
   updated_at: string;
 }
@@ -139,6 +144,26 @@ class StripeService {
     window.location.href = checkoutUrl;
   }
 
+  // Create checkout session for add-on purchase
+  async createAddOnCheckout(resourceId: number, resourcePrice: number, courseId: number): Promise<CheckoutResponse> {
+    try {
+      const baseUrl = window.location.origin;
+      const checkoutData: CreateCheckoutData = {
+        resource_id: resourceId,
+        resource_price: resourcePrice,
+        course_id: courseId,
+        success_url: `${baseUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&resource_id=${resourceId}`,
+        cancel_url: `${baseUrl}/payment/failed?resource_id=${resourceId}&reason=cancelled`,
+        mode: 'payment'
+      };
+
+      return await this.createCheckoutSession(checkoutData);
+    } catch (error) {
+      console.error('Error creating add-on checkout:', error);
+      throw error;
+    }
+  }
+
   // Helper method to handle course purchase flow
   async purchaseCourse(courseId: number, coursePrice: number): Promise<void> {
     try {
@@ -146,6 +171,17 @@ class StripeService {
       this.redirectToCheckout(checkoutResponse.url);
     } catch (error) {
       console.error('Error initiating course purchase:', error);
+      throw error;
+    }
+  }
+
+  // Helper method to handle add-on purchase flow
+  async purchaseAddOn(resourceId: number, resourcePrice: number, courseId: number): Promise<void> {
+    try {
+      const checkoutResponse = await this.createAddOnCheckout(resourceId, resourcePrice, courseId);
+      this.redirectToCheckout(checkoutResponse.url);
+    } catch (error) {
+      console.error('Error initiating add-on purchase:', error);
       throw error;
     }
   }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, Clock, BookOpen } from 'lucide-react';
+import { CheckCircle, Clock, BookOpen, FileText, Bot } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -13,32 +13,59 @@ const PaymentSuccessPage = () => {
 
 	const sessionId = searchParams.get('session_id');
 	const courseId = searchParams.get('course_id');
+	const resourceId = searchParams.get('resource_id');
+	const aiSifuSubscription = searchParams.get('ai_sifu_subscription');
 
 	useEffect(() => {
 		const verifyPaymentAndEnroll = async () => {
-			if (sessionId && courseId) {
+			if (sessionId && (courseId || resourceId || aiSifuSubscription)) {
 				try {
-					// Verify payment and complete enrollment
-					const response = await fetch(
-						`${import.meta.env.VITE_API_BASE_URL}/stripe/verify-payment`,
-						{
-							method: 'POST',
-							headers: {
-								'Content-Type': 'application/json',
-								Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-							},
-							body: JSON.stringify({
-								session_id: sessionId,
-								course_id: courseId,
-							}),
-						}
-					);
+					// For AI Sifu subscriptions, manually activate since webhooks might not be working
+					if (aiSifuSubscription) {
+						const response = await fetch(
+							`${import.meta.env.VITE_API_BASE_URL}/ai-sifu/activate-subscription`,
+							{
+								method: 'POST',
+								headers: {
+									'Content-Type': 'application/json',
+									Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+								},
+								body: JSON.stringify({
+									session_id: sessionId,
+								}),
+							}
+						);
 
-					if (response.ok) {
-						// Refresh user data to get updated enrollment
-						await refreshUserData();
+						if (response.ok) {
+							console.log('AI Sifu subscription activated successfully');
+							await refreshUserData();
+						} else {
+							console.error('Failed to activate AI Sifu subscription');
+						}
 					} else {
-						console.error('Payment verification failed');
+						// Verify payment and complete enrollment/access grant for courses/resources
+						const response = await fetch(
+							`${import.meta.env.VITE_API_BASE_URL}/stripe/verify-payment`,
+							{
+								method: 'POST',
+								headers: {
+									'Content-Type': 'application/json',
+									Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+								},
+								body: JSON.stringify({
+									session_id: sessionId,
+									...(courseId && { course_id: courseId }),
+									...(resourceId && { resource_id: resourceId }),
+								}),
+							}
+						);
+
+						if (response.ok) {
+							// Refresh user data to get updated enrollment/access
+							await refreshUserData();
+						} else {
+							console.error('Payment verification failed');
+						}
 					}
 				} catch (error) {
 					console.error('Error verifying payment:', error);
@@ -51,7 +78,7 @@ const PaymentSuccessPage = () => {
 		// Add a small delay to ensure everything is ready
 		const loadingTimer = setTimeout(verifyPaymentAndEnroll, 1000);
 		return () => clearTimeout(loadingTimer);
-	}, [sessionId, courseId, refreshUserData]);
+	}, [sessionId, courseId, resourceId, aiSifuSubscription, refreshUserData]);
 
 	useEffect(() => {
 		if (!loading && countdown > 0) {
@@ -61,14 +88,22 @@ const PaymentSuccessPage = () => {
 
 			return () => clearTimeout(timer);
 		} else if (!loading && countdown === 0) {
-			// Redirect to course page
-			if (courseId) {
+			// Redirect based on purchase type
+			if (aiSifuSubscription && courseId) {
+				// AI Sifu subscription - redirect back to the course they were in
 				navigate(`/app/course/${courseId}`);
+			} else if (aiSifuSubscription) {
+				// AI Sifu subscription without course context - go to dashboard
+				navigate('/app');
+			} else if (courseId) {
+				navigate(`/app/course/${courseId}`);
+			} else if (resourceId) {
+				navigate('/app/resources');
 			} else {
 				navigate('/app/courses');
 			}
 		}
-	}, [countdown, loading, navigate, courseId]);
+	}, [countdown, loading, navigate, courseId, resourceId, aiSifuSubscription]);
 
 	if (loading) {
 		return (
@@ -107,17 +142,35 @@ const PaymentSuccessPage = () => {
 					Payment Successful!
 				</h1>
 				<p className='text-gray-600 mb-6'>
-					Thank you for your purchase. You now have access to your course
-					content.
+					Thank you for your purchase. You now have access to your {
+						aiSifuSubscription 
+							? 'AI Sifu subscription with 12 monthly questions'
+							: resourceId 
+								? 'premium resource' 
+								: 'course'
+					} content.
 				</p>
 
 				<div className='bg-gray-50 rounded-lg p-4 mb-6'>
 					<div className='flex items-center justify-center gap-2 text-green-600 mb-2'>
-						<BookOpen className='w-5 h-5' />
-						<span className='font-medium'>Course Access Granted</span>
+						{aiSifuSubscription ? <Bot className='w-5 h-5' /> : resourceId ? <FileText className='w-5 h-5' /> : <BookOpen className='w-5 h-5' />}
+						<span className='font-medium'>
+							{aiSifuSubscription 
+								? 'AI Sifu Subscription Active' 
+								: resourceId 
+									? 'Resource Access Granted' 
+									: 'Course Access Granted'
+							}
+						</span>
 					</div>
 					<p className='text-sm text-gray-600'>
-						You will be automatically redirected to your course in:
+						You will be automatically redirected to your {
+							aiSifuSubscription 
+								? (courseId ? 'course' : 'dashboard')
+								: resourceId 
+									? 'resources' 
+									: 'course'
+						} in:
 					</p>
 				</div>
 
@@ -129,15 +182,26 @@ const PaymentSuccessPage = () => {
 				<div className='space-y-3'>
 					<button
 						onClick={() => {
-							if (courseId) {
+							if (aiSifuSubscription && courseId) {
 								navigate(`/app/course/${courseId}`);
+							} else if (aiSifuSubscription) {
+								navigate('/app');
+							} else if (courseId) {
+								navigate(`/app/course/${courseId}`);
+							} else if (resourceId) {
+								navigate('/app/resources');
 							} else {
 								navigate('/app/courses');
 							}
 						}}
 						className='w-full px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
 					>
-						Go to Course Now
+						{aiSifuSubscription 
+							? (courseId ? 'Continue with Course' : 'Go to Dashboard')
+							: resourceId 
+								? 'Go to Resources Now' 
+								: 'Go to Course Now'
+						}
 					</button>
 
 					<button
