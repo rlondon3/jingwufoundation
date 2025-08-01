@@ -13,7 +13,8 @@ import classService, { Class } from '../services/classService';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
-const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
+const visionImg =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
 const ClassesPage: React.FC = () => {
 	const [classes, setClasses] = useState<Class[]>([]);
@@ -57,17 +58,13 @@ const ClassesPage: React.FC = () => {
 	};
 
 	const toggleCardFlip = (classId: number) => {
-		console.log('toggleCardFlip called with classId:', classId);
 		setFlippedCards((prev) => {
 			const newSet = new Set(prev);
 			if (newSet.has(classId)) {
-				console.log('Removing classId from flipped cards');
 				newSet.delete(classId);
 			} else {
-				console.log('Adding classId to flipped cards');
 				newSet.add(classId);
 			}
-			console.log('New flipped cards set:', newSet);
 			return newSet;
 		});
 	};
@@ -497,14 +494,6 @@ const ClassesPage: React.FC = () => {
 																		<button
 																			onClick={(e) => {
 																				e.stopPropagation();
-																				console.log(
-																					'Media button clicked for class:',
-																					classItem.id
-																				);
-																				console.log(
-																					'Current flipped cards:',
-																					flippedCards
-																				);
 																				toggleCardFlip(classItem.id);
 																			}}
 																			className='w-full flex items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors'

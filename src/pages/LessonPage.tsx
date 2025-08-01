@@ -1,7 +1,38 @@
+/*
+ * ⚠️  DEAD CODE - NOT USED IN PRODUCTION ⚠️
+ * 
+ * This component is leftover development code that is NOT accessible in the production app.
+ * 
+ * WHY THIS IS DEAD CODE:
+ * - No routes defined in App.tsx that lead to this component
+ * - No imports of LessonPage anywhere in the codebase
+ * - Uses hardcoded MOCK_MODULES instead of real backend data
+ * - Components used here (VideoPlayer, LessonSidebar) are also unused
+ * 
+ * HOW LESSONS ACTUALLY WORK IN PRODUCTION:
+ * 1. Users navigate to: /app/course/:courseId
+ * 2. This renders CoursePage.tsx which fetches real course data via courseService
+ * 3. When user clicks a lesson, URL becomes: /app/course/:courseId?lesson=lessonId
+ * 4. CoursePage renders LessonViewer.tsx component in a modal overlay
+ * 5. LessonViewer handles video/quiz/article content with real backend integration
+ * 6. Progress tracking works through LessonViewer → courseService API calls
+ * 
+ * SAFE TO DELETE:
+ * - This entire file (LessonPage.tsx)
+ * - VideoPlayer.tsx (unused)
+ * - LessonSidebar.tsx (unused)
+ * - Keep QuizPlayer.tsx (used by production LessonViewer)
+ * 
+ * PRODUCTION ARCHITECTURE:
+ * CoursePage.tsx → LessonViewer.tsx → QuizPlayer.tsx → courseService → Backend API
+ */
+
 import React, { useState } from 'react';
 import VideoPlayer from '../components/lessons/VideoPlayer';
 import QuizPlayer from '../components/lessons/QuizPlayer';
 import LessonSidebar from '../components/lessons/LessonSidebar';
+import { useAuth } from '../contexts/AuthContext';
+import { courseService } from '../services/courseService';
 
 const MOCK_MODULES = [
   {
@@ -111,18 +142,42 @@ const MOCK_MODULES = [
 ];
 
 const LessonPage = () => {
+  const { user } = useAuth();
   const [currentLessonId, setCurrentLessonId] = useState('l1');
   
   const currentLesson = MOCK_MODULES
     .flatMap(m => m.lessons)
     .find(l => l.id === currentLessonId);
 
-  const handleProgress = (progress: number) => {
-    console.log('Lesson progress:', progress);
+  const handleProgress = async (progress: number) => {
+    if (!user?.id || !currentLesson) return;
+    
+    try {
+      // If video is fully watched (100% progress), mark lesson as complete
+      if (progress >= 100) {
+        await courseService.markLessonComplete(user.id, currentLessonId);
+        console.log('Lesson marked as complete');
+      }
+    } catch (error) {
+      console.error('Error updating lesson progress:', error);
+    }
   };
 
-  const handleQuizComplete = (score: number) => {
-    console.log('Quiz completed with score:', score);
+  const handleQuizComplete = async (score: number, responses?: any[]) => {
+    if (!user?.id || !currentLesson) return;
+    
+    try {
+      // Submit quiz responses if provided
+      if (responses && Array.isArray(responses)) {
+        await courseService.submitQuiz(user.id, currentLessonId, responses, score);
+      }
+      
+      // Mark lesson as complete with quiz score
+      await courseService.markLessonComplete(user.id, currentLessonId, score);
+      console.log('Quiz completed and lesson marked as complete with score:', score);
+    } catch (error) {
+      console.error('Error handling quiz completion:', error);
+    }
   };
 
   const renderLessonContent = () => {

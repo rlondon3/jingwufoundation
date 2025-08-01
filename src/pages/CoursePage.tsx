@@ -15,8 +15,13 @@ import { CourseDescription } from '../components/admin/CourseEditor';
 import BookQAModal from '../components/modals/BookQAModal';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
-import type { GuidedFeedbackQuestion, GuidedFeedbackResponse, FeedbackSession } from '../services/guidedFeedbackService';
-const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+import type {
+	GuidedFeedbackQuestion,
+	GuidedFeedbackResponse,
+	FeedbackSession,
+} from '../services/guidedFeedbackService';
+const logo =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const CoursePage = () => {
 	const { courseId } = useParams();
@@ -48,8 +53,11 @@ const CoursePage = () => {
 
 	// Guided feedback state
 	const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
-	const [feedbackSession, setFeedbackSession] = useState<FeedbackSession | null>(null);
-	const [feedbackResponses, setFeedbackResponses] = useState<GuidedFeedbackResponse[]>([]);
+	const [feedbackSession, setFeedbackSession] =
+		useState<FeedbackSession | null>(null);
+	const [feedbackResponses, setFeedbackResponses] = useState<
+		GuidedFeedbackResponse[]
+	>([]);
 	const [submittingFeedback, setSubmittingFeedback] = useState<boolean>(false);
 	const [feedbackRating, setFeedbackRating] = useState<number>(0);
 
@@ -57,7 +65,6 @@ const CoursePage = () => {
 	useEffect(() => {
 		fetchCourse();
 	}, [courseId, user?.id]);
-
 
 	// Fetch rating data using ReviewContext
 	const fetchRatingData = async () => {
@@ -217,10 +224,12 @@ const CoursePage = () => {
 			if (user?.id && courseId) {
 				try {
 					// Calculate current progress
-					const hasModules = courseData.modules && courseData.modules.length > 0;
+					const hasModules =
+						courseData.modules && courseData.modules.length > 0;
 					const totalLessons = hasModules
 						? courseData.modules.reduce(
-								(acc: number, module: any) => acc + (module.lessons ? module.lessons.length : 0),
+								(acc: number, module: any) =>
+									acc + (module.lessons ? module.lessons.length : 0),
 								0
 						  )
 						: 0;
@@ -229,12 +238,16 @@ const CoursePage = () => {
 								(acc: number, module: any) =>
 									acc +
 									(module.lessons
-										? module.lessons.filter((lesson: any) => lesson.completed).length
+										? module.lessons.filter((lesson: any) => lesson.completed)
+												.length
 										: 0),
 								0
 						  )
 						: 0;
-					const currentProgress = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+					const currentProgress =
+						totalLessons > 0
+							? Math.round((completedLessons / totalLessons) * 100)
+							: 0;
 
 					// Check for feedback triggers at current progress
 					const trigger = await guidedFeedbackService.shouldTriggerFeedback(
@@ -253,7 +266,10 @@ const CoursePage = () => {
 						setShowFeedbackModal(true);
 					}
 				} catch (error) {
-					console.error('Error checking for feedback triggers on course entry:', error);
+					console.error(
+						'Error checking for feedback triggers on course entry:',
+						error
+					);
 				}
 			}
 
@@ -357,7 +373,6 @@ const CoursePage = () => {
 		}
 	};
 
-
 	const handleMarkComplete = async (lessonId: string) => {
 		// Update local state first (for UI experience)
 		let updatedCourse: any;
@@ -403,38 +418,38 @@ const CoursePage = () => {
 			// Use integrated backend progress calculation with feedback trigger checking
 			if (user?.id && courseId) {
 				try {
-					console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Calling calculateCourseProgress for user ${user.id}, course ${courseId}`);
 					const progressResult = await courseService.calculateCourseProgress(
 						user.id.toString(),
 						courseId
 					);
-					console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Progress result:`, progressResult);
 
 					// Check if feedback was triggered by the progress calculation
 					if (progressResult.feedbackTrigger) {
-						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Feedback trigger detected:`, progressResult.feedbackTrigger);
 						// Initiate feedback session
 						const session = await guidedFeedbackService.initiateFeedback(
 							parseInt(courseId),
 							progressResult.feedbackTrigger.trigger_percentage
 						);
-						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - Feedback session created:`, session);
 						setFeedbackSession(session);
 						setShowFeedbackModal(true);
 						showToast('Please provide your feedback to continue!', 'info');
 						return; // Don't show success toast yet
-					} else {
-						console.log(`[GUIDED FEEDBACK DEBUG] Frontend - No feedback trigger in response`);
 					}
 				} catch (progressError) {
-					console.error('[GUIDED FEEDBACK DEBUG] Frontend - Error calculating progress and checking feedback triggers:', progressError);
+					console.error(
+						'[GUIDED FEEDBACK DEBUG] Frontend - Error calculating progress and checking feedback triggers:',
+						progressError
+					);
 					// Continue without blocking the user if progress calculation fails
 				}
 			}
 			showToast('Lesson completed successfully!', 'success');
 		} catch (error) {
 			console.error('Error marking lesson complete:', error);
-			showToast('Failed to mark lesson as complete. Please try again.', 'error');
+			showToast(
+				'Failed to mark lesson as complete. Please try again.',
+				'error'
+			);
 		}
 	};
 
@@ -443,10 +458,15 @@ const CoursePage = () => {
 
 		// Validate text responses have minimum character count
 		for (const question of feedbackSession.questions) {
-			const response = feedbackResponses.find(r => r.question_id === question.id);
+			const response = feedbackResponses.find(
+				(r) => r.question_id === question.id
+			);
 			if (question.question_type === 'text' && response?.response_text) {
 				if (response.response_text.trim().length < 10) {
-					showToast(`Please provide at least 10 characters for: "${question.question_text}"`, 'error');
+					showToast(
+						`Please provide at least 10 characters for: "${question.question_text}"`,
+						'error'
+					);
 					return;
 				}
 			}
@@ -454,7 +474,7 @@ const CoursePage = () => {
 
 		try {
 			setSubmittingFeedback(true);
-			
+
 			// Submit feedback responses
 			await guidedFeedbackService.submitFeedbackResponses(
 				feedbackSession.review_id,
@@ -467,7 +487,10 @@ const CoursePage = () => {
 			setFeedbackSession(null);
 			setFeedbackResponses([]);
 			setFeedbackRating(0);
-			showToast('Thank you for your feedback! Lesson completed successfully!', 'success');
+			showToast(
+				'Thank you for your feedback! Lesson completed successfully!',
+				'success'
+			);
 		} catch (error) {
 			console.error('Error submitting feedback:', error);
 			showToast('Failed to submit feedback. Please try again.', 'error');
@@ -476,25 +499,34 @@ const CoursePage = () => {
 		}
 	};
 
-	const handleFeedbackResponseChange = (questionId: number, response: string | boolean) => {
-		setFeedbackResponses(prev => {
-			const existing = prev.find(r => r.question_id === questionId);
+	const handleFeedbackResponseChange = (
+		questionId: number,
+		response: string | boolean
+	) => {
+		setFeedbackResponses((prev) => {
+			const existing = prev.find((r) => r.question_id === questionId);
 			if (existing) {
-				return prev.map(r => 
-					r.question_id === questionId 
-						? { 
-							...r, 
-							response_text: typeof response === 'string' ? response : undefined,
-							response_boolean: typeof response === 'boolean' ? response : undefined 
-						}
+				return prev.map((r) =>
+					r.question_id === questionId
+						? {
+								...r,
+								response_text:
+									typeof response === 'string' ? response : undefined,
+								response_boolean:
+									typeof response === 'boolean' ? response : undefined,
+						  }
 						: r
 				);
 			} else {
-				return [...prev, {
-					question_id: questionId,
-					response_text: typeof response === 'string' ? response : undefined,
-					response_boolean: typeof response === 'boolean' ? response : undefined
-				}];
+				return [
+					...prev,
+					{
+						question_id: questionId,
+						response_text: typeof response === 'string' ? response : undefined,
+						response_boolean:
+							typeof response === 'boolean' ? response : undefined,
+					},
+				];
 			}
 		});
 	};
@@ -635,16 +667,23 @@ const CoursePage = () => {
 									/>
 								) : (
 									<div className='w-16 h-16 rounded-full bg-gray-300 flex items-center justify-center'>
-										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8 text-gray-600">
-											<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
+										<svg
+											xmlns='http://www.w3.org/2000/svg'
+											viewBox='0 0 24 24'
+											fill='currentColor'
+											className='w-8 h-8 text-gray-600'
+										>
+											<path
+												fillRule='evenodd'
+												d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z'
+												clipRule='evenodd'
+											/>
 										</svg>
 									</div>
 								)}
 								<div className='flex-1'>
 									<div>
-										<h3 className='font-medium text-lg'>
-											{course.instructor}
-										</h3>
+										<h3 className='font-medium text-lg'>{course.instructor}</h3>
 										<p className='text-gray-500'>Lead Instructor</p>
 									</div>
 								</div>
@@ -675,16 +714,19 @@ const CoursePage = () => {
 									>
 										Book Q&A Session
 									</button>
-									{course.isPublished && !isAdmin && hasModules && totalLessons > 0 && (
-										<div>
-											<button
-												onClick={() => setShowReviewModal(true)}
-												className='text-secondary-500 hover:text-secondary-600 text-sm transition-colors'
-											>
-												Leave Review
-											</button>
-										</div>
-									)}
+									{course.isPublished &&
+										!isAdmin &&
+										hasModules &&
+										totalLessons > 0 && (
+											<div>
+												<button
+													onClick={() => setShowReviewModal(true)}
+													className='text-secondary-500 hover:text-secondary-600 text-sm transition-colors'
+												>
+													Leave Review
+												</button>
+											</div>
+										)}
 								</div>
 							) : (
 								<div className='text-center'>
@@ -721,7 +763,10 @@ const CoursePage = () => {
 
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Course Description</h2>
-							<CourseDescription content={course.description} className="text-gray-600" />
+							<CourseDescription
+								content={course.description}
+								className='text-gray-600'
+							/>
 						</div>
 
 						<div className='mb-8'>
@@ -761,54 +806,59 @@ const CoursePage = () => {
 								</div>
 							) : (
 								<div className='space-y-4'>
-								{course.modules.map((module: any, index: number) => (
-									<div
-										key={module.id}
-										className='border border-gray-200 rounded-lg overflow-hidden'
-									>
-										<div className='p-4 bg-gray-50 flex items-center justify-between'>
-											<h3 className='font-medium'>
-												Module {index + 1}: {module.title}
-											</h3>
-											<span className='text-sm text-gray-500'>
-												{module.lessons
-													? module.lessons.filter((l: any) => l.completed)
-															.length
-													: 0}{' '}
-												/ {module.lessons ? module.lessons.length : 0} lessons
-											</span>
-										</div>
-										{module.lessons && module.lessons.length > 0 && (
-											<div className='divide-y divide-gray-200'>
-												{module.lessons.map((lesson: any) => (
-													<div
-														key={lesson.id}
-														onClick={() => handleLessonClick(lesson)}
-														className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
-													>
-														{lesson.completed ? (
-															<CheckCircle className='w-5 h-5 text-green-500' />
-														) : (
-															<Play className='w-5 h-5 text-gray-400' />
-														)}
-														<div className='flex-1'>
-															<h4 className='font-medium'>{lesson.title}</h4>
-															<p className='text-sm text-gray-500'>
-																{lesson.type === 'video' && lesson.duration ? `${lesson.duration} • ` : ''}{lesson.type}
-															</p>
-														</div>
-													</div>
-												))}
+									{course.modules.map((module: any, index: number) => (
+										<div
+											key={module.id}
+											className='border border-gray-200 rounded-lg overflow-hidden'
+										>
+											<div className='p-4 bg-gray-50 flex items-center justify-between'>
+												<h3 className='font-medium'>
+													Module {index + 1}: {module.title}
+												</h3>
+												<span className='text-sm text-gray-500'>
+													{module.lessons
+														? module.lessons.filter((l: any) => l.completed)
+																.length
+														: 0}{' '}
+													/ {module.lessons ? module.lessons.length : 0} lessons
+												</span>
 											</div>
-										)}
-									</div>
-								))}
+											{module.lessons && module.lessons.length > 0 && (
+												<div className='divide-y divide-gray-200'>
+													{module.lessons.map((lesson: any) => (
+														<div
+															key={lesson.id}
+															onClick={() => handleLessonClick(lesson)}
+															className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
+														>
+															{lesson.completed ? (
+																<CheckCircle className='w-5 h-5 text-green-500' />
+															) : (
+																<Play className='w-5 h-5 text-gray-400' />
+															)}
+															<div className='flex-1'>
+																<h4 className='font-medium'>{lesson.title}</h4>
+																<p className='text-sm text-gray-500'>
+																	{lesson.type === 'video' && lesson.duration
+																		? `${lesson.duration} • `
+																		: ''}
+																	{lesson.type}
+																</p>
+															</div>
+														</div>
+													))}
+												</div>
+											)}
+										</div>
+									))}
 								</div>
 							)}
 							{!course.isPublished && isAdmin && (
 								<div className='mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg'>
 									<p className='text-yellow-700 text-sm'>
-										<strong>Admin Preview:</strong> This course is unpublished. Students will see "Under Construction" instead of this content.
+										<strong>Admin Preview:</strong> This course is unpublished.
+										Students will see "Under Construction" instead of this
+										content.
 									</p>
 								</div>
 							)}
@@ -839,39 +889,44 @@ const CoursePage = () => {
 					onClose={() => setShowReviewModal(false)}
 					onSubmit={handleReviewSubmit}
 					courseTitle={course?.title || ''}
-				currentRating={userRating}
-				currentReviewText={userReviewText}
-				isEditing={hasUserReviewed}
-			/>
+					currentRating={userRating}
+					currentReviewText={userReviewText}
+					isEditing={hasUserReviewed}
+				/>
 			)}
 
 			{/* Guided Feedback Modal */}
 			{showFeedbackModal && feedbackSession && (
-				<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-					<div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden">
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden'>
 						{/* Header */}
-						<div className="px-6 py-4 border-b border-gray-200">
-							<h2 className="text-xl font-semibold text-gray-900">Course Feedback</h2>
-							<p className="text-gray-600 mt-1">Please share your thoughts to help us improve this course.</p>
+						<div className='px-6 py-4 border-b border-gray-200'>
+							<h2 className='text-xl font-semibold text-gray-900'>
+								Course Feedback
+							</h2>
+							<p className='text-gray-600 mt-1'>
+								Please share your thoughts to help us improve this course.
+							</p>
 						</div>
 
 						{/* Content */}
-						<div className="p-6 overflow-y-auto max-h-[calc(90vh-180px)]">
-							<div className="space-y-6">
+						<div className='p-6 overflow-y-auto max-h-[calc(90vh-180px)]'>
+							<div className='space-y-6'>
 								{/* Star Rating Section */}
-								<div className="space-y-3 pb-4 border-b border-gray-200">
-									<label className="block text-sm font-medium text-gray-700">
-										Rate this course <span className="text-red-500 text-sm">*</span>
+								<div className='space-y-3 pb-4 border-b border-gray-200'>
+									<label className='block text-sm font-medium text-gray-700'>
+										Rate this course{' '}
+										<span className='text-red-500 text-sm'>*</span>
 									</label>
 									<StarRating
 										rating={feedbackRating}
 										onRatingChange={setFeedbackRating}
 										interactive={true}
-										size="lg"
+										size='lg'
 										showValue={false}
 									/>
 									{feedbackRating > 0 && (
-										<p className="text-sm text-gray-600">
+										<p className='text-sm text-gray-600'>
 											{feedbackRating} out of 5 stars
 										</p>
 									)}
@@ -879,53 +934,74 @@ const CoursePage = () => {
 
 								{/* Questions Section */}
 								{feedbackSession.questions.map((question) => (
-									<div key={question.id} className="space-y-3">
-										<div className="flex items-start gap-2">
-											<label className="block text-sm font-medium text-gray-700 flex-1">
+									<div
+										key={question.id}
+										className='space-y-3'
+									>
+										<div className='flex items-start gap-2'>
+											<label className='block text-sm font-medium text-gray-700 flex-1'>
 												{question.question_text}
 											</label>
 											{question.is_required && (
-												<span className="text-red-500 text-sm">*</span>
+												<span className='text-red-500 text-sm'>*</span>
 											)}
 										</div>
-										
+
 										{question.question_type === 'text' ? (
-											<div className="space-y-1">
+											<div className='space-y-1'>
 												<textarea
 													rows={3}
-													className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-													placeholder="Enter your feedback (minimum 10 characters)..."
-													onChange={(e) => handleFeedbackResponseChange(question.id, e.target.value)}
+													className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+													placeholder='Enter your feedback (minimum 10 characters)...'
+													onChange={(e) =>
+														handleFeedbackResponseChange(
+															question.id,
+															e.target.value
+														)
+													}
 												/>
 												{(() => {
-													const response = feedbackResponses.find(r => r.question_id === question.id);
-													const charCount = response?.response_text?.length || 0;
+													const response = feedbackResponses.find(
+														(r) => r.question_id === question.id
+													);
+													const charCount =
+														response?.response_text?.length || 0;
 													return (
-														<div className={`text-xs ${charCount < 10 ? 'text-red-500' : 'text-gray-500'}`}>
+														<div
+															className={`text-xs ${
+																charCount < 10
+																	? 'text-red-500'
+																	: 'text-gray-500'
+															}`}
+														>
 															{charCount}/10 characters minimum
 														</div>
 													);
 												})()}
 											</div>
 										) : (
-											<div className="flex gap-4">
-												<label className="flex items-center gap-2">
+											<div className='flex gap-4'>
+												<label className='flex items-center gap-2'>
 													<input
-														type="radio"
+														type='radio'
 														name={`question-${question.id}`}
-														className="text-primary-600 focus:ring-primary-500"
-														onChange={() => handleFeedbackResponseChange(question.id, true)}
+														className='text-primary-600 focus:ring-primary-500'
+														onChange={() =>
+															handleFeedbackResponseChange(question.id, true)
+														}
 													/>
-													<span className="text-sm text-gray-700">Yes</span>
+													<span className='text-sm text-gray-700'>Yes</span>
 												</label>
-												<label className="flex items-center gap-2">
+												<label className='flex items-center gap-2'>
 													<input
-														type="radio"
+														type='radio'
 														name={`question-${question.id}`}
-														className="text-primary-600 focus:ring-primary-500"
-														onChange={() => handleFeedbackResponseChange(question.id, false)}
+														className='text-primary-600 focus:ring-primary-500'
+														onChange={() =>
+															handleFeedbackResponseChange(question.id, false)
+														}
 													/>
-													<span className="text-sm text-gray-700">No</span>
+													<span className='text-sm text-gray-700'>No</span>
 												</label>
 											</div>
 										)}
@@ -935,11 +1011,11 @@ const CoursePage = () => {
 						</div>
 
 						{/* Footer */}
-						<div className="px-6 py-4 border-t border-gray-200 flex gap-3">
+						<div className='px-6 py-4 border-t border-gray-200 flex gap-3'>
 							<button
 								onClick={handleFeedbackSubmit}
 								disabled={submittingFeedback || feedbackRating === 0}
-								className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+								className='flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 							>
 								{submittingFeedback ? 'Submitting...' : 'Submit Feedback'}
 							</button>
@@ -949,7 +1025,12 @@ const CoursePage = () => {
 			)}
 
 			{/* AI Sifu - Course-specific guidance */}
-			{user && !user.isAdmin && isEnrolled && course.isPublished && hasModules && totalLessons > 0 && <AiSifu />}
+			{user &&
+				!user.isAdmin &&
+				isEnrolled &&
+				course.isPublished &&
+				hasModules &&
+				totalLessons > 0 && <AiSifu />}
 
 			{/* Book Q&A Modal */}
 			<BookQAModal

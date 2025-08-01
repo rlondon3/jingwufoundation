@@ -19,7 +19,8 @@ import bookingService, {
 import classService, { Class } from '../services/classService';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
+const bannerImg =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
 const WorkshopsPage = () => {
 	const { user } = useAuth();
@@ -182,15 +183,17 @@ const WorkshopsPage = () => {
 
 		// Clear selected time slot if it's no longer available
 		if (selectedTimeSlot && dayBookings.length > 0) {
-			const bookedTimes = dayBookings.map(booking => {
-				if (!booking || !booking.start_time) return null;
-				const startTime = new Date(booking.start_time);
-				// Convert to local time
-				const hours = startTime.getHours().toString().padStart(2, '0');
-				const minutes = startTime.getMinutes().toString().padStart(2, '0');
-				return `${hours}:${minutes}`;
-			}).filter(Boolean);
-			
+			const bookedTimes = dayBookings
+				.map((booking) => {
+					if (!booking || !booking.start_time) return null;
+					const startTime = new Date(booking.start_time);
+					// Convert to local time
+					const hours = startTime.getHours().toString().padStart(2, '0');
+					const minutes = startTime.getMinutes().toString().padStart(2, '0');
+					return `${hours}:${minutes}`;
+				})
+				.filter(Boolean);
+
 			if (bookedTimes.includes(selectedTimeSlot)) {
 				setSelectedTimeSlot('');
 			}
@@ -215,24 +218,30 @@ const WorkshopsPage = () => {
 		const targetDateStr = targetDate.toLocaleDateString();
 
 		return bookings.filter((booking) => {
-			if (!booking || !booking.start_time || !booking.status || !booking.appointment_type) {
+			if (
+				!booking ||
+				!booking.start_time ||
+				!booking.status ||
+				!booking.appointment_type
+			) {
 				return false;
 			}
 
 			// Only show real scheduled appointments (exclude async consultations)
-			const realScheduledTypes = ['workshop', 'private_class', 'live_consultation'];
+			const realScheduledTypes = [
+				'workshop',
+				'private_class',
+				'live_consultation',
+			];
 			if (!realScheduledTypes.includes(booking.appointment_type)) {
 				return false;
 			}
-			
+
 			// Use the same logic as admin dashboard - create Date object and compare local date strings
 			const bookingStartTime = new Date(booking.start_time);
 			const bookingDateStr = bookingStartTime.toLocaleDateString();
-			
-			return (
-				bookingDateStr === targetDateStr &&
-				booking.status !== 'cancelled'
-			);
+
+			return bookingDateStr === targetDateStr && booking.status !== 'cancelled';
 		});
 	};
 
@@ -276,19 +285,20 @@ const WorkshopsPage = () => {
 			return timeSlots;
 		}
 
-		const bookedTimes = selectedDayBookings.map(booking => {
-			if (!booking || !booking.start_time) return null;
-			const startTime = new Date(booking.start_time);
-			// Extract local time in 24-hour format to match timeSlots format
-			const hours = startTime.getHours().toString().padStart(2, '0');
-			const minutes = startTime.getMinutes().toString().padStart(2, '0');
-			return `${hours}:${minutes}`;
-		}).filter(Boolean);
+		const bookedTimes = selectedDayBookings
+			.map((booking) => {
+				if (!booking || !booking.start_time) return null;
+				const startTime = new Date(booking.start_time);
+				// Extract local time in 24-hour format to match timeSlots format
+				const hours = startTime.getHours().toString().padStart(2, '0');
+				const minutes = startTime.getMinutes().toString().padStart(2, '0');
+				return `${hours}:${minutes}`;
+			})
+			.filter(Boolean);
 
-		console.log('Booked times:', bookedTimes);
-		console.log('Available slots before filtering:', timeSlots);
-		const availableSlots = timeSlots.filter(slot => !bookedTimes.includes(slot));
-		console.log('Available slots after filtering:', availableSlots);
+		const availableSlots = timeSlots.filter(
+			(slot) => !bookedTimes.includes(slot)
+		);
 
 		return availableSlots;
 	};
@@ -439,7 +449,10 @@ const WorkshopsPage = () => {
 														? 'bg-red-500'
 														: 'bg-gray-500'
 												}`}
-												title={`Booking - ${booking.appointment_type.replace('_', ' ')}: ${booking.full_name}`}
+												title={`Booking - ${booking.appointment_type.replace(
+													'_',
+													' '
+												)}: ${booking.full_name}`}
 											/>
 										) : null
 									)}
@@ -854,7 +867,8 @@ const WorkshopsPage = () => {
 										</select>
 										{selectedDayBookings && selectedDayBookings.length > 0 && (
 											<p className='text-sm text-amber-600 mt-1'>
-												⚠️ Some time slots are unavailable due to existing bookings
+												⚠️ Some time slots are unavailable due to existing
+												bookings
 											</p>
 										)}
 									</div>
@@ -1095,15 +1109,30 @@ const WorkshopsPage = () => {
 																	<div className='font-medium'>
 																		{(() => {
 																			// Check if class has sessions (new format)
-																			if (classItem.sessions && Array.isArray(classItem.sessions) && classItem.sessions.length > 0) {
+																			if (
+																				classItem.sessions &&
+																				Array.isArray(classItem.sessions) &&
+																				classItem.sessions.length > 0
+																			) {
 																				const session = classItem.sessions[0]; // Use first session for display
-																				if (session && session.start_time && session.end_time) {
-																					return `${formatTime(session.start_time)} - ${formatTime(session.end_time)}`;
+																				if (
+																					session &&
+																					session.start_time &&
+																					session.end_time
+																				) {
+																					return `${formatTime(
+																						session.start_time
+																					)} - ${formatTime(session.end_time)}`;
 																				}
 																			}
 																			// Check old format (single start_time/end_time)
-																			if (classItem.start_time && classItem.end_time) {
-																				return `${formatTime(classItem.start_time)} - ${formatTime(classItem.end_time)}`;
+																			if (
+																				classItem.start_time &&
+																				classItem.end_time
+																			) {
+																				return `${formatTime(
+																					classItem.start_time
+																				)} - ${formatTime(classItem.end_time)}`;
 																			}
 																			return 'TBD';
 																		})()}
@@ -1134,7 +1163,7 @@ const WorkshopsPage = () => {
 																	{classItem.description}
 																</div>
 															)}
-															
+
 															<div className='mt-3 pt-3 border-t border-gray-200'>
 																<Link
 																	to='/classes'
@@ -1183,9 +1212,11 @@ const WorkshopsPage = () => {
 																		className={`w-3 h-3 rounded-full ${
 																			booking.appointment_type === 'workshop'
 																				? 'bg-green-500'
-																				: booking.appointment_type === 'private_class'
+																				: booking.appointment_type ===
+																				  'private_class'
 																				? 'bg-purple-500'
-																				: booking.appointment_type === 'live_consultation'
+																				: booking.appointment_type ===
+																				  'live_consultation'
 																				? 'bg-red-500'
 																				: 'bg-gray-500'
 																		}`}

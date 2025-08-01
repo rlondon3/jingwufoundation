@@ -121,8 +121,6 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				})),
 			};
 
-			console.log('Submitting blog data:', submitData); // Debug log
-
 			let result;
 			if (mode === 'create') {
 				result = await blogService.createPost(submitData);
