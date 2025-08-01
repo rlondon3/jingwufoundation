@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { CheckCircle, Clock, BookOpen, FileText, Bot } from 'lucide-react';
+import { CheckCircle, Clock, BookOpen, FileText, Bot, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -15,10 +15,13 @@ const PaymentSuccessPage = () => {
 	const courseId = searchParams.get('course_id');
 	const resourceId = searchParams.get('resource_id');
 	const aiSifuSubscription = searchParams.get('ai_sifu_subscription');
+	const intensiveMentorshipSubscription = searchParams.get('intensive_mentorship_subscription');
+	const qaConsultation = searchParams.get('qa_consultation');
+	const isIntensiveMentorship = intensiveMentorshipSubscription === 'true';
 
 	useEffect(() => {
 		const verifyPaymentAndEnroll = async () => {
-			if (sessionId && (courseId || resourceId || aiSifuSubscription)) {
+			if (sessionId && (courseId || resourceId || aiSifuSubscription || intensiveMentorshipSubscription || qaConsultation)) {
 				try {
 					// For AI Sifu subscriptions, manually activate since webhooks might not be working
 					if (aiSifuSubscription) {
@@ -42,8 +45,30 @@ const PaymentSuccessPage = () => {
 						} else {
 							console.error('Failed to activate AI Sifu subscription');
 						}
+					} else if (isIntensiveMentorship) {
+						// For intensive mentorship subscriptions, manually activate since webhooks might not be working
+						const response = await fetch(
+							`${import.meta.env.VITE_API_BASE_URL}/subscriptions/activate-intensive-mentorship`,
+							{
+								method: 'POST',
+								headers: {
+									'Content-Type': 'application/json',
+									Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+								},
+								body: JSON.stringify({
+									session_id: sessionId,
+								}),
+							}
+						);
+
+						if (response.ok) {
+							console.log('Intensive mentorship subscription activated successfully');
+							await refreshUserData();
+						} else {
+							console.error('Failed to activate intensive mentorship subscription');
+						}
 					} else {
-						// Verify payment and complete enrollment/access grant for courses/resources
+						// Verify payment and complete enrollment/access grant for courses/resources/Q&A consultations
 						const response = await fetch(
 							`${import.meta.env.VITE_API_BASE_URL}/stripe/verify-payment`,
 							{
@@ -56,6 +81,7 @@ const PaymentSuccessPage = () => {
 									session_id: sessionId,
 									...(courseId && { course_id: courseId }),
 									...(resourceId && { resource_id: resourceId }),
+									...(qaConsultation && { qa_consultation: qaConsultation }),
 								}),
 							}
 						);
@@ -78,7 +104,7 @@ const PaymentSuccessPage = () => {
 		// Add a small delay to ensure everything is ready
 		const loadingTimer = setTimeout(verifyPaymentAndEnroll, 1000);
 		return () => clearTimeout(loadingTimer);
-	}, [sessionId, courseId, resourceId, aiSifuSubscription, refreshUserData]);
+	}, [sessionId, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, refreshUserData]);
 
 	useEffect(() => {
 		if (!loading && countdown > 0) {
@@ -89,7 +115,19 @@ const PaymentSuccessPage = () => {
 			return () => clearTimeout(timer);
 		} else if (!loading && countdown === 0) {
 			// Redirect based on purchase type
-			if (aiSifuSubscription && courseId) {
+			if (isIntensiveMentorship && courseId) {
+				// Intensive mentorship - redirect back to the course they were viewing
+				navigate(`/app/course/${courseId}`);
+			} else if (isIntensiveMentorship) {
+				// Intensive mentorship without course context - go to dashboard
+				navigate('/app');
+			} else if (qaConsultation && courseId) {
+				// Q&A consultation - redirect back to the course they were viewing
+				navigate(`/app/course/${courseId}`);
+			} else if (qaConsultation) {
+				// Q&A consultation without course context - go to dashboard
+				navigate('/app');
+			} else if (aiSifuSubscription && courseId) {
 				// AI Sifu subscription - redirect back to the course they were in
 				navigate(`/app/course/${courseId}`);
 			} else if (aiSifuSubscription) {
@@ -103,7 +141,7 @@ const PaymentSuccessPage = () => {
 				navigate('/app/courses');
 			}
 		}
-	}, [countdown, loading, navigate, courseId, resourceId, aiSifuSubscription]);
+	}, [countdown, loading, navigate, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, isIntensiveMentorship]);
 
 	if (loading) {
 		return (
@@ -142,34 +180,60 @@ const PaymentSuccessPage = () => {
 					Payment Successful!
 				</h1>
 				<p className='text-gray-600 mb-6'>
-					Thank you for your purchase. You now have access to your {
-						aiSifuSubscription 
-							? 'AI Sifu subscription with 12 monthly questions'
-							: resourceId 
-								? 'premium resource' 
-								: 'course'
-					} content.
+					Thank you for your purchase. {
+						isIntensiveMentorship
+							? 'Your Intensive Mentorship subscription has been activated! You now have access to weekly 20-minute calls and unlimited questions.'
+							: qaConsultation === 'written_guidance'
+								? 'Your Written Guidance session has been booked! You can submit up to 5 questions and will receive a detailed written response within 72 hours.'
+							: qaConsultation === 'video_review'
+								? 'Your Video Practice Review has been booked! Submit your practice video and 3 questions to receive detailed video feedback within 72 hours.'
+							: qaConsultation === 'live_consultation'
+								? 'Your Live Consultation has been scheduled! We will contact you within 24 hours to confirm your 20-minute Zoom session.'
+							: qaConsultation
+								? 'Your Q&A consultation has been booked successfully.'
+								: `You now have access to your ${
+									aiSifuSubscription 
+										? 'AI Sifu subscription with 12 monthly questions'
+										: resourceId 
+											? 'premium resource' 
+											: 'course'
+								} content.`
+					}
 				</p>
 
 				<div className='bg-gray-50 rounded-lg p-4 mb-6'>
 					<div className='flex items-center justify-center gap-2 text-green-600 mb-2'>
-						{aiSifuSubscription ? <Bot className='w-5 h-5' /> : resourceId ? <FileText className='w-5 h-5' /> : <BookOpen className='w-5 h-5' />}
+						{isIntensiveMentorship ? <MessageSquare className='w-5 h-5' /> : qaConsultation ? <MessageSquare className='w-5 h-5' /> : aiSifuSubscription ? <Bot className='w-5 h-5' /> : resourceId ? <FileText className='w-5 h-5' /> : <BookOpen className='w-5 h-5' />}
 						<span className='font-medium'>
-							{aiSifuSubscription 
-								? 'AI Sifu Subscription Active' 
-								: resourceId 
-									? 'Resource Access Granted' 
-									: 'Course Access Granted'
+							{isIntensiveMentorship
+								? 'Intensive Mentorship Subscription Active'
+								: qaConsultation === 'written_guidance'
+									? 'Written Guidance Session Booked'
+								: qaConsultation === 'video_review'
+									? 'Video Practice Review Booked'
+								: qaConsultation === 'live_consultation'
+									? 'Live Consultation Scheduled'
+								: qaConsultation
+									? 'Q&A Consultation Booked'
+									: aiSifuSubscription 
+										? 'AI Sifu Subscription Active' 
+										: resourceId 
+											? 'Resource Access Granted' 
+											: 'Course Access Granted'
 							}
 						</span>
 					</div>
 					<p className='text-sm text-gray-600'>
 						You will be automatically redirected to your {
-							aiSifuSubscription 
+							isIntensiveMentorship
 								? (courseId ? 'course' : 'dashboard')
-								: resourceId 
-									? 'resources' 
-									: 'course'
+								: qaConsultation
+									? (courseId ? 'course' : 'dashboard')
+									: aiSifuSubscription 
+										? (courseId ? 'course' : 'dashboard')
+										: resourceId 
+											? 'resources' 
+											: 'course'
 						} in:
 					</p>
 				</div>
@@ -182,7 +246,15 @@ const PaymentSuccessPage = () => {
 				<div className='space-y-3'>
 					<button
 						onClick={() => {
-							if (aiSifuSubscription && courseId) {
+							if (isIntensiveMentorship && courseId) {
+								navigate(`/app/course/${courseId}`);
+							} else if (isIntensiveMentorship) {
+								navigate('/app');
+							} else if (qaConsultation && courseId) {
+								navigate(`/app/course/${courseId}`);
+							} else if (qaConsultation) {
+								navigate('/app');
+							} else if (aiSifuSubscription && courseId) {
 								navigate(`/app/course/${courseId}`);
 							} else if (aiSifuSubscription) {
 								navigate('/app');
@@ -196,11 +268,15 @@ const PaymentSuccessPage = () => {
 						}}
 						className='w-full px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
 					>
-						{aiSifuSubscription 
+						{isIntensiveMentorship 
 							? (courseId ? 'Continue with Course' : 'Go to Dashboard')
-							: resourceId 
-								? 'Go to Resources Now' 
-								: 'Go to Course Now'
+							: qaConsultation
+								? (courseId ? 'Continue with Course' : 'Go to Dashboard')
+								: aiSifuSubscription 
+									? (courseId ? 'Continue with Course' : 'Go to Dashboard')
+									: resourceId 
+										? 'Go to Resources Now' 
+										: 'Go to Course Now'
 						}
 					</button>
 

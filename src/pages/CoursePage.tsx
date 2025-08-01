@@ -12,6 +12,7 @@ import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import AiSifu from '../components/ai/AiSifu';
 import { CourseDescription } from '../components/admin/CourseEditor';
+import BookQAModal from '../components/modals/BookQAModal';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type { GuidedFeedbackQuestion, GuidedFeedbackResponse, FeedbackSession } from '../services/guidedFeedbackService';
@@ -43,6 +44,7 @@ const CoursePage = () => {
 	const [hasUserReviewed, setHasUserReviewed] = useState<boolean>(false);
 	const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
 	const [userReviewText, setUserReviewText] = useState<string>('');
+	const [showQAModal, setShowQAModal] = useState<boolean>(false);
 
 	// Guided feedback state
 	const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
@@ -639,21 +641,11 @@ const CoursePage = () => {
 									</div>
 								)}
 								<div className='flex-1'>
-									<div className='flex items-center justify-between'>
-										<div>
-											<h3 className='font-medium text-lg'>
-												{course.instructor}
-											</h3>
-											<p className='text-gray-500'>Lead Instructor</p>
-										</div>
-										{isEnrolled && course.isPublished && !isAdmin && hasModules && totalLessons > 0 && (
-											<button
-												onClick={() => setShowReviewModal(true)}
-												className='text-secondary-500 hover:text-secondary-600 italic text-sm transition-colors'
-											>
-												Leave Review
-											</button>
-										)}
+									<div>
+										<h3 className='font-medium text-lg'>
+											{course.instructor}
+										</h3>
+										<p className='text-gray-500'>Lead Instructor</p>
 									</div>
 								</div>
 							</div>
@@ -676,7 +668,24 @@ const CoursePage = () => {
 									</button>
 								</div>
 							) : isEnrolled ? (
-								<div className='text-center'></div>
+								<div className='text-center space-y-3'>
+									<button
+										onClick={() => setShowQAModal(true)}
+										className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+									>
+										Book Q&A Session
+									</button>
+									{course.isPublished && !isAdmin && hasModules && totalLessons > 0 && (
+										<div>
+											<button
+												onClick={() => setShowReviewModal(true)}
+												className='text-secondary-500 hover:text-secondary-600 text-sm transition-colors'
+											>
+												Leave Review
+											</button>
+										</div>
+									)}
+								</div>
 							) : (
 								<div className='text-center'>
 									<div className='mb-2'>
@@ -941,6 +950,17 @@ const CoursePage = () => {
 
 			{/* AI Sifu - Course-specific guidance */}
 			{user && !user.isAdmin && isEnrolled && course.isPublished && hasModules && totalLessons > 0 && <AiSifu />}
+
+			{/* Book Q&A Modal */}
+			<BookQAModal
+				isOpen={showQAModal}
+				onClose={() => setShowQAModal(false)}
+				courseId={courseId}
+				onSuccess={() => {
+					// Optionally refresh course data or show a success message
+					showToast('Q&A session booked successfully!', 'success');
+				}}
+			/>
 		</div>
 	);
 };

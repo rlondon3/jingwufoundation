@@ -177,9 +177,27 @@ const WorkshopsPage = () => {
 		const { bookings: dayBookings, classes: dayClasses } =
 			getAllEventsForDate(day);
 
+		// Always store the day's bookings for time slot filtering
+		setSelectedDayBookings(dayBookings);
+
+		// Clear selected time slot if it's no longer available
+		if (selectedTimeSlot && dayBookings.length > 0) {
+			const bookedTimes = dayBookings.map(booking => {
+				if (!booking || !booking.start_time) return null;
+				const startTime = new Date(booking.start_time);
+				// Convert to local time
+				const hours = startTime.getHours().toString().padStart(2, '0');
+				const minutes = startTime.getMinutes().toString().padStart(2, '0');
+				return `${hours}:${minutes}`;
+			}).filter(Boolean);
+			
+			if (bookedTimes.includes(selectedTimeSlot)) {
+				setSelectedTimeSlot('');
+			}
+		}
+
 		if (dayBookings.length > 0 || dayClasses.length > 0) {
 			// Show booking details modal with both bookings and classes
-			setSelectedDayBookings(dayBookings);
 			setShowBookingDetails(true);
 		} else {
 			// Show booking creation modal
@@ -192,16 +210,27 @@ const WorkshopsPage = () => {
 			return [];
 		}
 
-		const dateStr = new Date(currentYear, currentMonth, day)
-			.toISOString()
-			.split('T')[0];
+		// Create the target date for comparison
+		const targetDate = new Date(currentYear, currentMonth, day);
+		const targetDateStr = targetDate.toLocaleDateString();
 
 		return bookings.filter((booking) => {
-			if (!booking || !booking.start_time || !booking.status) {
+			if (!booking || !booking.start_time || !booking.status || !booking.appointment_type) {
 				return false;
 			}
+
+			// Only show real scheduled appointments (exclude async consultations)
+			const realScheduledTypes = ['workshop', 'private_class', 'live_consultation'];
+			if (!realScheduledTypes.includes(booking.appointment_type)) {
+				return false;
+			}
+			
+			// Use the same logic as admin dashboard - create Date object and compare local date strings
+			const bookingStartTime = new Date(booking.start_time);
+			const bookingDateStr = bookingStartTime.toLocaleDateString();
+			
 			return (
-				booking.start_time.split('T')[0] === dateStr &&
+				bookingDateStr === targetDateStr &&
 				booking.status !== 'cancelled'
 			);
 		});
@@ -240,6 +269,28 @@ const WorkshopsPage = () => {
 		const dayBookings = getBookingsForDate(day);
 		const dayClasses = getClassesForDate(day);
 		return { bookings: dayBookings, classes: dayClasses };
+	};
+
+	const getAvailableTimeSlots = () => {
+		if (!selectedDayBookings || !Array.isArray(selectedDayBookings)) {
+			return timeSlots;
+		}
+
+		const bookedTimes = selectedDayBookings.map(booking => {
+			if (!booking || !booking.start_time) return null;
+			const startTime = new Date(booking.start_time);
+			// Extract local time in 24-hour format to match timeSlots format
+			const hours = startTime.getHours().toString().padStart(2, '0');
+			const minutes = startTime.getMinutes().toString().padStart(2, '0');
+			return `${hours}:${minutes}`;
+		}).filter(Boolean);
+
+		console.log('Booked times:', bookedTimes);
+		console.log('Available slots before filtering:', timeSlots);
+		const availableSlots = timeSlots.filter(slot => !bookedTimes.includes(slot));
+		console.log('Available slots after filtering:', availableSlots);
+
+		return availableSlots;
 	};
 
 	const handleInputChange = (field: string, value: string | number) => {
@@ -291,6 +342,7 @@ const WorkshopsPage = () => {
 			setSelectedDate(null);
 			setEndDate(null);
 			setSelectedTimeSlot('');
+			setSelectedDayBookings([]);
 
 			// Reset form
 			setFormData({
@@ -381,9 +433,13 @@ const WorkshopsPage = () => {
 												className={`w-2 h-2 rounded-full ${
 													booking.appointment_type === 'workshop'
 														? 'bg-green-500'
-														: 'bg-purple-500'
+														: booking.appointment_type === 'private_class'
+														? 'bg-purple-500'
+														: booking.appointment_type === 'live_consultation'
+														? 'bg-red-500'
+														: 'bg-gray-500'
 												}`}
-												title={`Booking - ${booking.appointment_type}: ${booking.full_name}`}
+												title={`Booking - ${booking.appointment_type.replace('_', ' ')}: ${booking.full_name}`}
 											/>
 										) : null
 									)}
@@ -506,7 +562,7 @@ const WorkshopsPage = () => {
 							</div>
 
 							{/* Legend */}
-							<div className='mt-6 flex gap-6'>
+							<div className='mt-6 flex flex-wrap gap-4'>
 								<div className='flex items-center gap-2'>
 									<div className='w-3 h-3 rounded-full bg-green-500'></div>
 									<span className='text-sm text-gray-600'>
@@ -517,6 +573,12 @@ const WorkshopsPage = () => {
 									<div className='w-3 h-3 rounded-full bg-purple-500'></div>
 									<span className='text-sm text-gray-600'>
 										Private Class Booking
+									</span>
+								</div>
+								<div className='flex items-center gap-2'>
+									<div className='w-3 h-3 rounded-full bg-red-500'></div>
+									<span className='text-sm text-gray-600'>
+										Live Consultation
 									</span>
 								</div>
 								<div className='flex items-center gap-2'>
@@ -603,6 +665,7 @@ const WorkshopsPage = () => {
 								setShowBookingModal(false);
 								setSelectedDate(null);
 								setEndDate(null);
+								setSelectedDayBookings([]);
 							}
 						}}
 					>
@@ -622,6 +685,7 @@ const WorkshopsPage = () => {
 											setShowBookingModal(false);
 											setSelectedDate(null);
 											setEndDate(null);
+											setSelectedDayBookings([]);
 										}}
 										className='text-gray-400 hover:text-gray-600'
 									>
@@ -779,15 +843,20 @@ const WorkshopsPage = () => {
 											required
 										>
 											<option value=''>Select a time</option>
-											{timeSlots.map((time) => (
+											{getAvailableTimeSlots().map((time) => (
 												<option
 													key={time}
 													value={time}
 												>
-													{time}
+													{formatTime(time)}
 												</option>
 											))}
 										</select>
+										{selectedDayBookings && selectedDayBookings.length > 0 && (
+											<p className='text-sm text-amber-600 mt-1'>
+												⚠️ Some time slots are unavailable due to existing bookings
+											</p>
+										)}
 									</div>
 
 									{/* Duration */}
@@ -888,6 +957,7 @@ const WorkshopsPage = () => {
 												setShowBookingModal(false);
 												setSelectedDate(null);
 												setEndDate(null);
+												setSelectedDayBookings([]);
 											}}
 											className='flex-1 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors'
 										>
@@ -1113,7 +1183,11 @@ const WorkshopsPage = () => {
 																		className={`w-3 h-3 rounded-full ${
 																			booking.appointment_type === 'workshop'
 																				? 'bg-green-500'
-																				: 'bg-purple-500'
+																				: booking.appointment_type === 'private_class'
+																				? 'bg-purple-500'
+																				: booking.appointment_type === 'live_consultation'
+																				? 'bg-red-500'
+																				: 'bg-gray-500'
 																		}`}
 																	/>
 																	<span className='font-medium text-gray-900 capitalize'>
@@ -1172,14 +1246,7 @@ const WorkshopsPage = () => {
 																)}
 															</div>
 
-															{booking.notes && (
-																<div className='mt-3 pt-3 border-t border-gray-100'>
-																	<div className='text-gray-500 text-sm'>
-																		Notes
-																	</div>
-																	<div className='text-sm'>{booking.notes}</div>
-																</div>
-															)}
+															{/* Notes are private and not displayed on public workshop calendar */}
 														</div>
 													);
 												})}
@@ -1201,7 +1268,7 @@ const WorkshopsPage = () => {
 									<button
 										onClick={() => {
 											setShowBookingDetails(false);
-											setSelectedDayBookings([]);
+											// Don't clear selectedDayBookings - we need it for time slot filtering
 											setShowBookingModal(true);
 										}}
 										className='flex-1 px-4 py-2 btn-primary rounded-lg transition-colors'

@@ -55,15 +55,8 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 	const fetchBookings = async () => {
 		try {
 			setLoading(true);
-			// Get bookings for the next 30 days
-			const startDate = new Date().toISOString().split('T')[0];
-			const endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-				.toISOString()
-				.split('T')[0];
-			const allBookings = await bookingService.getBookingsByDateRange(
-				startDate,
-				endDate
-			);
+			// Get all bookings for admin view (includes all Q&A consultations)
+			const allBookings = await bookingService.getAllBookings();
 			setBookings(allBookings);
 		} catch (error) {
 			console.error('Error fetching bookings:', error);
@@ -237,7 +230,17 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 												className={`w-3 h-3 rounded-full ${
 													booking.appointment_type === 'workshop'
 														? 'bg-green-500'
-														: 'bg-purple-500'
+														: booking.appointment_type === 'private_class'
+														? 'bg-purple-500'
+														: booking.appointment_type === 'written_guidance'
+														? 'bg-blue-500'
+														: booking.appointment_type === 'video_review'
+														? 'bg-orange-500'
+														: booking.appointment_type === 'live_consultation'
+														? 'bg-red-500'
+														: booking.appointment_type === 'intensive_mentorship'
+														? 'bg-indigo-500'
+														: 'bg-gray-500'
 												}`}
 											/>
 											<span className='font-medium text-gray-900'>
@@ -418,6 +421,10 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 											>
 												<option value='workshop'>Workshop</option>
 												<option value='private_class'>Private Class</option>
+												<option value='written_guidance'>Written Q&A</option>
+												<option value='video_review'>Video Review</option>
+												<option value='live_consultation'>Live Consultation</option>
+												<option value='intensive_mentorship'>Intensive Mentorship</option>
 											</select>
 										</div>
 

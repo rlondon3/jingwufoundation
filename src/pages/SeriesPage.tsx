@@ -404,10 +404,12 @@ const SeriesPage = () => {
 															<div className='text-right'>
 																<div className='mb-2'>
 																	<span className='text-lg font-bold text-secondary-500'>
-																		{formatPrice(
-																			course.pricing.regular,
-																			course.pricing.currency
-																		)}
+																		{isEnrolled(course.id) || isCompleted(course.id) 
+																			? 'Purchased' 
+																			: formatPrice(
+																				course.pricing.regular,
+																				course.pricing.currency
+																			)}
 																	</span>
 																</div>
 																<button

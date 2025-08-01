@@ -2,11 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CourseCard from '../components/dashboard/CourseCard';
+import ConsultationCard from '../components/dashboard/ConsultationCard';
+import SubscriptionCard from '../components/dashboard/SubscriptionCard';
 import type { Course } from '../types';
 import newsService, { NewsItem } from '../services/newsService';
 import quotesData from '../data/quotes.json';
 import { useAuth } from '../contexts/AuthContext';
 import courseService from '../services/courseService';
+import bookingService, { Booking } from '../services/bookingService';
+import subscriptionService, { SubscriptionInfo } from '../services/subscriptionService';
 
 const StudentPage = () => {
 	const { user } = useAuth(); // Get user from AuthContext
@@ -20,6 +24,68 @@ const StudentPage = () => {
 	const [loadingNews, setLoadingNews] = useState(true);
 	const [currentNewsPage, setCurrentNewsPage] = useState(0);
 	const newsPerPage = 3;
+
+	// Q&A Bookings state
+	const [userBookings, setUserBookings] = useState<Booking[]>([]);
+	const [loadingBookings, setLoadingBookings] = useState(true);
+
+	// User subscriptions state
+	const [userSubscriptions, setUserSubscriptions] = useState<SubscriptionInfo[]>([]);
+	const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
+
+	// Fetch user's active subscriptions
+	const fetchUserSubscriptions = async () => {
+		if (!user?.id) {
+			setUserSubscriptions([]);
+			setLoadingSubscriptions(false);
+			return;
+		}
+
+		try {
+			setLoadingSubscriptions(true);
+			const subscriptions = await subscriptionService.getUserSubscriptions();
+			
+			// Filter for only active subscriptions
+			const activeSubscriptions = subscriptions.filter(sub => sub.status === 'active');
+			setUserSubscriptions(activeSubscriptions);
+		} catch (error) {
+			console.error('Error fetching user subscriptions:', error);
+			setUserSubscriptions([]);
+		} finally {
+			setLoadingSubscriptions(false);
+		}
+	};
+
+	// Fetch user's Q&A bookings
+	const fetchUserBookings = async () => {
+		if (!user?.id) {
+			setUserBookings([]);
+			setLoadingBookings(false);
+			return;
+		}
+
+		try {
+			setLoadingBookings(true);
+			const bookings = await bookingService.getUserBookings(parseInt(user.id));
+			
+			// Filter for Q&A bookings (not workshop/private_class) and future bookings only
+			const qaBookings = bookings.filter(booking => {
+				const isQABooking = ['written_guidance', 'video_review', 'live_consultation', 'intensive_mentorship'].includes(booking.appointment_type);
+				const bookingDate = new Date(booking.start_time);
+				const now = new Date();
+				const isFuture = bookingDate > now;
+				
+				return isQABooking && isFuture && booking.status !== 'cancelled';
+			});
+
+			setUserBookings(qaBookings);
+		} catch (error) {
+			console.error('Error fetching user bookings:', error);
+			setUserBookings([]);
+		} finally {
+			setLoadingBookings(false);
+		}
+	};
 
 	// Fetch courses and news from API
 	useEffect(() => {
@@ -45,7 +111,9 @@ const StudentPage = () => {
 		};
 
 		fetchData();
-	}, []);
+		fetchUserBookings(); // Also fetch user bookings
+		fetchUserSubscriptions(); // Also fetch user subscriptions
+	}, [user?.id]);
 
 	// Get user's current courses from AuthContext user data - fix type mismatch
 	const [userCourses, setUserCourses] = useState<Course[]>([]);
@@ -116,6 +184,7 @@ const StudentPage = () => {
 		}).format(date);
 	};
 
+
 	// Calculate pagination for news
 	const totalNewsPages = Math.ceil(newsData.length / newsPerPage);
 	const startIndex = currentNewsPage * newsPerPage;
@@ -159,6 +228,64 @@ const StudentPage = () => {
 
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
 					<div className='lg:col-span-2'>
+						{/* Active Subscriptions Section */}
+						{userSubscriptions.length > 0 && (
+							<div className='mb-8'>
+								<div className='flex items-center justify-between mb-6'>
+									<h2 className='text-xl font-semibold'>
+										{userSubscriptions.length === 1 ? 'Active Subscription' : 'Active Subscriptions'}
+									</h2>
+								</div>
+
+								{loadingSubscriptions && (
+									<div className='flex justify-center items-center h-32'>
+										<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500'></div>
+									</div>
+								)}
+
+								{!loadingSubscriptions && (
+									<div className='space-y-4'>
+										{userSubscriptions.map((subscription) => (
+											<SubscriptionCard
+												key={subscription.id}
+												subscription={subscription}
+												onSubscriptionUpdated={fetchUserSubscriptions}
+											/>
+										))}
+									</div>
+								)}
+							</div>
+						)}
+
+						{/* Q&A Bookings Section */}
+						{userBookings.length > 0 && (
+							<div className='mb-8'>
+								<div className='flex items-center justify-between mb-6'>
+									<h2 className='text-xl font-semibold'>
+										{userBookings.length === 1 ? 'Upcoming Q&A Session' : 'Upcoming Q&A Sessions'}
+									</h2>
+								</div>
+
+								{loadingBookings && (
+									<div className='flex justify-center items-center h-32'>
+										<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500'></div>
+									</div>
+								)}
+
+								{!loadingBookings && (
+									<div className='space-y-4'>
+										{userBookings.map((booking) => (
+											<ConsultationCard
+												key={booking.id}
+												booking={booking}
+												onBookingUpdated={fetchUserBookings}
+											/>
+										))}
+									</div>
+								)}
+							</div>
+						)}
+
 						<div className='mb-8'>
 							<div className='flex items-center justify-between mb-6'>
 								<h2 className='text-xl font-semibold'>

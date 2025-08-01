@@ -371,7 +371,9 @@ const CoursesPage = () => {
 												</div>
 												<div className='text-right'>
 													<div className='text-sm font-bold text-secondary-600'>
-														{formatPrice(course.pricing.regular, course.pricing.currency)}
+														{isEnrolled(course.id) || isCompleted(course.id) 
+															? 'Purchased' 
+															: formatPrice(course.pricing.regular, course.pricing.currency)}
 													</div>
 													<div className='text-xs text-gray-500 px-2 py-1 bg-gray-100 rounded'>
 														{course.skillLevel}

@@ -551,7 +551,7 @@ const StudentResourcesPage = () => {
                         <div className="absolute top-2 right-2">
                           {resource.user_has_access ? (
                             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                              ✓ Owned
+                              ✓ Purchased
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
