@@ -300,7 +300,9 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 
 	return (
 		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
-			<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto'>
+			<div className={`bg-white rounded-lg w-full max-h-[90vh] overflow-y-auto transition-all duration-300 ${
+				showPreview && formData.type === 'manual' ? 'max-w-[95vw]' : 'max-w-2xl'
+			}`}>
 				{alert && (
 					<div className='p-4'>
 						<Alert
@@ -323,10 +325,11 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					</button>
 				</div>
 
-				<form
-					onSubmit={handleSubmit}
-					className='p-4 space-y-4'
-				>
+				<div className={`${showPreview && formData.type === 'manual' ? 'flex gap-6' : ''}`}>
+					<form
+						onSubmit={handleSubmit}
+						className={`p-4 space-y-4 ${showPreview && formData.type === 'manual' ? 'flex-1' : ''}`}
+					>
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
 							Resource Type
@@ -420,33 +423,19 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 									{showPreview ? (
 										<>
 											<EyeOff className='w-4 h-4' />
-											Hide Preview
+											Hide Full Preview
 										</>
 									) : (
 										<>
 											<Eye className='w-4 h-4' />
-											Show Preview
+											Show Full Preview
 										</>
 									)}
 								</button>
+								<span className='text-xs text-gray-500'>
+									{showPreview ? 'Modal expanded to show full content' : 'Expands modal for side-by-side editing'}
+								</span>
 							</div>
-							{showPreview && (
-								<div className='mt-2 p-3 bg-blue-50 rounded-lg border border-blue-200'>
-									<h4 className='text-sm font-medium text-blue-900 mb-2'>Preview:</h4>
-									<div 
-										className='text-sm text-blue-800 prose prose-sm max-w-none overflow-hidden break-words'
-										style={{ 
-											maxHeight: '300px', 
-											overflowY: 'auto',
-											wordWrap: 'break-word',
-											overflowWrap: 'break-word'
-										}}
-										dangerouslySetInnerHTML={{ 
-											__html: formData.content || '<p class="text-gray-400">Content preview will appear here...</p>' 
-										}}
-									/>
-								</div>
-							)}
 						</div>
 					)}
 
@@ -704,6 +693,32 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 						</button>
 					</div>
 				</form>
+				
+					{/* Preview Panel - Only show for manual type */}
+					{showPreview && formData.type === 'manual' && (
+						<div className='flex-1 p-4 border-l border-gray-200'>
+							<div className='sticky top-4'>
+								<h4 className='text-sm font-medium text-gray-900 mb-3 flex items-center gap-2'>
+									<Eye className='w-4 h-4 text-blue-600' />
+									Live Preview
+								</h4>
+								<div className='bg-blue-50 rounded-lg border border-blue-200 p-4'>
+									<div 
+										className='bg-white p-4 rounded border text-sm prose prose-sm max-w-none overflow-auto'
+										style={{ 
+											maxHeight: '70vh',
+											wordWrap: 'break-word',
+											overflowWrap: 'break-word'
+										}}
+										dangerouslySetInnerHTML={{ 
+											__html: formData.content || '<p class="text-gray-400 italic">Content preview will appear here as you type...</p>' 
+										}}
+									/>
+								</div>
+							</div>
+						</div>
+					)}
+				</div>
 			</div>
 		</div>
 	);
