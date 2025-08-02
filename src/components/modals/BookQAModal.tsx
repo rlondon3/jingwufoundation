@@ -557,7 +557,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 																	{session.name}
 																</h4>
 																<span className='text-lg font-bold text-secondary-600'>
-																	${session.price}/session
+																	${session.price}{key === 'intensive_mentorship' ? '/month' : '/session'}
 																</span>
 															</div>
 															<p className='text-sm text-gray-600 mb-3'>
