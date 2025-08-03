@@ -186,6 +186,11 @@ const StudentList = ({
 		return userSignupDate < earlyAdopterCutoff;
 	};
 
+	// Helper function to check if user is not enrolled in any courses
+	const isNotEnrolled = (student: Student): boolean => {
+		return !student.enrolledCoursesDetails || student.enrolledCoursesDetails.length === 0;
+	};
+
 	// Helper function to get signup date for sorting and display
 	const getSignupDate = (student: Student): Date => {
 		const signupDate = student.created_at || student.signup_date;
@@ -442,6 +447,17 @@ const StudentList = ({
 											>
 												<Star className="w-3 h-3 fill-current" />
 												<span>Early Adopter</span>
+											</motion.div>
+										)}
+										{/* Not Enrolled Icon - Only visible to admins and not for admin users themselves */}
+										{isAdminView && isNotEnrolled(student) && student.role !== 'admin' && (
+											<motion.div
+												className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium"
+												title="Not Enrolled - No course enrollments"
+												whileHover={{ scale: 1.05 }}
+											>
+												<UserX className="w-3 h-3" />
+												<span>Not Enrolled</span>
 											</motion.div>
 										)}
 									</div>

@@ -73,19 +73,51 @@ export const MessageProvider = ({
 		}
 	}, []);
 
-	// Send a new message
+	// Send a new message with optimistic updates
 	const sendMessage = async (
 		recipientId: number,
 		text: string
 	): Promise<Message> => {
+		// Optimistic update - immediately add message to UI
+		const optimisticMessage: Message = {
+			id: Date.now(), // Temporary ID
+			conversation_id: 0, // Will be updated when server responds
+			sender_id: user!.id,
+			sender_name: user!.name,
+			text,
+			sent_at: new Date().toISOString(),
+			message_status: 'sending',
+		};
+
+		// Update conversations optimistically
+		setConversations(prev => prev.map(c => {
+			// Find conversation with this recipient
+			if (c.other_user?.id === recipientId) {
+				return { ...c, last_message: optimisticMessage };
+			}
+			return c;
+		}));
+
 		try {
 			const message = await messageService.sendMessage(recipientId, text);
-			// Small delay to allow database triggers to complete
-			setTimeout(async () => {
-				await Promise.all([refreshConversations(), refreshUnreadCount()]);
-			}, 100);
+			
+			// Update with real message from server
+			setConversations(prev => prev.map(c => {
+				if (c.other_user?.id === recipientId) {
+					return { ...c, last_message: message };
+				}
+				return c;
+			}));
+			
 			return message;
 		} catch (error) {
+			// Revert optimistic update on error  
+			setConversations(prev => prev.map(c => {
+				if (c.other_user?.id === recipientId) {
+					return { ...c, last_message: c.last_message?.id === optimisticMessage.id ? undefined : c.last_message };
+				}
+				return c;
+			}));
 			console.error('Failed to send message:', error);
 			throw error;
 		}
@@ -203,16 +235,52 @@ export const MessageProvider = ({
 		}
 	}, [user?.id]);
 
-	// Refresh unread count and conversations periodically (every 30 seconds)
+	// Server-Sent Events for real-time updates
 	useEffect(() => {
 		if (!user?.id) return;
 
-		const interval = setInterval(() => {
-			refreshUnreadCount();
-			refreshConversations();
-		}, 30000); // 30 seconds
+		const eventSource = new EventSource(`/api/messages/events/${user.id}`);
 
-		return () => clearInterval(interval);
+		eventSource.addEventListener('new-message', (event) => {
+			const data = JSON.parse(event.data);
+			// Update conversations with new message
+			setConversations(prev => {
+				const existingConv = prev.find(c => c.id === data.conversationId);
+				if (existingConv) {
+					// Update existing conversation
+					return prev.map(c => 
+						c.id === data.conversationId 
+							? { ...c, last_message: data.message, unread_count: c.unread_count + 1 }
+							: c
+					);
+				} else {
+					// Add new conversation
+					return [data.conversation, ...prev];
+				}
+			});
+			// Update unread count
+			setUnreadCount(prev => prev + 1);
+		});
+
+		eventSource.addEventListener('message-read', (event) => {
+			const data = JSON.parse(event.data);
+			// Update conversation unread count
+			setConversations(prev => prev.map(c => 
+				c.id === data.conversationId 
+					? { ...c, unread_count: 0 }
+					: c
+			));
+			// Update total unread count
+			setUnreadCount(prev => Math.max(0, prev - data.readCount));
+		});
+
+		eventSource.onerror = (error) => {
+			console.error('SSE connection error:', error);
+		};
+
+		return () => {
+			eventSource.close();
+		};
 	}, [user?.id]);
 
 	return (
