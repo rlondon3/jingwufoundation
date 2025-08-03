@@ -103,8 +103,32 @@ const PublicFooter = () => {
 						</ul>
 					</motion.div>
 					<motion.div variants={fadeInUp}>
-						<h3 className='font-semibold mb-4'>Follow Us</h3>
-						<ul className='flex gap-3'>
+						<h3 className='font-semibold mb-4 text-white'>Want your own version of this platform?</h3>
+						<div className='space-y-3'>
+							<p className='text-white/80'>
+								It was built by{' '}
+								<a
+									href='https://www.daviah.io'
+									target='_blank'
+									rel='noopener noreferrer'
+									className='text-white hover:text-red-400 transition-colors font-medium underline'
+								>
+									Daviah IO
+								</a>
+								{' '}— the tech partner behind this app.
+							</p>
+							<p className='text-white/60 text-sm'>Serious inquiries only.</p>
+						</div>
+					</motion.div>
+					<motion.div variants={fadeInUp}>
+						<h3 className='font-semibold mb-4'>Contact</h3>
+						<ul className='space-y-2'>
+							<li className='text-white/60'>Email: admin@jingwupai.org</li>
+							<li className='text-white/60'>Phone: (916) 707-4373</li>
+							<li className='text-white/60'>Location: Shasta Lake, CA</li>
+						</ul>
+						
+						<ul className='flex gap-3 mt-3'>
 							<li>
 								<a
 									href='https://www.facebook.com/jingwupai/'
@@ -135,14 +159,6 @@ const PublicFooter = () => {
 									<Youtube size={24} />
 								</a>
 							</li>
-						</ul>
-					</motion.div>
-					<motion.div variants={fadeInUp}>
-						<h3 className='font-semibold mb-4'>Contact</h3>
-						<ul className='space-y-2'>
-							<li className='text-white/60'>Email: admin@jingwupai.org</li>
-							<li className='text-white/60'>Phone: (916) 707-4373</li>
-							<li className='text-white/60'>Location: Shasta Lake, CA</li>
 						</ul>
 					</motion.div>
 				</div>

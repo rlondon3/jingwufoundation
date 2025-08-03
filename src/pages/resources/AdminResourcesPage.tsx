@@ -1,5 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Pencil, Trash2, FileText, Video, Music, BookOpen } from 'lucide-react';
+import { 
+  Plus, 
+  Pencil, 
+  Trash2, 
+  FileText, 
+  Video, 
+  Music, 
+  BookOpen,
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  Eye
+} from 'lucide-react';
 import ResourceEditor from '../../components/resources/ResourceEditor';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Alert from '../../components/ui/Alert';
@@ -11,6 +24,19 @@ const AdminResourcesPage = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [showEditor, setShowEditor] = useState(false);
 	const [editingResource, setEditingResource] = useState<Resource | null>(null);
+	
+	// Pagination
+	const [currentPage, setCurrentPage] = useState(1);
+	const [resourcesPerPage] = useState(10);
+	
+	// Search and filtering
+	const [searchTerm, setSearchTerm] = useState('');
+	const [typeFilter, setTypeFilter] = useState<string>('all');
+	const [statusFilter, setStatusFilter] = useState<string>('all');
+	
+	// View modal
+	const [showViewModal, setShowViewModal] = useState(false);
+	const [viewingResource, setViewingResource] = useState<Resource | null>(null);
 	const [deleteDialog, setDeleteDialog] = useState<{
 		isOpen: boolean;
 		resourceId: number | null;
@@ -133,19 +159,87 @@ const AdminResourcesPage = () => {
 		setDeleteDialog({ isOpen: false, resourceId: null, resourceTitle: '' });
 	};
 
+	// Filter resources based on search and filters
+	const filteredResources = resources.filter(resource => {
+		const matchesSearch = resource.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			resource.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			resource.description?.toLowerCase().includes(searchTerm.toLowerCase());
+		
+		const matchesType = typeFilter === 'all' || resource.type === typeFilter;
+		
+		const matchesStatus = statusFilter === 'all' || 
+			(statusFilter === 'published' && resource.is_published) ||
+			(statusFilter === 'draft' && !resource.is_published) ||
+			(statusFilter === 'addon' && resource.is_add_on);
+		
+		return matchesSearch && matchesType && matchesStatus;
+	}).sort((a, b) => {
+		// Sort priority: add-ons first, then by creation date (newest first), PDFs last
+		if (a.is_add_on && !b.is_add_on) return -1;
+		if (!a.is_add_on && b.is_add_on) return 1;
+		
+		// If both are add-ons or both are not add-ons, sort by type (PDFs last)
+		if (a.type === 'pdf' && b.type !== 'pdf') return 1;
+		if (a.type !== 'pdf' && b.type === 'pdf') return -1;
+		
+		// Finally sort by creation date (newest first)
+		return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+	});
+
+	// Pagination
+	const indexOfLastResource = currentPage * resourcesPerPage;
+	const indexOfFirstResource = indexOfLastResource - resourcesPerPage;
+	const currentResources = filteredResources.slice(indexOfFirstResource, indexOfLastResource);
+	const totalPages = Math.ceil(filteredResources.length / resourcesPerPage);
+
+	const handlePageChange = (pageNumber: number) => {
+		setCurrentPage(pageNumber);
+	};
+
+	const handleView = (resource: Resource) => {
+		setViewingResource(resource);
+		setShowViewModal(true);
+	};
+
 	const getResourceIcon = (type: string) => {
 		switch (type) {
 			case 'blog':
-				return <FileText className='w-5 h-5 text-blue-500' />;
+				return <FileText className='w-4 h-4 text-blue-600' />;
 			case 'manual':
-				return <BookOpen className='w-5 h-5 text-amber-500' />;
+				return <BookOpen className='w-4 h-4 text-amber-600' />;
 			case 'video':
-				return <Video className='w-5 h-5 text-red-500' />;
+				return <Video className='w-4 h-4 text-red-600' />;
 			case 'audio':
-				return <Music className='w-5 h-5 text-purple-500' />;
+				return <Music className='w-4 h-4 text-purple-600' />;
+			case 'pdf':
+				return <FileText className='w-4 h-4 text-gray-600' />;
 			default:
-				return null;
+				return <FileText className='w-4 h-4 text-gray-400' />;
 		}
+	};
+
+	const getTypeBadge = (type: string) => {
+		const colors = {
+			blog: 'bg-blue-100 text-blue-800',
+			video: 'bg-red-100 text-red-800',
+			audio: 'bg-purple-100 text-purple-800',
+			manual: 'bg-amber-100 text-amber-800',
+			pdf: 'bg-gray-100 text-gray-800'
+		};
+
+		const labels = {
+			blog: 'Article',
+			video: 'Video',
+			audio: 'Audio',
+			manual: 'Manual',
+			pdf: 'PDF (AI)'
+		};
+
+		return (
+			<span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[type as keyof typeof colors] || colors.blog}`}>
+				{labels[type as keyof typeof labels] || type}
+			</span>
+		);
 	};
 
 	if (loading) {
@@ -180,117 +274,387 @@ const AdminResourcesPage = () => {
 
 	return (
 		<div className='p-6'>
-			<div className='max-w-6xl mx-auto'>
-				<div className='flex items-center justify-between mb-8'>
-					<h1 className='text-2xl font-bold'>Resources Management</h1>
+			<div className='max-w-7xl mx-auto'>
+				{/* Header */}
+				<div className='flex items-center justify-between mb-6'>
+					<div>
+						<h1 className='text-2xl font-bold text-gray-900'>Resources Management</h1>
+						<p className='text-gray-600 mt-1'>
+							Manage student learning resources and AI Sifu knowledge base
+						</p>
+					</div>
 					<button
 						onClick={() => {
 							setEditingResource(null);
 							setShowEditor(true);
 						}}
-						className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
+						className='flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-primary-400 transition-colors'
 					>
-						<Plus className='w-5 h-5' />
+						<Plus className='w-4 h-4' />
 						Add Resource
 					</button>
 				</div>
 
-				<div className='grid grid-cols-1 gap-4'>
-					{Array.isArray(resources) && resources.length > 0 ? (
-						resources.map((resource) => (
-							<div
-								key={resource.id}
-								className='bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between'
-							>
-								<div className='flex items-center gap-4'>
-									{getResourceIcon(resource.type)}
-									<div>
-										<h3 className='font-medium'>{resource.title}</h3>
-										<p className='text-sm text-gray-500'>
-											Added by {resource.author} on{' '}
-											{new Date(resource.created_at).toLocaleDateString()}
-										</p>
-										{resource.is_add_on && (
-											<span className='inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 mt-1'>
-												💎 Premium - ${resource.price}
-											</span>
-										)}
-									</div>
-								</div>
-
-								<div className='flex items-center gap-2'>
-									<button
-										onClick={() => {
-											setEditingResource(resource);
-											setShowEditor(true);
-										}}
-										className='p-2 text-gray-400 hover:text-secondary-500 transition-colors'
-									>
-										<Pencil className='w-5 h-5' />
-									</button>
-									<button
-										onClick={() => handleDelete(resource)}
-										className='p-2 text-gray-400 hover:text-red-500 transition-colors'
-									>
-										<Trash2 className='w-5 h-5' />
-									</button>
-								</div>
+				{/* Search and Filters */}
+				<div className='bg-white rounded-lg border border-gray-200 p-4 mb-6'>
+					<div className='flex flex-col lg:flex-row gap-4'>
+						{/* Search */}
+						<div className='flex-1'>
+							<div className='relative'>
+								<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
+								<input
+									type='text'
+									placeholder='Search resources...'
+									value={searchTerm}
+									onChange={(e) => setSearchTerm(e.target.value)}
+									className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+								/>
 							</div>
-						))
-					) : (
-						<div className='text-center py-12 bg-white rounded-lg border border-gray-200'>
-							<FileText className='w-12 h-12 text-gray-400 mx-auto mb-4' />
-							<h3 className='text-lg font-medium text-gray-900 mb-2'>No resources yet</h3>
-							<p className='text-gray-500 mb-4'>Get started by creating your first resource.</p>
-							<button
-								onClick={() => {
-									setEditingResource(null);
-									setShowEditor(true);
-								}}
-								className='inline-flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
+						</div>
+
+						{/* Type Filter */}
+						<div className='lg:w-48'>
+							<select
+								value={typeFilter}
+								onChange={(e) => setTypeFilter(e.target.value)}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
 							>
-								<Plus className='w-5 h-5' />
-								Add Resource
-							</button>
+								<option value='all'>All Types</option>
+								<option value='blog'>Articles</option>
+								<option value='video'>Videos</option>
+								<option value='audio'>Audio</option>
+								<option value='manual'>Manuals</option>
+								<option value='pdf'>PDF (AI Sifu)</option>
+							</select>
+						</div>
+
+						{/* Status Filter */}
+						<div className='lg:w-48'>
+							<select
+								value={statusFilter}
+								onChange={(e) => setStatusFilter(e.target.value)}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+							>
+								<option value='all'>All Status</option>
+								<option value='published'>Published</option>
+								<option value='draft'>Draft</option>
+								<option value='addon'>Add-ons</option>
+							</select>
+						</div>
+					</div>
+				</div>
+
+				{/* Results Summary */}
+				<div className='flex items-center justify-between mb-4'>
+					<p className='text-sm text-gray-600'>
+						Showing {indexOfFirstResource + 1} to {Math.min(indexOfLastResource, filteredResources.length)} of {filteredResources.length} resources
+					</p>
+					<div className='text-sm text-gray-500'>
+						Total: {resources.length} resources
+					</div>
+				</div>
+
+				{/* Resources Table */}
+				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
+					<div className='overflow-x-auto'>
+						<table className='w-full'>
+							<thead className='bg-gray-50'>
+								<tr>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Resource
+									</th>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Type
+									</th>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Author
+									</th>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Status
+									</th>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Created
+									</th>
+									<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										Actions
+									</th>
+								</tr>
+							</thead>
+							<tbody className='bg-white divide-y divide-gray-200'>
+								{currentResources.map((resource) => (
+									<tr
+										key={resource.id}
+										className='hover:bg-gray-50'
+									>
+										<td className='px-6 py-4'>
+											<div className='flex items-start'>
+												<div className='flex-shrink-0 mr-3'>
+													{getResourceIcon(resource.type)}
+												</div>
+												<div>
+													<div className='text-sm font-medium text-gray-900'>
+														{resource.title}
+													</div>
+													{resource.description && (
+														<div className='text-sm text-gray-500 mt-1 max-w-xs truncate'>
+															{resource.description}
+														</div>
+													)}
+												</div>
+											</div>
+										</td>
+										<td className='px-6 py-4'>
+											{getTypeBadge(resource.type)}
+										</td>
+										<td className='px-6 py-4 text-sm text-gray-900'>
+											{resource.author}
+										</td>
+										<td className='px-6 py-4'>
+											<div className='flex flex-col gap-1'>
+												<span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+													resource.is_published 
+														? 'bg-green-100 text-green-800' 
+														: 'bg-yellow-100 text-yellow-800'
+												}`}>
+													{resource.is_published ? 'Published' : 'Draft'}
+												</span>
+												{resource.is_add_on && (
+													<span className='inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800'>
+														Add-on ${resource.price}
+													</span>
+												)}
+											</div>
+										</td>
+										<td className='px-6 py-4 text-sm text-gray-500'>
+											{new Date(resource.created_at).toLocaleDateString()}
+										</td>
+										<td className='px-6 py-4'>
+											<div className='flex items-center gap-2'>
+												<button
+													onClick={() => handleView(resource)}
+													className='p-1 text-gray-400 hover:text-primary-600 transition-colors'
+													title='View'
+												>
+													<Eye className='w-4 h-4' />
+												</button>
+												<button
+													onClick={() => {
+														setEditingResource(resource);
+														setShowEditor(true);
+													}}
+													className='p-1 text-gray-400 hover:text-secondary-500 transition-colors'
+													title='Edit'
+												>
+													<Pencil className='w-4 h-4' />
+												</button>
+												<button
+													onClick={() => handleDelete(resource)}
+													className='p-1 text-gray-400 hover:text-red-600 transition-colors'
+													title='Delete'
+												>
+													<Trash2 className='w-4 h-4' />
+												</button>
+											</div>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+
+					{/* Empty State */}
+					{currentResources.length === 0 && (
+						<div className='text-center py-12'>
+							<div className='text-gray-500 mb-4'>
+								{filteredResources.length === 0 ? 'No resources found' : 'No resources on this page'}
+							</div>
+							{searchTerm || typeFilter !== 'all' || statusFilter !== 'all' ? (
+								<button
+									onClick={() => {
+										setSearchTerm('');
+										setTypeFilter('all');
+										setStatusFilter('all');
+										setCurrentPage(1);
+									}}
+									className='text-primary-600 hover:text-primary-700 text-sm'
+								>
+									Clear filters
+								</button>
+							) : (
+								<button
+									onClick={() => {
+										setEditingResource(null);
+										setShowEditor(true);
+									}}
+									className='inline-flex items-center gap-2 bg-primary-800 text-white px-4 py-2 rounded-lg hover:bg-primary-400 transition-colors'
+								>
+									<Plus className='w-4 h-4' />
+									Add Resource
+								</button>
+							)}
 						</div>
 					)}
 				</div>
 
-				{showEditor && (
-					<ResourceEditor
-						resource={editingResource}
-						onSave={handleSave}
-						onClose={() => {
-							setShowEditor(false);
-							setEditingResource(null);
-						}}
-					/>
-				)}
+				{/* Pagination */}
+				{totalPages > 1 && (
+					<div className='flex items-center justify-between mt-6'>
+						<div className='text-sm text-gray-600'>
+							Page {currentPage} of {totalPages}
+						</div>
+						
+						<div className='flex items-center gap-2'>
+							<button
+								onClick={() => handlePageChange(currentPage - 1)}
+								disabled={currentPage === 1}
+								className='flex items-center gap-1 px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
+							>
+								<ChevronLeft className='w-4 h-4' />
+								Previous
+							</button>
 
-				{/* Resource Delete Dialog */}
-				<ConfirmDialog
-					isOpen={deleteDialog.isOpen}
-					title='Delete Resource'
-					message={`Are you sure you want to delete "${deleteDialog.resourceTitle}"? This action cannot be undone.`}
-					confirmText='Delete'
-					cancelText='Cancel'
-					variant='danger'
-					onConfirm={confirmDelete}
-					onCancel={cancelDelete}
-				/>
+							{/* Page Numbers */}
+							<div className='flex items-center gap-1'>
+								{Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+									let pageNum;
+									if (totalPages <= 5) {
+										pageNum = i + 1;
+									} else if (currentPage <= 3) {
+										pageNum = i + 1;
+									} else if (currentPage >= totalPages - 2) {
+										pageNum = totalPages - 4 + i;
+									} else {
+										pageNum = currentPage - 2 + i;
+									}
 
-				{/* Alert */}
-				{alert.isOpen && (
-					<div className='fixed top-4 right-4 z-50 max-w-md'>
-						<Alert
-							type={alert.type}
-							title={alert.title}
-							message={alert.message}
-							onClose={() => setAlert({ ...alert, isOpen: false })}
-						/>
+									return (
+										<button
+											key={pageNum}
+											onClick={() => handlePageChange(pageNum)}
+											className={`px-3 py-2 text-sm rounded-lg ${
+												pageNum === currentPage
+													? 'bg-primary-600 text-white'
+													: 'border border-gray-300 hover:bg-gray-50'
+											}`}
+										>
+											{pageNum}
+										</button>
+									);
+								})}
+							</div>
+
+							<button
+								onClick={() => handlePageChange(currentPage + 1)}
+								disabled={currentPage === totalPages}
+								className='flex items-center gap-1 px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
+							>
+								Next
+								<ChevronRight className='w-4 h-4' />
+							</button>
+						</div>
 					</div>
 				)}
 			</div>
+
+			{/* Modals and Dialogs */}
+			{showEditor && (
+				<ResourceEditor
+					resource={editingResource}
+					onSave={handleSave}
+					onClose={() => {
+						setShowEditor(false);
+						setEditingResource(null);
+					}}
+				/>
+			)}
+
+			{/* Resource Delete Dialog */}
+			<ConfirmDialog
+				isOpen={deleteDialog.isOpen}
+				title='Delete Resource'
+				message={`Are you sure you want to delete "${deleteDialog.resourceTitle}"? This action cannot be undone.`}
+				confirmText='Delete'
+				cancelText='Cancel'
+				variant='danger'
+				onConfirm={confirmDelete}
+				onCancel={cancelDelete}
+			/>
+
+			{/* View Modal */}
+			{showViewModal && viewingResource && (
+				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
+					<div className='bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto'>
+						<div className='flex items-center justify-between mb-4'>
+							<h2 className='text-xl font-bold'>View Resource</h2>
+							<button
+								onClick={() => setShowViewModal(false)}
+								className='p-2 hover:bg-gray-100 rounded-lg transition-colors'
+							>
+								×
+							</button>
+						</div>
+						<div className='space-y-4'>
+							<div>
+								<label className='block text-sm font-medium text-gray-700'>Title</label>
+								<p className='text-gray-900'>{viewingResource.title}</p>
+							</div>
+							<div>
+								<label className='block text-sm font-medium text-gray-700'>Type</label>
+								<div className='mt-1'>{getTypeBadge(viewingResource.type)}</div>
+							</div>
+							<div>
+								<label className='block text-sm font-medium text-gray-700'>Author</label>
+								<p className='text-gray-900'>{viewingResource.author}</p>
+							</div>
+							{viewingResource.description && (
+								<div>
+									<label className='block text-sm font-medium text-gray-700'>Description</label>
+									<p className='text-gray-900'>{viewingResource.description}</p>
+								</div>
+							)}
+							<div>
+								<label className='block text-sm font-medium text-gray-700'>Status</label>
+								<div className='flex gap-2 mt-1'>
+									<span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+										viewingResource.is_published 
+											? 'bg-green-100 text-green-800' 
+											: 'bg-yellow-100 text-yellow-800'
+									}`}>
+										{viewingResource.is_published ? 'Published' : 'Draft'}
+									</span>
+									{viewingResource.is_add_on && (
+										<span className='inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800'>
+											Add-on ${viewingResource.price}
+										</span>
+									)}
+								</div>
+							</div>
+							<div>
+								<label className='block text-sm font-medium text-gray-700'>Created</label>
+								<p className='text-gray-900'>{new Date(viewingResource.created_at).toLocaleDateString()}</p>
+							</div>
+							{viewingResource.updated_at && (
+								<div>
+									<label className='block text-sm font-medium text-gray-700'>Last Updated</label>
+									<p className='text-gray-900'>{new Date(viewingResource.updated_at).toLocaleDateString()}</p>
+								</div>
+							)}
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Alert */}
+			{alert.isOpen && (
+				<div className='fixed top-4 right-4 z-50 max-w-md'>
+					<Alert
+						type={alert.type}
+						title={alert.title}
+						message={alert.message}
+						onClose={() => setAlert({ ...alert, isOpen: false })}
+					/>
+				</div>
+			)}
 		</div>
 	);
 };

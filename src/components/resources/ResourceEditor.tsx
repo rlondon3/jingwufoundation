@@ -12,7 +12,7 @@ interface ResourceEditorProps {
 }
 
 interface FormData {
-	type: 'blog' | 'video' | 'audio' | 'manual';
+	type: 'blog' | 'video' | 'audio' | 'manual' | 'pdf';
 	title: string;
 	content: string;
 	description: string;
@@ -31,6 +31,15 @@ interface FormData {
 	updated_at?: string;
 	related_courses?: number[];
 	view_count?: number;
+	
+	// PDF-specific fields for AI Sifu management
+	file_path: string;
+	ai_category: string;
+	term_normalizers: string;
+	content_tags: string;
+	ai_summary: string;
+	difficulty_level: 'beginner' | 'intermediate' | 'advanced';
+	is_public: boolean;
 }
 
 const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
@@ -39,6 +48,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 	const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 	const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 	const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+	const [isUploadingPdf, setIsUploadingPdf] = useState(false);
 	const [alert, setAlert] = useState<AlertProps | null>(null);
 	const [showPreview, setShowPreview] = useState(false);
 	const [formData, setFormData] = useState<FormData>({
@@ -55,6 +65,15 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		is_add_on: false,
 		price: '',
 		relatedCourses: [],
+		
+		// PDF-specific fields
+		file_path: '',
+		ai_category: '',
+		term_normalizers: '',
+		content_tags: '',
+		ai_summary: '',
+		difficulty_level: 'beginner' as const,
+		is_public: false, // PDFs are always AI Sifu only, always published for AI
 	});
 
 	// Load courses on component mount
@@ -108,6 +127,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				audio_url: resource.audio_url || '',
 				thumbnail: resource.thumbnail || '',
 				duration: resource.duration || '',
+				is_published: resource.type === 'pdf' ? true : resource.is_published,
 				is_add_on: resource.is_add_on || false,
 				price: resource.price ? resource.price.toString() : '',
 				// Map API format to form format - handle null values from array_agg
@@ -116,6 +136,15 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					resource.related_courses && resource.related_courses[0] !== null
 						? convertCourseIdsToForm(resource.related_courses)
 						: [],
+				
+				// PDF-specific fields with defaults
+				file_path: resource.file_path || '',
+				ai_category: resource.ai_category || '',
+				term_normalizers: resource.term_normalizers || '',
+				content_tags: Array.isArray(resource.content_tags) ? resource.content_tags.join(', ') : (resource.content_tags || ''),
+				ai_summary: resource.ai_summary || '',
+				difficulty_level: resource.difficulty_level || 'beginner',
+				is_public: resource.type === 'pdf' ? false : (resource.is_public !== undefined ? resource.is_public : true),
 			});
 		}
 	}, [resource]);
@@ -126,6 +155,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		const {
 			relatedCourses,
 			price,
+			content_tags,
 			id,
 			created_at,
 			updated_at,
@@ -135,10 +165,15 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		} = formData;
 		const apiData: Partial<Resource> = {
 			...resourceData,
-			// Convert string price back to number for API
-			price: price ? parseFloat(price) : undefined,
 			// Convert string course IDs back to numbers for API
 			related_courses: convertCourseIdsToApi(relatedCourses),
+			// Convert comma-separated tags to array for PDF resources
+			content_tags: content_tags ? content_tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : [],
+			// PDFs are always AI Sifu only, never public, always published, never add-ons
+			is_public: resourceData.type === 'pdf' ? false : resourceData.is_public,
+			is_published: resourceData.type === 'pdf' ? true : resourceData.is_published,
+			is_add_on: resourceData.type === 'pdf' ? false : resourceData.is_add_on,
+			price: resourceData.type === 'pdf' ? null : (price ? parseFloat(price) : undefined),
 		};
 		onSave(apiData);
 	};
@@ -290,6 +325,56 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		}
 	};
 
+	const handlePdfUpload = () => {
+		// @ts-ignore
+		if (window.cloudinary) {
+			setIsUploadingPdf(true);
+			// @ts-ignore
+			window.cloudinary
+				.createUploadWidget(
+					{
+						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						sources: ['local'],
+						multiple: false,
+						maxFileSize: 50000000, // 50MB
+						clientAllowedFormats: ['pdf'],
+						resourceType: 'raw', // Use 'raw' for PDF files in Cloudinary
+						folder: 'aiPDFS', // Store PDFs in separate folder for AI Sifu
+					},
+					(error: any, result: any) => {
+						if (!error && result && result.event === 'success') {
+							const uploadedPdfUrl = result.info.secure_url;
+							setFormData({ ...formData, file_path: uploadedPdfUrl });
+							setAlert({
+								type: 'success',
+								title: 'Upload Successful',
+								message: 'PDF uploaded successfully!',
+								onClose: () => setAlert(null),
+							});
+						} else if (error) {
+							setAlert({
+								type: 'error',
+								title: 'Upload Failed',
+								message: error.message || 'Upload failed',
+								onClose: () => setAlert(null),
+							});
+						}
+						setIsUploadingPdf(false);
+					}
+				)
+				.open();
+		} else {
+			setAlert({
+				type: 'error',
+				title: 'Widget Not Loaded',
+				message: 'Upload widget is not ready. Please try again.',
+				onClose: () => setAlert(null),
+			});
+			setIsUploadingPdf(false);
+		}
+	};
+
 	const handleCourseToggle = (courseId: string) => {
 		const updatedCourses = formData.relatedCourses.includes(courseId)
 			? formData.relatedCourses.filter((id) => id !== courseId)
@@ -339,7 +424,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 							onChange={(e) =>
 								setFormData({
 									...formData,
-									type: e.target.value as 'blog' | 'video' | 'audio' | 'manual',
+									type: e.target.value as 'blog' | 'video' | 'audio' | 'manual' | 'pdf',
 								})
 							}
 							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
@@ -348,6 +433,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 							<option value='manual'>Manual (Ebook)</option>
 							<option value='video'>Video</option>
 							<option value='audio'>Audio</option>
+							<option value='pdf'>PDF (AI Sifu)</option>
 						</select>
 					</div>
 
@@ -511,6 +597,138 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 						</div>
 					)}
 
+					{formData.type === 'pdf' && (
+						<>
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									PDF File
+								</label>
+								<div className='flex gap-2'>
+									<input
+										type='url'
+										value={formData.file_path}
+										onChange={(e) =>
+											setFormData({ ...formData, file_path: e.target.value })
+										}
+										className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+										placeholder='https://example.com/document.pdf or upload PDF'
+									/>
+									<div className='relative'>
+										<button
+											type='button'
+											onClick={handlePdfUpload}
+											className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
+												isUploadingPdf ? 'opacity-50 cursor-not-allowed' : ''
+											}`}
+											disabled={isUploadingPdf}
+										>
+											<Upload className='w-5 h-5' />
+										</button>
+									</div>
+								</div>
+								{isUploadingPdf && (
+									<p className='text-sm text-blue-600 mt-1'>
+										Opening upload widget...
+									</p>
+								)}
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									AI Category
+								</label>
+								<select
+									value={formData.ai_category}
+									onChange={(e) =>
+										setFormData({ ...formData, ai_category: e.target.value })
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								>
+									<option value=''>Select Category</option>
+									<option value='martial-arts'>Martial Arts</option>
+									<option value='philosophy'>Philosophy</option>
+									<option value='meditation'>Meditation</option>
+									<option value='forms'>Forms & Techniques</option>
+									<option value='history'>History</option>
+									<option value='theory'>Theory</option>
+									<option value='practice'>Practice</option>
+								</select>
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									Difficulty Level
+								</label>
+								<select
+									value={formData.difficulty_level}
+									onChange={(e) =>
+										setFormData({ ...formData, difficulty_level: e.target.value as 'beginner' | 'intermediate' | 'advanced' })
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								>
+									<option value='beginner'>Beginner</option>
+									<option value='intermediate'>Intermediate</option>
+									<option value='advanced'>Advanced</option>
+								</select>
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									Content Tags
+								</label>
+								<input
+									type='text'
+									value={formData.content_tags}
+									onChange={(e) =>
+										setFormData({ ...formData, content_tags: e.target.value })
+									}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+									placeholder='fighting, stance, meditation (comma-separated)'
+								/>
+								<p className='text-xs text-gray-500 mt-1'>
+									Add tags separated by commas for AI content categorization
+								</p>
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									AI Summary
+								</label>
+								<textarea
+									value={formData.ai_summary}
+									onChange={(e) =>
+										setFormData({ ...formData, ai_summary: e.target.value })
+									}
+									rows={3}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+									placeholder='Brief summary for AI context...'
+								/>
+								<p className='text-xs text-gray-500 mt-1'>
+									Summary to help AI understand and reference this content
+								</p>
+							</div>
+
+							<div>
+								<label className='block text-sm font-medium text-gray-700 mb-1'>
+									Term Normalizers
+								</label>
+								<textarea
+									value={formData.term_normalizers}
+									onChange={(e) =>
+										setFormData({ ...formData, term_normalizers: e.target.value })
+									}
+									rows={3}
+									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+									placeholder='{"kung fu": "gong fu", "chi": "qi", "form": ["kata", "taolu"]}'
+								/>
+								<p className='text-xs text-gray-500 mt-1'>
+									JSON mapping of terms for AI processing (alternative names, translations)
+								</p>
+							</div>
+
+						</>
+					)}
+
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
 							Author
@@ -540,39 +758,41 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 						/>
 					</div>
 
-					<div>
-						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Thumbnail URL
-						</label>
-						<div className='flex gap-2'>
-							<input
-								type='url'
-								value={formData.thumbnail}
-								onChange={(e) =>
-									setFormData({ ...formData, thumbnail: e.target.value })
-								}
-								className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
-								placeholder='https://example.com/thumbnail.jpg or upload image'
-							/>
-							<div className='relative'>
-								<button
-									type='button'
-									onClick={handleThumbnailUpload}
-									className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
-										isUploadingThumbnail ? 'opacity-50 cursor-not-allowed' : ''
-									}`}
-									disabled={isUploadingThumbnail}
-								>
-									<Upload className='w-5 h-5' />
-								</button>
+					{formData.type !== 'pdf' && (
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>
+								Thumbnail URL
+							</label>
+							<div className='flex gap-2'>
+								<input
+									type='url'
+									value={formData.thumbnail}
+									onChange={(e) =>
+										setFormData({ ...formData, thumbnail: e.target.value })
+									}
+									className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+									placeholder='https://example.com/thumbnail.jpg or upload image'
+								/>
+								<div className='relative'>
+									<button
+										type='button'
+										onClick={handleThumbnailUpload}
+										className={`flex items-center justify-center w-10 h-10 bg-secondary-500 text-white rounded-lg cursor-pointer hover:bg-secondary-600 transition-colors ${
+											isUploadingThumbnail ? 'opacity-50 cursor-not-allowed' : ''
+										}`}
+										disabled={isUploadingThumbnail}
+									>
+										<Upload className='w-5 h-5' />
+									</button>
+								</div>
 							</div>
+							{isUploadingThumbnail && (
+								<p className='text-sm text-blue-600 mt-1'>
+									Opening upload widget...
+								</p>
+							)}
 						</div>
-						{isUploadingThumbnail && (
-							<p className='text-sm text-blue-600 mt-1'>
-								Opening upload widget...
-							</p>
-						)}
-					</div>
+					)}
 
 					{(formData.type === 'video' || formData.type === 'audio') && (
 						<div>
@@ -591,61 +811,67 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 						</div>
 					)}
 
-					<div className='flex items-center gap-2'>
-						<input
-							type='checkbox'
-							id='is_add_on'
-							checked={formData.is_add_on}
-							onChange={(e) =>
-								setFormData({ ...formData, is_add_on: e.target.checked })
-							}
-							className='rounded text-red-500 focus:ring-red-500'
-						/>
-						<label
-							htmlFor='is_add_on'
-							className='text-sm font-medium text-gray-700'
-						>
-							Add-on (requires purchase)
-						</label>
-					</div>
+					{formData.type !== 'pdf' && (
+						<>
+							<div className='flex items-center gap-2'>
+								<input
+									type='checkbox'
+									id='is_add_on'
+									checked={formData.is_add_on}
+									onChange={(e) =>
+										setFormData({ ...formData, is_add_on: e.target.checked })
+									}
+									className='rounded text-red-500 focus:ring-red-500'
+								/>
+								<label
+									htmlFor='is_add_on'
+									className='text-sm font-medium text-gray-700'
+								>
+									Add-on (requires purchase)
+								</label>
+							</div>
 
-					{formData.is_add_on && (
-						<div>
-							<label className='block text-sm font-medium text-gray-700 mb-1'>
-								Price ($)
-							</label>
-							<input
-								type='number'
-								step='0.01'
-								min='0'
-								value={formData.price}
-								onChange={(e) =>
-									setFormData({ ...formData, price: e.target.value })
-								}
-								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
-								placeholder='9.99'
-								required={formData.is_add_on}
-							/>
-						</div>
+							{formData.is_add_on && (
+								<div>
+									<label className='block text-sm font-medium text-gray-700 mb-1'>
+										Price ($)
+									</label>
+									<input
+										type='number'
+										step='0.01'
+										min='0'
+										value={formData.price}
+										onChange={(e) =>
+											setFormData({ ...formData, price: e.target.value })
+										}
+										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+										placeholder='9.99'
+										required={formData.is_add_on}
+									/>
+								</div>
+							)}
+						</>
 					)}
 
-					<div className='flex items-center gap-2'>
-						<input
-							type='checkbox'
-							id='is_published'
-							checked={formData.is_published}
-							onChange={(e) =>
-								setFormData({ ...formData, is_published: e.target.checked })
-							}
-							className='rounded text-red-500 focus:ring-red-500'
-						/>
-						<label
-							htmlFor='is_published'
-							className='text-sm font-medium text-gray-700'
-						>
-							Published (visible to users)
-						</label>
-					</div>
+					{formData.type !== 'pdf' && (
+						<div className='flex items-center gap-2'>
+							<input
+								type='checkbox'
+								id='is_published'
+								checked={formData.is_published}
+								onChange={(e) =>
+									setFormData({ ...formData, is_published: e.target.checked })
+								}
+								className='rounded text-red-500 focus:ring-red-500'
+							/>
+							<label
+								htmlFor='is_published'
+								className='text-sm font-medium text-gray-700'
+							>
+								Published (visible to users)
+							</label>
+						</div>
+					)}
 
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>

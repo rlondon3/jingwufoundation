@@ -3,7 +3,7 @@ import api from './api';
 export interface Resource {
 	id: number;
 	title: string;
-	type: 'blog' | 'video' | 'audio' | 'manual';
+	type: 'blog' | 'video' | 'audio' | 'manual' | 'pdf';
 	content?: string;
 	description?: string;
 	author: string;
@@ -19,6 +19,15 @@ export interface Resource {
 	updated_at: string;
 	related_courses?: number[];
 	user_has_access?: boolean; // Added by backend when user is logged in
+	
+	// PDF-specific fields for AI Sifu management
+	file_path?: string; // Path/URL to PDF file (local or Cloudinary)
+	ai_category?: string; // e.g., 'martial-arts', 'philosophy', 'meditation', 'forms'
+	term_normalizers?: string; // JSON string of term mappings for AI processing
+	content_tags?: string[]; // Tags for AI content categorization
+	ai_summary?: string; // Summary for AI context
+	difficulty_level?: 'beginner' | 'intermediate' | 'advanced';
+	is_public?: boolean; // For AI Sifu, determines if content is accessible to students
 }
 
 export interface ResourceStats {
