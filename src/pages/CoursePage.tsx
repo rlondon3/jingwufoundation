@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play } from 'lucide-react';
+import { Clock, Users, Star, CheckCircle, Play, ExternalLink } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
+import resourceService from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
@@ -36,6 +37,7 @@ const CoursePage = () => {
 		updateReview,
 	} = useReviews();
 	const [course, setCourse] = useState<any>(null);
+	const [courseResources, setCourseResources] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [currentLesson, setCurrentLesson] = useState<Lesson | null>(null);
@@ -320,6 +322,15 @@ const CoursePage = () => {
 			}
 
 			// Allow access to all courses - unpublished courses will show "Under Construction"
+
+			// Fetch course resources
+			try {
+				const resources = await resourceService.getResourcesByCourse(parseInt(courseId!));
+				setCourseResources(resources);
+			} catch (resourceError) {
+				console.error('Error fetching course resources:', resourceError);
+				setCourseResources([]);
+			}
 
 			// Fetch rating data
 			await fetchRatingData();
@@ -760,6 +771,31 @@ const CoursePage = () => {
 								<p className='text-gray-600'>{course.lastUpdated}</p>
 							</div>
 						</div>
+
+						{/* Course Resources Section */}
+						{courseResources.length > 0 && (
+							<div className='mb-8'>
+								<h2 className='text-xl font-semibold mb-4'>Resources</h2>
+								<div className='space-y-2'>
+									{courseResources.map((resource) => (
+										<div key={resource.id} className='p-2'>
+											<button
+												onClick={() => navigate(`/app/resources?resource=${resource.id}`)}
+												className='text-lg font-medium text-primary-600 hover:text-primary-700 flex items-center gap-2 mb-2'
+											>
+												{resource.title}
+												<ExternalLink className='w-4 h-4' />
+											</button>
+											{resource.description && (
+												<p className='text-gray-600 text-sm leading-relaxed'>
+													{resource.description}
+												</p>
+											)}
+										</div>
+									))}
+								</div>
+							</div>
+						)}
 
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Course Description</h2>
