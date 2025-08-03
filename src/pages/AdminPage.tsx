@@ -35,6 +35,8 @@ import {
 	Check,
 	AlertTriangle,
 	Bot,
+	Trophy,
+	BookOpen,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
@@ -83,6 +85,8 @@ const AdminPage = () => {
 	const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
 	const [completedLessons, setCompletedLessons] = useState<any[]>([]);
 	const [loadingLessons, setLoadingLessons] = useState(false);
+	const [quizResults, setQuizResults] = useState<any[]>([]);
+	const [loadingQuizResults, setLoadingQuizResults] = useState(false);
 	const [confirmDialog, setConfirmDialog] = useState({
 		isOpen: false,
 		course: null as Course | null,
@@ -696,7 +700,25 @@ const AdminPage = () => {
 			}
 		};
 
+		const fetchQuizResults = async () => {
+			if (!selectedQuiz?.student?.id || !selectedQuiz?.courseId) return;
+			try {
+				setLoadingQuizResults(true);
+				const results = await courseService.getStudentQuizResults(
+					selectedQuiz.student.id.toString(),
+					selectedQuiz.courseId.toString()
+				);
+				setQuizResults(results);
+			} catch (error) {
+				console.error('Error fetching quiz results:', error);
+				setQuizResults([]);
+			} finally {
+				setLoadingQuizResults(false);
+			}
+		};
+
 		fetchCompletedLessons();
+		fetchQuizResults();
 	}, [selectedQuiz]);
 
 	const sensors = useSensors(
@@ -2683,6 +2705,101 @@ const AdminPage = () => {
 														/>
 													</svg>
 													<p className='text-sm'>No lessons completed yet</p>
+												</div>
+											)}
+										</div>
+
+										{/* Quiz Results */}
+										<div className='bg-gray-50 p-4 rounded-lg mt-4'>
+											<h3 className='font-medium mb-3 flex items-center gap-2'>
+												<Trophy className='w-4 h-4 text-yellow-500' />
+												Quiz Results
+											</h3>
+											{loadingQuizResults ? (
+												<div className='text-center py-4'>
+													<div className='animate-spin rounded-full h-6 w-6 border-b-2 border-secondary-500 mx-auto'></div>
+													<p className='text-sm text-gray-600 mt-2'>
+														Loading quiz results...
+													</p>
+												</div>
+											) : quizResults.length > 0 ? (
+												<div className='space-y-3 max-h-60 overflow-y-auto'>
+													{quizResults.map((quiz) => (
+														<div
+															key={quiz.lessonId}
+															className='bg-white p-3 rounded border'
+														>
+															<div className='flex items-start justify-between mb-2'>
+																<div className='flex-1'>
+																	<div className='flex items-center gap-2 mb-1'>
+																		<BookOpen className='w-4 h-4 text-primary-600' />
+																		<span className='font-medium text-sm'>
+																			{quiz.lessonTitle}
+																		</span>
+																		<span className='px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full'>
+																			Quiz
+																		</span>
+																	</div>
+																	<p className='text-xs text-gray-600 mb-1'>
+																		Module: {quiz.moduleTitle}
+																	</p>
+																	<div className='grid grid-cols-3 gap-2 text-xs'>
+																		<div>
+																			<span className='text-gray-500'>Attempts:</span>
+																			<div className='font-medium'>{quiz.totalAttempts}</div>
+																		</div>
+																		<div>
+																			<span className='text-gray-500'>Latest:</span>
+																			<div className='font-medium'>{quiz.latestScore}%</div>
+																		</div>
+																		<div>
+																			<span className='text-gray-500'>Completed:</span>
+																			<div className='font-medium'>
+																				{quiz.completedAt 
+																					? new Date(quiz.completedAt).toLocaleDateString()
+																					: 'N/A'
+																				}
+																			</div>
+																		</div>
+																	</div>
+																</div>
+																<div className='text-right ml-2'>
+																	<div className='text-lg font-bold text-primary-600'>
+																		{quiz.bestScore}%
+																	</div>
+																	<div className='text-xs text-gray-500'>Best Score</div>
+																	{quiz.bestScore >= 70 && (
+																		<div className='mt-1'>
+																			<span className='inline-flex items-center px-1.5 py-0.5 bg-green-100 text-green-700 text-xs rounded-full'>
+																				✓ Passed
+																			</span>
+																		</div>
+																	)}
+																</div>
+															</div>
+														</div>
+													))}
+													
+													{/* Overall Performance Summary */}
+													<div className='pt-3 border-t border-gray-200'>
+														<div className='flex justify-between items-center text-sm'>
+															<span className='font-medium text-gray-700'>
+																Overall Quiz Performance:
+															</span>
+															<span className='font-bold text-primary-600'>
+																{quizResults.length > 0 
+																	? Math.round(quizResults.reduce((sum, quiz) => sum + quiz.bestScore, 0) / quizResults.length)
+																	: 0
+																}% Average
+															</span>
+														</div>
+													</div>
+												</div>
+											) : (
+												<div className='text-center py-6 text-gray-500'>
+													<Trophy className='w-8 h-8 mx-auto mb-2 text-gray-400' />
+													<p className='text-sm'>No quiz results available</p>
+													<p className='text-xs'>Student hasn't completed any quizzes yet</p>
 												</div>
 											)}
 										</div>

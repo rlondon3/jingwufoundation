@@ -119,6 +119,7 @@ const CourseProgressView = ({ course, onClose }: CourseProgressViewProps) => {
 									<th className='pb-2'>Last Login</th>
 									<th className='pb-2'>Rating</th>
 									<th className='pb-2'>Progress</th>
+									<th className='pb-2'>Actions</th>
 								</tr>
 							</thead>
 							<tbody className='divide-y divide-gray-100'>
@@ -160,6 +161,15 @@ const CourseProgressView = ({ course, onClose }: CourseProgressViewProps) => {
 													</div>
 													<span className='text-sm font-medium'>{progress}%</span>
 												</div>
+											</td>
+											<td className='py-3'>
+												<button
+													onClick={() => handleViewDetails(studentData)}
+													className='flex items-center gap-1 px-2 py-1 text-xs bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors'
+												>
+													<Eye className='w-3 h-3' />
+													Details
+												</button>
 											</td>
 										</tr>
 									);

@@ -833,6 +833,63 @@ export const courseService = {
 			throw error;
 		}
 	},
+
+	// Get all quiz results for a student across all lessons in a course (admin use)
+	getStudentQuizResults: async (
+		userId: string,
+		courseId: string
+	): Promise<any[]> => {
+		try {
+			// First get the course details to get all lessons
+			const course = await courseService.getCourse(courseId);
+			if (!course?.modules) return [];
+
+			const quizResults: any[] = [];
+			
+			// Iterate through all modules and lessons to find quizzes
+			for (const module of course.modules) {
+				if (module.lessons) {
+					for (const lesson of module.lessons) {
+						if (lesson.type === 'quiz') {
+							try {
+								// Get quiz attempts for this lesson
+								const attempts = await courseService.getQuizAttempts(userId, lesson.id);
+								
+								if (attempts.length > 0) {
+									// Get the latest/best attempt
+									const bestAttempt = attempts.reduce((best, current) => 
+										current.score_percentage > best.score_percentage ? current : best
+									);
+
+									quizResults.push({
+										lessonId: lesson.id,
+										lessonTitle: lesson.title,
+										moduleTitle: module.title,
+										moduleId: module.id,
+										totalAttempts: attempts.length,
+										bestScore: bestAttempt.score_percentage,
+										latestScore: attempts[attempts.length - 1]?.score_percentage || 0,
+										attempts: attempts,
+										completedAt: bestAttempt.attempt_completed
+									});
+								}
+							} catch (error) {
+								console.error(`Error fetching quiz data for lesson ${lesson.id}:`, error);
+							}
+						}
+					}
+				}
+			}
+
+			return quizResults;
+		} catch (error: any) {
+			console.error(
+				`Error fetching quiz results for user ${userId} in course ${courseId}:`,
+				error.message
+			);
+			return [];
+		}
+	},
 };
 
 export default courseService;
