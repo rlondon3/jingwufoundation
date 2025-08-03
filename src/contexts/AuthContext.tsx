@@ -12,7 +12,7 @@ import { AUTH_ERROR_EVENT } from '../services/api';
 import passwordResetService from '../services/passwordResetService';
 import { termsOfServiceService } from '../services/termsOfServiceService';
 
-// Define types for our context
+// Define types for our context api
 export interface User {
 	id: number;
 	name: string;
@@ -45,7 +45,10 @@ interface AuthContextType {
 	loading: boolean;
 	error: string | null;
 	login: (username: string, password: string) => Promise<void>;
-	loginWithTempPassword: (username: string, tempPassword: string) => Promise<void>;
+	loginWithTempPassword: (
+		username: string,
+		tempPassword: string
+	) => Promise<void>;
 	register: (userData: any) => Promise<void>;
 	logout: () => void;
 	validateToken: () => Promise<boolean>;
@@ -138,7 +141,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 	// Check terms of service acceptance
 	const checkTermsOfService = async (userId: number): Promise<boolean> => {
 		try {
-			const termsStatus = await termsOfServiceService.getStatus(userId.toString());
+			const termsStatus = await termsOfServiceService.getStatus(
+				userId.toString()
+			);
 			return termsStatus.requiresAcceptance;
 		} catch (error) {
 			console.error('Error checking terms of service:', error);
@@ -177,7 +182,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			currentCourse: apiUser.current_course || null,
 			completedCourses: apiUser.completed_courses || [],
 			progress: apiUser.progress || 0,
-			
+
 			// Password change requirement (for temp password users)
 			requiresPasswordChange: apiUser.requiresPasswordChange || false,
 			requiresTermsAcceptance,
@@ -232,13 +237,19 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		}
 	};
 
-	const loginWithTempPassword = async (username: string, tempPassword: string): Promise<void> => {
+	const loginWithTempPassword = async (
+		username: string,
+		tempPassword: string
+	): Promise<void> => {
 		try {
 			setLoading(true);
 			setError(null);
 
 			// Use the temp password authentication endpoint
-			const response = await passwordResetService.authenticateWithTempPassword(username, tempPassword);
+			const response = await passwordResetService.authenticateWithTempPassword(
+				username,
+				tempPassword
+			);
 
 			// Store temp password temporarily for settings page pre-fill
 			sessionStorage.setItem('tempPassword', tempPassword);
@@ -254,7 +265,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			// Note: User will need to change password, this is handled by requiresPasswordChange flag
 		} catch (err: any) {
 			console.error('Temp login error:', err);
-			setError(err.response?.data?.error || 'Authentication failed. Please check your temporary password.');
+			setError(
+				err.response?.data?.error ||
+					'Authentication failed. Please check your temporary password.'
+			);
 			throw err;
 		} finally {
 			setLoading(false);
@@ -400,7 +414,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				const freshUserData = {
 					...profileData.user,
 					isAdmin: profileData.user.is_admin,
-					role: profileData.user.is_admin ? 'admin' as const : 'student' as const,
+					role: profileData.user.is_admin
+						? ('admin' as const)
+						: ('student' as const),
 				};
 				setUser(freshUserData);
 				localStorage.setItem('userData', JSON.stringify(freshUserData));
