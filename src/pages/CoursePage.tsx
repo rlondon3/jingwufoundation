@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
 import LessonViewer from '../components/course/LessonViewer';
+import CourseCompletionModal from '../components/course/CourseCompletionModal';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import AiSifu from '../components/ai/AiSifu';
@@ -52,6 +53,7 @@ const CoursePage = () => {
 	const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
 	const [userReviewText, setUserReviewText] = useState<string>('');
 	const [showQAModal, setShowQAModal] = useState<boolean>(false);
+	const [showCongratulationsModal, setShowCongratulationsModal] = useState<boolean>(false);
 
 	// Guided feedback state
 	const [showFeedbackModal, setShowFeedbackModal] = useState<boolean>(false);
@@ -446,6 +448,13 @@ const CoursePage = () => {
 						showToast('Please provide your feedback to continue!', 'info');
 						return; // Don't show success toast yet
 					}
+
+					// Check for course completion after marking lesson complete
+					const shouldShowCongratulations = checkCourseCompletion(lessonId, updatedCourse);
+					if (shouldShowCongratulations) {
+						setShowCongratulationsModal(true);
+						return; // Don't show regular success toast
+					}
 				} catch (progressError) {
 					console.error(
 						'[GUIDED FEEDBACK DEBUG] Frontend - Error calculating progress and checking feedback triggers:',
@@ -545,6 +554,36 @@ const CoursePage = () => {
 	const getCurrentLessonIndex = () => {
 		if (!currentLesson) return -1;
 		return allLessons.findIndex((l) => l.id === currentLesson.id);
+	};
+
+	// Check if course is completed after marking a lesson complete
+	const checkCourseCompletion = (completedLessonId: string, courseData: any): boolean => {
+		if (!courseData?.modules || courseData.modules.length === 0) return false;
+
+		// Find the final module (last module in the array)
+		const finalModule = courseData.modules[courseData.modules.length - 1];
+		if (!finalModule?.lessons || finalModule.lessons.length === 0) return false;
+
+		// Find the final lesson of the final module
+		const finalLesson = finalModule.lessons[finalModule.lessons.length - 1];
+		if (!finalLesson) return false;
+
+		// Check if the lesson being completed is the final lesson
+		if (completedLessonId !== finalLesson.id) return false;
+
+		// Calculate total progress to ensure 100% completion
+		const totalLessons = courseData.modules.reduce(
+			(acc: number, module: any) => acc + (module.lessons ? module.lessons.length : 0),
+			0
+		);
+		const completedLessons = courseData.modules.reduce(
+			(acc: number, module: any) =>
+				acc + (module.lessons ? module.lessons.filter((lesson: any) => lesson.completed).length : 0),
+			0
+		);
+
+		// Only trigger if we have 100% completion
+		return totalLessons > 0 && completedLessons === totalLessons;
 	};
 
 	const handleEnrollment = async () => {
@@ -1077,6 +1116,15 @@ const CoursePage = () => {
 					// Optionally refresh course data or show a success message
 					showToast('Q&A session booked successfully!', 'success');
 				}}
+			/>
+
+			{/* Course Completion Congratulations Modal */}
+			<CourseCompletionModal
+				isOpen={showCongratulationsModal}
+				onClose={() => setShowCongratulationsModal(false)}
+				courseTitle={course?.title || ''}
+				studentName={user?.name || user?.email || 'Student'}
+				onBookConsultation={() => setShowQAModal(true)}
 			/>
 		</div>
 	);
