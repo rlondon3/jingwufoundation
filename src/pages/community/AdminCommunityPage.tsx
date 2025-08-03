@@ -63,7 +63,7 @@ const AdminCommunityPage = () => {
 								...user,
 								...userProfile,
 								privacy,
-								enrolledCoursesDetails: coursesResponse.courses || [],
+								enrolledCoursesDetails: coursesResponse || [],
 							};
 						} catch (error) {
 							console.error(

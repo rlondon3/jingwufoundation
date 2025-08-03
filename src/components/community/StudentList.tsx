@@ -188,7 +188,9 @@ const StudentList = ({
 
 	// Helper function to check if user is not enrolled in any courses
 	const isNotEnrolled = (student: Student): boolean => {
-		return !student.enrolledCoursesDetails || student.enrolledCoursesDetails.length === 0;
+		// Check if enrolledCoursesDetails exists and has courses
+		const enrolledCourses = student.enrolledCoursesDetails;
+		return !enrolledCourses || enrolledCourses.length === 0;
 	};
 
 	// Helper function to get signup date for sorting and display

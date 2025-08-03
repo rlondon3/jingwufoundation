@@ -113,7 +113,7 @@ const StudentCommunityPage = () => {
 								...userProfile,
 								privacy,
 								current_courses: (userProfile as any).current_courses || [],
-								enrolledCoursesDetails: coursesResponse.courses || [],
+								enrolledCoursesDetails: coursesResponse || [],
 							};
 						} catch (error) {
 							console.error(
