@@ -3,6 +3,7 @@ import { X, Send, User } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Message } from '../../services/messageService';
+import { FormattedMessage } from '../../utils/messageFormatting';
 
 interface ChatWindowProps {
   recipient: {
@@ -25,6 +26,7 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
   const initializingRef = useRef(false);
   const { sendMessage: sendMessageAPI, getOrCreateConversation, getConversation, markConversationRead } = useMessages();
   const { user } = useAuth();
+
 
   useEffect(() => {
     const initializeConversation = async () => {
@@ -149,7 +151,7 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
                       : 'bg-gray-100 text-gray-900'
                   }`}
                 >
-                  <p>{msg.text}</p>
+                  <FormattedMessage text={msg.text} />
                   <p className={`text-xs mt-1 ${
                     msg.sender_id === parseInt(currentUserId) ? 'text-secondary-100' : 'text-gray-500'
                   }`}>

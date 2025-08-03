@@ -157,6 +157,17 @@ class BookingService {
 		}
 	}
 
+	// Delete completed written guidance booking (user)
+	async deleteCompletedBooking(bookingId: number): Promise<Booking> {
+		try {
+			const response = await api.delete(`/bookings/${bookingId}/completed`);
+			return response.data.booking;
+		} catch (error) {
+			console.error('Error deleting completed booking:', error);
+			throw error;
+		}
+	}
+
 	// Delete booking (admin only)
 	async deleteBooking(bookingId: number): Promise<Booking> {
 		try {

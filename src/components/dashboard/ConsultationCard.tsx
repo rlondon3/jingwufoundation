@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, FileText, Video, Phone, Edit3, XCircle, AlertTriangle } from 'lucide-react';
+import { Calendar, Clock, FileText, Video, Phone, Edit3, XCircle, AlertTriangle, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Booking } from '../../services/bookingService';
 import bookingService from '../../services/bookingService';
@@ -19,6 +19,7 @@ const ConsultationCard: React.FC<ConsultationCardProps> = ({ booking, onBookingU
   const [loadingSubscription, setLoadingSubscription] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Fetch subscription data for intensive mentorship
@@ -156,6 +157,26 @@ const ConsultationCard: React.FC<ConsultationCardProps> = ({ booking, onBookingU
     } finally {
       setIsUpdating(false);
       setShowRescheduleModal(false);
+    }
+  };
+
+  // Check if booking can be deleted (only completed written guidance)
+  const canDeleteBooking = (): boolean => {
+    return booking.appointment_type === 'written_guidance' && booking.status === 'completed';
+  };
+
+  const handleDeleteBooking = async () => {
+    setIsUpdating(true);
+    try {
+      await bookingService.deleteCompletedBooking(booking.id);
+      showToast('Completed written guidance booking deleted successfully!', 'success');
+      onBookingUpdated();
+    } catch (error) {
+      console.error('Failed to delete booking:', error);
+      showToast('Failed to delete booking. Please try again.', 'error');
+    } finally {
+      setIsUpdating(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -301,6 +322,18 @@ const ConsultationCard: React.FC<ConsultationCardProps> = ({ booking, onBookingU
                   Cancel Subscription
                 </button>
               )}
+
+              {/* Show delete button for completed written guidance */}
+              {canDeleteBooking() && (
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  disabled={isUpdating}
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Delete
+                </button>
+              )}
               
               {/* Show cancellation status for intensive mentorship */}
               {booking.appointment_type === 'intensive_mentorship' && subscription && subscription.cancel_at_period_end && (
@@ -332,6 +365,18 @@ const ConsultationCard: React.FC<ConsultationCardProps> = ({ booking, onBookingU
         variant="warning"
         onConfirm={handleCancelSubscription}
         onCancel={() => setShowCancelConfirm(false)}
+      />
+
+      {/* Booking Deletion Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Delete Completed Booking"
+        message="Are you sure you want to delete this completed written guidance booking? This action cannot be undone, but your messages will remain in your message history."
+        confirmText="Delete Booking"
+        cancelText="Keep Booking"
+        variant="danger"
+        onConfirm={handleDeleteBooking}
+        onCancel={() => setShowDeleteConfirm(false)}
       />
 
       {/* Reschedule Modal */}

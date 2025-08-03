@@ -13,6 +13,7 @@ import {
 	UserX,
 	UserPlus,
 	Copy,
+	Star,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
@@ -52,6 +53,8 @@ interface Student {
 	termsAccepted?: boolean;
 	is_active?: boolean;
 	deletion_requested?: boolean;
+	created_at?: string;
+	signup_date?: string;
 }
 
 interface StudentListProps {
@@ -173,10 +176,30 @@ const StudentList = ({
 		}
 	};
 
-	const instructors = students.filter((student) => student.role === 'admin');
-	const regularStudents = students.filter(
-		(student) => student.role !== 'admin'
-	);
+	// Helper function to check if user is early adopter (signed up before August 1st)
+	const isEarlyAdopter = (student: Student): boolean => {
+		const signupDate = student.created_at || student.signup_date;
+		if (!signupDate) return false;
+		
+		const userSignupDate = new Date(signupDate);
+		const earlyAdopterCutoff = new Date('2025-08-01'); // August 1st, 2025
+		return userSignupDate < earlyAdopterCutoff;
+	};
+
+	// Helper function to get signup date for sorting and display
+	const getSignupDate = (student: Student): Date => {
+		const signupDate = student.created_at || student.signup_date;
+		return signupDate ? new Date(signupDate) : new Date(0); // Default to epoch if no date
+	};
+
+	// Sort students by signup date (most recent first) and separate by role
+	const instructors = students
+		.filter((student) => student.role === 'admin')
+		.sort((a, b) => getSignupDate(b).getTime() - getSignupDate(a).getTime());
+	
+	const regularStudents = students
+		.filter((student) => student.role !== 'admin')
+		.sort((a, b) => getSignupDate(b).getTime() - getSignupDate(a).getTime());
 
 	const container = {
 		hidden: { opacity: 0 },
@@ -408,7 +431,20 @@ const StudentList = ({
 												)}
 										</motion.div>
 									</div>
-									{renderStudentInfo(student)}
+									<div className="flex items-center gap-2">
+										{renderStudentInfo(student)}
+										{/* Early Adopter Icon - Only visible to admins and not for admin users themselves */}
+										{isAdminView && isEarlyAdopter(student) && student.role !== 'admin' && (
+											<motion.div
+												className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-medium"
+												title="Early Adopter - Joined before August 1st"
+												whileHover={{ scale: 1.05 }}
+											>
+												<Star className="w-3 h-3 fill-current" />
+												<span>Early Adopter</span>
+											</motion.div>
+										)}
+									</div>
 								</div>
 
 								<div className='flex items-center justify-between flex-1 gap-4'>
@@ -526,6 +562,17 @@ const StudentList = ({
 																		</span>
 																		<span className='font-medium'>
 																			{student.username}
+																		</span>
+																	</div>
+																)}
+																{/* Signup Date */}
+																{(student.created_at || student.signup_date) && (
+																	<div className='flex justify-between'>
+																		<span className='text-gray-600'>
+																			Signup Date:
+																		</span>
+																		<span className='font-medium'>
+																			{getSignupDate(student).toLocaleDateString()}
 																		</span>
 																	</div>
 																)}

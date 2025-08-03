@@ -62,6 +62,16 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 		video_url: '',
 		consultation_date: '',
 		consultation_time: '18:00',
+		// Written guidance structured fields
+		current_level: '',
+		practice_duration: '',
+		main_challenges: '',
+		question_1: '',
+		question_2: '',
+		question_3: '',
+		question_4: '',
+		question_5: '',
+		additional_context: '',
 	});
 
 	const sessionTypes = {
@@ -80,7 +90,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 				'Progress assessment guidance',
 			],
 			notesPlaceholder:
-				'Please write your questions here (up to 5 questions):\n\n1. \n2. \n3. \n4. \n5. ',
+				'Please write your questions clearly using this format (up to 5 questions):\n\n===== TRAINING BACKGROUND =====\n• Current level: \n• How long practicing: \n• Main challenges: \n\n===== QUESTIONS =====\n\n1. [Your first question - be specific]\n\n\n2. [Your second question - include context if needed]\n\n\n3. [Your third question]\n\n\n4. [Your fourth question]\n\n\n5. [Your fifth question]\n\n===== ADDITIONAL CONTEXT =====\n[Any other relevant information that might help provide better guidance]',
 		},
 		video_review: {
 			name: 'Video Practice Review',
@@ -258,6 +268,35 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 		}
 	};
 
+	// Format structured written guidance data into a single notes string
+	const formatWrittenGuidanceNotes = () => {
+		let formatted = '===== TRAINING BACKGROUND =====\n';
+		formatted += `• Current level: ${formData.current_level}\n`;
+		formatted += `• How long practicing: ${formData.practice_duration}\n`;
+		formatted += `• Main challenges: ${formData.main_challenges}\n\n`;
+		
+		formatted += '===== QUESTIONS =====\n\n';
+		
+		const questions = [
+			formData.question_1,
+			formData.question_2,
+			formData.question_3,
+			formData.question_4,
+			formData.question_5
+		].filter(q => q.trim()); // Only include non-empty questions
+		
+		questions.forEach((question, index) => {
+			formatted += `${index + 1}. ${question}\n\n`;
+		});
+		
+		if (formData.additional_context.trim()) {
+			formatted += '===== ADDITIONAL CONTEXT =====\n';
+			formatted += formData.additional_context;
+		}
+		
+		return formatted;
+	};
+
 	// Format time from 24-hour to 12-hour format for display
 	const formatTime = (time: string) => {
 		const [hours, minutes] = time.split(':');
@@ -277,6 +316,26 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 				'error'
 			);
 			return;
+		}
+
+		// Validation for written guidance structured form
+		if (selectedType === 'written_guidance') {
+			if (!formData.current_level.trim()) {
+				showToast('Please specify your current level.', 'error');
+				return;
+			}
+			if (!formData.practice_duration.trim()) {
+				showToast('Please specify how long you have been practicing.', 'error');
+				return;
+			}
+			if (!formData.main_challenges.trim()) {
+				showToast('Please describe your main challenges.', 'error');
+				return;
+			}
+			if (!formData.question_1.trim()) {
+				showToast('Please enter at least one question.', 'error');
+				return;
+			}
 		}
 
 		// Validation for live consultation - ensure date is selected
@@ -349,7 +408,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 				phone_number: formData.phone_number || undefined,
 				start_time: startTime.toISOString(),
 				end_time: endTime.toISOString(),
-				notes: formData.notes,
+				notes: selectedType === 'written_guidance' ? formatWrittenGuidanceNotes() : formData.notes,
 				user_id: user?.id ? parseInt(user.id.toString()) : undefined,
 			};
 
@@ -769,42 +828,123 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 									)}
 
 									{/* Notes/Questions Section */}
-									<div>
-										<label className='block text-sm font-medium text-gray-700 mb-2'>
-											<MessageSquare className='w-4 h-4 inline mr-1' />
-											{selectedType === 'written_guidance' &&
-												'Your Questions (Required)'}
-											{selectedType === 'video_review' &&
-												'Video URL + Questions (Required)'}
-											{selectedType === 'live_consultation' &&
-												'Discussion Topics (Required)'}
-											{selectedType === 'intensive_mentorship' &&
-												'Training Goals (Required)'}
-										</label>
-										{selectedType === 'video_review' && (
-											<div className='mb-2 p-3 bg-amber-50 border border-amber-200 rounded-lg'>
-												<div className='flex items-start gap-2'>
-													<AlertCircle className='w-4 h-4 text-amber-600 mt-0.5' />
-													<div className='text-sm text-amber-800'>
-														<strong>Important:</strong> Please upload your
-														practice video to a platform like YouTube, Vimeo, or
-														Google Drive and paste the shareable link in the
-														text area below along with your questions.
+									{selectedType === 'written_guidance' ? (
+										<div className="space-y-4">
+											<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg">
+												<h4 className="font-medium text-blue-900 mb-2">Structured Q&A Format</h4>
+												<p className="text-sm text-blue-700">Please fill out each section below. This helps us provide you with more targeted and helpful guidance.</p>
+											</div>
+											
+											{/* Training Background Section */}
+											<div className="bg-gray-50 p-4 rounded-lg">
+												<h4 className="font-medium text-gray-900 mb-3">Training Background</h4>
+												<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+													<div>
+														<label className="block text-sm font-medium text-gray-700 mb-1">Current Level</label>
+														<input
+															type="text"
+															value={formData.current_level}
+															onChange={(e) => handleInputChange('current_level', e.target.value)}
+															placeholder="e.g., Beginner, Intermediate, Advanced"
+															className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
+															required
+														/>
+													</div>
+													<div>
+														<label className="block text-sm font-medium text-gray-700 mb-1">How long practicing?</label>
+														<input
+															type="text"
+															value={formData.practice_duration}
+															onChange={(e) => handleInputChange('practice_duration', e.target.value)}
+															placeholder="e.g., 6 months, 2 years"
+															className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
+															required
+														/>
 													</div>
 												</div>
+												<div className="mt-4">
+													<label className="block text-sm font-medium text-gray-700 mb-1">Main challenges</label>
+													<textarea
+														value={formData.main_challenges}
+														onChange={(e) => handleInputChange('main_challenges', e.target.value)}
+														placeholder="What are you struggling with most in your practice?"
+														rows={2}
+														className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
+														required
+													/>
+												</div>
 											</div>
-										)}
-										<textarea
-											value={formData.notes}
-											onChange={(e) =>
-												handleInputChange('notes', e.target.value)
-											}
-											rows={selectedType === 'video_review' ? 8 : 6}
-											className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-											placeholder={currentSession.notesPlaceholder}
-											required
-										/>
-									</div>
+
+											{/* Questions Section */}
+											<div className="bg-gray-50 p-4 rounded-lg">
+												<h4 className="font-medium text-gray-900 mb-3">Questions (up to 5)</h4>
+												<div className="space-y-3">
+													{[1, 2, 3, 4, 5].map((num) => (
+														<div key={num}>
+															<label className="block text-sm font-medium text-gray-700 mb-1">
+																Question {num} {num === 1 && <span className="text-red-500">*</span>}
+															</label>
+															<textarea
+																value={formData[`question_${num}` as keyof typeof formData] as string}
+																onChange={(e) => handleInputChange(`question_${num}`, e.target.value)}
+																placeholder={`Enter your ${num === 1 ? 'first' : num === 2 ? 'second' : num === 3 ? 'third' : num === 4 ? 'fourth' : 'fifth'} question...`}
+																rows={2}
+																className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
+																required={num === 1}
+															/>
+														</div>
+													))}
+												</div>
+											</div>
+
+											{/* Additional Context Section */}
+											<div className="bg-gray-50 p-4 rounded-lg">
+												<h4 className="font-medium text-gray-900 mb-3">Additional Context (Optional)</h4>
+												<textarea
+													value={formData.additional_context}
+													onChange={(e) => handleInputChange('additional_context', e.target.value)}
+													placeholder="Any other relevant information that might help provide better guidance..."
+													rows={3}
+													className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
+												/>
+											</div>
+										</div>
+									) : (
+										<div>
+											<label className='block text-sm font-medium text-gray-700 mb-2'>
+												<MessageSquare className='w-4 h-4 inline mr-1' />
+												{selectedType === 'video_review' &&
+													'Video URL + Questions (Required)'}
+												{selectedType === 'live_consultation' &&
+													'Discussion Topics (Required)'}
+												{selectedType === 'intensive_mentorship' &&
+													'Training Goals (Required)'}
+											</label>
+											{selectedType === 'video_review' && (
+												<div className='mb-2 p-3 bg-amber-50 border border-amber-200 rounded-lg'>
+													<div className='flex items-start gap-2'>
+														<AlertCircle className='w-4 h-4 text-amber-600 mt-0.5' />
+														<div className='text-sm text-amber-800'>
+															<strong>Important:</strong> Please upload your
+															practice video to a platform like YouTube, Vimeo, or
+															Google Drive and paste the shareable link in the
+															text area below along with your questions.
+														</div>
+													</div>
+												</div>
+											)}
+											<textarea
+												value={formData.notes}
+												onChange={(e) =>
+													handleInputChange('notes', e.target.value)
+												}
+												rows={selectedType === 'video_review' ? 8 : 6}
+												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+												placeholder={currentSession.notesPlaceholder}
+												required
+											/>
+										</div>
+									)}
 
 									{/* Response Time Information */}
 									<div className='p-4 bg-gray-50 rounded-lg'>

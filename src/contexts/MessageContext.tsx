@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import messageService, {
 	Message,
 	Conversation,
@@ -35,27 +35,35 @@ export const MessageProvider = ({
 	const [unreadCount, setUnreadCount] = useState<number>(0);
 	const [loading, setLoading] = useState<boolean>(false);
 	const { user } = useAuth();
+	const userIdRef = useRef<number | undefined>(user?.id);
+	
+	// Update ref when user changes
+	useEffect(() => {
+		userIdRef.current = user?.id;
+	}, [user?.id]);
 
 	// Fetch unread count for current user
-	const refreshUnreadCount = async () => {
-		if (!user?.id) return;
+	const refreshUnreadCount = useCallback(async () => {
+		const userId = userIdRef.current;
+		if (!userId) return;
 
 		try {
-			const response = await messageService.getUnreadCount(user.id);
+			const response = await messageService.getUnreadCount(userId);
 			setUnreadCount(response.unread_count);
 		} catch (error) {
 			console.error('Failed to fetch unread count:', error);
 		}
-	};
+	}, []);
 
 	// Fetch user's conversations
-	const refreshConversations = async () => {
-		if (!user?.id) return;
+	const refreshConversations = useCallback(async () => {
+		const userId = userIdRef.current;
+		if (!userId) return;
 
 		try {
 			setLoading(true);
 			const userConversations = await messageService.getUserConversations(
-				user.id
+				userId
 			);
 			setConversations(userConversations);
 		} catch (error) {
@@ -63,7 +71,7 @@ export const MessageProvider = ({
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, []);
 
 	// Send a new message
 	const sendMessage = async (
@@ -84,7 +92,7 @@ export const MessageProvider = ({
 	};
 
 	// Get messages in a conversation
-	const getConversation = async (
+	const getConversation = useCallback(async (
 		conversationId: number
 	): Promise<Message[]> => {
 		try {
@@ -93,7 +101,7 @@ export const MessageProvider = ({
 			console.error('Failed to fetch conversation messages:', error);
 			throw error;
 		}
-	};
+	}, []);
 
 	// Get or create conversation between users
 	const getOrCreateConversation = async (
@@ -120,8 +128,19 @@ export const MessageProvider = ({
 	): Promise<void> => {
 		try {
 			await messageService.markConversationRead(conversationId);
-			// Refresh unread count after marking as read
-			await refreshUnreadCount();
+			
+			// Update local state only to avoid any refresh-related loops
+			setConversations(prev => prev.map(conv => 
+				conv.id === conversationId 
+					? { ...conv, unread_count: 0 }
+					: conv
+			));
+			
+			// Calculate and update unread count locally instead of calling API
+			setUnreadCount(prev => {
+				const currentConv = conversations.find(c => c.id === conversationId);
+				return Math.max(0, prev - (currentConv?.unread_count || 0));
+			});
 		} catch (error) {
 			console.error('Failed to mark conversation as read:', error);
 			throw error;
@@ -184,12 +203,13 @@ export const MessageProvider = ({
 		}
 	}, [user?.id]);
 
-	// Refresh unread count periodically (every 30 seconds)
+	// Refresh unread count and conversations periodically (every 30 seconds)
 	useEffect(() => {
 		if (!user?.id) return;
 
 		const interval = setInterval(() => {
 			refreshUnreadCount();
+			refreshConversations();
 		}, 30000); // 30 seconds
 
 		return () => clearInterval(interval);

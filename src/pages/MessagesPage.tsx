@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useMessages } from '../contexts/MessageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { FormattedMessage } from '../utils/messageFormatting';
 import {
 	Search,
 	Send,
@@ -38,17 +39,6 @@ const MessagesPage = () => {
 	const [showDeleteNavbar, setShowDeleteNavbar] = useState(false);
 	const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
-	// Check if message is a support message (contains support message formatting)
-	const isSupportMessage = (text: string) => {
-		return text.includes('**Support Request**') || text.includes('**Category:**');
-	};
-
-	// Format message text to handle basic markdown-style formatting used in support messages
-	const formatMessageText = (text: string) => {
-		// Convert **bold** to <strong> tags
-		const boldFormatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-		return boldFormatted;
-	};
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,14 +59,20 @@ const MessagesPage = () => {
 		[getConversation]
 	);
 
+	// Refresh conversations when component mounts
+	useEffect(() => {
+		refreshConversations();
+	}, []);
+
 	// Load messages when conversation is selected
 	useEffect(() => {
 		if (selectedConversation) {
-			loadMessages(selectedConversation.id);
-			// Mark conversation as read
-			markConversationRead(selectedConversation.id);
+			loadMessages(selectedConversation.id).then(() => {
+				// Mark conversation as read AFTER messages are loaded to avoid race condition
+				markConversationRead(selectedConversation.id);
+			});
 		}
-	}, [selectedConversation, loadMessages, markConversationRead]);
+	}, [selectedConversation, loadMessages]); // Removed markConversationRead from dependencies to prevent infinite loop
 
 	// Auto-scroll to bottom when messages change
 	useEffect(() => {
@@ -282,12 +278,11 @@ const MessagesPage = () => {
 											{conversation.last_message?.text || 'No messages yet'}
 										</p>
 									</div>
-									{conversation.unread_count &&
-										conversation.unread_count > 0 && (
-											<div className='bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
-												{conversation.unread_count}
-											</div>
-										)}
+									{conversation.unread_count > 0 && (
+										<div className='bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
+											{conversation.unread_count}
+										</div>
+									)}
 								</div>
 							</div>
 						))
@@ -427,14 +422,10 @@ const MessagesPage = () => {
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
-											{isSupportMessage(message.text) ? (
-												<div 
-													className='text-sm whitespace-pre-wrap'
-													dangerouslySetInnerHTML={{ __html: formatMessageText(message.text) }}
-												/>
-											) : (
-												<p className='text-sm'>{message.text}</p>
-											)}
+											<FormattedMessage 
+												text={message.text}
+												className='text-sm'
+											/>
 											<p
 												className={`text-xs mt-1 ${
 													message.sender_id === user?.id
