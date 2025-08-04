@@ -10,6 +10,7 @@ interface CreateCheckoutData {
   success_url: string;
   cancel_url: string;
   mode: 'payment' | 'subscription';
+  coupon_code?: string;
 }
 
 interface CheckoutResponse {
@@ -30,6 +31,22 @@ interface StripeOrder {
   item_name: string;
   created_at: string;
   updated_at: string;
+}
+
+interface CouponData {
+  valid: boolean;
+  id?: string;
+  name?: string;
+  percent_off?: number;
+  amount_off?: number;
+  currency?: string;
+  duration?: string;
+  duration_in_months?: number;
+  max_redemptions?: number;
+  times_redeemed?: number;
+  created?: number;
+  redeem_by?: number;
+  error?: string;
 }
 
 class StripeService {
@@ -72,8 +89,33 @@ class StripeService {
     }
   }
 
+  // Validate coupon code
+  async validateCoupon(couponCode: string): Promise<CouponData> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/stripe/validate-coupon`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify({ coupon_code: couponCode }),
+        }
+      );
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        return { valid: false, error: data.error || 'Invalid coupon code' };
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error validating coupon:', error);
+      return { valid: false, error: 'Failed to validate coupon code' };
+    }
+  }
+
   // Create checkout session for course purchase with automatic price calculation
-  async createCourseCheckout(courseId: number, coursePrice: number): Promise<CheckoutResponse> {
+  async createCourseCheckout(courseId: number, coursePrice: number, couponCode?: string): Promise<CheckoutResponse> {
     try {
       const baseUrl = window.location.origin;
       const checkoutData: CreateCheckoutData = {
@@ -83,6 +125,10 @@ class StripeService {
         cancel_url: `${baseUrl}/payment/failed?course_id=${courseId}&reason=cancelled`,
         mode: 'payment'
       };
+
+      if (couponCode) {
+        checkoutData.coupon_code = couponCode;
+      }
 
       return await this.createCheckoutSession(checkoutData);
     } catch (error) {
@@ -165,9 +211,9 @@ class StripeService {
   }
 
   // Helper method to handle course purchase flow
-  async purchaseCourse(courseId: number, coursePrice: number): Promise<void> {
+  async purchaseCourse(courseId: number, coursePrice: number, couponCode?: string): Promise<void> {
     try {
-      const checkoutResponse = await this.createCourseCheckout(courseId, coursePrice);
+      const checkoutResponse = await this.createCourseCheckout(courseId, coursePrice, couponCode);
       this.redirectToCheckout(checkoutResponse.url);
     } catch (error) {
       console.error('Error initiating course purchase:', error);
@@ -196,4 +242,5 @@ export type {
   CreateCheckoutData,
   CheckoutResponse,
   StripeOrder,
+  CouponData,
 };

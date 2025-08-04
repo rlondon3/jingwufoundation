@@ -10,6 +10,8 @@ import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
+import CouponInput from '../components/payment/CouponInput';
+import type { CouponData } from '../services/stripeService';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const CoursesPage = () => {
@@ -31,6 +33,7 @@ const CoursesPage = () => {
 	const [showCourseModal, setShowCourseModal] = useState(false);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
+	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
 
 	const fetchCourses = async () => {
 		try {
@@ -124,6 +127,7 @@ const CoursesPage = () => {
 	const closeCourseModal = () => {
 		setSelectedCourse(null);
 		setShowCourseModal(false);
+		setAppliedCoupon(null); // Clear coupon when modal closes
 	};
 
 	// Pagination calculations
@@ -187,10 +191,11 @@ const CoursesPage = () => {
 				setSelectedCourse(null);
 				alert('Successfully enrolled in the course!');
 			} else {
-				// Paid course - Stripe checkout
+				// Paid course - Stripe checkout with optional coupon
 				await stripeService.purchaseCourse(
 					parseInt(selectedCourse.id),
-					selectedCourse.pricing.regular
+					selectedCourse.pricing.regular,
+					appliedCoupon?.id
 				);
 				// Modal will close when user returns from Stripe
 			}
@@ -203,6 +208,10 @@ const CoursesPage = () => {
 	const handleViewReviews = (course: Course) => {
 		setReviewModalCourse(course);
 		setShowReviewsModal(true);
+	};
+
+	const handleCouponApply = (couponData: CouponData | null) => {
+		setAppliedCoupon(couponData);
 	};
 
 	const container = {
@@ -658,6 +667,17 @@ const CoursesPage = () => {
 													One-time payment, lifetime access
 												</p>
 											</div>
+											
+											{/* Coupon Input */}
+											{selectedCourse.pricing?.regular && (
+												<div className='mt-6'>
+													<CouponInput
+														onCouponApply={handleCouponApply}
+														originalPrice={selectedCourse.pricing.regular}
+														className="max-w-md mx-auto"
+													/>
+												</div>
+											)}
 										</div>
 									)}
 
