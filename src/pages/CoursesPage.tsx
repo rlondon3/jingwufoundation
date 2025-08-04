@@ -342,13 +342,13 @@ const CoursesPage = () => {
 												{course.title}
 											</h3>
 											
-											<p className='text-sm text-gray-600 mb-3 line-clamp-2'>
+											<div className='text-sm text-gray-600 mb-3 line-clamp-2'>
 												{course.description && course.description.length > 100 
 													? (course.learningObjectives && course.learningObjectives.length > 0 
-														? course.learningObjectives[0] 
-														: truncateText(course.description))
-													: truncateText(course.description)}
-											</p>
+														? <p>{course.learningObjectives[0]}</p>
+														: <CourseDescription content={truncateText(course.description)} className="text-gray-600" />)
+													: <CourseDescription content={truncateText(course.description)} className="text-gray-600" />}
+											</div>
 
 											<div className='flex items-center gap-4 text-xs text-gray-500 mb-3'>
 												<div className='flex items-center gap-1'>
@@ -521,7 +521,7 @@ const CoursesPage = () => {
 										<div className="lg:col-span-2">
 											<div className="mb-6">
 												<h3 className="font-semibold text-gray-800 mb-2">Course Description</h3>
-												<p className="text-gray-600 leading-relaxed">{selectedCourse.description}</p>
+												<CourseDescription content={selectedCourse.description} className="text-gray-600 leading-relaxed" />
 											</div>
 
 											<div className="grid grid-cols-2 gap-4 mb-6">
