@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import {
 	ShoppingCart,
 	BookOpen,
@@ -12,7 +13,6 @@ import {
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import stripeService from '../services/stripeService';
-import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 
 const shopBanner =
@@ -22,7 +22,7 @@ const ShopPage: React.FC = () => {
 	const [resources, setResources] = useState<Resource[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const { user } = useAuth();
+	const navigate = useNavigate();
 	const { showToast } = useToast();
 
 	useEffect(() => {
@@ -47,7 +47,8 @@ const ShopPage: React.FC = () => {
 		fetchPaidResources();
 	}, []);
 
-	const handlePurchase = async (resource: Resource) => {
+	const handlePurchase = async (e: React.MouseEvent, resource: Resource) => {
+		e.stopPropagation(); // Prevent card click navigation
 		if (!resource.price) return;
 
 		try {
@@ -58,6 +59,11 @@ const ShopPage: React.FC = () => {
 			showToast('Failed to initiate purchase. Please try again.', 'error');
 		}
 	};
+
+	const handleCardClick = (resource: Resource) => {
+		navigate(`/shop/resource/${resource.id}`);
+	};
+
 
 	const getResourceIcon = (type: string) => {
 		switch (type) {
@@ -168,24 +174,22 @@ const ShopPage: React.FC = () => {
 									initial={{ opacity: 0, y: 20 }}
 									animate={{ opacity: 1, y: 0 }}
 									transition={{ duration: 0.8, delay: 0.1 * index }}
-									className='bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden'
+									className='bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer'
+									onClick={() => handleCardClick(resource)}
 								>
 									{/* Resource Thumbnail */}
-									{resource.thumbnail ? (
-										<div className='h-48 bg-gray-200'>
-											<img
-												src={resource.thumbnail}
-												alt={resource.title}
-												className='w-full h-full object-cover'
-											/>
-										</div>
-									) : (
-										<div className='h-48 bg-gradient-to-br from-primary-600 to-secondary-600 flex items-center justify-center'>
-											<div className='text-white'>
-												{getResourceIcon(resource.type)}
-											</div>
-										</div>
-									)}
+									<div className='h-48 bg-gray-200'>
+										<img
+											src={resource.thumbnail && resource.thumbnail.trim() !== '' ? resource.thumbnail : 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png'}
+											alt={resource.title}
+											className='w-full h-full object-cover'
+											onError={(e) => {
+												// If image fails to load, fallback to logo
+												const target = e.target as HTMLImageElement;
+												target.src = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+											}}
+										/>
+									</div>
 
 									<div className='p-6'>
 										{/* Resource Type Badge */}
@@ -208,9 +212,20 @@ const ShopPage: React.FC = () => {
 
 										{/* Description */}
 										{resource.description && (
-											<p className='text-gray-700 mb-4 line-clamp-3'>
-												{resource.description}
-											</p>
+											<div className='mb-4'>
+												<p className='text-gray-700 line-clamp-3'>
+													{resource.description}
+												</p>
+												<button 
+													onClick={(e) => {
+														e.stopPropagation();
+														navigate(`/shop/resource/${resource.id}`);
+													}}
+													className='text-primary-600 text-sm mt-1 hover:underline'
+												>
+													Read more
+												</button>
+											</div>
 										)}
 
 										{/* Price and Action */}
@@ -222,7 +237,7 @@ const ShopPage: React.FC = () => {
 											</div>
 
 											<button
-												onClick={() => handlePurchase(resource)}
+												onClick={(e) => handlePurchase(e, resource)}
 												className='flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
 											>
 												<ShoppingCart className='w-4 h-4 mr-2' />

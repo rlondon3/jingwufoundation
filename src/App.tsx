@@ -36,12 +36,14 @@ import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import LineagePage from './pages/LineagePage';
 import ShopPage from './pages/ShopPage';
+import ShopResourcePage from './pages/ShopResourcePage';
 import PublicLayout from './components/layout/PublicLayout';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ReviewProvider } from './contexts/ReviewContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { BadgeProvider } from './contexts/BadgeContext';
+import { HelmetProvider } from 'react-helmet-async';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import TermsOfServiceGuard from './components/auth/TermsOfServiceGuard';
 
@@ -121,9 +123,10 @@ const AppLayout = () => {
 
 function App() {
 	return (
-		<BrowserRouter>
-			<AuthProvider>
-				<ToastProvider>
+		<HelmetProvider>
+			<BrowserRouter>
+				<AuthProvider>
+					<ToastProvider>
 					<Routes>
 					{/* Landing page with its own built-in navigation/footer */}
 					<Route path='/' element={<LandingPage />} />
@@ -135,6 +138,7 @@ function App() {
 						<Route path='classes' element={<ClassesPage />} />
 						<Route path='workshops' element={<WorkshopsPage />} />
 						<Route path='shop' element={<ShopPage />} />
+						<Route path='shop/resource/:id' element={<ShopResourcePage />} />
 						<Route path='blog' element={<BlogPage />} />
 						<Route path='blog/:slug' element={<BlogPostPage />} />
 					</Route>
@@ -241,9 +245,10 @@ function App() {
 						}
 					/>
 					</Routes>
-				</ToastProvider>
-			</AuthProvider>
-		</BrowserRouter>
+					</ToastProvider>
+				</AuthProvider>
+			</BrowserRouter>
+		</HelmetProvider>
 	);
 }
 
