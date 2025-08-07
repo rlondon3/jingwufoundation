@@ -19,6 +19,14 @@ const StudentPage = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
+	
+	// Announcements state
+	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
+	const announcements = [
+		"Be sure to check out resources for supplementary materials such as manuals, videos, and articles",
+		"AI Sifu is available in each course. Click the widget and let AI Sifu answer your questions",
+		"Enroll in a class today, and start your practice"
+	];
 	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
 	const [newsData, setNewsData] = useState<NewsItem[]>([]);
 	const [loadingNews, setLoadingNews] = useState(true);
@@ -172,6 +180,17 @@ const StudentPage = () => {
 			quotesData.quotes[Math.floor(Math.random() * quotesData.quotes.length)];
 		setCurrentQuote(randomQuote);
 	}, []);
+
+	// Rotate announcements every 5 seconds
+	useEffect(() => {
+		const interval = setInterval(() => {
+			setCurrentAnnouncementIndex((prevIndex) => 
+				(prevIndex + 1) % announcements.length
+			);
+		}, 5000);
+
+		return () => clearInterval(interval);
+	}, [announcements.length]);
 
 	const formatDate = (date: Date) => {
 		return new Intl.DateTimeFormat('en-US', {
@@ -335,6 +354,29 @@ const StudentPage = () => {
 					</div>
 
 					<div>
+						{/* Announcements Section */}
+						<div className='mb-8'>
+							<div className='flex items-center justify-between mb-6'>
+								<h2 className='text-xl font-semibold'>Announcements</h2>
+							</div>
+							<AnimatePresence mode="wait">
+								<motion.div
+									key={currentAnnouncementIndex}
+									initial={{ opacity: 0, y: 20 }}
+									animate={{ opacity: 1, y: 0 }}
+									exit={{ opacity: 0, y: -20 }}
+									transition={{ duration: 0.5 }}
+									className='bg-white border border-primary-300 rounded-lg p-4 shadow-sm'
+								>
+									<div className='flex items-center justify-center'>
+										<p className='text-center text-gray-900 font-medium'>
+											{announcements[currentAnnouncementIndex]}
+										</p>
+									</div>
+								</motion.div>
+							</AnimatePresence>
+						</div>
+
 						<div className='flex items-center justify-between mb-6'>
 							<h2 className='text-xl font-semibold'>News & Updates</h2>
 							{newsData.length > newsPerPage && (

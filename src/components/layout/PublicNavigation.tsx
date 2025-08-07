@@ -136,6 +136,12 @@ const PublicNavigation = () => {
 							Schedule
 						</Link>
 						<Link
+							to='/shop'
+							className='text-white/80 hover:text-white transition-colors'
+						>
+							Shop
+						</Link>
+						<Link
 							to='/blog'
 							className='text-white/80 hover:text-white transition-colors'
 						>
@@ -230,6 +236,18 @@ const PublicNavigation = () => {
 							onClick={() => setIsMobileMenuOpen(false)}
 						>
 							Schedule
+						</Link>
+					</motion.div>
+					<motion.div
+						whileHover={{ x: 10 }}
+						transition={{ duration: 0.2 }}
+					>
+						<Link
+							to='/shop'
+							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
+							onClick={() => setIsMobileMenuOpen(false)}
+						>
+							Shop
 						</Link>
 					</motion.div>
 					<motion.div

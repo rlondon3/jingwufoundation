@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useToast } from '../../contexts/ToastContext';
 import { 
   Plus, 
   Pencil, 
@@ -19,6 +20,7 @@ import Alert from '../../components/ui/Alert';
 import resourceService, { Resource } from '../../services/resourceService';
 
 const AdminResourcesPage = () => {
+	const { showToast } = useToast();
 	const [resources, setResources] = useState<Resource[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -90,6 +92,7 @@ const AdminResourcesPage = () => {
 						? prevResources.map((r) => (r.id === updated.id ? updated : r))
 						: [updated]
 				);
+				showToast(`Resource "${updated.title}" updated successfully!`, 'success');
 			} else {
 				const created = await resourceService.createResource(
 					resource as Omit<Resource, 'id' | 'created_at' | 'updated_at'>
@@ -99,6 +102,7 @@ const AdminResourcesPage = () => {
 						? [...prevResources, created]
 						: [created]
 				);
+				showToast(`Resource "${created.title}" created successfully!`, 'success');
 			}
 			setShowEditor(false);
 			setEditingResource(null);
@@ -106,6 +110,7 @@ const AdminResourcesPage = () => {
 		} catch (err) {
 			console.error('Failed to save resource:', err);
 			setError('Failed to save resource. Please try again.');
+			showToast('Failed to save resource. Please try again.', 'error');
 		}
 	};
 

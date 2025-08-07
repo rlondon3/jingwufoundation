@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import {
+	ShoppingCart,
+	BookOpen,
+	FileText,
+	Video,
+	Music,
+	Download,
+	Star,
+	Gem,
+} from 'lucide-react';
+import resourceService, { Resource } from '../services/resourceService';
+import stripeService from '../services/stripeService';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+
+const shopBanner =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1754526467/raychan-QtHYdJsBRFU-unsplash_vumdfa.jpg';
+
+const ShopPage: React.FC = () => {
+	const [resources, setResources] = useState<Resource[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const { user } = useAuth();
+	const { showToast } = useToast();
+
+	useEffect(() => {
+		const fetchPaidResources = async () => {
+			try {
+				setLoading(true);
+				const allResources = await resourceService.getResources();
+				// Filter for paid resources only (price > 0)
+				const paidResources = allResources.filter(
+					(resource) =>
+						resource.price && resource.price > 0 && resource.is_published
+				);
+				setResources(paidResources);
+			} catch (error) {
+				console.error('Error fetching paid resources:', error);
+				setError('Failed to load resources');
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchPaidResources();
+	}, []);
+
+	const handlePurchase = async (resource: Resource) => {
+		if (!resource.price) return;
+
+		try {
+			// Use public purchase method for shop (no auth required)
+			await stripeService.purchaseResourcePublic(resource.id, resource.price);
+		} catch (error) {
+			console.error('Failed to purchase resource:', error);
+			showToast('Failed to initiate purchase. Please try again.', 'error');
+		}
+	};
+
+	const getResourceIcon = (type: string) => {
+		switch (type) {
+			case 'pdf':
+			case 'manual':
+				return <FileText className='w-6 h-6' />;
+			case 'video':
+				return <Video className='w-6 h-6' />;
+			case 'audio':
+				return <Music className='w-6 h-6' />;
+			case 'blog':
+				return <BookOpen className='w-6 h-6' />;
+			default:
+				return <Download className='w-6 h-6' />;
+		}
+	};
+
+	if (loading) {
+		return (
+			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600'></div>
+			</div>
+		);
+	}
+
+	if (error) {
+		return (
+			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<div className='text-center'>
+					<p className='text-red-600 mb-4'>{error}</p>
+					<button
+						onClick={() => window.location.reload()}
+						className='btn-primary'
+					>
+						Try Again
+					</button>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className='min-h-screen bg-gray-50'>
+			{/* Hero Section */}
+			<div className='relative h-96 overflow-hidden'>
+				<div
+					className='absolute inset-0 bg-cover bg-no-repeat'
+					style={{
+						backgroundImage: `url(${shopBanner})`,
+						backgroundPosition: 'center 15%',
+					}}
+				/>
+				<div className='absolute inset-0 bg-black/75' />
+
+				<div className='relative h-full flex items-center justify-center'>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.8 }}
+						className='text-center text-white'
+					>
+						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
+							Resource Library
+						</h1>
+						<p className='text-xl text-white/90 max-w-3xl mx-auto'>
+							Access the comprehensive martial arts resources used by our
+							virtual students. These authentic materials support your journey
+							in traditional Chinese martial arts.
+						</p>
+					</motion.div>
+				</div>
+			</div>
+
+			{/* Main Content */}
+			<div className='max-w-screen-2xl mx-auto px-4 py-12'>
+				{resources.length === 0 ? (
+					<div className='text-center py-12'>
+						<ShoppingCart className='w-16 h-16 text-gray-400 mx-auto mb-4' />
+						<h3 className='text-xl font-semibold text-gray-900 mb-2'>
+							No Resources Available
+						</h3>
+						<p className='text-gray-600'>Check back soon for new resources!</p>
+					</div>
+				) : (
+					<>
+						{/* Header */}
+						<motion.div
+							initial={{ opacity: 0, y: 20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8, delay: 0.2 }}
+							className='text-center mb-12'
+						>
+							<h2 className='text-3xl font-bold text-gray-900 mb-4'>
+								Premium Training Resources
+							</h2>
+							<p className='text-lg text-gray-600 max-w-2xl mx-auto'>
+								Carefully curated materials from authentic lineages and
+								traditional sources. Each resource has been selected to deepen
+								your understanding and practice.
+							</p>
+						</motion.div>
+
+						{/* Resources Grid */}
+						<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8'>
+							{resources.map((resource, index) => (
+								<motion.div
+									key={resource.id}
+									initial={{ opacity: 0, y: 20 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.8, delay: 0.1 * index }}
+									className='bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden'
+								>
+									{/* Resource Thumbnail */}
+									{resource.thumbnail ? (
+										<div className='h-48 bg-gray-200'>
+											<img
+												src={resource.thumbnail}
+												alt={resource.title}
+												className='w-full h-full object-cover'
+											/>
+										</div>
+									) : (
+										<div className='h-48 bg-gradient-to-br from-primary-600 to-secondary-600 flex items-center justify-center'>
+											<div className='text-white'>
+												{getResourceIcon(resource.type)}
+											</div>
+										</div>
+									)}
+
+									<div className='p-6'>
+										{/* Resource Type Badge */}
+										<div className='flex items-center justify-between mb-3'>
+											<span className='inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary-100 text-primary-800'>
+												{getResourceIcon(resource.type)}
+												<span className='ml-2 capitalize'>{resource.type}</span>
+											</span>
+										</div>
+
+										{/* Title */}
+										<h3 className='text-xl font-bold text-gray-900 mb-2 line-clamp-2'>
+											{resource.title}
+										</h3>
+
+										{/* Author */}
+										<p className='text-sm text-gray-600 mb-3'>
+											by {resource.author}
+										</p>
+
+										{/* Description */}
+										{resource.description && (
+											<p className='text-gray-700 mb-4 line-clamp-3'>
+												{resource.description}
+											</p>
+										)}
+
+										{/* Price and Action */}
+										<div className='flex items-center justify-between pt-4 border-t border-gray-100'>
+											<div className='flex items-center'>
+												<span className='text-2xl font-bold text-primary-600'>
+													${resource.price}
+												</span>
+											</div>
+
+											<button
+												onClick={() => handlePurchase(resource)}
+												className='flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
+											>
+												<ShoppingCart className='w-4 h-4 mr-2' />
+												Buy Now
+											</button>
+										</div>
+									</div>
+								</motion.div>
+							))}
+						</div>
+					</>
+				)}
+
+				{/* Info Section */}
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.8, delay: 0.4 }}
+					className='bg-white rounded-xl shadow-lg p-8 mt-12'
+				>
+					<div className='max-w-3xl mx-auto text-center'>
+						<h3 className='text-2xl font-bold text-gray-900 mb-4'>
+							Why Choose Our Resources?
+						</h3>
+						<div className='grid grid-cols-1 md:grid-cols-3 gap-6 mt-8'>
+							<div className='text-center'>
+								<div className='inline-flex items-center justify-center w-12 h-12 bg-primary-100 rounded-lg mb-4'>
+									<BookOpen className='w-6 h-6 text-primary-600' />
+								</div>
+								<h4 className='text-lg font-semibold text-gray-900 mb-2'>
+									Authentic Sources
+								</h4>
+								<p className='text-gray-600'>
+									Materials from verified lineages and traditional masters
+								</p>
+							</div>
+							<div className='text-center'>
+								<div className='inline-flex items-center justify-center w-12 h-12 bg-primary-100 rounded-lg mb-4'>
+									<Star className='w-6 h-6 text-primary-600' />
+								</div>
+								<h4 className='text-lg font-semibold text-gray-900 mb-2'>
+									Curated Quality
+								</h4>
+								<p className='text-gray-600'>
+									Each resource is carefully selected for educational value
+								</p>
+							</div>
+							<div className='text-center'>
+								<div className='inline-flex items-center justify-center w-12 h-12 bg-primary-100 rounded-lg mb-4'>
+									<Gem className='w-6 h-6 text-primary-600' />
+								</div>
+								<h4 className='text-lg font-semibold text-gray-900 mb-2'>
+									Rare Knowledge
+								</h4>
+								<p className='text-gray-600'>
+									Know what's not readily available elsewhere
+								</p>
+							</div>
+						</div>
+					</div>
+				</motion.div>
+			</div>
+		</div>
+	);
+};
+
+export default ShopPage;

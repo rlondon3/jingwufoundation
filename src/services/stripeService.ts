@@ -231,6 +231,43 @@ class StripeService {
       throw error;
     }
   }
+
+  // Public purchase method for shop (no auth required)
+  async purchaseResourcePublic(resourceId: number, resourcePrice: number): Promise<void> {
+    try {
+      const baseUrl = window.location.origin;
+      const checkoutData = {
+        resource_id: resourceId,
+        resource_price: resourcePrice,
+        success_url: `${baseUrl}/download-success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/payment/failed?resource_id=${resourceId}&reason=cancelled`,
+        mode: 'payment'
+      };
+
+      // Use the new public shop checkout endpoint
+      const response = await fetch(
+        `${API_BASE_URL}/stripe/create-shop-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create checkout session: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      this.redirectToCheckout(result.url);
+    } catch (error) {
+      console.error('Error initiating public purchase:', error);
+      throw error;
+    }
+  }
 }
 
 // Export singleton instance

@@ -36,6 +36,15 @@ export interface MessageStats {
 	unread_messages: number;
 }
 
+export interface SearchableUser {
+	id: number;
+	name: string;
+	username: string;
+	avatar: string;
+	location?: string;
+	is_admin?: boolean;
+}
+
 class MessageService {
 	/**
 	 * Get user's conversations
@@ -271,6 +280,7 @@ class MessageService {
 			throw error;
 		}
 	}
+
 
 	/**
 	 * Get message statistics (admin only)

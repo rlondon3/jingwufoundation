@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useMessages } from '../contexts/MessageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { FormattedMessage } from '../utils/messageFormatting';
@@ -10,8 +10,12 @@ import {
 	Trash2,
 	ChevronUp,
 	ChevronDown,
+	Plus,
+	X,
 } from 'lucide-react';
 import { Message, Conversation } from '../services/messageService';
+import { userService } from '../services/userService';
+import courseService from '../services/courseService';
 import Alert from '../components/ui/Alert';
 
 const MessagesPage = () => {
@@ -24,6 +28,7 @@ const MessagesPage = () => {
 		deleteConversationForMe,
 		deleteConversation,
 		refreshConversations,
+		getOrCreateConversation,
 	} = useMessages();
 	const { user } = useAuth();
 	const [selectedConversation, setSelectedConversation] =
@@ -37,12 +42,148 @@ const MessagesPage = () => {
 	const [showErrorAlert, setShowErrorAlert] = useState(false);
 	const [errorMessage, setErrorMessage] = useState('');
 	const [showDeleteNavbar, setShowDeleteNavbar] = useState(false);
+	const [showUserSearch, setShowUserSearch] = useState(false);
+	const [userSearchQuery, setUserSearchQuery] = useState('');
+	const [allCommunityUsers, setAllCommunityUsers] = useState<any[]>([]);
+	const [searchingUsers, setSearchingUsers] = useState(false);
 	const messagesEndRef = React.useRef<HTMLDivElement>(null);
-
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
 	};
+
+	// Load community users (same logic as community page)
+	const loadCommunityUsers = useCallback(async () => {
+		if (!user?.id) return;
+
+		try {
+			setSearchingUsers(true);
+
+			// Use the exact same API calls as community page
+			const [usersResponse, coursesResponse, enrollmentsResponse] =
+				await Promise.all([
+					userService.getAllUsers(),
+					courseService.getAllCourses(),
+					courseService.getAllEnrollments(),
+				]);
+
+			const allUsers = usersResponse.users || usersResponse || [];
+			const courses = coursesResponse;
+			const enrollments = enrollmentsResponse;
+
+			// Get current user enrollments
+			const currentUserEnrollments = enrollments.filter(
+				(enrollment: any) => String(enrollment.user_id) === String(user.id)
+			);
+
+			// Get admin users (always visible)
+			const adminUsers = allUsers.filter(
+				(u: any) => u.is_admin && u.id !== user.id
+			);
+
+			// Get fellow students from same courses with public profiles
+			const fellowStudents: any[] = [];
+			currentUserEnrollments.forEach((userEnrollment: any) => {
+				const courseEnrollments = enrollments.filter(
+					(enrollment: any) =>
+						String(enrollment.course_id) === String(userEnrollment.course_id) &&
+						String(enrollment.user_id) !== String(user.id)
+				);
+
+				courseEnrollments.forEach((enrollment: any) => {
+					const student = allUsers.find(
+						(u: any) =>
+							String(u.id) === String(enrollment.user_id) && !u.is_admin
+					);
+					if (
+						student &&
+						!fellowStudents.find((s: any) => s.id === student.id)
+					) {
+						// Only add if has public profile (same logic as community page)
+						fellowStudents.push(student);
+					}
+				});
+			});
+
+			// Combine admins and fellow students
+			const communityUsers = [...adminUsers, ...fellowStudents].filter(
+				(u: any) =>
+					// Only include users who allow messaging (email_notifications = true)
+					u.email_notifications !== false
+			);
+
+			setAllCommunityUsers(communityUsers);
+		} catch (error) {
+			console.error('Failed to load community users:', error);
+			setErrorMessage('Failed to load community data');
+			setShowErrorAlert(true);
+		} finally {
+			setSearchingUsers(false);
+		}
+	}, [user?.id]);
+
+	// Filter users based on search query
+	const filteredUsers = useMemo(() => {
+		if (!userSearchQuery.trim()) return [];
+
+		const query = userSearchQuery.toLowerCase();
+		return allCommunityUsers
+			.filter(
+				(user: any) =>
+					user.name.toLowerCase().includes(query) ||
+					user.username?.toLowerCase().includes(query)
+			)
+			.slice(0, 20);
+	}, [allCommunityUsers, userSearchQuery]);
+
+	// Handle starting a new conversation
+	const handleStartConversation = async (selectedUser: any) => {
+		if (!user?.id) return;
+
+		try {
+			const conversationId = await getOrCreateConversation(
+				user.id,
+				selectedUser.id
+			);
+
+			// Find or create the conversation object
+			let conversation = conversations.find((c) => c.id === conversationId);
+			if (!conversation) {
+				// Create a new conversation object
+				conversation = {
+					id: conversationId,
+					user1_id: user.id,
+					user2_id: selectedUser.id,
+					created_at: new Date().toISOString(),
+					updated_at: new Date().toISOString(),
+					other_user: {
+						id: selectedUser.id,
+						name: selectedUser.name,
+						avatar: selectedUser.avatar,
+					},
+					unread_count: 0,
+				};
+			}
+
+			setSelectedConversation(conversation);
+			setShowUserSearch(false);
+			setUserSearchQuery('');
+
+			// Refresh conversations to get the latest data
+			refreshConversations();
+		} catch (error) {
+			console.error('Failed to start conversation:', error);
+			setErrorMessage('Failed to start conversation');
+			setShowErrorAlert(true);
+		}
+	};
+
+	// Load community users when modal opens
+	useEffect(() => {
+		if (showUserSearch && allCommunityUsers.length === 0) {
+			loadCommunityUsers();
+		}
+	}, [showUserSearch, allCommunityUsers.length, loadCommunityUsers]);
 
 	const loadMessages = useCallback(
 		async (conversationId: number) => {
@@ -205,7 +346,7 @@ const MessagesPage = () => {
 					<h1 className='text-xl font-semibold text-gray-900 mb-4'>Messages</h1>
 
 					{/* Search */}
-					<div className='relative'>
+					<div className='relative mb-3'>
 						<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
 						<input
 							type='text'
@@ -215,6 +356,15 @@ const MessagesPage = () => {
 							className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
 						/>
 					</div>
+
+					{/* Start New Conversation Button */}
+					<button
+						onClick={() => setShowUserSearch(true)}
+						className='w-full flex items-center justify-center space-x-2 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-secondary-600 transition-colors'
+					>
+						<Plus className='w-4 h-4' />
+						<span>New Conversation</span>
+					</button>
 				</div>
 
 				{/* Conversations */}
@@ -252,14 +402,19 @@ const MessagesPage = () => {
 											className='w-12 h-12 rounded-full object-cover'
 											onError={(e) => {
 												e.currentTarget.style.display = 'none';
-												const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+												const fallback = e.currentTarget
+													.nextElementSibling as HTMLElement;
 												if (fallback) fallback.style.display = 'flex';
 											}}
 										/>
 									) : null}
-									<div 
+									<div
 										className='w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center'
-										style={{ display: conversation.other_user?.avatar ? 'none' : 'flex' }}
+										style={{
+											display: conversation.other_user?.avatar
+												? 'none'
+												: 'flex',
+										}}
 									>
 										<User className='w-6 h-6 text-gray-600' />
 									</div>
@@ -314,14 +469,19 @@ const MessagesPage = () => {
 										className='w-10 h-10 rounded-full object-cover'
 										onError={(e) => {
 											e.currentTarget.style.display = 'none';
-											const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+											const fallback = e.currentTarget
+												.nextElementSibling as HTMLElement;
 											if (fallback) fallback.style.display = 'flex';
 										}}
 									/>
 								) : null}
-								<div 
+								<div
 									className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
-									style={{ display: selectedConversation.other_user?.avatar ? 'none' : 'flex' }}
+									style={{
+										display: selectedConversation.other_user?.avatar
+											? 'none'
+											: 'flex',
+									}}
 								>
 									<User className='w-6 h-6 text-gray-600' />
 								</div>
@@ -422,7 +582,7 @@ const MessagesPage = () => {
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
-											<FormattedMessage 
+											<FormattedMessage
 												text={message.text}
 												className='text-sm'
 											/>
@@ -459,7 +619,7 @@ const MessagesPage = () => {
 								<button
 									onClick={handleSendMessage}
 									disabled={!messageText.trim()}
-									className='btn-primary p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+									className='btn-primary p-2 mb-[5px] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />
 								</button>
@@ -497,7 +657,7 @@ const MessagesPage = () => {
 								<button
 									onClick={handleSendMessage}
 									disabled={!messageText.trim()}
-									className='btn-primary p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+									className='btn-primary p-2 mb-[5px] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />
 								</button>
@@ -589,6 +749,98 @@ const MessagesPage = () => {
 							}
 							onClose={() => setShowDeleteAlert(false)}
 						/>
+					</div>
+				</div>
+			)}
+
+			{/* User Search Modal */}
+			{showUserSearch && (
+				<div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg shadow-xl w-full max-w-md max-h-96 flex flex-col'>
+						{/* Modal Header */}
+						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
+							<h2 className='text-lg font-semibold text-gray-900'>
+								Start New Conversation
+							</h2>
+							<button
+								onClick={() => {
+									setShowUserSearch(false);
+									setUserSearchQuery('');
+								}}
+								className='text-gray-400 hover:text-gray-600'
+							>
+								<X className='w-5 h-5' />
+							</button>
+						</div>
+
+						{/* Search Input */}
+						<div className='p-4 border-b border-gray-200'>
+							<div className='relative'>
+								<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
+								<input
+									type='text'
+									placeholder='Search users by name or username...'
+									value={userSearchQuery}
+									onChange={(e) => setUserSearchQuery(e.target.value)}
+									className='w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+									autoFocus
+								/>
+							</div>
+						</div>
+
+						{/* Search Results */}
+						<div className='flex-1 overflow-y-auto p-4'>
+							{searchingUsers ? (
+								<div className='flex items-center justify-center py-8'>
+									<div className='animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600'></div>
+								</div>
+							) : userSearchQuery.trim().length < 2 ? (
+								<div className='text-center py-8 text-gray-500'>
+									<User className='w-8 h-8 mx-auto mb-2' />
+									<p>Enter at least 2 characters to search</p>
+								</div>
+							) : filteredUsers.length === 0 ? (
+								<div className='text-center py-8 text-gray-500'>
+									<User className='w-8 h-8 mx-auto mb-2' />
+									<p>No users found</p>
+								</div>
+							) : (
+								<div className='space-y-2'>
+									{filteredUsers.map((user) => (
+										<div
+											key={user.id}
+											onClick={() => handleStartConversation(user)}
+											className='flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors'
+										>
+											{user.avatar ? (
+												<img
+													src={user.avatar}
+													alt={user.name}
+													className='w-10 h-10 rounded-full object-cover'
+												/>
+											) : (
+												<div className='w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center'>
+													<User className='w-5 h-5 text-gray-600' />
+												</div>
+											)}
+											<div className='flex-1 min-w-0'>
+												<p className='font-medium text-gray-900 truncate'>
+													{user.name}
+												</p>
+												<p className='text-sm text-gray-500 truncate'>
+													@{user.username}
+												</p>
+												{user.location && (
+													<p className='text-xs text-gray-400 truncate'>
+														{user.location}
+													</p>
+												)}
+											</div>
+										</div>
+									))}
+								</div>
+							)}
+						</div>
 					</div>
 				</div>
 			)}

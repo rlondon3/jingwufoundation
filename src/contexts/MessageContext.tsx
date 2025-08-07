@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import messageService, {
 	Message,
 	Conversation,
+	SearchableUser,
 } from '../services/messageService';
 import { useAuth } from './AuthContext';
 
@@ -226,6 +227,7 @@ export const MessageProvider = ({
 			throw error;
 		}
 	};
+
 
 	// Load initial data when user changes
 	useEffect(() => {

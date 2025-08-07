@@ -27,6 +27,7 @@ import LoginPage from './pages/LoginPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
+import DownloadSuccessPage from './pages/DownloadSuccessPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
 import AboutPage from './pages/AboutPage';
@@ -34,6 +35,7 @@ import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import LineagePage from './pages/LineagePage';
+import ShopPage from './pages/ShopPage';
 import PublicLayout from './components/layout/PublicLayout';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -132,6 +134,7 @@ function App() {
 						<Route path='lineage' element={<LineagePage />} />
 						<Route path='classes' element={<ClassesPage />} />
 						<Route path='workshops' element={<WorkshopsPage />} />
+						<Route path='shop' element={<ShopPage />} />
 						<Route path='blog' element={<BlogPage />} />
 						<Route path='blog/:slug' element={<BlogPostPage />} />
 					</Route>
@@ -150,6 +153,10 @@ function App() {
 					<Route
 						path='/payment/failed'
 						element={<PaymentFailedPage />}
+					/>
+					<Route
+						path='/download-success'
+						element={<DownloadSuccessPage />}
 					/>
 
 					{/* App routes - require authentication */}
