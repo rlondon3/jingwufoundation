@@ -60,7 +60,7 @@ const MessagesPage = () => {
 			setSearchingUsers(true);
 
 			// Use the exact same API calls as community page
-			const [usersResponse, coursesResponse, enrollmentsResponse] =
+			const [usersResponse, , enrollmentsResponse] =
 				await Promise.all([
 					userService.getAllUsers(),
 					courseService.getAllCourses(),
@@ -68,49 +68,56 @@ const MessagesPage = () => {
 				]);
 
 			const allUsers = usersResponse.users || usersResponse || [];
-			const courses = coursesResponse;
 			const enrollments = enrollmentsResponse;
 
-			// Get current user enrollments
-			const currentUserEnrollments = enrollments.filter(
-				(enrollment: any) => String(enrollment.user_id) === String(user.id)
-			);
+			let communityUsers: any[] = [];
 
-			// Get admin users (always visible)
-			const adminUsers = allUsers.filter(
-				(u: any) => u.is_admin && u.id !== user.id
-			);
-
-			// Get fellow students from same courses with public profiles
-			const fellowStudents: any[] = [];
-			currentUserEnrollments.forEach((userEnrollment: any) => {
-				const courseEnrollments = enrollments.filter(
-					(enrollment: any) =>
-						String(enrollment.course_id) === String(userEnrollment.course_id) &&
-						String(enrollment.user_id) !== String(user.id)
+			if (user.isAdmin) {
+				// Admin can message everyone except themselves
+				communityUsers = allUsers.filter(
+					(u: any) => u.id !== user.id && u.email_notifications !== false
+				);
+			} else {
+				// Students can message:
+				// 1. All admin users
+				// 2. Fellow students from same courses
+				
+				const adminUsers = allUsers.filter(
+					(u: any) => u.is_admin && u.email_notifications !== false
 				);
 
-				courseEnrollments.forEach((enrollment: any) => {
-					const student = allUsers.find(
-						(u: any) =>
-							String(u.id) === String(enrollment.user_id) && !u.is_admin
-					);
-					if (
-						student &&
-						!fellowStudents.find((s: any) => s.id === student.id)
-					) {
-						// Only add if has public profile (same logic as community page)
-						fellowStudents.push(student);
-					}
-				});
-			});
+				// Get current user enrollments
+				const currentUserEnrollments = enrollments.filter(
+					(enrollment: any) => String(enrollment.user_id) === String(user.id)
+				);
 
-			// Combine admins and fellow students
-			const communityUsers = [...adminUsers, ...fellowStudents].filter(
-				(u: any) =>
-					// Only include users who allow messaging (email_notifications = true)
-					u.email_notifications !== false
-			);
+				// Get fellow students from same courses
+				const fellowStudents: any[] = [];
+				currentUserEnrollments.forEach((userEnrollment: any) => {
+					const courseEnrollments = enrollments.filter(
+						(enrollment: any) =>
+							String(enrollment.course_id) === String(userEnrollment.course_id) &&
+							String(enrollment.user_id) !== String(user.id)
+					);
+
+					courseEnrollments.forEach((enrollment: any) => {
+						const student = allUsers.find(
+							(u: any) =>
+								String(u.id) === String(enrollment.user_id) && 
+								!u.is_admin &&
+								u.email_notifications !== false
+						);
+						if (
+							student &&
+							!fellowStudents.find((s: any) => s.id === student.id)
+						) {
+							fellowStudents.push(student);
+						}
+					});
+				});
+
+				communityUsers = [...adminUsers, ...fellowStudents];
+			}
 
 			setAllCommunityUsers(communityUsers);
 		} catch (error) {
