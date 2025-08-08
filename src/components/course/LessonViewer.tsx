@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
@@ -98,6 +98,52 @@ const LessonViewer = ({
 		score: number;
 	} | null>(null);
 	const [loadingQuizState, setLoadingQuizState] = useState(true);
+	const contentRef = useRef<HTMLDivElement>(null);
+
+	// Auto-complete article lessons when user scrolls to bottom
+	useEffect(() => {
+		if (
+			lesson.completed || 
+			lesson.type !== 'article' || 
+			!onMarkComplete ||
+			!contentRef.current
+		) {
+			return;
+		}
+
+		const contentElement = contentRef.current;
+
+		const handleScroll = () => {
+			const scrollTop = contentElement.scrollTop;
+			const scrollHeight = contentElement.scrollHeight;
+			const clientHeight = contentElement.clientHeight;
+			
+			// Mark complete when user scrolls to 80% of the modal content
+			if (scrollTop + clientHeight >= scrollHeight * 0.8) {
+				onMarkComplete(lesson.id);
+			}
+		};
+
+		contentElement.addEventListener('scroll', handleScroll);
+		return () => contentElement.removeEventListener('scroll', handleScroll);
+	}, [lesson.id, lesson.completed, lesson.type, onMarkComplete]);
+
+	// Auto-complete video lessons after 2 minutes of viewing
+	useEffect(() => {
+		if (
+			lesson.completed || 
+			lesson.type !== 'video' || 
+			!onMarkComplete
+		) {
+			return;
+		}
+
+		const timer = setTimeout(() => {
+			onMarkComplete(lesson.id);
+		}, 2 * 60 * 1000); // 2 minutes in milliseconds
+
+		return () => clearTimeout(timer);
+	}, [lesson.id, lesson.completed, lesson.type, onMarkComplete]);
 
 	// Load quiz responses when lesson opens (for quiz lessons)
 	useEffect(() => {
@@ -266,7 +312,7 @@ const LessonViewer = ({
 				</div>
 
 				{/* Content */}
-				<div className='flex-1 p-6 overflow-y-auto'>
+				<div ref={contentRef} className='flex-1 p-6 overflow-y-auto'>
 					{renderLessonContent()}
 				</div>
 
