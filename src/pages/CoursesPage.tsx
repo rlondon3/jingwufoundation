@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
+import { Clock, Users, Star, X, Check, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Course } from '../types';
@@ -20,6 +20,7 @@ const CoursesPage = () => {
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const highlightedCourseId = searchParams.get('highlight');
+	const enrollCourseId = searchParams.get('enroll');
 	const isAdmin = user?.isAdmin || false;
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -91,6 +92,29 @@ const CoursesPage = () => {
 			return () => clearTimeout(timer);
 		}
 	}, [highlightedCourseId, courses]);
+
+	// Auto-open enrollment modal when enroll parameter is present
+	useEffect(() => {
+		if (enrollCourseId && courses.length > 0 && !showCourseModal && !selectedCourse) {
+			const course = courses.find(c => c.id === enrollCourseId);
+			if (course && !isEnrolled(course.id) && !isAdmin) {
+				setSelectedCourse(course);
+				setShowCourseModal(true);
+				// Remove the enroll parameter from URL to prevent re-triggering
+				const newSearchParams = new URLSearchParams(searchParams);
+				newSearchParams.delete('enroll');
+				navigate(`/app/courses?${newSearchParams.toString()}`, { replace: true });
+				// Scroll to the course as well
+				const timer = setTimeout(() => {
+					const element = document.getElementById(`course-${enrollCourseId}`);
+					if (element) {
+						element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					}
+				}, 500);
+				return () => clearTimeout(timer);
+			}
+		}
+	}, [enrollCourseId, courses, showCourseModal, selectedCourse, isAdmin, navigate, searchParams]);
 
 	const isEnrolled = (courseId: string) => {
 		// Check if user is enrolled by looking at current_courses array

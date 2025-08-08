@@ -456,10 +456,7 @@ const CoursePage = () => {
 						return; // Don't show regular success toast
 					}
 				} catch (progressError) {
-					console.error(
-						'[GUIDED FEEDBACK DEBUG] Frontend - Error calculating progress and checking feedback triggers:',
-						progressError
-					);
+					console.error('Error calculating progress and checking feedback triggers:', progressError);
 					// Continue without blocking the user if progress calculation fails
 				}
 			}

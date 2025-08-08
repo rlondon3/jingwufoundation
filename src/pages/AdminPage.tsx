@@ -40,8 +40,10 @@ import {
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
+import CoursePreviewManager from '../components/admin/CoursePreviewManager';
 import type { Course, Module, Lesson } from '../types';
 import courseService from '../services/courseService';
+import coursePreviewService from '../services/coursePreviewService';
 import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
 import ratingService from '../services/ratingService';
@@ -74,6 +76,7 @@ const AdminPage = () => {
 	const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 	const [showCourseModal, setShowCourseModal] = useState(false);
 	const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+	const [showPreviewManager, setShowPreviewManager] = useState(false);
 	const [studentRatings, setStudentRatings] = useState<{
 		[courseId: string]: { [userId: number]: any };
 	}>({});
@@ -179,6 +182,9 @@ const AdminPage = () => {
 	const [showGuidedFeedbackModal, setShowGuidedFeedbackModal] = useState(false);
 	const [selectedFeedbackCourse, setSelectedFeedbackCourse] = useState<Course | null>(null);
 	const [coursesWithGuidedFeedback, setCoursesWithGuidedFeedback] = useState<Set<string>>(new Set());
+	
+	// Course preview state
+	const [coursesWithActivePreviews, setCoursesWithActivePreviews] = useState<Set<string>>(new Set());
 
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
@@ -607,6 +613,9 @@ const AdminPage = () => {
 			
 			// Check for guided feedback after courses are loaded
 			await checkCoursesForGuidedFeedback(coursesWithEnrollments);
+			
+			// Fetch course preview data
+			await fetchCoursePreviewData();
 		} catch (err) {
 			console.error('Failed to fetch data:', err);
 			setError('Failed to load data. Please try again later.');
@@ -630,6 +639,22 @@ const AdminPage = () => {
 		}
 		
 		setCoursesWithGuidedFeedback(coursesWithFeedback);
+	};
+
+	// Fetch course preview data
+	const fetchCoursePreviewData = async () => {
+		try {
+			const activePreviews = await coursePreviewService.getActivePreviews();
+			const courseIdsWithPreviews = new Set<string>();
+			
+			activePreviews.forEach(preview => {
+				courseIdsWithPreviews.add(preview.course_id.toString());
+			});
+			
+			setCoursesWithActivePreviews(courseIdsWithPreviews);
+		} catch (error) {
+			console.error('Error fetching course preview data:', error);
+		}
 	};
 
 	useEffect(() => {
@@ -1889,6 +1914,11 @@ const AdminPage = () => {
 																		Guided Feedback
 																	</span>
 																)}
+																{coursesWithActivePreviews.has(course.id) && (
+																	<span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+																		Active Preview
+																	</span>
+																)}
 															</div>
 															<p className='text-sm text-gray-500'>
 																{course.instructor}
@@ -2272,6 +2302,7 @@ const AdminPage = () => {
 								}}
 							/>
 						)}
+
 
 						{showNewsModal && (
 							<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
@@ -2822,13 +2853,22 @@ const AdminPage = () => {
 
 						<div className='flex items-center justify-between mb-8'>
 							<h2 className='text-lg font-semibold'>Course Modules</h2>
-							<button
-								onClick={addModule}
-								className='flex items-center gap-2 bg-primary-700 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
-							>
-								<Plus className='w-5 h-5' />
-								Add Module
-							</button>
+							<div className='flex items-center gap-3'>
+								<button
+									onClick={() => setShowPreviewManager(true)}
+									className='flex items-center gap-2 bg-secondary-600 text-white px-4 py-2 rounded-lg hover:bg-secondary-700 transition-colors'
+								>
+									<BookOpen className='w-5 h-5' />
+									Course Previews
+								</button>
+								<button
+									onClick={addModule}
+									className='flex items-center gap-2 bg-primary-700 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
+								>
+									<Plus className='w-5 h-5' />
+									Add Module
+								</button>
+							</div>
 						</div>
 
 						<DndContext
@@ -3510,6 +3550,26 @@ const AdminPage = () => {
 						message={alert.message}
 						onClose={() => setAlert({ ...alert, isOpen: false })}
 					/>
+				</div>
+			)}
+
+			{/* Course Preview Manager Modal */}
+			{showPreviewManager && (
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden'>
+						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
+							<h2 className='text-lg font-semibold'>Course Preview Manager</h2>
+							<button
+								onClick={() => setShowPreviewManager(false)}
+								className='text-gray-400 hover:text-gray-600 transition-colors'
+							>
+								<X className='w-6 h-6' />
+							</button>
+						</div>
+						<div className='overflow-y-auto' style={{maxHeight: 'calc(90vh - 120px)'}}>
+							<CoursePreviewManager selectedCourseId={selectedCourse?.id?.toString()} />
+						</div>
+					</div>
 				</div>
 			)}
 		</div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import CourseCard from '../components/dashboard/CourseCard';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
@@ -10,22 +11,60 @@ import quotesData from '../data/quotes.json';
 import { useAuth } from '../contexts/AuthContext';
 import courseService from '../services/courseService';
 import bookingService, { Booking } from '../services/bookingService';
-import subscriptionService, { SubscriptionInfo } from '../services/subscriptionService';
+import subscriptionService, {
+	SubscriptionInfo,
+} from '../services/subscriptionService';
+import coursePreviewService, { CoursePreview } from '../services/coursePreviewService';
+
+// Utility functions for video URL handling
+const getYouTubeVideoId = (url: string): string | null => {
+	const patterns = [
+		/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+		/youtube\.com\/v\/([^&\n?#]+)/,
+		/youtube\.com\/.*[?&]v=([^&\n?#]+)/
+	];
+	
+	for (const pattern of patterns) {
+		const match = url.match(pattern);
+		if (match) {
+			return match[1];
+		}
+	}
+	return null;
+};
+
+const isDirectVideoUrl = (url: string): boolean => {
+	// Check for direct video file extensions
+	const videoExtensions = ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.ogg'];
+	const lowerUrl = url.toLowerCase();
+	
+	// Check if URL ends with video extension or contains Cloudinary video patterns
+	return videoExtensions.some(ext => lowerUrl.includes(ext)) || 
+		   lowerUrl.includes('cloudinary.com') ||
+		   lowerUrl.includes('video/upload');
+};
+
+const getVideoType = (url: string): 'youtube' | 'direct' | 'link' => {
+	if (getYouTubeVideoId(url)) return 'youtube';
+	if (isDirectVideoUrl(url)) return 'direct';
+	return 'link';
+};
 
 const StudentPage = () => {
 	const { user } = useAuth(); // Get user from AuthContext
+	const navigate = useNavigate();
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
-	
+
 	// Announcements state
 	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
 	const announcements = [
-		"Be sure to check out resources for supplementary materials such as manuals, videos, and articles",
-		"AI Sifu is available in each course. Click the widget and let AI Sifu answer your questions",
-		"Enroll in a class today, and start your practice"
+		'Be sure to check out resources for supplementary materials such as manuals, videos, and articles.',
+		'AI Sifu is available in each course. Click the widget and let AI Sifu answer your questions.',
+		'Enroll in a class today, and start your practice!',
 	];
 	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
 	const [newsData, setNewsData] = useState<NewsItem[]>([]);
@@ -38,8 +77,28 @@ const StudentPage = () => {
 	const [loadingBookings, setLoadingBookings] = useState(true);
 
 	// User subscriptions state
-	const [userSubscriptions, setUserSubscriptions] = useState<SubscriptionInfo[]>([]);
+	const [userSubscriptions, setUserSubscriptions] = useState<
+		SubscriptionInfo[]
+	>([]);
 	const [loadingSubscriptions, setLoadingSubscriptions] = useState(true);
+
+	// Course preview state
+	const [coursePreviews, setCoursePreviews] = useState<CoursePreview[]>([]);
+	const [loadingPreviews, setLoadingPreviews] = useState(true);
+
+	// Fetch active course previews
+	const fetchCoursePreviews = async () => {
+		try {
+			setLoadingPreviews(true);
+			const previews = await coursePreviewService.getActivePreviews();
+			setCoursePreviews(previews);
+		} catch (error) {
+			console.error('Error fetching course previews:', error);
+			setCoursePreviews([]);
+		} finally {
+			setLoadingPreviews(false);
+		}
+	};
 
 	// Fetch user's active subscriptions
 	const fetchUserSubscriptions = async () => {
@@ -52,9 +111,11 @@ const StudentPage = () => {
 		try {
 			setLoadingSubscriptions(true);
 			const subscriptions = await subscriptionService.getUserSubscriptions();
-			
+
 			// Filter for only active subscriptions
-			const activeSubscriptions = subscriptions.filter(sub => sub.status === 'active');
+			const activeSubscriptions = subscriptions.filter(
+				(sub) => sub.status === 'active'
+			);
 			setUserSubscriptions(activeSubscriptions);
 		} catch (error) {
 			console.error('Error fetching user subscriptions:', error);
@@ -75,14 +136,19 @@ const StudentPage = () => {
 		try {
 			setLoadingBookings(true);
 			const bookings = await bookingService.getUserBookings(parseInt(user.id));
-			
+
 			// Filter for Q&A bookings (not workshop/private_class) and future bookings only
-			const qaBookings = bookings.filter(booking => {
-				const isQABooking = ['written_guidance', 'video_review', 'live_consultation', 'intensive_mentorship'].includes(booking.appointment_type);
+			const qaBookings = bookings.filter((booking) => {
+				const isQABooking = [
+					'written_guidance',
+					'video_review',
+					'live_consultation',
+					'intensive_mentorship',
+				].includes(booking.appointment_type);
 				const bookingDate = new Date(booking.start_time);
 				const now = new Date();
 				const isFuture = bookingDate > now;
-				
+
 				return isQABooking && isFuture && booking.status !== 'cancelled';
 			});
 
@@ -121,6 +187,7 @@ const StudentPage = () => {
 		fetchData();
 		fetchUserBookings(); // Also fetch user bookings
 		fetchUserSubscriptions(); // Also fetch user subscriptions
+		fetchCoursePreviews(); // Also fetch course previews
 	}, [user?.id]);
 
 	// Get user's current courses from AuthContext user data - fix type mismatch
@@ -184,8 +251,8 @@ const StudentPage = () => {
 	// Rotate announcements every 5 seconds
 	useEffect(() => {
 		const interval = setInterval(() => {
-			setCurrentAnnouncementIndex((prevIndex) => 
-				(prevIndex + 1) % announcements.length
+			setCurrentAnnouncementIndex(
+				(prevIndex) => (prevIndex + 1) % announcements.length
 			);
 		}, 5000);
 
@@ -203,7 +270,6 @@ const StudentPage = () => {
 		}).format(date);
 	};
 
-
 	// Calculate pagination for news
 	const totalNewsPages = Math.ceil(newsData.length / newsPerPage);
 	const startIndex = currentNewsPage * newsPerPage;
@@ -220,6 +286,12 @@ const StudentPage = () => {
 		if (currentNewsPage > 0) {
 			setCurrentNewsPage(currentNewsPage - 1);
 		}
+	};
+
+	// Function to handle course enrollment navigation
+	const handleEnrollClick = (courseId: number) => {
+		// Navigate to courses page with courseId as URL parameter to auto-open purchase modal
+		navigate(`/app/courses?enroll=${courseId}`);
 	};
 
 	return (
@@ -252,7 +324,9 @@ const StudentPage = () => {
 							<div className='mb-8'>
 								<div className='flex items-center justify-between mb-6'>
 									<h2 className='text-xl font-semibold'>
-										{userSubscriptions.length === 1 ? 'Active Subscription' : 'Active Subscriptions'}
+										{userSubscriptions.length === 1
+											? 'Active Subscription'
+											: 'Active Subscriptions'}
 									</h2>
 								</div>
 
@@ -281,7 +355,9 @@ const StudentPage = () => {
 							<div className='mb-8'>
 								<div className='flex items-center justify-between mb-6'>
 									<h2 className='text-xl font-semibold'>
-										{userBookings.length === 1 ? 'Upcoming Q&A Session' : 'Upcoming Q&A Sessions'}
+										{userBookings.length === 1
+											? 'Upcoming Q&A Session'
+											: 'Upcoming Q&A Sessions'}
 									</h2>
 								</div>
 
@@ -309,7 +385,7 @@ const StudentPage = () => {
 							<div className='flex items-center justify-between mb-6'>
 								<h2 className='text-xl font-semibold'>
 									{userCourses.length === 0
-										? 'Currently Not Enrolled'
+										? 'Enroll Today'
 										: userCourses.length === 1
 										? 'Current Course'
 										: 'Current Courses'}
@@ -329,13 +405,90 @@ const StudentPage = () => {
 							)}
 
 							{!loading && !error && userCourses.length === 0 ? (
-								<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
-									<p className='text-gray-500 mb-4'>
-										You are not currently enrolled in any courses.
-									</p>
-									<p className='text-sm text-gray-600'>
-										Explore our course catalog to start your journey.
-									</p>
+								<div className='space-y-6'>
+									{loadingPreviews ? (
+										<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
+											<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500 mx-auto mb-4'></div>
+											<p className='text-gray-500'>Loading course previews...</p>
+										</div>
+									) : coursePreviews.length > 0 ? (
+										coursePreviews.map((preview) => {
+											const videoType = getVideoType(preview.url);
+											const youtubeId = videoType === 'youtube' ? getYouTubeVideoId(preview.url) : null;
+											
+											return (
+												<div key={preview.id} className='bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm'>
+													{/* Video Embed Section */}
+													{videoType === 'youtube' && youtubeId && (
+														<div className='relative' style={{ paddingBottom: '56.25%', height: 0 }}>
+															<iframe
+																src={`https://www.youtube.com/embed/${youtubeId}`}
+																title={preview.name}
+																style={{ border: 0 }}
+																allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+																allowFullScreen
+																className='absolute top-0 left-0 w-full h-full'
+															/>
+														</div>
+													)}
+													
+													{videoType === 'direct' && (
+														<div className='relative'>
+															<video
+																controls
+																className='w-full h-auto max-h-96'
+																preload='metadata'
+															>
+																<source src={preview.url} type="video/mp4" />
+																<source src={preview.url} type="video/webm" />
+																<source src={preview.url} type="video/ogg" />
+																Your browser does not support the video tag.
+															</video>
+														</div>
+													)}
+													
+													<div className='p-6'>
+														<div className='flex items-start justify-between mb-4'>
+															<div className='flex-1'>
+																<h3 className='text-lg font-semibold text-gray-900 mb-2'>
+																	{preview.name}
+																</h3>
+																{preview.description && (
+																	<p className='text-gray-600 mb-4'>
+																		{preview.description}
+																	</p>
+																)}
+															</div>
+														</div>
+														
+														<div className='flex flex-col sm:flex-row gap-4 items-start sm:items-center'>
+															{preview.coupon && (
+																<div className='bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm font-medium'>
+																	Use code: {preview.coupon}
+																</div>
+															)}
+															{/* CTA Button - Navigate to course enrollment */}
+															<button
+																onClick={() => handleEnrollClick(preview.course_id)}
+																className='inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
+															>
+																{preview.cta}
+															</button>
+														</div>
+													</div>
+												</div>
+											);
+										})
+									) : (
+										<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
+											<p className='text-gray-500 mb-4'>
+												You are not currently enrolled in any courses.
+											</p>
+											<p className='text-sm text-gray-600'>
+												Explore our course catalog to start your journey.
+											</p>
+										</div>
+									)}
 								</div>
 							) : (
 								!loading &&
@@ -359,7 +512,7 @@ const StudentPage = () => {
 							<div className='flex items-center justify-between mb-6'>
 								<h2 className='text-xl font-semibold'>Announcements</h2>
 							</div>
-							<AnimatePresence mode="wait">
+							<AnimatePresence mode='wait'>
 								<motion.div
 									key={currentAnnouncementIndex}
 									initial={{ opacity: 0, y: 20 }}
