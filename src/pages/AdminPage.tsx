@@ -37,6 +37,7 @@ import {
 	Bot,
 	Trophy,
 	BookOpen,
+	Database,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
@@ -47,6 +48,7 @@ import coursePreviewService from '../services/coursePreviewService';
 import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
 import ratingService from '../services/ratingService';
+import backupService from '../services/backupService';
 import aiSifuService from '../services/aiSifuService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Alert from '../components/ui/Alert';
@@ -59,7 +61,8 @@ import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
 import { useToast } from '../contexts/ToastContext';
-const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+const logo =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const AdminPage = () => {
 	const { showToast } = useToast();
@@ -145,9 +148,15 @@ const AdminPage = () => {
 	const [expandedCourses, setExpandedCourses] = useState<Set<string>>(
 		new Set()
 	);
-	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(new Set());
-	const [aiSifuTogglingUsers, setAiSifuTogglingUsers] = useState<Set<string>>(new Set());
-	const [userAiSifuStatus, setUserAiSifuStatus] = useState<Record<string, boolean>>({});
+	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(
+		new Set()
+	);
+	const [aiSifuTogglingUsers, setAiSifuTogglingUsers] = useState<Set<string>>(
+		new Set()
+	);
+	const [userAiSifuStatus, setUserAiSifuStatus] = useState<
+		Record<string, boolean>
+	>({});
 	const [recentEnrollments, setRecentEnrollments] = useState<any[]>([]);
 	const [reviewsPage, setReviewsPage] = useState(0);
 	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -180,11 +189,16 @@ const AdminPage = () => {
 
 	// Guided feedback state
 	const [showGuidedFeedbackModal, setShowGuidedFeedbackModal] = useState(false);
-	const [selectedFeedbackCourse, setSelectedFeedbackCourse] = useState<Course | null>(null);
-	const [coursesWithGuidedFeedback, setCoursesWithGuidedFeedback] = useState<Set<string>>(new Set());
-	
+	const [selectedFeedbackCourse, setSelectedFeedbackCourse] =
+		useState<Course | null>(null);
+	const [coursesWithGuidedFeedback, setCoursesWithGuidedFeedback] = useState<
+		Set<string>
+	>(new Set());
+
 	// Course preview state
-	const [coursesWithActivePreviews, setCoursesWithActivePreviews] = useState<Set<string>>(new Set());
+	const [coursesWithActivePreviews, setCoursesWithActivePreviews] = useState<
+		Set<string>
+	>(new Set());
 
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
@@ -238,7 +252,12 @@ const AdminPage = () => {
 		}
 	};
 
-	const handleStudentUnenroll = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+	const handleStudentUnenroll = (
+		studentId: string,
+		studentName: string,
+		courseId: string,
+		courseName: string
+	) => {
 		setStudentActionDialog({
 			isOpen: true,
 			action: 'unenroll',
@@ -249,7 +268,12 @@ const AdminPage = () => {
 		});
 	};
 
-	const handleStudentRemove = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+	const handleStudentRemove = (
+		studentId: string,
+		studentName: string,
+		courseId: string,
+		courseName: string
+	) => {
 		setStudentActionDialog({
 			isOpen: true,
 			action: 'remove',
@@ -260,7 +284,12 @@ const AdminPage = () => {
 		});
 	};
 
-	const handleStudentReactivate = (studentId: string, studentName: string, courseId: string, courseName: string) => {
+	const handleStudentReactivate = (
+		studentId: string,
+		studentName: string,
+		courseId: string,
+		courseName: string
+	) => {
 		setStudentActionDialog({
 			isOpen: true,
 			action: 'reactivate',
@@ -274,20 +303,26 @@ const AdminPage = () => {
 	// User Account Management Methods
 	const handleReactivateAccount = async (student: any) => {
 		if (!student.id) return;
-		
-		setReactivatingUsers(prev => new Set(prev).add(student.id));
+
+		setReactivatingUsers((prev) => new Set(prev).add(student.id));
 		try {
 			await userService.reactivateAccount(student.id);
-			showToast(`Account for ${student.name} has been reactivated successfully`, 'success');
+			showToast(
+				`Account for ${student.name} has been reactivated successfully`,
+				'success'
+			);
 			// Update student status locally
 			student.is_active = true;
 			// Refresh data to get updated user status
 			await fetchData();
 		} catch (error: any) {
 			console.error('Error reactivating account:', error);
-			showToast(error.response?.data?.error || 'Failed to reactivate account', 'error');
+			showToast(
+				error.response?.data?.error || 'Failed to reactivate account',
+				'error'
+			);
 		} finally {
-			setReactivatingUsers(prev => {
+			setReactivatingUsers((prev) => {
 				const newSet = new Set(prev);
 				newSet.delete(student.id);
 				return newSet;
@@ -298,32 +333,32 @@ const AdminPage = () => {
 	// AI Sifu Toggle Handler
 	const handleToggleAiSifu = async (student: any) => {
 		if (!student.id) return;
-		
-		setAiSifuTogglingUsers(prev => new Set(prev).add(student.id));
+
+		setAiSifuTogglingUsers((prev) => new Set(prev).add(student.id));
 		try {
 			const currentStatus = userAiSifuStatus[student.id] ?? true; // Default to enabled
 			const newStatus = !currentStatus;
-			
+
 			await aiSifuService.toggleUserAiSifuEnabled(student.id, newStatus);
-			
+
 			// Update local state
-			setUserAiSifuStatus(prev => ({
+			setUserAiSifuStatus((prev) => ({
 				...prev,
-				[student.id]: newStatus
+				[student.id]: newStatus,
 			}));
-			
+
 			showToast(
-				`AI Sifu ${newStatus ? 'enabled' : 'disabled'} for ${student.name}`, 
+				`AI Sifu ${newStatus ? 'enabled' : 'disabled'} for ${student.name}`,
 				'success'
 			);
 		} catch (error: any) {
 			console.error('Error toggling AI Sifu:', error);
 			showToast(
-				error.response?.data?.error || 'Failed to toggle AI Sifu', 
+				error.response?.data?.error || 'Failed to toggle AI Sifu',
 				'error'
 			);
 		} finally {
-			setAiSifuTogglingUsers(prev => {
+			setAiSifuTogglingUsers((prev) => {
 				const newSet = new Set(prev);
 				newSet.delete(student.id);
 				return newSet;
@@ -343,12 +378,18 @@ const AdminPage = () => {
 
 		try {
 			await userService.deleteUser(userDeleteDialog.user.id);
-			showToast(`User ${userDeleteDialog.user.name} has been permanently deleted`, 'success');
+			showToast(
+				`User ${userDeleteDialog.user.name} has been permanently deleted`,
+				'success'
+			);
 			// Refresh data to remove deleted user from lists
 			await fetchData();
 		} catch (error: any) {
 			console.error('Error deleting user:', error);
-			showToast(error.response?.data?.error || 'Failed to delete user', 'error');
+			showToast(
+				error.response?.data?.error || 'Failed to delete user',
+				'error'
+			);
 		} finally {
 			setUserDeleteDialog({ isOpen: false, user: null });
 		}
@@ -366,16 +407,17 @@ const AdminPage = () => {
 		try {
 			// Fetch all users
 			const allUsers = await userService.getAllUsers();
-			
+
 			// Get current enrolled users for this course
-			const enrolledUserIds = course.enrollmentData?.map((e: any) => e.user_id) || [];
-			
+			const enrolledUserIds =
+				course.enrollmentData?.map((e: any) => e.user_id) || [];
+
 			// Filter out already enrolled users AND admin users
-			const availableUsers = allUsers.filter((user: any) => 
-				!enrolledUserIds.includes(user.id) && !user.is_admin
+			const availableUsers = allUsers.filter(
+				(user: any) => !enrolledUserIds.includes(user.id) && !user.is_admin
 			);
 
-			setEnrollUserDialog(prev => ({
+			setEnrollUserDialog((prev) => ({
 				...prev,
 				availableUsers,
 				loading: false,
@@ -383,37 +425,64 @@ const AdminPage = () => {
 		} catch (error: any) {
 			console.error('Error fetching users:', error);
 			showToast('Failed to load users', 'error');
-			setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false });
+			setEnrollUserDialog({
+				isOpen: false,
+				course: null,
+				selectedUserId: '',
+				availableUsers: [],
+				loading: false,
+			});
 		}
 	};
 
 	const confirmEnrollUser = async () => {
-		if (!enrollUserDialog.course?.id || !enrollUserDialog.selectedUserId) return;
+		if (!enrollUserDialog.course?.id || !enrollUserDialog.selectedUserId)
+			return;
 
 		try {
 			const result = await courseService.adminEnrollUser(
 				enrollUserDialog.selectedUserId,
 				enrollUserDialog.course.id
 			);
-			
+
 			showToast(
 				`Successfully enrolled ${result.user_name} in ${result.course_title}`,
 				'success'
 			);
-			
+
 			// Refresh course data
 			await fetchData();
 		} catch (error: any) {
 			console.error('Error enrolling user:', error);
-			showToast(error.response?.data?.error || 'Failed to enroll user', 'error');
+			showToast(
+				error.response?.data?.error || 'Failed to enroll user',
+				'error'
+			);
 		} finally {
-			setEnrollUserDialog({ 
-				isOpen: false, 
-				course: null, 
-				selectedUserId: '', 
-				availableUsers: [], 
-				loading: false 
+			setEnrollUserDialog({
+				isOpen: false,
+				course: null,
+				selectedUserId: '',
+				availableUsers: [],
+				loading: false,
 			});
+		}
+	};
+
+	const handleManualBackup = async () => {
+		try {
+			showToast('Starting database backup...', 'info');
+			const result = await backupService.triggerManualBackup();
+			showToast(
+				result.message || 'Database backup completed successfully!',
+				'success'
+			);
+		} catch (error: any) {
+			console.error('Backup failed:', error);
+			showToast(
+				error.response?.data?.error || 'Database backup failed',
+				'error'
+			);
 		}
 	};
 
@@ -556,12 +625,13 @@ const AdminPage = () => {
 	const fetchData = async () => {
 		try {
 			setLoading(true);
-			const [coursesData, newsData, allEnrollments, userAiSifuPrefs] = await Promise.all([
-				courseService.getAllCourses(),
-				newsService.getAllAdminNews(),
-				courseService.getAllEnrollments(),
-				aiSifuService.getAllUserAiSifuPreferences().catch(() => []), // Don't fail if AI Sifu not available
-			]);
+			const [coursesData, newsData, allEnrollments, userAiSifuPrefs] =
+				await Promise.all([
+					courseService.getAllCourses(),
+					newsService.getAllAdminNews(),
+					courseService.getAllEnrollments(),
+					aiSifuService.getAllUserAiSifuPreferences().catch(() => []), // Don't fail if AI Sifu not available
+				]);
 
 			// Fetch reviews through context to keep everything in sync
 			await fetchAllReviews();
@@ -601,19 +671,19 @@ const AdminPage = () => {
 			setCourses(coursesWithEnrollments);
 			setNews(newsData);
 			setRecentEnrollments(enrollmentsWithDetails);
-			
+
 			// Initialize user AI Sifu status
 			const aiSifuStatusMap: Record<string, boolean> = {};
 			userAiSifuPrefs.forEach((user: any) => {
 				aiSifuStatusMap[user.id] = user.ai_sifu_enabled;
 			});
 			setUserAiSifuStatus(aiSifuStatusMap);
-			
+
 			setError(null);
-			
+
 			// Check for guided feedback after courses are loaded
 			await checkCoursesForGuidedFeedback(coursesWithEnrollments);
-			
+
 			// Fetch course preview data
 			await fetchCoursePreviewData();
 		} catch (err) {
@@ -626,18 +696,23 @@ const AdminPage = () => {
 
 	const checkCoursesForGuidedFeedback = async (courseList: Course[]) => {
 		const coursesWithFeedback = new Set<string>();
-		
+
 		for (const course of courseList) {
 			try {
-				const triggers = await guidedFeedbackService.getCourseTriggers(parseInt(course.id));
+				const triggers = await guidedFeedbackService.getCourseTriggers(
+					parseInt(course.id)
+				);
 				if (triggers.length > 0) {
 					coursesWithFeedback.add(course.id);
 				}
 			} catch (error) {
-				console.error(`Error checking guided feedback for course ${course.id}:`, error);
+				console.error(
+					`Error checking guided feedback for course ${course.id}:`,
+					error
+				);
 			}
 		}
-		
+
 		setCoursesWithGuidedFeedback(coursesWithFeedback);
 	};
 
@@ -646,11 +721,11 @@ const AdminPage = () => {
 		try {
 			const activePreviews = await coursePreviewService.getActivePreviews();
 			const courseIdsWithPreviews = new Set<string>();
-			
-			activePreviews.forEach(preview => {
+
+			activePreviews.forEach((preview) => {
 				courseIdsWithPreviews.add(preview.course_id.toString());
 			});
-			
+
 			setCoursesWithActivePreviews(courseIdsWithPreviews);
 		} catch (error) {
 			console.error('Error fetching course preview data:', error);
@@ -667,9 +742,9 @@ const AdminPage = () => {
 		if (editCourseId && courses.length > 0) {
 			// Clear the localStorage item
 			localStorage.removeItem('editCourseId');
-			
+
 			// Find the course to manage content for
-			const courseToEdit = courses.find(course => course.id === editCourseId);
+			const courseToEdit = courses.find((course) => course.id === editCourseId);
 			if (courseToEdit) {
 				setSelectedCourse(courseToEdit); // This shows the content management interface
 			}
@@ -1128,11 +1203,11 @@ const AdminPage = () => {
 	const handleToggleCoursePublished = async (courseId: string) => {
 		try {
 			const updatedCourse = await courseService.togglePublished(courseId);
-			setCourses(
-				courses.map((c) => (c.id === courseId ? updatedCourse : c))
-			);
+			setCourses(courses.map((c) => (c.id === courseId ? updatedCourse : c)));
 			showToast(
-				`Course ${updatedCourse.isPublished ? 'published' : 'unpublished'} successfully`,
+				`Course ${
+					updatedCourse.isPublished ? 'published' : 'unpublished'
+				} successfully`,
 				'success'
 			);
 		} catch (error) {
@@ -1481,8 +1556,22 @@ const AdminPage = () => {
 			<div className='max-w-6xl mx-auto'>
 				{!selectedCourse ? (
 					<>
-						<div className='flex items-center justify-between mb-8'>
-							<h1 className='text-2xl font-bold'>Admin Dashboard</h1>
+						<div className='flex items-center justify-between'>
+							<h1 className='text-2xl font-bold mb-4'>Admin Dashboard</h1>
+						</div>
+						<div className='flex justify-end mb-2 mt-4'>
+							{/* Database Backup */}
+							<button
+								onClick={handleManualBackup}
+								className='p-2 text-gray-500 hover:text-secondary-500 transition-colors'
+								title='Trigger Manual Database Backup'
+								aria-label='Trigger Manual Database Backup'
+							>
+								<Database className='w-5 h-5' />
+							</button>
+						</div>
+
+						<div className='flex justify-end mb-4'>
 							<div className='flex gap-2'>
 								<button
 									onClick={() => {
@@ -1676,29 +1765,43 @@ const AdminPage = () => {
 													{/* Display regular review text if it exists */}
 													{review.review_text ? (
 														<p>"{review.review_text}"</p>
-													) : review.is_guided_feedback && review.guided_feedback_responses && review.guided_feedback_responses.length > 0 ? (
+													) : review.is_guided_feedback &&
+													  review.guided_feedback_responses &&
+													  review.guided_feedback_responses.length > 0 ? (
 														<div className='space-y-2'>
-															<p className='text-xs text-blue-600 font-medium'>Guided Feedback:</p>
-															{review.guided_feedback_responses.map((response: {
-																id: number;
-																question_text: string;
-																question_type: string;
-																response_text?: string;
-																response_boolean?: boolean;
-															}) => (
-																<div key={response.id} className='text-xs space-y-1 pl-2 border-l-2 border-blue-200'>
-																	<p className='font-medium'>{response.question_text}</p>
-																	<p className='text-gray-500'>
-																		{response.question_type === 'text' 
-																			? `"${response.response_text}"` 
-																			: (response.response_boolean ? 'Yes' : 'No')
-																		}
-																	</p>
-																</div>
-															))}
+															<p className='text-xs text-blue-600 font-medium'>
+																Guided Feedback:
+															</p>
+															{review.guided_feedback_responses.map(
+																(response: {
+																	id: number;
+																	question_text: string;
+																	question_type: string;
+																	response_text?: string;
+																	response_boolean?: boolean;
+																}) => (
+																	<div
+																		key={response.id}
+																		className='text-xs space-y-1 pl-2 border-l-2 border-blue-200'
+																	>
+																		<p className='font-medium'>
+																			{response.question_text}
+																		</p>
+																		<p className='text-gray-500'>
+																			{response.question_type === 'text'
+																				? `"${response.response_text}"`
+																				: response.response_boolean
+																				? 'Yes'
+																				: 'No'}
+																		</p>
+																	</div>
+																)
+															)}
 														</div>
 													) : (
-														<p className='italic text-gray-500'>No written review</p>
+														<p className='italic text-gray-500'>
+															No written review
+														</p>
 													)}
 												</div>
 												<div className='flex justify-between items-center'>
@@ -1907,15 +2010,17 @@ const AdminPage = () => {
 																			: 'bg-gray-100 text-gray-600'
 																	}`}
 																>
-																	{course.isPublished ? 'Published' : 'Unpublished'}
+																	{course.isPublished
+																		? 'Published'
+																		: 'Unpublished'}
 																</span>
 																{coursesWithGuidedFeedback.has(course.id) && (
-																	<span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+																	<span className='px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800'>
 																		Guided Feedback
 																	</span>
 																)}
 																{coursesWithActivePreviews.has(course.id) && (
-																	<span className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+																	<span className='px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800'>
 																		Active Preview
 																	</span>
 																)}
@@ -1927,7 +2032,9 @@ const AdminPage = () => {
 													</div>
 													<div className='flex items-center gap-2'>
 														<button
-															onClick={() => handleToggleCoursePublished(course.id)}
+															onClick={() =>
+																handleToggleCoursePublished(course.id)
+															}
 															className={`p-2 transition-colors ${
 																course.isPublished
 																	? 'text-green-600 hover:text-green-800'
@@ -2072,9 +2179,14 @@ const AdminPage = () => {
 																							src={student.avatar}
 																							alt={student.name}
 																							className={`w-8 h-8 rounded-full object-cover transition-all ${
-																								student.is_active === false ? 'opacity-60' : ''
+																								student.is_active === false
+																									? 'opacity-60'
+																									: ''
 																							} ${
-																								course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false
+																								course.enrollmentData?.find(
+																									(e) =>
+																										e.user_id === student.id
+																								)?.is_active === false
 																									? 'ring-2 ring-yellow-400'
 																									: ''
 																							}`}
@@ -2086,9 +2198,12 @@ const AdminPage = () => {
 																							</div>
 																						)}
 																						{/* Course Enrollment Status Indicator */}
-																						{student.is_active !== false && course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false && (
-																							<div className='absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white'></div>
-																						)}
+																						{student.is_active !== false &&
+																							course.enrollmentData?.find(
+																								(e) => e.user_id === student.id
+																							)?.is_active === false && (
+																								<div className='absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white'></div>
+																							)}
 																					</div>
 																					<div>
 																						<p className='font-medium'>
@@ -2104,16 +2219,28 @@ const AdminPage = () => {
 																				<div className='flex items-center gap-1'>
 																					{/* AI Sifu Toggle Button */}
 																					<button
-																						onClick={() => handleToggleAiSifu(student)}
-																						disabled={aiSifuTogglingUsers.has(student.id)}
+																						onClick={() =>
+																							handleToggleAiSifu(student)
+																						}
+																						disabled={aiSifuTogglingUsers.has(
+																							student.id
+																						)}
 																						className={`p-1 transition-colors disabled:opacity-50 ${
-																							userAiSifuStatus[student.id] !== false
+																							userAiSifuStatus[student.id] !==
+																							false
 																								? 'text-blue-600 hover:text-blue-800'
 																								: 'text-gray-400 hover:text-gray-600'
 																						}`}
-																						title={`${userAiSifuStatus[student.id] !== false ? 'Disable' : 'Enable'} AI Sifu for ${student.name}`}
+																						title={`${
+																							userAiSifuStatus[student.id] !==
+																							false
+																								? 'Disable'
+																								: 'Enable'
+																						} AI Sifu for ${student.name}`}
 																					>
-																						{aiSifuTogglingUsers.has(student.id) ? (
+																						{aiSifuTogglingUsers.has(
+																							student.id
+																						) ? (
 																							<div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
 																						) : (
 																							<Bot className='w-3 h-3' />
@@ -2123,12 +2250,18 @@ const AdminPage = () => {
 																					{/* Account Status Toggle */}
 																					{student.is_active === false && (
 																						<button
-																							onClick={() => handleReactivateAccount(student)}
-																							disabled={reactivatingUsers.has(student.id)}
-																							className="p-1 text-green-600 hover:text-green-800 transition-colors disabled:opacity-50"
-																							title="Reactivate Account"
+																							onClick={() =>
+																								handleReactivateAccount(student)
+																							}
+																							disabled={reactivatingUsers.has(
+																								student.id
+																							)}
+																							className='p-1 text-green-600 hover:text-green-800 transition-colors disabled:opacity-50'
+																							title='Reactivate Account'
 																						>
-																							{reactivatingUsers.has(student.id) ? (
+																							{reactivatingUsers.has(
+																								student.id
+																							) ? (
 																								<div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
 																							) : (
 																								<UserPlus className='w-3 h-3' />
@@ -2139,7 +2272,9 @@ const AdminPage = () => {
 																					{/* Course Enrollment Actions */}
 																					{student.is_active !== false && (
 																						<>
-																							{course.enrollmentData?.find((e) => e.user_id === student.id)?.is_active === false ? (
+																							{course.enrollmentData?.find(
+																								(e) => e.user_id === student.id
+																							)?.is_active === false ? (
 																								<>
 																									<button
 																										onClick={() =>
@@ -2207,7 +2342,9 @@ const AdminPage = () => {
 
 																					{/* Admin Direct Delete Button */}
 																					<button
-																						onClick={() => handleDeleteUser(student)}
+																						onClick={() =>
+																							handleDeleteUser(student)
+																						}
 																						className='p-1 text-red-500 hover:text-red-600 transition-colors'
 																						title='Delete User Account'
 																					>
@@ -2263,20 +2400,22 @@ const AdminPage = () => {
 																		</tr>
 																	)
 																)}
-																
+
 																{/* Add User Row */}
 																<tr className='text-sm bg-gray-50 hover:bg-gray-100 transition-colors'>
-																	<td className='py-3' colSpan={6}>
+																	<td
+																		className='py-3'
+																		colSpan={6}
+																	>
 																		<button
 																			onClick={() => handleEnrollUser(course)}
 																			className='flex items-center gap-2 text-green-600 hover:text-green-700 font-medium w-full text-left'
 																		>
 																			<UserPlus className='w-4 h-4' />
 																			<span>
-																				{studentProgress.length === 0 
-																					? 'Enroll first user in this course' 
-																					: 'Enroll another user in this course'
-																				}
+																				{studentProgress.length === 0
+																					? 'Enroll first user in this course'
+																					: 'Enroll another user in this course'}
 																			</span>
 																		</button>
 																	</td>
@@ -2302,7 +2441,6 @@ const AdminPage = () => {
 								}}
 							/>
 						)}
-
 
 						{showNewsModal && (
 							<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
@@ -2776,20 +2914,31 @@ const AdminPage = () => {
 																	</p>
 																	<div className='grid grid-cols-3 gap-2 text-xs'>
 																		<div>
-																			<span className='text-gray-500'>Attempts:</span>
-																			<div className='font-medium'>{quiz.totalAttempts}</div>
-																		</div>
-																		<div>
-																			<span className='text-gray-500'>Latest:</span>
-																			<div className='font-medium'>{quiz.latestScore}%</div>
-																		</div>
-																		<div>
-																			<span className='text-gray-500'>Completed:</span>
+																			<span className='text-gray-500'>
+																				Attempts:
+																			</span>
 																			<div className='font-medium'>
-																				{quiz.completedAt 
-																					? new Date(quiz.completedAt).toLocaleDateString()
-																					: 'N/A'
-																				}
+																				{quiz.totalAttempts}
+																			</div>
+																		</div>
+																		<div>
+																			<span className='text-gray-500'>
+																				Latest:
+																			</span>
+																			<div className='font-medium'>
+																				{quiz.latestScore}%
+																			</div>
+																		</div>
+																		<div>
+																			<span className='text-gray-500'>
+																				Completed:
+																			</span>
+																			<div className='font-medium'>
+																				{quiz.completedAt
+																					? new Date(
+																							quiz.completedAt
+																					  ).toLocaleDateString()
+																					: 'N/A'}
 																			</div>
 																		</div>
 																	</div>
@@ -2798,7 +2947,9 @@ const AdminPage = () => {
 																	<div className='text-lg font-bold text-primary-600'>
 																		{quiz.bestScore}%
 																	</div>
-																	<div className='text-xs text-gray-500'>Best Score</div>
+																	<div className='text-xs text-gray-500'>
+																		Best Score
+																	</div>
 																	{quiz.bestScore >= 70 && (
 																		<div className='mt-1'>
 																			<span className='inline-flex items-center px-1.5 py-0.5 bg-green-100 text-green-700 text-xs rounded-full'>
@@ -2810,7 +2961,7 @@ const AdminPage = () => {
 															</div>
 														</div>
 													))}
-													
+
 													{/* Overall Performance Summary */}
 													<div className='pt-3 border-t border-gray-200'>
 														<div className='flex justify-between items-center text-sm'>
@@ -2818,10 +2969,15 @@ const AdminPage = () => {
 																Overall Quiz Performance:
 															</span>
 															<span className='font-bold text-primary-600'>
-																{quizResults.length > 0 
-																	? Math.round(quizResults.reduce((sum, quiz) => sum + quiz.bestScore, 0) / quizResults.length)
-																	: 0
-																}% Average
+																{quizResults.length > 0
+																	? Math.round(
+																			quizResults.reduce(
+																				(sum, quiz) => sum + quiz.bestScore,
+																				0
+																			) / quizResults.length
+																	  )
+																	: 0}
+																% Average
 															</span>
 														</div>
 													</div>
@@ -2830,7 +2986,9 @@ const AdminPage = () => {
 												<div className='text-center py-6 text-gray-500'>
 													<Trophy className='w-8 h-8 mx-auto mb-2 text-gray-400' />
 													<p className='text-sm'>No quiz results available</p>
-													<p className='text-xs'>Student hasn't completed any quizzes yet</p>
+													<p className='text-xs'>
+														Student hasn't completed any quizzes yet
+													</p>
 												</div>
 											)}
 										</div>
@@ -3024,7 +3182,15 @@ const AdminPage = () => {
 								Enroll User in {enrollUserDialog.course?.title}
 							</h2>
 							<button
-								onClick={() => setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false })}
+								onClick={() =>
+									setEnrollUserDialog({
+										isOpen: false,
+										course: null,
+										selectedUserId: '',
+										availableUsers: [],
+										loading: false,
+									})
+								}
 								className='text-gray-400 hover:text-gray-600'
 							>
 								<X className='w-5 h-5' />
@@ -3048,12 +3214,20 @@ const AdminPage = () => {
 										) : (
 											<select
 												value={enrollUserDialog.selectedUserId}
-												onChange={(e) => setEnrollUserDialog(prev => ({ ...prev, selectedUserId: e.target.value }))}
+												onChange={(e) =>
+													setEnrollUserDialog((prev) => ({
+														...prev,
+														selectedUserId: e.target.value,
+													}))
+												}
 												className='w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
 											>
 												<option value=''>Select a user...</option>
 												{enrollUserDialog.availableUsers.map((user) => (
-													<option key={user.id} value={user.id}>
+													<option
+														key={user.id}
+														value={user.id}
+													>
 														{user.name} ({user.email})
 													</option>
 												))}
@@ -3063,7 +3237,15 @@ const AdminPage = () => {
 									{enrollUserDialog.availableUsers.length > 0 && (
 										<div className='flex items-center justify-end gap-3 pt-4 border-t border-gray-200'>
 											<button
-												onClick={() => setEnrollUserDialog({ isOpen: false, course: null, selectedUserId: '', availableUsers: [], loading: false })}
+												onClick={() =>
+													setEnrollUserDialog({
+														isOpen: false,
+														course: null,
+														selectedUserId: '',
+														availableUsers: [],
+														loading: false,
+													})
+												}
 												className='px-4 py-2 text-gray-600 hover:text-gray-800'
 											>
 												Cancel
@@ -3508,37 +3690,45 @@ const AdminPage = () => {
 			<ConfirmDialog
 				isOpen={studentActionDialog.isOpen}
 				title={
-					studentActionDialog.action === 'unenroll' ? 'Suspend Student Access' :
-					studentActionDialog.action === 'reactivate' ? 'Reactivate Student Access' :
-					'Remove Student Completely'
+					studentActionDialog.action === 'unenroll'
+						? 'Suspend Student Access'
+						: studentActionDialog.action === 'reactivate'
+						? 'Reactivate Student Access'
+						: 'Remove Student Completely'
 				}
 				message={
-					studentActionDialog.action === 'unenroll' 
+					studentActionDialog.action === 'unenroll'
 						? `Are you sure you want to suspend "${studentActionDialog.studentName}"'s access to "${studentActionDialog.courseName}"? Their progress and data will be preserved, but they won't be able to access the course until reactivated.`
 						: studentActionDialog.action === 'reactivate'
 						? `Are you sure you want to reactivate "${studentActionDialog.studentName}"'s access to "${studentActionDialog.courseName}"? They will be able to access the course and continue their progress.`
 						: `Are you sure you want to completely remove "${studentActionDialog.studentName}" from "${studentActionDialog.courseName}"? This will delete ALL their progress data and cannot be undone.`
 				}
 				confirmText={
-					studentActionDialog.action === 'unenroll' ? 'Suspend Access' :
-					studentActionDialog.action === 'reactivate' ? 'Reactivate Access' :
-					'Remove Completely'
+					studentActionDialog.action === 'unenroll'
+						? 'Suspend Access'
+						: studentActionDialog.action === 'reactivate'
+						? 'Reactivate Access'
+						: 'Remove Completely'
 				}
 				cancelText='Cancel'
 				variant={
-					studentActionDialog.action === 'unenroll' ? 'warning' :
-					studentActionDialog.action === 'reactivate' ? 'info' :
-					'danger'
+					studentActionDialog.action === 'unenroll'
+						? 'warning'
+						: studentActionDialog.action === 'reactivate'
+						? 'info'
+						: 'danger'
 				}
 				onConfirm={confirmStudentAction}
-				onCancel={() => setStudentActionDialog({
-					isOpen: false,
-					action: '' as 'unenroll' | 'remove' | 'reactivate',
-					studentId: '',
-					studentName: '',
-					courseId: '',
-					courseName: '',
-				})}
+				onCancel={() =>
+					setStudentActionDialog({
+						isOpen: false,
+						action: '' as 'unenroll' | 'remove' | 'reactivate',
+						studentId: '',
+						studentName: '',
+						courseId: '',
+						courseName: '',
+					})
+				}
 			/>
 
 			{/* Alert */}
@@ -3566,8 +3756,13 @@ const AdminPage = () => {
 								<X className='w-6 h-6' />
 							</button>
 						</div>
-						<div className='overflow-y-auto' style={{maxHeight: 'calc(90vh - 120px)'}}>
-							<CoursePreviewManager selectedCourseId={selectedCourse?.id?.toString()} />
+						<div
+							className='overflow-y-auto'
+							style={{ maxHeight: 'calc(90vh - 120px)' }}
+						>
+							<CoursePreviewManager
+								selectedCourseId={selectedCourse?.id?.toString()}
+							/>
 						</div>
 					</div>
 				</div>
