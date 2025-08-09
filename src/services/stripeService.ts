@@ -199,7 +199,7 @@ class StripeService {
         resource_price: resourcePrice,
         course_id: courseId,
         success_url: `${baseUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&resource_id=${resourceId}`,
-        cancel_url: `${baseUrl}/payment/failed?resource_id=${resourceId}&reason=cancelled`,
+        cancel_url: `${baseUrl}/app/resources`,
         mode: 'payment'
       };
 
