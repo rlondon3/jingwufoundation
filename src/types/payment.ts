@@ -21,6 +21,7 @@ export interface Order {
 	order_status: 'pending' | 'completed' | 'failed' | 'cancelled' | 'refunded';
 	payment_method: string;
 	stripe_payment_intent_id?: string;
+	paypal_order_id?: string;
 	order_number?: string;
 	notes?: string;
 	created_at?: string;
@@ -32,6 +33,12 @@ export interface PaymentIntent {
 	client_secret: string;
 	amount: number;
 	currency: string;
+	status: string;
+}
+
+export interface PayPalOrder {
+	id: string;
+	approvalUrl: string;
 	status: string;
 }
 

@@ -11,6 +11,9 @@ const PaymentFailedPage = () => {
   const courseId = searchParams.get('course_id');
   const resourceId = searchParams.get('resource_id');
   const reason = searchParams.get('reason') || 'unknown';
+  
+  // Check if this is a shop purchase (public purchase without course_id)
+  const isShopPurchase = resourceId && !courseId;
 
   useEffect(() => {
     if (countdown > 0) {
@@ -21,13 +24,15 @@ const PaymentFailedPage = () => {
       return () => clearTimeout(timer);
     } else {
       // Redirect based on purchase type
-      if (resourceId) {
+      if (isShopPurchase) {
+        navigate('/shop');
+      } else if (resourceId) {
         navigate('/app/resources');
       } else {
         navigate('/app/courses');
       }
     }
-  }, [countdown, navigate, resourceId]);
+  }, [countdown, navigate, resourceId, isShopPurchase]);
 
   const getErrorMessage = (reason: string): { title: string; message: string; icon: React.ReactNode } => {
     switch (reason.toLowerCase()) {
@@ -79,7 +84,9 @@ const PaymentFailedPage = () => {
   const errorInfo = getErrorMessage(reason);
 
   const handleRetryPayment = () => {
-    if (courseId) {
+    if (isShopPurchase) {
+      navigate('/shop');
+    } else if (courseId) {
       navigate(`/app/course/${courseId}`);
     } else if (resourceId) {
       navigate('/app/resources');
@@ -118,7 +125,7 @@ const PaymentFailedPage = () => {
             <span className="font-medium">What happens next?</span>
           </div>
           <p className="text-sm text-gray-600">
-            You will be redirected to the {resourceId ? 'resources' : 'courses'} page in:
+            You will be redirected to the {isShopPurchase ? 'shop' : resourceId ? 'resources' : 'courses'} page in:
           </p>
         </div>
 
@@ -138,17 +145,25 @@ const PaymentFailedPage = () => {
           )}
           
           <button
-            onClick={() => resourceId ? navigate('/app/resources') : navigate('/app/courses')}
+            onClick={() => {
+              if (isShopPurchase) {
+                navigate('/shop');
+              } else if (resourceId) {
+                navigate('/app/resources');
+              } else {
+                navigate('/app/courses');
+              }
+            }}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            {resourceId ? 'Browse Other Resources' : 'Browse Other Courses'}
+            {isShopPurchase ? 'Browse Other Resources' : resourceId ? 'Browse Other Resources' : 'Browse Other Courses'}
           </button>
           
           <button
-            onClick={() => navigate('/app')}
+            onClick={() => navigate(isShopPurchase ? '/' : '/app')}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            Go to Dashboard
+            {isShopPurchase ? 'Back to Home' : 'Go to Dashboard'}
           </button>
         </div>
 

@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
+import paypalService from '../services/paypalService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import CouponInput from '../components/payment/CouponInput';
@@ -34,6 +35,7 @@ const SeriesPage = () => {
 	const [currentPage, setCurrentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
 	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
+	const [purchasing, setPurchasing] = useState<string | null>(null);
 
 	const fetchCourses = async () => {
 		try {
@@ -202,6 +204,41 @@ const SeriesPage = () => {
 		} catch (error) {
 			console.error('Error enrolling in series:', error);
 			alert('Failed to enroll in series. Please try again.');
+		}
+	};
+
+	const handlePurchase = async (paymentMethod: 'stripe' | 'paypal') => {
+		if (!selectedCourse || !user?.id) {
+			alert('Please log in to enroll in this series.');
+			return;
+		}
+
+		if (selectedCourse.pricing?.regular === undefined) {
+			alert('Series pricing information is not available.');
+			return;
+		}
+
+		try {
+			setPurchasing(paymentMethod);
+
+			if (paymentMethod === 'paypal') {
+				await paypalService.purchaseCourse(
+					parseInt(selectedCourse.id),
+					selectedCourse.pricing.regular
+				);
+			} else {
+				// Stripe checkout with optional coupon
+				await stripeService.purchaseCourse(
+					parseInt(selectedCourse.id),
+					selectedCourse.pricing.regular,
+					appliedCoupon?.id
+				);
+			}
+		} catch (error) {
+			console.error(`Error initiating ${paymentMethod} purchase:`, error);
+			alert(`Failed to start ${paymentMethod.toUpperCase()} payment. Please try again.`);
+		} finally {
+			setPurchasing(null);
 		}
 	};
 
@@ -543,17 +580,44 @@ const SeriesPage = () => {
 										</div>
 									)}
 
-									<button
-										onClick={handleEnrollment}
-										className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-									>
-										{selectedCourse && isFree(selectedCourse) ? null : (
-											<CreditCard className='w-5 h-5' />
-										)}
-										{selectedCourse && isFree(selectedCourse)
-											? 'Enroll for Free'
-											: 'Purchase Series'}
-									</button>
+									{selectedCourse && isFree(selectedCourse) ? (
+										<button
+											onClick={handleEnrollment}
+											className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+										>
+											Enroll for Free
+										</button>
+									) : (
+										<div className='flex gap-3'>
+											<button
+												onClick={() => handlePurchase('stripe')}
+												disabled={purchasing !== null}
+												className='flex-1 flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+											>
+												{purchasing === 'stripe' ? (
+													<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+												) : (
+													<CreditCard className='w-5 h-5' />
+												)}
+												{purchasing === 'stripe' ? 'Processing...' : 'Credit Card'}
+											</button>
+											
+											<button
+												onClick={() => handlePurchase('paypal')}
+												disabled={purchasing !== null}
+												className='flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+											>
+												{purchasing === 'paypal' ? (
+													<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+												) : (
+													<div className='w-5 h-5 bg-white rounded flex items-center justify-center'>
+														<span className='text-blue-600 font-bold text-xs'>PP</span>
+													</div>
+												)}
+												{purchasing === 'paypal' ? 'Processing...' : 'PayPal'}
+											</button>
+										</div>
+									)}
 
 									{selectedCourse && !isFree(selectedCourse) && (
 										<p className='text-sm text-gray-500 text-center mt-4'>

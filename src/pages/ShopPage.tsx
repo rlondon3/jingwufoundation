@@ -10,9 +10,11 @@ import {
 	Download,
 	Star,
 	Gem,
+	CreditCard,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import stripeService from '../services/stripeService';
+import paypalService from '../services/paypalService';
 import { useToast } from '../contexts/ToastContext';
 
 const shopBanner =
@@ -22,6 +24,7 @@ const ShopPage: React.FC = () => {
 	const [resources, setResources] = useState<Resource[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [purchasingResource, setPurchasingResource] = useState<{resourceId: number, method: string} | null>(null);
 	const navigate = useNavigate();
 	const { showToast } = useToast();
 
@@ -47,16 +50,26 @@ const ShopPage: React.FC = () => {
 		fetchPaidResources();
 	}, []);
 
-	const handlePurchase = async (e: React.MouseEvent, resource: Resource) => {
+	const handlePurchase = async (e: React.MouseEvent, resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		e.stopPropagation(); // Prevent card click navigation
 		if (!resource.price) return;
 
+		// Set loading state for this resource and payment method
+		setPurchasingResource({ resourceId: resource.id, method: paymentMethod });
+
 		try {
-			// Use public purchase method for shop (no auth required)
-			await stripeService.purchaseResourcePublic(resource.id, resource.price);
+			if (paymentMethod === 'paypal') {
+				await paypalService.purchaseResourcePublic(resource.id, resource.price);
+			} else {
+				// Use public purchase method for shop (no auth required)
+				await stripeService.purchaseResourcePublic(resource.id, resource.price);
+			}
 		} catch (error) {
-			console.error('Failed to purchase resource:', error);
-			showToast('Failed to initiate purchase. Please try again.', 'error');
+			console.error(`Failed to purchase resource via ${paymentMethod}:`, error);
+			showToast(`Failed to initiate ${paymentMethod.toUpperCase()} purchase. Please try again.`, 'error');
+		} finally {
+			// Clear loading state
+			setPurchasingResource(null);
 		}
 	};
 
@@ -174,46 +187,41 @@ const ShopPage: React.FC = () => {
 									initial={{ opacity: 0, y: 20 }}
 									animate={{ opacity: 1, y: 0 }}
 									transition={{ duration: 0.8, delay: 0.1 * index }}
-									className='bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer'
+									className='rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer flex flex-col h-full relative'
+									style={{
+										backgroundImage: `url(${resource.thumbnail && resource.thumbnail.trim() !== '' ? resource.thumbnail : 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png'})`,
+										backgroundSize: 'cover',
+										backgroundPosition: 'center',
+										backgroundRepeat: 'no-repeat'
+									}}
 									onClick={() => handleCardClick(resource)}
 								>
-									{/* Resource Thumbnail */}
-									<div className='h-48 bg-gray-200'>
-										<img
-											src={resource.thumbnail && resource.thumbnail.trim() !== '' ? resource.thumbnail : 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png'}
-											alt={resource.title}
-											className='w-full h-full object-cover'
-											onError={(e) => {
-												// If image fails to load, fallback to logo
-												const target = e.target as HTMLImageElement;
-												target.src = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
-											}}
-										/>
-									</div>
+									{/* Dark overlay for text readability */}
+									<div className='absolute inset-0 bg-black/60 rounded-xl'></div>
 
-									<div className='p-6'>
+									<div className='p-6 flex flex-col flex-grow relative z-10'>
 										{/* Resource Type Badge */}
 										<div className='flex items-center justify-between mb-3'>
-											<span className='inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary-100 text-primary-800'>
+											<span className='inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm'>
 												{getResourceIcon(resource.type)}
 												<span className='ml-2 capitalize'>{resource.type}</span>
 											</span>
 										</div>
 
 										{/* Title */}
-										<h3 className='text-xl font-bold text-gray-900 mb-2 line-clamp-2'>
+										<h3 className='text-xl font-bold text-white mb-2 line-clamp-2'>
 											{resource.title}
 										</h3>
 
 										{/* Author */}
-										<p className='text-sm text-gray-600 mb-3'>
+										<p className='text-sm text-white/80 mb-3'>
 											by {resource.author}
 										</p>
 
 										{/* Description */}
 										{resource.description && (
 											<div className='mb-4'>
-												<p className='text-gray-700 line-clamp-3'>
+												<p className='text-white/90 line-clamp-3'>
 													{resource.description}
 												</p>
 												<button 
@@ -221,7 +229,7 @@ const ShopPage: React.FC = () => {
 														e.stopPropagation();
 														navigate(`/shop/resource/${resource.id}`);
 													}}
-													className='text-primary-600 text-sm mt-1 hover:underline'
+													className='text-white text-sm mt-1 hover:underline'
 												>
 													Read more
 												</button>
@@ -229,20 +237,52 @@ const ShopPage: React.FC = () => {
 										)}
 
 										{/* Price and Action */}
-										<div className='flex items-center justify-between pt-4 border-t border-gray-100'>
-											<div className='flex items-center'>
-												<span className='text-2xl font-bold text-primary-600'>
+										<div className='pt-4 border-t border-white/20 mt-auto'>
+											<div className='flex items-center justify-center mb-4'>
+												<span className='text-2xl font-bold text-white'>
 													${resource.price}
 												</span>
 											</div>
 
-											<button
-												onClick={(e) => handlePurchase(e, resource)}
-												className='flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
-											>
-												<ShoppingCart className='w-4 h-4 mr-2' />
-												Buy Now
-											</button>
+											<div className='grid grid-cols-2 gap-2'>
+												<button
+													onClick={(e) => handlePurchase(e, resource, 'stripe')}
+													disabled={purchasingResource !== null}
+													className='flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+												>
+													{purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
+														<>
+															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+															Purchasing...
+														</>
+													) : (
+														<>
+															<CreditCard className='w-4 h-4 mr-1' />
+															Pay with Card
+														</>
+													)}
+												</button>
+												
+												<button
+													onClick={(e) => handlePurchase(e, resource, 'paypal')}
+													disabled={purchasingResource !== null}
+													className='flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+												>
+													{purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
+														<>
+															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+															Purchasing...
+														</>
+													) : (
+														<>
+															<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
+																<span className='text-blue-600 font-bold text-xs'>PP</span>
+															</div>
+															Pay with PayPal
+														</>
+													)}
+												</button>
+											</div>
 										</div>
 									</div>
 								</motion.div>

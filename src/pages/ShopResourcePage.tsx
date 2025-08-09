@@ -10,9 +10,11 @@ import {
 	Music,
 	BookOpen,
 	Download,
+	CreditCard,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import stripeService from '../services/stripeService';
+import paypalService from '../services/paypalService';
 import { useToast } from '../contexts/ToastContext';
 
 const ShopResourcePage: React.FC = () => {
@@ -52,14 +54,18 @@ const ShopResourcePage: React.FC = () => {
 		fetchResource();
 	}, [id]);
 
-	const handlePurchase = async () => {
+	const handlePurchase = async (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		if (!resource || !resource.price) return;
 
 		try {
-			await stripeService.purchaseResourcePublic(resource.id, resource.price);
+			if (paymentMethod === 'paypal') {
+				await paypalService.purchaseResourcePublic(resource.id, resource.price);
+			} else {
+				await stripeService.purchaseResourcePublic(resource.id, resource.price);
+			}
 		} catch (error) {
-			console.error('Failed to purchase resource:', error);
-			showToast('Failed to initiate purchase. Please try again.', 'error');
+			console.error(`Failed to purchase resource via ${paymentMethod}:`, error);
+			showToast(`Failed to initiate ${paymentMethod.toUpperCase()} purchase. Please try again.`, 'error');
 		}
 	};
 
@@ -222,16 +228,28 @@ const ShopResourcePage: React.FC = () => {
 										</p>
 									</div>
 
-									<button
-										onClick={handlePurchase}
-										className='w-full flex items-center justify-center px-6 py-4 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-semibold text-lg'
-									>
-										<ShoppingCart className='w-5 h-5 mr-2' />
-										Purchase Now
-									</button>
+									<div className='grid grid-cols-2 gap-3'>
+										<button
+											onClick={() => handlePurchase('stripe')}
+											className='flex items-center justify-center px-4 py-4 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-semibold'
+										>
+											<CreditCard className='w-5 h-5 mr-2' />
+											Pay with Card
+										</button>
+
+										<button
+											onClick={() => handlePurchase('paypal')}
+											className='flex items-center justify-center px-4 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold'
+										>
+											<div className='w-5 h-5 bg-white rounded mr-2 flex items-center justify-center'>
+												<span className='text-blue-600 font-bold text-xs'>PP</span>
+											</div>
+											Pay with PayPal
+										</button>
+									</div>
 
 									<p className='text-xs text-gray-500'>
-										Secure payment processed by Stripe
+										Secure payment processed by Stripe or PayPal
 									</p>
 								</div>
 							</div>

@@ -1,0 +1,280 @@
+// PayPal Service - Frontend API calls for PayPal payments
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+interface CreatePayPalCheckoutData {
+  course_id?: number;
+  resource_id?: number;
+  course_price?: number;
+  resource_price?: number;
+  ai_sifu_subscription?: boolean;
+  ai_sifu_price?: number;
+  qa_consultation?: boolean;
+  qa_consultation_type?: string;
+  qa_consultation_price?: number;
+  qa_session_name?: string;
+  qa_booking_data?: any;
+}
+
+interface PayPalCheckoutResponse {
+  orderId: string;
+  approvalUrl: string;
+  internalOrderId: number | null;
+}
+
+interface PayPalOrder {
+  id: number;
+  user_id: number;
+  course_id?: number;
+  resource_id?: number;
+  order_status: string;
+  payment_method: string;
+  paypal_order_id: string;
+  is_add_on: boolean;
+  item_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+class PayPalService {
+  private getAuthToken(): string {
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+    return token;
+  }
+
+  private getHeaders() {
+    return {
+      'Authorization': `Bearer ${this.getAuthToken()}`,
+      'Content-Type': 'application/json',
+    };
+  }
+
+  // Create checkout session for course purchase
+  async createCheckoutSession(checkoutData: CreatePayPalCheckoutData): Promise<PayPalCheckoutResponse> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/create-checkout`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create PayPal checkout session: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating PayPal checkout session:', error);
+      throw error;
+    }
+  }
+
+  // Create checkout session for course purchase with automatic price calculation
+  async createCourseCheckout(courseId: number, coursePrice: number): Promise<PayPalCheckoutResponse> {
+    try {
+      const checkoutData: CreatePayPalCheckoutData = {
+        course_id: courseId,
+        course_price: coursePrice,
+      };
+
+      return await this.createCheckoutSession(checkoutData);
+    } catch (error) {
+      console.error('Error creating PayPal course checkout:', error);
+      throw error;
+    }
+  }
+
+  // Get user's subscription status
+  async getUserSubscription(userId: number): Promise<any> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/subscription/${userId}`,
+        {
+          headers: this.getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return null; // No subscription found
+        }
+        throw new Error(`Failed to fetch PayPal subscription: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching PayPal subscription:', error);
+      throw error;
+    }
+  }
+
+  // Get user's order history
+  async getUserOrders(userId: number): Promise<PayPalOrder[]> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/orders/${userId}`,
+        {
+          headers: this.getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          return []; // No orders found
+        }
+        throw new Error(`Failed to fetch PayPal orders: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching PayPal orders:', error);
+      throw error;
+    }
+  }
+
+  // Redirect to PayPal for approval
+  redirectToPayPal(approvalUrl: string): void {
+    window.location.href = approvalUrl;
+  }
+
+  // Create checkout session for add-on purchase
+  async createAddOnCheckout(resourceId: number, resourcePrice: number, courseId: number): Promise<PayPalCheckoutResponse> {
+    try {
+      const checkoutData: CreatePayPalCheckoutData = {
+        resource_id: resourceId,
+        resource_price: resourcePrice,
+        course_id: courseId,
+      };
+
+      return await this.createCheckoutSession(checkoutData);
+    } catch (error) {
+      console.error('Error creating PayPal add-on checkout:', error);
+      throw error;
+    }
+  }
+
+  // Helper method to handle course purchase flow
+  async purchaseCourse(courseId: number, coursePrice: number): Promise<void> {
+    try {
+      const checkoutResponse = await this.createCourseCheckout(courseId, coursePrice);
+      this.redirectToPayPal(checkoutResponse.approvalUrl);
+    } catch (error) {
+      console.error('Error initiating PayPal course purchase:', error);
+      throw error;
+    }
+  }
+
+  // Helper method to handle add-on purchase flow
+  async purchaseAddOn(resourceId: number, resourcePrice: number, courseId: number): Promise<void> {
+    try {
+      const checkoutResponse = await this.createAddOnCheckout(resourceId, resourcePrice, courseId);
+      this.redirectToPayPal(checkoutResponse.approvalUrl);
+    } catch (error) {
+      console.error('Error initiating PayPal add-on purchase:', error);
+      throw error;
+    }
+  }
+
+  // Public purchase method for shop (no auth required)
+  async purchaseResourcePublic(resourceId: number, resourcePrice: number): Promise<void> {
+    try {
+      const checkoutData = {
+        resource_id: resourceId,
+        resource_price: resourcePrice,
+      };
+
+      // Use the public shop checkout endpoint
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/create-shop-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create PayPal checkout session: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      this.redirectToPayPal(result.approvalUrl);
+    } catch (error) {
+      console.error('Error initiating PayPal public purchase:', error);
+      throw error;
+    }
+  }
+
+  // Capture PayPal order after approval
+  async captureOrder(orderId: string): Promise<any> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/capture/${orderId}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to capture PayPal order: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error capturing PayPal order:', error);
+      throw error;
+    }
+  }
+
+  // Verify payment success
+  async verifyPayment(orderId: string, courseId?: number, resourceId?: number): Promise<any> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/verify-payment`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify({
+            order_id: orderId,
+            course_id: courseId,
+            resource_id: resourceId,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to verify PayPal payment: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error verifying PayPal payment:', error);
+      throw error;
+    }
+  }
+}
+
+// Export singleton instance
+const paypalService = new PayPalService();
+export default paypalService;
+
+// Export types for use in components
+export type {
+  CreatePayPalCheckoutData,
+  PayPalCheckoutResponse,
+  PayPalOrder,
+};

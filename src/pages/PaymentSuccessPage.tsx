@@ -18,13 +18,35 @@ const PaymentSuccessPage = () => {
 	const intensiveMentorshipSubscription = searchParams.get('intensive_mentorship_subscription');
 	const qaConsultation = searchParams.get('qa_consultation');
 	const isIntensiveMentorship = intensiveMentorshipSubscription === 'true';
+	const isPayPal = searchParams.get('paypal') === 'true';
+	const paypalToken = searchParams.get('token'); // PayPal order ID
 
 	useEffect(() => {
 		const verifyPaymentAndEnroll = async () => {
-			if (sessionId && (courseId || resourceId || aiSifuSubscription || intensiveMentorshipSubscription || qaConsultation)) {
+			if ((sessionId && (courseId || resourceId || aiSifuSubscription || intensiveMentorshipSubscription || qaConsultation)) || 
+			    (isPayPal && paypalToken && (courseId || resourceId))) {
 				try {
-					// For AI Sifu subscriptions, manually activate since webhooks might not be working
-					if (aiSifuSubscription) {
+					// Handle PayPal payments first
+					if (isPayPal && paypalToken && (courseId || resourceId)) {
+						// Capture the PayPal order to complete the payment
+						const captureResponse = await fetch(
+							`${import.meta.env.VITE_API_BASE_URL}/paypal/capture/${paypalToken}`,
+							{
+								method: 'POST',
+								headers: {
+									'Content-Type': 'application/json',
+									Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+								},
+							}
+						);
+						
+						if (captureResponse.ok) {
+							console.log('PayPal payment captured successfully');
+							await refreshUserData();
+						} else {
+							console.error('Failed to capture PayPal payment');
+						}
+					} else if (aiSifuSubscription) {
 						const response = await fetch(
 							`${import.meta.env.VITE_API_BASE_URL}/ai-sifu/activate-subscription`,
 							{
@@ -136,6 +158,10 @@ const PaymentSuccessPage = () => {
 			} else if (courseId) {
 				navigate(`/app/course/${courseId}`);
 			} else if (resourceId) {
+				if (isPayPal) {
+					// For PayPal resource purchases, store the resource ID to auto-open
+					localStorage.setItem('autoOpenResourceId', resourceId);
+				}
 				navigate('/app/resources');
 			} else {
 				navigate('/app/courses');

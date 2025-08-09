@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download } from 'lucide-react';
+import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
 import stripeService from '../../services/stripeService';
+import paypalService from '../../services/paypalService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
@@ -14,11 +15,11 @@ const StudentResourcesPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [resourcesPerPage] = useState(9);
+  const [resourcesPerPage] = useState(4);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [purchasingResource, setPurchasingResource] = useState<number | null>(null);
-  const [expandedCard, setExpandedCard] = useState<number | null>(null);
+  const [purchasingResource, setPurchasingResource] = useState<{resourceId: number, method: string} | null>(null);
+  const [expandedDescription, setExpandedDescription] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -32,13 +33,12 @@ const StudentResourcesPage = () => {
         setResources(resourcesData);
         setCourses(coursesData);
         
-        // Check if we need to auto-open a resource after purchase
+        // Check if we need to auto-open a resource after purchase (both Stripe and PayPal flows)
         const autoOpenResourceId = localStorage.getItem('autoOpenResourceId');
         if (autoOpenResourceId) {
           const resourceToOpen = resourcesData.find((r: Resource) => r.id.toString() === autoOpenResourceId);
           if (resourceToOpen && resourceToOpen.user_has_access) {
-            // Resource was successfully purchased, expand the card and open modal
-            setExpandedCard(resourceToOpen.id);
+            // Resource was successfully purchased, open modal directly
             setSelectedResource(resourceToOpen);
             setShowModal(true);
             localStorage.removeItem('autoOpenResourceId'); // Clean up
@@ -102,12 +102,8 @@ const StudentResourcesPage = () => {
   };
 
   const handleCardClick = (resource: Resource) => {
-    // Toggle card expansion
-    if (expandedCard === resource.id) {
-      setExpandedCard(null);
-    } else {
-      setExpandedCard(resource.id);
-    }
+    // Open resource modal directly (like in shop)
+    openResourceModal(resource);
   };
 
   const closeResourceModal = () => {
@@ -219,7 +215,7 @@ const StudentResourcesPage = () => {
     }
   };
 
-  const handlePurchaseAddOn = async (resource: Resource) => {
+  const handlePurchaseAddOn = async (resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
     if (!resource.price) return;
     
     // Get the first related course ID for the add-on purchase
@@ -233,10 +229,15 @@ const StudentResourcesPage = () => {
     }
     
     try {
-      setPurchasingResource(resource.id);
+      setPurchasingResource({resourceId: resource.id, method: paymentMethod});
       // Store the resource to auto-open after purchase
       localStorage.setItem('autoOpenResourceId', resource.id.toString());
-      await stripeService.purchaseAddOn(resource.id, resource.price, courseId);
+      
+      if (paymentMethod === 'paypal') {
+        await paypalService.purchaseAddOn(resource.id, resource.price, courseId);
+      } else {
+        await stripeService.purchaseAddOn(resource.id, resource.price, courseId);
+      }
     } catch (error) {
       console.error('Failed to purchase add-on:', error);
       setError('Failed to initiate purchase. Please try again.');
@@ -270,22 +271,39 @@ const StudentResourcesPage = () => {
           <p className="text-gray-500 text-center mb-8 max-w-md">
             This is a premium add-on that requires purchase to access. Get instant access to this exclusive content.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center gap-4">
             <span className="text-3xl font-bold text-secondary-600">${resource.price}</span>
-            <button
-              onClick={() => handlePurchaseAddOn(resource)}
-              disabled={purchasingResource === resource.id}
-              className="flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
-            >
-              {purchasingResource === resource.id ? (
-                <>Purchasing...</>
-              ) : (
-                <>
-                  <ShoppingCart className="w-4 h-4" />
-                  Purchase Access
-                </>
-              )}
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => handlePurchaseAddOn(resource, 'stripe')}
+                disabled={purchasingResource?.resourceId === resource.id}
+                className="flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
+              >
+                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
+                  <>Purchasing...</>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    Pay with Card
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => handlePurchaseAddOn(resource, 'paypal')}
+                disabled={purchasingResource?.resourceId === resource.id}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50"
+              >
+                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
+                  <>Purchasing...</>
+                ) : (
+                  <>
+                    <div className="w-4 h-4 bg-white rounded flex items-center justify-center">
+                      <span className="text-blue-600 font-bold text-xs">PP</span>
+                    </div>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -368,23 +386,44 @@ const StudentResourcesPage = () => {
             {resource.description || 'This premium resource contains exclusive content that requires purchase to access.'}
           </p>
           <div className="flex justify-center">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePurchaseAddOn(resource);
-              }}
-              disabled={purchasingResource === resource.id}
-              className="flex items-center gap-1 px-4 py-2 bg-secondary-500 text-white text-sm rounded-md hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
-            >
-              {purchasingResource === resource.id ? (
-                <>Purchasing...</>
-              ) : (
-                <>
-                  <ShoppingCart className="w-3 h-3" />
-                  ${resource.price}
-                </>
-              )}
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePurchaseAddOn(resource, 'stripe');
+                }}
+                disabled={purchasingResource?.resourceId === resource.id}
+                className="flex items-center gap-1 px-3 py-1.5 bg-secondary-500 text-white text-xs rounded-md hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
+              >
+                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
+                  <>Purchasing...</>
+                ) : (
+                  <>
+                    <CreditCard className="w-3 h-3" />
+                    ${resource.price}
+                  </>
+                )}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePurchaseAddOn(resource, 'paypal');
+                }}
+                disabled={purchasingResource?.resourceId === resource.id}
+                className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-xs rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50"
+              >
+                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
+                  <>Purchasing...</>
+                ) : (
+                  <>
+                    <div className="w-3 h-3 bg-white rounded flex items-center justify-center">
+                      <span className="text-blue-600 font-bold text-xs">PP</span>
+                    </div>
+                    ${resource.price}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -515,7 +554,7 @@ const StudentResourcesPage = () => {
           </div>
         ) : (
           <motion.div 
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start"
+            className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start"
             variants={container}
             initial="hidden"
             animate="show"
@@ -525,7 +564,15 @@ const StudentResourcesPage = () => {
                 <motion.div
                   key={resource.id}
                   variants={item}
-                  className="bg-white rounded-lg border border-gray-200 overflow-hidden cursor-pointer group hover:shadow-lg transition-shadow"
+                  className="rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer flex flex-col relative"
+                  style={{
+                    height: expandedDescription === resource.id ? '500px' : '400px',
+                    backgroundImage: `url(${resource.thumbnail || logo})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
+                    transition: 'height 0.3s ease-in-out'
+                  }}
                   whileHover={{ 
                     scale: 1.02,
                     transition: { duration: 0.2 }
@@ -535,20 +582,22 @@ const StudentResourcesPage = () => {
                   exit={{ opacity: 0, y: -20 }}
                   onClick={() => handleCardClick(resource)}
                 >
-                  {/* Compact Card View */}
-                  <div className="relative">
-                    {/* Thumbnail section */}
-                    <div className="h-32 overflow-hidden relative">
-                      <img
-                        src={resource.thumbnail || logo}
-                        alt={resource.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute top-2 left-2">
+                  {/* Dark overlay for text readability */}
+                  <div className="absolute inset-0 bg-black/60 rounded-xl"></div>
+
+                  <div className="p-6 h-full flex flex-col relative z-10">
+                    {/* Resource Type Badge and Status Pills */}
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm">
                         {getResourceIcon(resource.type)}
-                      </div>
+                        <span className="ml-2 capitalize">
+                          {resource.type === 'blog' ? 'Article' : 
+                           resource.type === 'manual' ? 'Manual (eBook)' : 
+                           resource.type}
+                        </span>
+                      </span>
                       {resource.is_add_on && (
-                        <div className="absolute top-2 right-2">
+                        <div>
                           {resource.user_has_access ? (
                             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                               ✓ Purchased
@@ -562,93 +611,133 @@ const StudentResourcesPage = () => {
                       )}
                     </div>
 
-                    {/* Basic info - always visible */}
-                    <div className="p-4">
-                      <h3 className="font-semibold text-base mb-2 line-clamp-2 group-hover:text-secondary-600 transition-colors">
-                        {resource.title}
-                      </h3>
-                      
-                      <div className="text-xs text-gray-600 mb-2 capitalize">
-                        {resource.type === 'blog' ? 'Article' : 
-                         resource.type === 'manual' ? 'Manual (eBook)' : 
-                         resource.type}
-                      </div>
+                    {/* Title */}
+                    <h3 className="text-xl font-bold text-white mb-2 line-clamp-2">
+                      {resource.title}
+                    </h3>
 
-                      {resource.related_courses && resource.related_courses.length > 0 && (
-                        <div className="text-xs text-secondary-600 font-medium">
-                          Resource is beneficial to {getCourseTitles(resource.related_courses)}
+                    {/* Author */}
+                    <p className="text-sm text-white/80 mb-3">
+                      by {resource.author}
+                    </p>
+
+                    {/* Description Area */}
+                    <div className={expandedDescription === resource.id ? "mb-4" : "flex-grow mb-4"}>
+                      {resource.description ? (
+                        <div>
+                          {expandedDescription === resource.id ? (
+                            <div className="space-y-2">
+                              <div className="max-h-32 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent">
+                                <p className="text-white/90 text-sm leading-relaxed">
+                                  {resource.description}
+                                </p>
+                              </div>
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedDescription(null);
+                                }}
+                                className="text-white/80 text-sm hover:text-white transition-colors underline"
+                              >
+                                Hide Description
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center h-full">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedDescription(resource.id);
+                                }}
+                                className="text-white/80 text-sm font-medium hover:text-white transition-colors underline"
+                              >
+                                Read Description
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center h-full">
+                          <p className="text-white/60 text-sm">No description available</p>
                         </div>
                       )}
                     </div>
-                  </div>
 
-                  {/* Expanded Content */}
-                  <AnimatePresence>
-                    {expandedCard === resource.id && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="border-t border-gray-200 overflow-hidden"
-                      >
-                        <div className="p-4 bg-gray-50">
-                          {/* Author and date */}
-                          <div className="text-xs text-gray-500 mb-3 space-y-1">
-                            <div>By {resource.author}</div>
-                            <div>{new Date(resource.created_at).toLocaleDateString()}</div>
-                          </div>
-
-                          {/* Description */}
-                          <div className="mb-4">
-                            <p className="text-sm text-gray-600 leading-relaxed">
-                              {resource.description || 'No description available.'}
-                            </p>
-                          </div>
-
-                          {/* Action buttons */}
-                          <div className="flex gap-2">
-                            {/* Premium content purchase */}
-                            {resource.is_add_on && !resource.user_has_access ? (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePurchaseAddOn(resource);
-                                }}
-                                disabled={purchasingResource === resource.id}
-                                className="flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white text-sm rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
-                              >
-                                {purchasingResource === resource.id ? (
-                                  <>Purchasing...</>
-                                ) : (
-                                  <>
-                                    <ShoppingCart className="w-4 h-4" />
-                                    Purchase ${resource.price}
-                                  </>
-                                )}
-                              </button>
-                            ) : (
-                              /* Open full content */
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openResourceModal(resource);
-                                }}
-                                className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white text-sm rounded-lg hover:bg-primary-600 transition-colors"
-                              >
-                                <div className="w-4 h-4">
-                                  {resource.type === 'video' ? <Video className="w-4 h-4" /> :
-                                   resource.type === 'audio' ? <Music className="w-4 h-4" /> :
-                                   <FileText className="w-4 h-4" />}
-                                </div>
-                                View Content
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </motion.div>
+                    {/* Course Relationship */}
+                    {resource.related_courses && resource.related_courses.length > 0 && (
+                      <div className="mb-4">
+                        <p className="text-xs text-white/70 font-medium line-clamp-1">
+                          Resource is beneficial to {getCourseTitles(resource.related_courses)}
+                        </p>
+                      </div>
                     )}
-                  </AnimatePresence>
+
+                    {/* Footer - Price or Access Button - Always at bottom */}
+                    <div className="pt-4 border-t border-white/20 mt-auto">
+                      {resource.is_add_on && !resource.user_has_access ? (
+                        <>
+                          <div className="flex items-center justify-center mb-4">
+                            <span className="text-2xl font-bold text-white">
+                              ${resource.price}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePurchaseAddOn(resource, 'stripe');
+                              }}
+                              disabled={purchasingResource?.resourceId === resource.id}
+                              className="flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
+                                <>Purchasing...</>
+                              ) : (
+                                <>
+                                  <CreditCard className="w-4 h-4 mr-1" />
+                                  Credit Card
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePurchaseAddOn(resource, 'paypal');
+                              }}
+                              disabled={purchasingResource?.resourceId === resource.id}
+                              className="flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
+                                <>Purchasing...</>
+                              ) : (
+                                <>
+                                  <div className="w-4 h-4 bg-white rounded mr-1 flex items-center justify-center">
+                                    <span className="text-blue-600 font-bold text-xs">PP</span>
+                                  </div>
+                                  PayPal
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openResourceModal(resource);
+                          }}
+                          className="w-full flex items-center justify-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
+                        >
+                          <div className="w-4 h-4 mr-2">
+                            {resource.type === 'video' ? <Video className="w-4 h-4" /> :
+                             resource.type === 'audio' ? <Music className="w-4 h-4" /> :
+                             <FileText className="w-4 h-4" />}
+                          </div>
+                          View Content
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </motion.div>
               ))}
             </AnimatePresence>

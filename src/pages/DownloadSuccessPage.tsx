@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Download, CheckCircle } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
@@ -27,14 +27,54 @@ const DownloadSuccessPage = () => {
 	const hasFetched = useRef(false);
 
 	const sessionId = searchParams.get('session_id');
+	const orderId = searchParams.get('order_id');
+	const isPayPal = searchParams.get('paypal') === 'true';
+	
+	// PayPal sends token parameter for order identification
+	const paypalToken = searchParams.get('token');
+
+	const downloadResource = useCallback((res: Resource) => {
+		try {
+			setDownloadStarted(true);
+
+			// Direct PDF download from backend
+			const downloadLink = document.createElement('a');
+			const paypalId = orderId || paypalToken;
+			if (isPayPal && paypalId) {
+				downloadLink.href = `${API_BASE_URL}/paypal/shop-download/${paypalId}`;
+			} else if (sessionId) {
+				downloadLink.href = `${API_BASE_URL}/stripe/shop-download/${sessionId}`;
+			} else {
+				throw new Error('Missing payment information for download');
+			}
+			
+			downloadLink.download = `${res.title
+				.replace(/[^a-zA-Z0-9\s]/g, '')
+				.replace(/\s+/g, '-')}.pdf`;
+			document.body.appendChild(downloadLink);
+			downloadLink.click();
+			document.body.removeChild(downloadLink);
+
+			// Reset download state after a brief delay
+			setTimeout(() => {
+				setDownloadStarted(false);
+			}, 1000);
+		} catch (error) {
+			console.error('Download error:', error);
+			setDownloadStarted(false);
+			alert('Download failed. Please try again.');
+		}
+	}, [isPayPal, orderId, sessionId, paypalToken]);
 
 	useEffect(() => {
 		const fetchResource = async () => {
-			if (!sessionId || hasFetched.current) {
+			// Check if we have either sessionId (Stripe) or PayPal parameters
+			const paypalId = orderId || paypalToken;
+			if ((!sessionId && !paypalId) || hasFetched.current) {
 				return;
 			}
 
-			if (!sessionId) {
+			if (!sessionId && !paypalId) {
 				setError('Invalid download link');
 				setLoading(false);
 				return;
@@ -43,9 +83,25 @@ const DownloadSuccessPage = () => {
 			hasFetched.current = true;
 
 			try {
-				const response = await fetch(
-					`${API_BASE_URL}/stripe/shop-info/${sessionId}`
-				);
+				let response;
+				if (isPayPal && paypalId) {
+					// PayPal order - first capture the order, then get info
+					const captureResponse = await fetch(`${API_BASE_URL}/paypal/capture/${paypalId}`, {
+						method: 'POST'
+					});
+					
+					if (!captureResponse.ok) {
+						throw new Error('Failed to capture PayPal order');
+					}
+					
+					// Now get the shop info
+					response = await fetch(`${API_BASE_URL}/paypal/shop-info/${paypalId}`);
+				} else if (sessionId) {
+					// Stripe session
+					response = await fetch(`${API_BASE_URL}/stripe/shop-info/${sessionId}`);
+				} else {
+					throw new Error('Missing payment information');
+				}
 
 				if (!response.ok) {
 					throw new Error('Failed to load resource');
@@ -70,32 +126,7 @@ const DownloadSuccessPage = () => {
 		};
 
 		fetchResource();
-	}, [sessionId]);
-
-	const downloadResource = (res: Resource) => {
-		try {
-			setDownloadStarted(true);
-
-			// Direct PDF download from backend
-			const downloadLink = document.createElement('a');
-			downloadLink.href = `${API_BASE_URL}/stripe/shop-download/${sessionId}`;
-			downloadLink.download = `${res.title
-				.replace(/[^a-zA-Z0-9\s]/g, '')
-				.replace(/\s+/g, '-')}.pdf`;
-			document.body.appendChild(downloadLink);
-			downloadLink.click();
-			document.body.removeChild(downloadLink);
-
-			// Reset download state after a brief delay
-			setTimeout(() => {
-				setDownloadStarted(false);
-			}, 1000);
-		} catch (error) {
-			console.error('Download error:', error);
-			setDownloadStarted(false);
-			alert('Download failed. Please try again.');
-		}
-	};
+	}, [sessionId, orderId, isPayPal, paypalToken, downloadResource]);
 
 	const handleDownloadConfirmed = () => {
 		// Show toast with the confirmation message
@@ -105,9 +136,9 @@ const DownloadSuccessPage = () => {
 			5000
 		);
 
-		// Navigate to homepage after a brief delay
+		// Navigate back to shop after a brief delay (since this is a shop purchase)
 		setTimeout(() => {
-			navigate('/');
+			navigate('/shop');
 		}, 1000);
 	};
 
@@ -132,10 +163,10 @@ const DownloadSuccessPage = () => {
 					</h2>
 					<p className='text-gray-600 mb-4'>{error || 'Resource not found'}</p>
 					<a
-						href='/'
+						href='/shop'
 						className='bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700'
 					>
-						Return Home
+						Return to Shop
 					</a>
 				</div>
 			</div>
