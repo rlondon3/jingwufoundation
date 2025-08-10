@@ -137,7 +137,7 @@ const StudentPage = () => {
 			setLoadingBookings(true);
 			const bookings = await bookingService.getUserBookings(parseInt(user.id));
 
-			// Filter for Q&A bookings (not workshop/private_class) and future bookings only
+			// Filter for Q&A bookings (not workshop/private_class)
 			const qaBookings = bookings.filter((booking) => {
 				const isQABooking = [
 					'written_guidance',
@@ -145,6 +145,13 @@ const StudentPage = () => {
 					'live_consultation',
 					'intensive_mentorship',
 				].includes(booking.appointment_type);
+				
+				// For intensive mentorship, show active subscriptions regardless of date
+				if (booking.appointment_type === 'intensive_mentorship') {
+					return isQABooking && booking.status !== 'cancelled';
+				}
+				
+				// For other bookings, only show future ones
 				const bookingDate = new Date(booking.start_time);
 				const now = new Date();
 				const isFuture = bookingDate > now;

@@ -17,6 +17,7 @@ import { useBadge } from '../../contexts/BadgeContext';
 import { useToast } from '../../contexts/ToastContext';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import aiSifuService, { AISifuUsage } from '../../services/aiSifuService';
+import paypalService from '../../services/paypalService';
 
 interface ConversationMessage {
 	type: 'user' | 'sifu' | 'error';
@@ -274,19 +275,25 @@ const AiSifu = () => {
 		return () => clearInterval(interval);
 	}, [isLoading, thinkingMessages.length]);
 
-	const handleSubscriptionPurchase = async () => {
+	const handleSubscriptionPurchase = async (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		try {
 			setIsPurchasing(true);
-			// Pass course ID for context even though AI Sifu is standalone
-			const result = await aiSifuService.purchaseSubscription(currentCourseId);
 			
-			// Redirect to Stripe checkout
-			if (result.url) {
-				window.location.href = result.url;
+			if (paymentMethod === 'paypal') {
+				// Use PayPal for AI Sifu subscription
+				await paypalService.purchaseAISifuSubscription(currentCourseId);
+			} else {
+				// Pass course ID for context even though AI Sifu is standalone
+				const result = await aiSifuService.purchaseSubscription(currentCourseId);
+				
+				// Redirect to Stripe checkout
+				if (result.url) {
+					window.location.href = result.url;
+				}
 			}
 		} catch (error) {
-			console.error('Failed to purchase aiSifu subscription:', error);
-			showToast('Failed to initiate subscription purchase. Please try again.', 'error');
+			console.error(`Failed to purchase aiSifu subscription via ${paymentMethod}:`, error);
+			showToast(`Failed to initiate ${paymentMethod} subscription purchase. Please try again.`, 'error');
 		} finally {
 			setIsPurchasing(false);
 		}
@@ -540,26 +547,47 @@ const AiSifu = () => {
 												</div>
 											</div>
 											
-											<button
-												onClick={handleSubscriptionPurchase}
-												disabled={isPurchasing}
-												className='w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-sm text-sm'
-											>
-												{isPurchasing ? (
-													<>
-														<Loader className='w-4 h-4 animate-spin' />
-														Processing...
-													</>
-												) : (
-													<>
-														<ShoppingCart className='w-4 h-4' />
-														Subscribe to AI Sifu
-													</>
-												)}
-											</button>
+											<div className='grid grid-cols-2 gap-2'>
+												<button
+													onClick={() => handleSubscriptionPurchase('stripe')}
+													disabled={isPurchasing}
+													className='flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+												>
+													{isPurchasing ? (
+														<>
+															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+															Processing...
+														</>
+													) : (
+														<>
+															<ShoppingCart className='w-4 h-4 mr-1' />
+															Subscribe with Card
+														</>
+													)}
+												</button>
+												<button
+													onClick={() => handleSubscriptionPurchase('paypal')}
+													disabled={isPurchasing}
+													className='flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+												>
+													{isPurchasing ? (
+														<>
+															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+															Processing...
+														</>
+													) : (
+														<>
+															<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
+																<span className='text-blue-600 font-bold text-xs'>PP</span>
+															</div>
+															Subscribe with PayPal
+														</>
+													)}
+												</button>
+											</div>
 											
 											<p className='text-xs text-secondary-400 mt-3'>
-												Cancel anytime • Secure payment via Stripe
+												Cancel anytime • Secure payment via Stripe or PayPal
 											</p>
 										</div>
 									</div>
@@ -794,23 +822,44 @@ const AiSifu = () => {
 								</div>
 								
 								<div className="flex flex-col gap-3">
-									<button
-										onClick={handleSubscriptionPurchase}
-										disabled={isPurchasing || !currentCourseId}
-										className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-									>
-										{isPurchasing ? (
-											<>
-												<Loader className="w-4 h-4 animate-spin" />
-												Processing...
-											</>
-										) : (
-											<>
-												<ShoppingCart className="w-4 h-4" />
-												Subscribe Now
-											</>
-										)}
-									</button>
+									<div className="grid grid-cols-2 gap-2">
+										<button
+											onClick={() => handleSubscriptionPurchase('stripe')}
+											disabled={isPurchasing || !currentCourseId}
+											className="flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+										>
+											{isPurchasing ? (
+												<>
+													<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+													Processing...
+												</>
+											) : (
+												<>
+													<ShoppingCart className="w-4 h-4 mr-1" />
+													Subscribe with Card
+												</>
+											)}
+										</button>
+										<button
+											onClick={() => handleSubscriptionPurchase('paypal')}
+											disabled={isPurchasing || !currentCourseId}
+											className="flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+										>
+											{isPurchasing ? (
+												<>
+													<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+													Processing...
+												</>
+											) : (
+												<>
+													<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
+														<span className='text-blue-600 font-bold text-xs'>PP</span>
+													</div>
+													Subscribe with PayPal
+												</>
+											)}
+										</button>
+									</div>
 									<button
 										onClick={() => setShowSubscriptionPrompt(false)}
 										className="w-full px-4 py-2 text-gray-500 hover:text-gray-700 transition-colors"

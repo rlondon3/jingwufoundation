@@ -11,6 +11,7 @@ import {
 	Clock,
 	CheckCircle,
 	AlertCircle,
+	CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -19,6 +20,7 @@ import bookingService, {
 	Booking,
 } from '../../services/bookingService';
 import stripeService from '../../services/stripeService';
+import paypalService from '../../services/paypalService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
 interface BookQAModalProps {
@@ -348,7 +350,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 		setShowRefundPolicy(true);
 	};
 
-	const proceedWithPayment = async () => {
+	const proceedWithPayment = async (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		setShowRefundPolicy(false);
 
 		try {
@@ -438,17 +440,11 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 			}
 
 			try {
-				// Use direct Q&A checkout endpoint for consultations
-				const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-				const response = await fetch(
-					`${API_BASE_URL}/stripe/create-qa-checkout-session`,
-					{
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-						},
-						body: JSON.stringify({
-							appointment_type: selectedType,
+				if (paymentMethod === 'paypal') {
+					// Use PayPal Q&A checkout
+					await paypalService.purchaseQAConsultation(
+						selectedType,
+						{
 							full_name: bookingData.full_name,
 							email: bookingData.email,
 							phone_number: bookingData.phone_number,
@@ -456,23 +452,51 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 							end_time: bookingData.end_time,
 							notes: bookingData.notes,
 							user_id: bookingData.user_id,
-							price: sessionTypes[selectedType].price,
-							session_name: sessionTypes[selectedType].name,
-							is_subscription: selectedType === 'intensive_mentorship',
 							course_id: courseId ? parseInt(courseId) : undefined,
-						}),
-					}
-				);
-
-				if (!response.ok) {
-					const errorData = await response.json();
-					throw new Error(
-						errorData.error || 'Failed to create checkout session'
+						},
+						{
+							name: sessionTypes[selectedType].name,
+							price: sessionTypes[selectedType].price,
+							is_subscription: selectedType === 'intensive_mentorship',
+						}
 					);
-				}
+				} else {
+					// Use direct Stripe Q&A checkout endpoint for consultations
+					const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+					const response = await fetch(
+						`${API_BASE_URL}/stripe/create-qa-checkout-session`,
+						{
+							method: 'POST',
+							headers: {
+								'Content-Type': 'application/json',
+							},
+							body: JSON.stringify({
+								appointment_type: selectedType,
+								full_name: bookingData.full_name,
+								email: bookingData.email,
+								phone_number: bookingData.phone_number,
+								start_time: bookingData.start_time,
+								end_time: bookingData.end_time,
+								notes: bookingData.notes,
+								user_id: bookingData.user_id,
+								price: sessionTypes[selectedType].price,
+								session_name: sessionTypes[selectedType].name,
+								is_subscription: selectedType === 'intensive_mentorship',
+								course_id: courseId ? parseInt(courseId) : undefined,
+							}),
+						}
+					);
 
-				const checkoutResponse = await response.json();
-				stripeService.redirectToCheckout(checkoutResponse.url);
+					if (!response.ok) {
+						const errorData = await response.json();
+						throw new Error(
+							errorData.error || 'Failed to create checkout session'
+						);
+					}
+
+					const checkoutResponse = await response.json();
+					stripeService.redirectToCheckout(checkoutResponse.url);
+				}
 			} catch (paymentError) {
 				// Step 4: If payment fails, delete the booking we created (if any)
 				console.error('Payment failed, deleting booking:', paymentError);
@@ -1373,23 +1397,51 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 									</div>
 								</div>
 
-								<div className='flex gap-3 pt-4'>
+								<div className='space-y-3 pt-4'>
+									<div className='grid grid-cols-2 gap-2'>
+										<button
+											onClick={() => proceedWithPayment('stripe')}
+											disabled={loading}
+											className='flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+										>
+											{loading ? (
+												<>
+													<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+													Processing...
+												</>
+											) : (
+												<>
+													<CreditCard className='w-4 h-4 mr-1' />
+													Pay with Card
+												</>
+											)}
+										</button>
+										<button
+											onClick={() => proceedWithPayment('paypal')}
+											disabled={loading}
+											className='flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
+										>
+											{loading ? (
+												<>
+													<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
+													Processing...
+												</>
+											) : (
+												<>
+													<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
+														<span className='text-blue-600 font-bold text-xs'>PP</span>
+													</div>
+													Pay with PayPal
+												</>
+											)}
+										</button>
+									</div>
 									<button
 										type='button'
 										onClick={() => setShowRefundPolicy(false)}
-										className='flex-1 px-4 py-3 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors'
+										className='w-full px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors'
 									>
 										Cancel
-									</button>
-									<button
-										onClick={proceedWithPayment}
-										className={`flex-1 px-4 py-3 text-white rounded-lg transition-colors ${
-											colorClasses[
-												currentSession.color as keyof typeof colorClasses
-											].button
-										}`}
-									>
-										I Agree - Proceed to Payment
 									</button>
 								</div>
 							</div>

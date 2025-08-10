@@ -215,15 +215,28 @@ const ConsultationCard: React.FC<ConsultationCardProps> = ({ booking, onBookingU
             </div>
             
             <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-600 mb-3'>
-              <div className='flex items-center gap-2'>
-                <Calendar className='w-4 h-4' />
-                <span>
-                  {booking.appointment_type === 'intensive_mentorship' 
-                    ? `${startTime.toLocaleDateString()} - ${endTime.toLocaleDateString()}`
-                    : startTime.toLocaleDateString()
-                  }
-                </span>
-              </div>
+              {/* Only show date for live consultation and intensive mentorship with valid years */}
+              {['live_consultation', 'intensive_mentorship'].includes(booking.appointment_type) && (() => {
+                const currentYear = new Date().getFullYear();
+                const bookingYear = startTime.getFullYear();
+                
+                // For intensive mentorship, only show date if year matches current year
+                if (booking.appointment_type === 'intensive_mentorship' && bookingYear !== currentYear) {
+                  return null;
+                }
+                
+                return (
+                  <div className='flex items-center gap-2'>
+                    <Calendar className='w-4 h-4' />
+                    <span>
+                      {booking.appointment_type === 'intensive_mentorship' 
+                        ? `${startTime.toLocaleDateString()} - ${endTime.toLocaleDateString()}`
+                        : startTime.toLocaleDateString()
+                      }
+                    </span>
+                  </div>
+                );
+              })()}
               {booking.appointment_type === 'live_consultation' ? (
                 <div className='flex items-center gap-2'>
                   <Clock className='w-4 h-4' />

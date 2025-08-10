@@ -239,6 +239,95 @@ class PayPalService {
     }
   }
 
+  // Create Q&A checkout session (written guidance, video review, live consultation, intensive mentorship)
+  async createQACheckout(checkoutData: {
+    appointment_type: string;
+    full_name: string;
+    email: string;
+    phone_number?: string;
+    start_time: string;
+    end_time: string;
+    notes: string;
+    user_id?: number;
+    price: number;
+    session_name: string;
+    is_subscription: boolean;
+    course_id?: number;
+  }): Promise<PayPalCheckoutResponse> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/create-qa-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create PayPal Q&A checkout: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating PayPal Q&A checkout:', error);
+      throw error;
+    }
+  }
+
+  // Purchase AI Sifu subscription via PayPal
+  async purchaseAISifuSubscription(courseId?: number): Promise<void> {
+    try {
+      const checkoutData: CreatePayPalCheckoutData = {
+        ai_sifu_subscription: true,
+        ai_sifu_price: 10.00, // $10/month price
+      };
+
+      const checkoutResponse = await this.createCheckoutSession(checkoutData);
+      this.redirectToPayPal(checkoutResponse.approvalUrl);
+    } catch (error) {
+      console.error('Error initiating PayPal AI Sifu subscription:', error);
+      throw error;
+    }
+  }
+
+  // Helper method for Q&A consultation purchases
+  async purchaseQAConsultation(
+    appointment_type: 'written_guidance' | 'video_review' | 'live_consultation' | 'intensive_mentorship',
+    bookingData: {
+      full_name: string;
+      email: string;
+      phone_number?: string;
+      start_time: string;
+      end_time: string;
+      notes: string;
+      user_id?: number;
+      course_id?: number;
+    },
+    sessionConfig: {
+      name: string;
+      price: number;
+      is_subscription: boolean;
+    }
+  ): Promise<void> {
+    try {
+      const checkoutResponse = await this.createQACheckout({
+        appointment_type,
+        ...bookingData,
+        price: sessionConfig.price,
+        session_name: sessionConfig.name,
+        is_subscription: sessionConfig.is_subscription,
+      });
+      this.redirectToPayPal(checkoutResponse.approvalUrl);
+    } catch (error) {
+      console.error(`Error initiating PayPal ${appointment_type} purchase:`, error);
+      throw error;
+    }
+  }
+
   // Verify payment success
   async verifyPayment(orderId: string, courseId?: number, resourceId?: number): Promise<any> {
     try {
