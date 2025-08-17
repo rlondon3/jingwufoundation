@@ -8,18 +8,14 @@ const PaymentFailedPage = () => {
   const navigate = useNavigate();
   const [countdown, setCountdown] = useState(5);
 
-  const courseId = searchParams.get('course_id');
   const resourceId = searchParams.get('resource_id');
   const reason = searchParams.get('reason') || 'unknown';
-  const subscription = searchParams.get('subscription');
   const errorCode = searchParams.get('error_code');
   const errorMessage = searchParams.get('error_message');
   
   // Check if this is a shop purchase (public purchase without course_id)
+  const courseId = searchParams.get('course_id');
   const isShopPurchase = resourceId && !courseId;
-  
-  // Check if this is a subscription cancellation
-  const isSubscriptionCancellation = subscription && reason === 'cancelled';
 
   useEffect(() => {
     if (countdown > 0) {
@@ -30,21 +26,15 @@ const PaymentFailedPage = () => {
       return () => clearTimeout(timer);
     } else {
       // Redirect based on purchase type
-      if (isSubscriptionCancellation && courseId) {
-        // For subscription cancellations, go back to the specific course
-        navigate(`/app/course/${courseId}`);
-      } else if (isShopPurchase) {
+      if (isShopPurchase) {
         navigate('/shop');
       } else if (resourceId) {
         navigate('/app/resources');
-      } else if (courseId) {
-        // If we have a course_id, go back to that course
-        navigate(`/app/course/${courseId}`);
       } else {
         navigate('/app/courses');
       }
     }
-  }, [countdown, navigate, resourceId, isShopPurchase, isSubscriptionCancellation, courseId]);
+  }, [countdown, navigate, resourceId, isShopPurchase, courseId]);
 
   const getErrorMessage = (reason: string): { title: string; message: string; icon: React.ReactNode } => {
     switch (reason.toLowerCase()) {
@@ -131,13 +121,8 @@ const PaymentFailedPage = () => {
   const errorInfo = getErrorMessage(reason);
 
   const handleRetryPayment = () => {
-    if (isSubscriptionCancellation && courseId) {
-      // For subscription cancellations, go back to the course to try again
-      navigate(`/app/course/${courseId}`);
-    } else if (isShopPurchase) {
+    if (isShopPurchase) {
       navigate('/shop');
-    } else if (courseId) {
-      navigate(`/app/course/${courseId}`);
     } else if (resourceId) {
       navigate('/app/resources');
     } else {
@@ -176,15 +161,11 @@ const PaymentFailedPage = () => {
           </div>
           <p className="text-sm text-gray-600">
             You will be redirected to the {
-              isSubscriptionCancellation && courseId 
-                ? 'course' 
-                : isShopPurchase 
-                  ? 'shop' 
-                  : resourceId 
-                    ? 'resources' 
-                    : courseId
-                      ? 'course'
-                      : 'courses'
+              isShopPurchase 
+                ? 'shop' 
+                : resourceId 
+                  ? 'resources' 
+                  : 'courses'
             } page in:
           </p>
         </div>
@@ -206,12 +187,8 @@ const PaymentFailedPage = () => {
           
           <button
             onClick={() => {
-              if (isSubscriptionCancellation && courseId) {
-                navigate(`/app/course/${courseId}`);
-              } else if (isShopPurchase) {
+              if (isShopPurchase) {
                 navigate('/shop');
-              } else if (courseId) {
-                navigate(`/app/course/${courseId}`);
               } else if (resourceId) {
                 navigate('/app/resources');
               } else {
@@ -220,15 +197,11 @@ const PaymentFailedPage = () => {
             }}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            {isSubscriptionCancellation && courseId 
-              ? 'Back to Course' 
-              : isShopPurchase 
+            {isShopPurchase 
+              ? 'Browse Other Resources' 
+              : resourceId 
                 ? 'Browse Other Resources' 
-                : resourceId 
-                  ? 'Browse Other Resources' 
-                  : courseId
-                    ? 'Back to Course'
-                    : 'Browse Other Courses'
+                : 'Browse Other Courses'
             }
           </button>
           

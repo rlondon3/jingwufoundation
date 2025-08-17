@@ -142,6 +142,22 @@ const CouponInput: React.FC<CouponInputProps> = ({
                 <X className="w-4 h-4" />
               </button>
             )}
+            
+            {/* Cancel button - always show when input is visible */}
+            {!couponData && !error && (
+              <button
+                onClick={() => {
+                  setShowInput(false);
+                  setCouponCode('');
+                  setError(null);
+                  onCouponApply(null);
+                }}
+                className="px-3 py-2 text-gray-500 hover:text-gray-700 transition-colors"
+                title="Cancel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Coupon Status */}
