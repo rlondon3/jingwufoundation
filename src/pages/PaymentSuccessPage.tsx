@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 const PaymentSuccessPage = () => {
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
-	const { refreshUserData } = useAuth();
+	const { refreshUserData, user } = useAuth();
 	const [countdown, setCountdown] = useState(5);
 	const [loading, setLoading] = useState(true);
 
@@ -17,18 +17,37 @@ const PaymentSuccessPage = () => {
 	const aiSifuSubscription = searchParams.get('ai_sifu_subscription');
 	const intensiveMentorshipSubscription = searchParams.get('intensive_mentorship_subscription');
 	const qaConsultation = searchParams.get('qa_consultation');
-	const isIntensiveMentorship = intensiveMentorshipSubscription === 'true';
+	const subscription = searchParams.get('subscription'); // New PayPal subscription parameter
+	const isIntensiveMentorship = intensiveMentorshipSubscription === 'true' || subscription === 'intensive_mentorship';
 	const isPayPal = searchParams.get('paypal') === 'true';
 	const paypalToken = searchParams.get('token'); // PayPal order ID
+	const paypalSubscriptionId = searchParams.get('subscription_id'); // PayPal subscription ID
+	const paypalBaToken = searchParams.get('ba_token'); // PayPal billing agreement token
 
 	useEffect(() => {
 		const verifyPaymentAndEnroll = async () => {
+			// Log all parameters for debugging PayPal flow issues
+			if (isPayPal) {
+				console.log('PaymentSuccessPage PayPal parameters:', {
+					paypalToken,
+					paypalSubscriptionId,
+					paypalBaToken,
+					courseId,
+					resourceId,
+					subscription,
+					qaConsultation,
+					currentUrl: window.location.href,
+					searchParams: Object.fromEntries(searchParams.entries())
+				});
+			}
+
 			if ((sessionId && (courseId || resourceId || aiSifuSubscription || intensiveMentorshipSubscription || qaConsultation)) || 
-			    (isPayPal && paypalToken && (courseId || resourceId))) {
+			    (isPayPal && paypalToken && (courseId || resourceId) && subscription !== 'intensive_mentorship') ||
+			    (isPayPal && (paypalSubscriptionId || paypalBaToken || subscription === 'intensive_mentorship'))) {
 				try {
-					// Handle PayPal payments first
-					if (isPayPal && paypalToken && (courseId || resourceId)) {
-						// Capture the PayPal order to complete the payment
+					// Handle PayPal payments first  
+					if (isPayPal && paypalToken && (courseId || resourceId) && subscription !== 'intensive_mentorship') {
+						// Capture the PayPal order to complete the payment (NOT for subscriptions)
 						const captureResponse = await fetch(
 							`${import.meta.env.VITE_API_BASE_URL}/paypal/capture/${paypalToken}`,
 							{
@@ -45,6 +64,71 @@ const PaymentSuccessPage = () => {
 							await refreshUserData();
 						} else {
 							console.error('Failed to capture PayPal payment');
+							// Get error details for user feedback
+							let errorDetails;
+							try {
+								errorDetails = await captureResponse.json();
+							} catch {
+								errorDetails = { error: 'Unknown payment error' };
+							}
+							
+							// Handle specific error codes
+							let reason = 'payment_failed';
+							if (errorDetails.code === 'ORDER_NOT_APPROVED') {
+								reason = 'not_approved';
+							} else if (errorDetails.code === 'ORDER_CANCELLED') {
+								reason = 'cancelled';
+							} else if (errorDetails.code === 'ORDER_EXPIRED') {
+								reason = 'expired';
+							}
+							
+							// Redirect to payment failed page with specific error
+							const redirectParams = new URLSearchParams({
+								reason: reason,
+								paypal: 'true',
+								error_code: errorDetails.code || 'CAPTURE_FAILED',
+								error_message: errorDetails.error || 'Payment processing failed'
+							});
+							
+							if (courseId) redirectParams.set('course_id', courseId);
+							if (resourceId) redirectParams.set('resource_id', resourceId);
+							
+							window.location.href = `/payment/failed?${redirectParams.toString()}`;
+							return;
+						}
+					} else if (isPayPal && (paypalSubscriptionId || paypalBaToken || subscription === 'intensive_mentorship')) {
+						// Handle PayPal subscription approval
+						console.log('PayPal intensive mentorship subscription approved, activating manually as fallback');
+						
+						// Try to activate the subscription manually since webhooks don't work in development
+						try {
+							const activationResponse = await fetch(
+								`${import.meta.env.VITE_API_BASE_URL}/paypal/manual-subscription-activate`,
+								{
+									method: 'POST',
+									headers: {
+										'Content-Type': 'application/json',
+									},
+									body: JSON.stringify({
+										subscription_id: paypalSubscriptionId || paypalBaToken || 'fallback-sub-id',
+										user_id: user?.id || 3,
+										full_name: user?.name || 'User',
+										email: user?.email || 'user@example.com',
+										course_id: courseId || null
+									}),
+								}
+							);
+							
+							if (activationResponse.ok) {
+								console.log('PayPal subscription activated successfully via fallback');
+								await refreshUserData();
+							} else {
+								console.error('Failed to activate PayPal subscription via fallback');
+								await refreshUserData(); // Still refresh in case webhook worked
+							}
+						} catch (error) {
+							console.error('Error activating PayPal subscription:', error);
+							await refreshUserData(); // Still refresh in case webhook worked
 						}
 					} else if (aiSifuSubscription) {
 						const response = await fetch(
@@ -126,7 +210,7 @@ const PaymentSuccessPage = () => {
 		// Add a small delay to ensure everything is ready
 		const loadingTimer = setTimeout(verifyPaymentAndEnroll, 1000);
 		return () => clearTimeout(loadingTimer);
-	}, [sessionId, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, refreshUserData]);
+	}, [sessionId, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, subscription, paypalToken, paypalSubscriptionId, paypalBaToken, refreshUserData]);
 
 	useEffect(() => {
 		if (!loading && countdown > 0) {
@@ -167,7 +251,7 @@ const PaymentSuccessPage = () => {
 				navigate('/app/courses');
 			}
 		}
-	}, [countdown, loading, navigate, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, isIntensiveMentorship]);
+	}, [countdown, loading, navigate, courseId, resourceId, aiSifuSubscription, intensiveMentorshipSubscription, qaConsultation, isIntensiveMentorship, subscription, paypalSubscriptionId, paypalBaToken]);
 
 	if (loading) {
 		return (

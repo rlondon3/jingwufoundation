@@ -11,9 +11,15 @@ const PaymentFailedPage = () => {
   const courseId = searchParams.get('course_id');
   const resourceId = searchParams.get('resource_id');
   const reason = searchParams.get('reason') || 'unknown';
+  const subscription = searchParams.get('subscription');
+  const errorCode = searchParams.get('error_code');
+  const errorMessage = searchParams.get('error_message');
   
   // Check if this is a shop purchase (public purchase without course_id)
   const isShopPurchase = resourceId && !courseId;
+  
+  // Check if this is a subscription cancellation
+  const isSubscriptionCancellation = subscription && reason === 'cancelled';
 
   useEffect(() => {
     if (countdown > 0) {
@@ -24,15 +30,21 @@ const PaymentFailedPage = () => {
       return () => clearTimeout(timer);
     } else {
       // Redirect based on purchase type
-      if (isShopPurchase) {
+      if (isSubscriptionCancellation && courseId) {
+        // For subscription cancellations, go back to the specific course
+        navigate(`/app/course/${courseId}`);
+      } else if (isShopPurchase) {
         navigate('/shop');
       } else if (resourceId) {
         navigate('/app/resources');
+      } else if (courseId) {
+        // If we have a course_id, go back to that course
+        navigate(`/app/course/${courseId}`);
       } else {
         navigate('/app/courses');
       }
     }
-  }, [countdown, navigate, resourceId, isShopPurchase]);
+  }, [countdown, navigate, resourceId, isShopPurchase, isSubscriptionCancellation, courseId]);
 
   const getErrorMessage = (reason: string): { title: string; message: string; icon: React.ReactNode } => {
     switch (reason.toLowerCase()) {
@@ -72,6 +84,41 @@ const PaymentFailedPage = () => {
           message: 'The payment information provided is invalid. Please check your card details and try again.',
           icon: <CreditCard className="w-10 h-10 text-red-600" />
         };
+      case 'not_approved':
+        return {
+          title: 'Payment Not Completed',
+          message: 'You did not complete the payment process on PayPal. Please try again to complete your purchase.',
+          icon: <XCircle className="w-10 h-10 text-orange-600" />
+        };
+      case 'expired':
+        return {
+          title: 'Payment Session Expired',
+          message: 'Your PayPal payment session expired. Please start the payment process again.',
+          icon: <Clock className="w-10 h-10 text-gray-600" />
+        };
+      case 'payment_failed':
+        // Use specific error message from PayPal if available, with fallbacks for specific error codes
+        let title = 'Payment Processing Failed';
+        let message = errorMessage;
+        
+        if (errorCode === 'PAYER_CANNOT_PAY') {
+          title = 'Payment Method Declined';
+          message = 'Your payment method was declined. Please try a different payment method or check your PayPal account settings.';
+        } else if (errorCode === 'INSUFFICIENT_FUNDS') {
+          title = 'Insufficient Funds';
+          message = 'Your PayPal account has insufficient funds. Please add funds or use a different payment method.';
+        } else if (errorCode === 'UNPROCESSABLE_ENTITY' || errorCode === 'VALIDATION_FAILED') {
+          title = 'Payment Validation Failed';
+          message = 'Your payment information could not be validated. Please check your details and try again.';
+        } else if (!message) {
+          message = 'Your payment could not be processed. Please try again or use a different payment method.';
+        }
+        
+        return {
+          title,
+          message,
+          icon: <XCircle className="w-10 h-10 text-red-600" />
+        };
       default:
         return {
           title: 'Payment Error',
@@ -84,7 +131,10 @@ const PaymentFailedPage = () => {
   const errorInfo = getErrorMessage(reason);
 
   const handleRetryPayment = () => {
-    if (isShopPurchase) {
+    if (isSubscriptionCancellation && courseId) {
+      // For subscription cancellations, go back to the course to try again
+      navigate(`/app/course/${courseId}`);
+    } else if (isShopPurchase) {
       navigate('/shop');
     } else if (courseId) {
       navigate(`/app/course/${courseId}`);
@@ -125,7 +175,17 @@ const PaymentFailedPage = () => {
             <span className="font-medium">What happens next?</span>
           </div>
           <p className="text-sm text-gray-600">
-            You will be redirected to the {isShopPurchase ? 'shop' : resourceId ? 'resources' : 'courses'} page in:
+            You will be redirected to the {
+              isSubscriptionCancellation && courseId 
+                ? 'course' 
+                : isShopPurchase 
+                  ? 'shop' 
+                  : resourceId 
+                    ? 'resources' 
+                    : courseId
+                      ? 'course'
+                      : 'courses'
+            } page in:
           </p>
         </div>
 
@@ -146,8 +206,12 @@ const PaymentFailedPage = () => {
           
           <button
             onClick={() => {
-              if (isShopPurchase) {
+              if (isSubscriptionCancellation && courseId) {
+                navigate(`/app/course/${courseId}`);
+              } else if (isShopPurchase) {
                 navigate('/shop');
+              } else if (courseId) {
+                navigate(`/app/course/${courseId}`);
               } else if (resourceId) {
                 navigate('/app/resources');
               } else {
@@ -156,7 +220,16 @@ const PaymentFailedPage = () => {
             }}
             className="w-full px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
           >
-            {isShopPurchase ? 'Browse Other Resources' : resourceId ? 'Browse Other Resources' : 'Browse Other Courses'}
+            {isSubscriptionCancellation && courseId 
+              ? 'Back to Course' 
+              : isShopPurchase 
+                ? 'Browse Other Resources' 
+                : resourceId 
+                  ? 'Browse Other Resources' 
+                  : courseId
+                    ? 'Back to Course'
+                    : 'Browse Other Courses'
+            }
           </button>
           
           <button

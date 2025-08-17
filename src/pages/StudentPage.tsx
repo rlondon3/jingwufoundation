@@ -117,6 +117,9 @@ const StudentPage = () => {
 				(sub) => sub.status === 'active'
 			);
 			setUserSubscriptions(activeSubscriptions);
+			
+			// Refresh bookings after subscriptions are updated to prevent duplication
+			await fetchUserBookings(activeSubscriptions);
 		} catch (error) {
 			console.error('Error fetching user subscriptions:', error);
 			setUserSubscriptions([]);
@@ -126,7 +129,9 @@ const StudentPage = () => {
 	};
 
 	// Fetch user's Q&A bookings
-	const fetchUserBookings = async () => {
+	const fetchUserBookings = async (subscriptions?: SubscriptionInfo[]) => {
+		// Use provided subscriptions or current state
+		const currentSubscriptions = subscriptions || userSubscriptions;
 		if (!user?.id) {
 			setUserBookings([]);
 			setLoadingBookings(false);
@@ -146,9 +151,14 @@ const StudentPage = () => {
 					'intensive_mentorship',
 				].includes(booking.appointment_type);
 				
-				// For intensive mentorship, show active subscriptions regardless of date
+				// For intensive mentorship, only show if no active subscription exists
+				// This prevents dashboard duplication
 				if (booking.appointment_type === 'intensive_mentorship') {
-					return isQABooking && booking.status !== 'cancelled';
+					const hasActiveIntensiveSub = currentSubscriptions.some(
+						sub => sub.subscription_type === 'intensive_mentorship' && sub.status === 'active'
+					);
+					// Only show booking if no active subscription (prevents duplication)
+					return isQABooking && booking.status !== 'cancelled' && !hasActiveIntensiveSub;
 				}
 				
 				// For other bookings, only show future ones
@@ -192,10 +202,9 @@ const StudentPage = () => {
 		};
 
 		fetchData();
-		fetchUserBookings(); // Also fetch user bookings
-		fetchUserSubscriptions(); // Also fetch user subscriptions
+		fetchUserSubscriptions(); // Fetch subscriptions first (this will also fetch bookings)
 		fetchCoursePreviews(); // Also fetch course previews
-	}, [user?.id]);
+	}, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Get user's current courses from AuthContext user data - fix type mismatch
 	const [userCourses, setUserCourses] = useState<Course[]>([]);

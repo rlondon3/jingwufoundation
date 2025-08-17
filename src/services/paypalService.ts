@@ -279,17 +279,52 @@ class PayPalService {
   }
 
   // Purchase AI Sifu subscription via PayPal
-  async purchaseAISifuSubscription(courseId?: number): Promise<void> {
+  async purchaseAISifuSubscription(courseId?: number, price: number = 12.00): Promise<void> {
     try {
       const checkoutData: CreatePayPalCheckoutData = {
         ai_sifu_subscription: true,
-        ai_sifu_price: 10.00, // $10/month price
+        ai_sifu_price: price,
       };
 
       const checkoutResponse = await this.createCheckoutSession(checkoutData);
       this.redirectToPayPal(checkoutResponse.approvalUrl);
     } catch (error) {
       console.error('Error initiating PayPal AI Sifu subscription:', error);
+      throw error;
+    }
+  }
+
+  // Create PayPal subscription for intensive mentorship
+  async createIntensiveMentorshipSubscription(bookingData: {
+    full_name: string;
+    email: string;
+    phone_number?: string;
+    start_time: string;
+    end_time: string;
+    notes: string;
+    user_id?: number;
+    course_id?: number;
+  }): Promise<PayPalCheckoutResponse> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/create-subscription`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(bookingData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create PayPal subscription: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating PayPal intensive mentorship subscription:', error);
       throw error;
     }
   }
@@ -314,6 +349,14 @@ class PayPalService {
     }
   ): Promise<void> {
     try {
+      // Route intensive mentorship to subscription API
+      if (appointment_type === 'intensive_mentorship' && sessionConfig.is_subscription) {
+        const subscriptionResponse = await this.createIntensiveMentorshipSubscription(bookingData);
+        this.redirectToPayPal(subscriptionResponse.approvalUrl);
+        return;
+      }
+
+      // Use regular checkout for other appointment types
       const checkoutResponse = await this.createQACheckout({
         appointment_type,
         ...bookingData,

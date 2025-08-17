@@ -2,7 +2,8 @@ import api from './api';
 
 export interface SubscriptionInfo {
   id: string;
-  stripe_subscription_id: string;
+  stripe_subscription_id?: string;
+  paypal_subscription_id?: string;
   subscription_type: 'intensive_mentorship' | 'ai_sifu';
   status: 'active' | 'inactive' | 'cancelled' | 'past_due';
   cancel_at_period_end: boolean;

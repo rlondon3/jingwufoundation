@@ -414,30 +414,9 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 				user_id: user?.id ? parseInt(user.id.toString()) : undefined,
 			};
 
-			// Step 3: Create booking first (before payment) for all session types
-			let booking = null;
-			try {
-				booking = await bookingService.createBooking(bookingData);
-			} catch (bookingError) {
-				console.error('Booking creation error:', bookingError);
-
-				// Check if it's a time slot conflict
-				if (
-					bookingError.message &&
-					bookingError.message.includes('Time slot is already booked')
-				) {
-					showToast(
-						'The selected time slot is no longer available. Please choose a different time and try again.',
-						'error'
-					);
-				} else {
-					showToast(
-						'Unable to create booking. Please try again or contact support if the problem persists.',
-						'error'
-					);
-				}
-				return;
-			}
+			// NOTE: We DO NOT create bookings here anymore!
+			// Bookings are created only after successful payment via webhook.
+			// This prevents ghost bookings when users cancel payments.
 
 			try {
 				if (paymentMethod === 'paypal') {
