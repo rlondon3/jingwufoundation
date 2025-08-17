@@ -122,7 +122,7 @@ class StripeService {
         course_id: courseId,
         course_price: coursePrice,
         success_url: `${baseUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&course_id=${courseId}`,
-        cancel_url: `${baseUrl}/payment/failed?course_id=${courseId}&reason=cancelled`,
+        cancel_url: `${baseUrl}/app/series`,
         mode: 'payment'
       };
 
@@ -228,6 +228,30 @@ class StripeService {
       this.redirectToCheckout(checkoutResponse.url);
     } catch (error) {
       console.error('Error initiating add-on purchase:', error);
+      throw error;
+    }
+  }
+
+  // Create coupon in Stripe
+  async createCoupon(couponData: any): Promise<any> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/stripe/create-coupon`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify(couponData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to create coupon: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating coupon:', error);
       throw error;
     }
   }

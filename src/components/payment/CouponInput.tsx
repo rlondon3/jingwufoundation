@@ -3,7 +3,7 @@ import { Check, X, Loader2, Tag } from 'lucide-react';
 import stripeService, { CouponData } from '../../services/stripeService';
 
 interface CouponInputProps {
-  onCouponApply: (couponData: CouponData | null) => void;
+  onCouponApply: (couponData: CouponData | null, userInput?: string) => void;
   originalPrice: number;
   className?: string;
 }
@@ -46,16 +46,16 @@ const CouponInput: React.FC<CouponInputProps> = ({
       
       if (result.valid) {
         setCouponData(result);
-        onCouponApply(result);
+        onCouponApply(result, code.trim().toUpperCase());
         setError(null);
       } else {
         setCouponData(null);
-        onCouponApply(null);
+        onCouponApply(null, code.trim().toUpperCase());
         setError(result.error || 'Invalid coupon code');
       }
     } catch (err) {
       setCouponData(null);
-      onCouponApply(null);
+      onCouponApply(null, code.trim().toUpperCase());
       setError('Failed to validate coupon code');
     } finally {
       setIsValidating(false);
@@ -68,7 +68,7 @@ const CouponInput: React.FC<CouponInputProps> = ({
     if (couponData || error) {
       setCouponData(null);
       setError(null);
-      onCouponApply(null);
+      onCouponApply(null, value.trim().toUpperCase());
     }
   };
 

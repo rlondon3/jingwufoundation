@@ -1,0 +1,218 @@
+import React, { useState, useEffect } from 'react';
+import { Tag, Plus, Edit2, Trash2, Calendar, Users, Percent, DollarSign } from 'lucide-react';
+import { motion } from 'framer-motion';
+import couponService, { Coupon } from '../../services/couponService';
+import CouponModal from './CouponModal';
+import { useToast } from '../../contexts/ToastContext';
+
+const CouponManagement: React.FC = () => {
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState<Coupon | undefined>();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    fetchCoupons();
+  }, []);
+
+  const fetchCoupons = async () => {
+    try {
+      const fetchedCoupons = await couponService.getAllCoupons();
+      setCoupons(fetchedCoupons);
+    } catch (error) {
+      console.error('Error fetching coupons:', error);
+      showToast('Failed to load coupons', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreateCoupon = () => {
+    setEditingCoupon(undefined);
+    setIsModalOpen(true);
+  };
+
+  const handleEditCoupon = (coupon: Coupon) => {
+    setEditingCoupon(coupon);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteCoupon = async (coupon: Coupon) => {
+    if (!confirm(`Are you sure you want to delete the coupon "${coupon.code}"?`)) {
+      return;
+    }
+
+    try {
+      await couponService.deleteCoupon(coupon.id);
+      showToast('Coupon deleted successfully', 'success');
+      fetchCoupons();
+    } catch (error) {
+      console.error('Error deleting coupon:', error);
+      showToast('Failed to delete coupon', 'error');
+    }
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    setEditingCoupon(undefined);
+  };
+
+  const handleCouponSaved = () => {
+    showToast(editingCoupon ? 'Coupon updated successfully' : 'Coupon created successfully', 'success');
+    fetchCoupons();
+  };
+
+  const formatDiscountValue = (coupon: Coupon) => {
+    if (coupon.percent_off) {
+      return `${coupon.percent_off}% off`;
+    } else if (coupon.amount_off) {
+      return `$${coupon.amount_off} off`;
+    }
+    return 'No discount';
+  };
+
+  const formatExpiryDate = (dateString?: string) => {
+    if (!dateString) return 'Never expires';
+    const date = new Date(dateString);
+    const now = new Date();
+    const isExpired = date < now;
+    
+    return (
+      <span className={isExpired ? 'text-red-600' : 'text-gray-600'}>
+        {date.toLocaleDateString()}
+        {isExpired && ' (Expired)'}
+      </span>
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        <span className="ml-2 text-gray-600">Loading coupons...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-blue-100 rounded-lg">
+            <Tag className="w-5 h-5 text-blue-600" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">Coupon Management</h2>
+            <p className="text-sm text-gray-600">Manage discount codes for your store</p>
+          </div>
+        </div>
+        <button
+          onClick={handleCreateCoupon}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          Create Coupon
+        </button>
+      </div>
+
+      {/* Coupons List */}
+      {coupons.length === 0 ? (
+        <div className="text-center py-12">
+          <Tag className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No coupons created</h3>
+          <p className="text-gray-600 mb-4">Create your first discount coupon to get started</p>
+          <button
+            onClick={handleCreateCoupon}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Create First Coupon
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {coupons.map((coupon) => (
+            <motion.div
+              key={coupon.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <div className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full font-mono text-sm font-medium">
+                      {coupon.code}
+                    </div>
+                    <div className="flex items-center gap-1 text-sm font-medium text-gray-700">
+                      {coupon.percent_off ? (
+                        <Percent className="w-4 h-4" />
+                      ) : (
+                        <DollarSign className="w-4 h-4" />
+                      )}
+                      {formatDiscountValue(coupon)}
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-4 text-sm text-gray-600">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-4 h-4" />
+                      {formatExpiryDate(coupon.redeem_by)}
+                    </div>
+                    {coupon.max_redemptions && (
+                      <div className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        Max {coupon.max_redemptions} uses
+                      </div>
+                    )}
+                    <div className="px-2 py-1 bg-gray-100 rounded text-xs">
+                      {coupon.duration}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleEditCoupon(coupon)}
+                    className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    title="Edit coupon"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteCoupon(coupon)}
+                    className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Delete coupon"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Additional Info */}
+              <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                <div>
+                  Created: {new Date(coupon.created_at).toLocaleDateString()}
+                </div>
+                <div>
+                  Stripe ID: {coupon.stripe_coupon_id}
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {/* Modal */}
+      <CouponModal
+        isOpen={isModalOpen}
+        onClose={handleModalClose}
+        onCouponCreated={handleCouponSaved}
+        couponToEdit={editingCoupon}
+      />
+    </div>
+  );
+};
+
+export default CouponManagement;

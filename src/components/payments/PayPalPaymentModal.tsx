@@ -23,17 +23,17 @@ export const PayPalPaymentModal: React.FC<PaymentComponentProps> = ({
 		setError(null);
 
 		try {
-			// Step 1: Create PayPal checkout
+			const requestData = {
+				course_id: course.id,
+				course_price: course.regular_price,
+			};
 			const checkoutResponse = await fetch('/api/paypal/create-checkout', {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
 					'Authorization': `Bearer ${localStorage.getItem('token')}`,
 				},
-				body: JSON.stringify({
-					course_id: course.id,
-					course_price: course.regular_price,
-				}),
+				body: JSON.stringify(requestData),
 			});
 
 			if (!checkoutResponse.ok) {

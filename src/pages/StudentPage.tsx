@@ -15,6 +15,7 @@ import subscriptionService, {
 	SubscriptionInfo,
 } from '../services/subscriptionService';
 import coursePreviewService, { CoursePreview } from '../services/coursePreviewService';
+import couponService, { Coupon } from '../services/couponService';
 
 // Utility functions for video URL handling
 const getYouTubeVideoId = (url: string): string | null => {
@@ -86,6 +87,10 @@ const StudentPage = () => {
 	const [coursePreviews, setCoursePreviews] = useState<CoursePreview[]>([]);
 	const [loadingPreviews, setLoadingPreviews] = useState(true);
 
+	// Coupon state
+	const [activeCoupons, setActiveCoupons] = useState<Coupon[]>([]);
+	const [loadingCoupons, setLoadingCoupons] = useState(true);
+
 	// Fetch active course previews
 	const fetchCoursePreviews = async () => {
 		try {
@@ -97,6 +102,20 @@ const StudentPage = () => {
 			setCoursePreviews([]);
 		} finally {
 			setLoadingPreviews(false);
+		}
+	};
+
+	// Fetch active coupons
+	const fetchActiveCoupons = async () => {
+		try {
+			setLoadingCoupons(true);
+			const coupons = await couponService.getActiveCoupons();
+			setActiveCoupons(coupons);
+		} catch (error) {
+			console.error('Error fetching active coupons:', error);
+			setActiveCoupons([]);
+		} finally {
+			setLoadingCoupons(false);
 		}
 	};
 
@@ -204,6 +223,7 @@ const StudentPage = () => {
 		fetchData();
 		fetchUserSubscriptions(); // Fetch subscriptions first (this will also fetch bookings)
 		fetchCoursePreviews(); // Also fetch course previews
+		fetchActiveCoupons(); // Fetch active coupons
 	}, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Get user's current courses from AuthContext user data - fix type mismatch
@@ -478,9 +498,9 @@ const StudentPage = () => {
 														</div>
 														
 														<div className='flex flex-col sm:flex-row gap-4 items-start sm:items-center'>
-															{preview.coupon && (
+															{activeCoupons.length > 0 && (
 																<div className='bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm font-medium'>
-																	Use code: {preview.coupon}
+																	Use code: {activeCoupons[0].code}
 																</div>
 															)}
 															{/* CTA Button - Navigate to course enrollment */}

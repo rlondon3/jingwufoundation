@@ -16,6 +16,7 @@ const PaymentFailedPage = () => {
   // Check if this is a shop purchase (public purchase without course_id)
   const courseId = searchParams.get('course_id');
   const isShopPurchase = resourceId && !courseId;
+  const isSeries = searchParams.get('series') === 'true';
 
   useEffect(() => {
     if (countdown > 0) {
@@ -30,11 +31,13 @@ const PaymentFailedPage = () => {
         navigate('/shop');
       } else if (resourceId) {
         navigate('/app/resources');
+      } else if (isSeries) {
+        navigate('/app/series');
       } else {
         navigate('/app/courses');
       }
     }
-  }, [countdown, navigate, resourceId, isShopPurchase, courseId]);
+  }, [countdown, navigate, resourceId, isShopPurchase, courseId, isSeries]);
 
   const getErrorMessage = (reason: string): { title: string; message: string; icon: React.ReactNode } => {
     switch (reason.toLowerCase()) {
@@ -125,6 +128,8 @@ const PaymentFailedPage = () => {
       navigate('/shop');
     } else if (resourceId) {
       navigate('/app/resources');
+    } else if (isSeries) {
+      navigate('/app/series');
     } else {
       navigate('/app/courses');
     }
@@ -165,7 +170,9 @@ const PaymentFailedPage = () => {
                 ? 'shop' 
                 : resourceId 
                   ? 'resources' 
-                  : 'courses'
+                  : isSeries
+                    ? 'series'
+                    : 'courses'
             } page in:
           </p>
         </div>
@@ -191,6 +198,8 @@ const PaymentFailedPage = () => {
                 navigate('/shop');
               } else if (resourceId) {
                 navigate('/app/resources');
+              } else if (isSeries) {
+                navigate('/app/series');
               } else {
                 navigate('/app/courses');
               }
@@ -201,7 +210,9 @@ const PaymentFailedPage = () => {
               ? 'Browse Other Resources' 
               : resourceId 
                 ? 'Browse Other Resources' 
-                : 'Browse Other Courses'
+                : isSeries
+                  ? 'Browse Other Series'
+                  : 'Browse Other Courses'
             }
           </button>
           

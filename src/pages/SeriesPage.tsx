@@ -6,6 +6,7 @@ import type { Course } from '../types';
 import CourseProgressView from '../components/admin/CourseProgressView';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
+import { useToast } from '../contexts/ToastContext';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import paypalService from '../services/paypalService';
@@ -13,11 +14,13 @@ import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import CouponInput from '../components/payment/CouponInput';
 import type { CouponData } from '../services/stripeService';
+import couponService from '../services/couponService';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const SeriesPage = () => {
 	const { user, refreshUserData } = useAuth();
 	const { fetchCourseRatingSummary, ratingSummaries } = useReviews();
+	const { showToast } = useToast();
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const highlightedCourseId = searchParams.get('highlight');
@@ -36,6 +39,8 @@ const SeriesPage = () => {
 	const [coursesPerPage] = useState(9);
 	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
 	const [purchasing, setPurchasing] = useState<string | null>(null);
+	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
+	const [userCouponCode, setUserCouponCode] = useState<string>('');
 
 	const fetchCourses = async () => {
 		try {
@@ -129,7 +134,9 @@ const SeriesPage = () => {
 	const closeCourseModal = () => {
 		setSelectedCourse(null);
 		setShowCourseModal(false);
-		setAppliedCoupon(null); // Clear coupon when modal closes
+		setAppliedCoupon(null);
+		setPaypalCouponApplied(false);
+		setUserCouponCode('');
 	};
 
 	// Pagination calculations
@@ -193,7 +200,6 @@ const SeriesPage = () => {
 				setSelectedCourse(null);
 				alert('Successfully enrolled in the series!');
 			} else {
-				// Paid series - Stripe checkout with optional coupon
 				await stripeService.purchaseCourse(
 					parseInt(selectedCourse.id),
 					selectedCourse.pricing.regular,
@@ -222,12 +228,25 @@ const SeriesPage = () => {
 			setPurchasing(paymentMethod);
 
 			if (paymentMethod === 'paypal') {
+				let finalPrice = parseFloat(selectedCourse.pricing.regular.toString());
+				
+				if (paypalCouponApplied && appliedCoupon) {
+					const originalPrice = parseFloat(selectedCourse.pricing.regular.toString());
+					
+					if (appliedCoupon.percent_off) {
+						finalPrice = originalPrice * (1 - appliedCoupon.percent_off / 100);
+					} else if (appliedCoupon.amount_off) {
+						finalPrice = Math.max(0, originalPrice - (appliedCoupon.amount_off / 100));
+					}
+					
+					finalPrice = parseFloat(finalPrice.toFixed(2));
+				}
+				
 				await paypalService.purchaseCourse(
 					parseInt(selectedCourse.id),
-					selectedCourse.pricing.regular
+					finalPrice
 				);
 			} else {
-				// Stripe checkout with optional coupon
 				await stripeService.purchaseCourse(
 					parseInt(selectedCourse.id),
 					selectedCourse.pricing.regular,
@@ -247,8 +266,30 @@ const SeriesPage = () => {
 		setShowReviewsModal(true);
 	};
 
-	const handleCouponApply = (couponData: CouponData | null) => {
+	const handleCouponApply = (couponData: CouponData | null, userInput?: string) => {
 		setAppliedCoupon(couponData);
+		
+		if (userInput) {
+			setUserCouponCode(userInput);
+		}
+		
+		if (couponData && couponData.valid && userInput) {
+			couponService.validateCoupon(userInput)
+				.then(validation => {
+					if (validation.valid) {
+						setPaypalCouponApplied(true);
+					} else {
+						setPaypalCouponApplied(false);
+						showToast('Invalid coupon code detected.', 'error');
+					}
+				})
+				.catch(() => {
+					setPaypalCouponApplied(false);
+				});
+		} else {
+			setPaypalCouponApplied(false);
+			setUserCouponCode('');
+		}
 	};
 
 	const container = {
@@ -555,19 +596,50 @@ const SeriesPage = () => {
 										<div className='mb-8'>
 											<div className='text-center p-6 bg-gray-50 rounded-lg'>
 												<div className='mb-4'>
-													<span className='text-3xl font-bold text-secondary-500'>
-														{formatPrice(
-															selectedCourse.pricing.regular,
-															selectedCourse.pricing.currency
-														)}
-													</span>
+													{appliedCoupon && appliedCoupon.valid ? (
+														<div className="space-y-2">
+															<div className='text-lg text-gray-500 line-through'>
+																{formatPrice(
+																	selectedCourse.pricing.regular,
+																	selectedCourse.pricing.currency
+																)}
+															</div>
+															<span className='text-3xl font-bold text-green-600'>
+																{(() => {
+																	const originalPrice = selectedCourse.pricing.regular;
+																	let discountedPrice = originalPrice;
+																	
+																	if (appliedCoupon.percent_off) {
+																		discountedPrice = originalPrice * (1 - appliedCoupon.percent_off / 100);
+																	} else if (appliedCoupon.amount_off) {
+																		discountedPrice = Math.max(0, originalPrice - (appliedCoupon.amount_off / 100));
+																	}
+																	
+																	return formatPrice(
+																		discountedPrice,
+																		selectedCourse.pricing.currency
+																	);
+																})()}
+															</span>
+															<div className='text-sm text-green-600 font-medium'>
+																Coupon applied!
+															</div>
+														</div>
+													) : (
+														<span className='text-3xl font-bold text-secondary-500'>
+															{formatPrice(
+																selectedCourse.pricing.regular,
+																selectedCourse.pricing.currency
+															)}
+														</span>
+													)}
 												</div>
 												<p className='text-gray-600'>
 													One-time payment, lifetime access
 												</p>
 											</div>
 											
-											{/* Coupon Input */}
+											{/* Original Stripe Coupon Input - RESTORED */}
 											{selectedCourse.pricing?.regular && (
 												<div className='mt-6'>
 													<CouponInput

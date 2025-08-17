@@ -38,6 +38,7 @@ import {
 	Trophy,
 	BookOpen,
 	Database,
+	Tag,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
@@ -58,6 +59,7 @@ import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
 import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
+import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
 import { useToast } from '../contexts/ToastContext';
@@ -166,6 +168,9 @@ const AdminPage = () => {
 
 	// Testimonials state
 	const [showTestimonialsModal, setShowTestimonialsModal] = useState(false);
+	
+	// Coupons state
+	const [showCouponModal, setShowCouponModal] = useState(false);
 	const [testimonials, setTestimonials] = useState<any[]>([]);
 	const [testimonialsView, setTestimonialsView] = useState<
 		'list' | 'add' | 'edit'
@@ -1559,7 +1564,17 @@ const AdminPage = () => {
 						<div className='flex items-center justify-between'>
 							<h1 className='text-2xl font-bold mb-4'>Admin Dashboard</h1>
 						</div>
-						<div className='flex justify-end mb-2 mt-4'>
+						<div className='flex justify-end mb-2 mt-4 gap-2'>
+							{/* Coupon Management */}
+							<button
+								onClick={() => setShowCouponModal(true)}
+								className='p-2 text-gray-500 hover:text-secondary-500 transition-colors'
+								title='Manage Coupons'
+								aria-label='Manage Discount Coupons'
+							>
+								<Tag className='w-5 h-5' />
+							</button>
+							
 							{/* Database Backup */}
 							<button
 								onClick={handleManualBackup}
@@ -3649,6 +3664,26 @@ const AdminPage = () => {
 									</div>
 								</form>
 							)}
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Coupon Management Modal */}
+			{showCouponModal && (
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto'>
+						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
+							<h2 className='text-lg font-semibold'>Coupon Management</h2>
+							<button
+								onClick={() => setShowCouponModal(false)}
+								className='text-gray-400 hover:text-gray-600'
+							>
+								<X className='w-5 h-5' />
+							</button>
+						</div>
+						<div className='p-4'>
+							<CouponManagement />
 						</div>
 					</div>
 				</div>
