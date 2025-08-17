@@ -163,7 +163,8 @@ const AdminPage = () => {
 	const [reviewsPage, setReviewsPage] = useState(0);
 	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
 	const [newsPage, setNewsPage] = useState(0);
-	const itemsPerPage = 3;
+	const itemsPerPage = 3; // For News & Updates
+	const reviewsPerPage = 1; // For Reviews - one per page
 	const enrollmentsPerPage = 5;
 
 	// Testimonials state
@@ -204,6 +205,9 @@ const AdminPage = () => {
 	const [coursesWithActivePreviews, setCoursesWithActivePreviews] = useState<
 		Set<string>
 	>(new Set());
+
+	// Sort reviews by most recent first
+	const sortedReviews = allReviews.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
@@ -618,8 +622,16 @@ const AdminPage = () => {
 		return items.slice(start, end);
 	};
 
+	const getPaginatedReviews = (items: any[], page: number) => {
+		const start = page * reviewsPerPage;
+		const end = start + reviewsPerPage;
+		return items.slice(start, end);
+	};
 	const getTotalPages = (items: any[]) => {
 		return Math.ceil(items.length / itemsPerPage);
+	};
+	const getTotalReviewPages = (items: any[]) => {
+		return Math.ceil(items.length / reviewsPerPage);
 	};
 
 	const getTotalEnrollmentPages = (items: any[]) => {
@@ -1727,7 +1739,7 @@ const AdminPage = () => {
 									All Feedback Reviews
 								</h2>
 								<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
-									{getPaginatedItems(allReviews, reviewsPage).map((review) => {
+									{getPaginatedReviews(sortedReviews, reviewsPage).map((review) => {
 										const course = courses.find(
 											(c) => String(c.id) === String(review.course_id)
 										);
@@ -1830,14 +1842,14 @@ const AdminPage = () => {
 											</div>
 										);
 									})}
-									{allReviews.length === 0 && (
+									{sortedReviews.length === 0 && (
 										<div className='p-6 text-center text-gray-500'>
 											No reviews found
 										</div>
 									)}
 								</div>
 								{/* Reviews Pagination */}
-								{getTotalPages(allReviews) > 1 && (
+								{getTotalReviewPages(sortedReviews) > 1 && (
 									<div className='flex justify-center gap-2 mt-3'>
 										<button
 											onClick={() =>
@@ -1849,18 +1861,18 @@ const AdminPage = () => {
 											Prev
 										</button>
 										<span className='px-2 py-1 text-xs'>
-											{reviewsPage + 1} of {getTotalPages(allReviews)}
+											{reviewsPage + 1} of {getTotalReviewPages(sortedReviews)}
 										</span>
 										<button
 											onClick={() =>
 												setReviewsPage(
 													Math.min(
-														getTotalPages(allReviews) - 1,
+														getTotalReviewPages(sortedReviews) - 1,
 														reviewsPage + 1
 													)
 												)
 											}
-											disabled={reviewsPage >= getTotalPages(allReviews) - 1}
+											disabled={reviewsPage >= getTotalReviewPages(sortedReviews) - 1}
 											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
 										>
 											Next
