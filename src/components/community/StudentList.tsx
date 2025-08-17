@@ -86,6 +86,8 @@ const StudentList = ({
 		new Set()
 	);
 	const [copySuccess, setCopySuccess] = useState(false);
+	const [copyNotEnrolledSuccess, setCopyNotEnrolledSuccess] = useState(false);
+	const [copyNoTOSSuccess, setCopyNoTOSSuccess] = useState(false);
 	const { showToast } = useToast();
 
 	// Fetch terms of service status for all students
@@ -98,10 +100,6 @@ const StudentList = ({
 					const status = await termsOfServiceService.getStatus(student.id);
 					return { id: student.id, accepted: !status.requiresAcceptance };
 				} catch (error) {
-					console.error(
-						`Error fetching terms status for user ${student.id}:`,
-						error
-					);
 					return { id: student.id, accepted: false };
 				}
 			});
@@ -133,7 +131,6 @@ const StudentList = ({
 			// Update the student's status locally
 			student.is_active = true;
 		} catch (error: any) {
-			console.error('Error reactivating account:', error);
 			showToast(
 				error.response?.data?.error || 'Failed to reactivate account',
 				'error'
@@ -171,8 +168,69 @@ const StudentList = ({
 			// Reset copy success after 2 seconds
 			setTimeout(() => setCopySuccess(false), 2000);
 		} catch (error) {
-			console.error('Error copying emails:', error);
 			showToast('Failed to copy email addresses', 'error');
+		}
+	};
+
+	// Handle copying emails of users not enrolled in any courses
+	const copyNotEnrolledEmails = async (studentsList: Student[]) => {
+		try {
+			const notEnrolledStudents = studentsList.filter((student) => 
+				student.role !== 'admin' && isNotEnrolled(student)
+			);
+			
+			const emails = notEnrolledStudents
+				.filter((student) => student.email && student.email.trim() !== '')
+				.map((student) => student.email.trim())
+				.join(', ');
+
+			if (emails.length === 0) {
+				showToast('No not-enrolled users found to copy', 'warning');
+				return;
+			}
+
+			await navigator.clipboard.writeText(emails);
+			setCopyNotEnrolledSuccess(true);
+			showToast(
+				`Copied ${notEnrolledStudents.length} not-enrolled email addresses to clipboard`,
+				'success'
+			);
+
+			// Reset copy success after 2 seconds
+			setTimeout(() => setCopyNotEnrolledSuccess(false), 2000);
+		} catch (error) {
+			showToast('Failed to copy not-enrolled email addresses', 'error');
+		}
+	};
+
+	// Handle copying emails of users who haven't accepted terms of service
+	const copyNoTOSEmails = async (studentsList: Student[]) => {
+		try {
+			const noTOSStudents = studentsList.filter((student) => 
+				student.role !== 'admin' && !termsStatus[student.id]
+			);
+			
+			const emails = noTOSStudents
+				.filter((student) => student.email && student.email.trim() !== '')
+				.map((student) => student.email.trim())
+				.join(', ');
+
+			if (emails.length === 0) {
+				showToast('No users without TOS acceptance found to copy', 'warning');
+				return;
+			}
+
+			await navigator.clipboard.writeText(emails);
+			setCopyNoTOSSuccess(true);
+			showToast(
+				`Copied ${noTOSStudents.length} no-TOS email addresses to clipboard`,
+				'success'
+			);
+
+			// Reset copy success after 2 seconds
+			setTimeout(() => setCopyNoTOSSuccess(false), 2000);
+		} catch (error) {
+			showToast('Failed to copy no-TOS email addresses', 'error');
 		}
 	};
 
@@ -315,31 +373,81 @@ const StudentList = ({
 				<div className='flex items-center justify-between'>
 					<h2 className='text-lg font-semibold'>{title}</h2>
 					<div className='flex items-center gap-4'>
-						{/* Copy emails button for All Students in admin view */}
+						{/* Copy buttons for All Students in admin view */}
 						{isAdminView && title === 'All Students' && (
-							<motion.button
-								onClick={() => copyAllEmails(students)}
-								className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
-									copySuccess
-										? 'bg-green-100 text-green-700'
-										: 'bg-primary-700 text-white hover:bg-secondary-500'
-								}`}
-								whileHover={{ scale: 1.05 }}
-								whileTap={{ scale: 0.95 }}
-								title='Copy all email addresses for Gmail'
-							>
-								{copySuccess ? (
-									<>
-										<Check className='w-4 h-4' />
-										<span>Copied!</span>
-									</>
-								) : (
-									<>
-										<Copy className='w-4 h-4' />
-										<span>Copy Emails</span>
-									</>
-								)}
-							</motion.button>
+							<>
+								<motion.button
+									onClick={() => copyAllEmails(students)}
+									className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
+										copySuccess
+											? 'bg-green-100 text-green-700'
+											: 'bg-primary-700 text-white hover:bg-secondary-500'
+									}`}
+									whileHover={{ scale: 1.05 }}
+									whileTap={{ scale: 0.95 }}
+									title='Copy all email addresses for Gmail'
+								>
+									{copySuccess ? (
+										<>
+											<Check className='w-4 h-4' />
+											<span>Copied!</span>
+										</>
+									) : (
+										<>
+											<Copy className='w-4 h-4' />
+											<span>Copy Emails</span>
+										</>
+									)}
+								</motion.button>
+								
+								<motion.button
+									onClick={() => copyNotEnrolledEmails(students)}
+									className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
+										copyNotEnrolledSuccess
+											? 'bg-green-100 text-green-700'
+											: 'bg-primary-700 text-white hover:bg-secondary-500'
+									}`}
+									whileHover={{ scale: 1.05 }}
+									whileTap={{ scale: 0.95 }}
+									title='Copy email addresses of users not enrolled in any courses'
+								>
+									{copyNotEnrolledSuccess ? (
+										<>
+											<Check className='w-4 h-4' />
+											<span>Copied!</span>
+										</>
+									) : (
+										<>
+											<Copy className='w-4 h-4' />
+											<span>Copy Not Enrolled</span>
+										</>
+									)}
+								</motion.button>
+								
+								<motion.button
+									onClick={() => copyNoTOSEmails(students)}
+									className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
+										copyNoTOSSuccess
+											? 'bg-green-100 text-green-700'
+											: 'bg-primary-700 text-white hover:bg-secondary-500'
+									}`}
+									whileHover={{ scale: 1.05 }}
+									whileTap={{ scale: 0.95 }}
+									title='Copy email addresses of users who have not accepted terms of service'
+								>
+									{copyNoTOSSuccess ? (
+										<>
+											<Check className='w-4 h-4' />
+											<span>Copied!</span>
+										</>
+									) : (
+										<>
+											<Copy className='w-4 h-4' />
+											<span>Copy No TOS</span>
+										</>
+									)}
+								</motion.button>
+							</>
 						)}
 						<div className='flex items-center gap-2 text-sm text-gray-500'>
 							<Users className='w-4 h-4' />
