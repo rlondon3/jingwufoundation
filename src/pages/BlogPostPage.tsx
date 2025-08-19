@@ -44,9 +44,9 @@ const BlogPostPage = () => {
 
 	const getShareUrl = () => {
 		if (!post) return window.location.href;
-		// Use meta URL for social media sharing (contains proper meta tags)
-		const currentUrl = window.location.href;
-		return currentUrl.replace('/blog/', '/meta/blog/');
+		// Use the backend API URL for meta tag injection
+		const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3002';
+		return `${apiBaseUrl}/api/meta/blog/${post.slug}`;
 	};
 
 	const handleShare = async () => {
