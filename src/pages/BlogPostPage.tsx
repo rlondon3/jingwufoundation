@@ -42,13 +42,20 @@ const BlogPostPage = () => {
 		});
 	};
 
+	const getShareUrl = () => {
+		if (!post) return window.location.href;
+		// Use meta URL for social media sharing (contains proper meta tags)
+		const currentUrl = window.location.href;
+		return currentUrl.replace('/blog/', '/meta/blog/');
+	};
+
 	const handleShare = async () => {
 		if (navigator.share && post) {
 			try {
 				await navigator.share({
 					title: post.title,
 					text: post.excerpt,
-					url: window.location.href,
+					url: getShareUrl(),
 				});
 			} catch (error) {
 				// Fallback to copying URL if share fails or is cancelled
@@ -63,7 +70,8 @@ const BlogPostPage = () => {
 
 	const copyToClipboard = async () => {
 		try {
-			await navigator.clipboard.writeText(window.location.href);
+			const shareUrl = getShareUrl();
+			await navigator.clipboard.writeText(shareUrl);
 			showToast('Blog link copied to clipboard!', 'success');
 		} catch (error) {
 			console.error('Failed to copy to clipboard:', error);
