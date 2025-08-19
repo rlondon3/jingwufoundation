@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost } from '../services/blogService';
@@ -173,117 +174,144 @@ const BlogPostPage = () => {
 	}
 
 	return (
-		<div className='min-h-screen bg-gray-50'>
-			{/* Article */}
-			<article className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
-				<motion.div
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.6 }}
-				>
-					{/* Header */}
-					<header className='mb-8'>
-						{/* Tags */}
-						{post.tags && post.tags.length > 0 && (
-							<div className='flex flex-wrap gap-2 mb-6 mt-6'>
-								{post.tags.map((tag) => (
-									<span
-										key={tag}
-										className='inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-primary-100 text-primary-800'
-									>
-										<Tag className='w-3 h-3' />
-										{tag}
-									</span>
-								))}
-							</div>
-						)}
+		<>
+			<Helmet>
+				<title>{post.title} - Jing Wu Foundation Blog</title>
+				<meta name="description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
+				
+				{/* Open Graph tags */}
+				<meta property="og:title" content={post.title} />
+				<meta property="og:description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
+				<meta property="og:type" content="article" />
+				<meta property="og:url" content={window.location.href} />
+				{post.banner_image && (
+					<meta property="og:image" content={post.banner_image} />
+				)}
+				<meta property="og:site_name" content="Jing Wu Foundation" />
+				<meta property="article:author" content={post.author} />
+				<meta property="article:published_time" content={post.published_at || post.created_at} />
+				
+				{/* Twitter Card tags */}
+				<meta name="twitter:card" content="summary_large_image" />
+				<meta name="twitter:title" content={post.title} />
+				<meta name="twitter:description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
+				{post.banner_image && (
+					<meta name="twitter:image" content={post.banner_image} />
+				)}
+			</Helmet>
+			
+			<div className='min-h-screen bg-gray-50'>
+				{/* Article */}
+				<article className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.6 }}
+					>
+						{/* Header */}
+						<header className='mb-8'>
+							{/* Tags */}
+							{post.tags && post.tags.length > 0 && (
+								<div className='flex flex-wrap gap-2 mb-6 mt-6'>
+									{post.tags.map((tag) => (
+										<span
+											key={tag}
+											className='inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-primary-100 text-primary-800'
+										>
+											<Tag className='w-3 h-3' />
+											{tag}
+										</span>
+									))}
+								</div>
+							)}
 
-						{/* Title */}
-						<h1 className='text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight'>
-							{post.title}
-						</h1>
+							{/* Title */}
+							<h1 className='text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight'>
+								{post.title}
+							</h1>
 
-						{/* Meta */}
-						<div className='flex flex-wrap items-center gap-6 text-gray-600 mb-6'>
-							<div className='flex items-center gap-0.5'>
-								<img
-									src={logo}
-									alt='Author avatar'
-									className='w-10 h-10 rounded-full object-contain'
-								/>
-								<span>{post.author}</span>
+							{/* Meta */}
+							<div className='flex flex-wrap items-center gap-6 text-gray-600 mb-6'>
+								<div className='flex items-center gap-0.5'>
+									<img
+										src={logo}
+										alt='Author avatar'
+										className='w-10 h-10 rounded-full object-contain'
+									/>
+									<span>{post.author}</span>
+								</div>
+								<div className='flex items-center gap-2'>
+									<Calendar className='w-5 h-5' />
+									<span>{formatDate(post.published_at || post.created_at)}</span>
+								</div>
+								<button
+									onClick={handleShare}
+									className='flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors'
+								>
+									<Share2 className='w-5 h-5' />
+									Share
+								</button>
 							</div>
-							<div className='flex items-center gap-2'>
-								<Calendar className='w-5 h-5' />
-								<span>{formatDate(post.published_at || post.created_at)}</span>
-							</div>
-							<button
-								onClick={handleShare}
-								className='flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors'
-							>
-								<Share2 className='w-5 h-5' />
-								Share
-							</button>
+
+							{/* Featured Image */}
+							{post.banner_image && (
+								<div className='aspect-video md:aspect-[2/1] overflow-hidden rounded-lg mb-8'>
+									<img
+										src={post.banner_image}
+										alt={post.title}
+										className='w-full h-full object-cover'
+									/>
+								</div>
+							)}
+
+							{/* Excerpt */}
+							{post.excerpt && (
+								<div className='text-xl text-gray-700 font-medium leading-relaxed mb-8 p-6 bg-gray-100 rounded-lg border-l-4 border-primary-600'>
+									{post.excerpt}
+								</div>
+							)}
+						</header>
+
+						{/* Content */}
+						<div className='bg-white rounded-lg shadow-sm p-8'>
+							<div
+								className='prose prose-lg'
+								style={{ maxWidth: 'none' }}
+								dangerouslySetInnerHTML={renderContent(post.content)}
+							/>
+
+							{/* Media */}
+							{renderMedia()}
 						</div>
 
-						{/* Featured Image */}
-						{post.banner_image && (
-							<div className='aspect-video md:aspect-[2/1] overflow-hidden rounded-lg mb-8'>
-								<img
-									src={post.banner_image}
-									alt={post.title}
-									className='w-full h-full object-cover'
-								/>
-							</div>
-						)}
-
-						{/* Excerpt */}
-						{post.excerpt && (
-							<div className='text-xl text-gray-700 font-medium leading-relaxed mb-8 p-6 bg-gray-100 rounded-lg border-l-4 border-primary-600'>
-								{post.excerpt}
-							</div>
-						)}
-					</header>
-
-					{/* Content */}
-					<div className='bg-white rounded-lg shadow-sm p-8'>
-						<div
-							className='prose prose-lg'
-							style={{ maxWidth: 'none' }}
-							dangerouslySetInnerHTML={renderContent(post.content)}
-						/>
-
-						{/* Media */}
-						{renderMedia()}
-					</div>
-
-					{/* Footer */}
-					<footer className='mt-12 pt-8 border-t border-gray-200'>
-						<div className='flex items-center justify-between'>
-							<div>
-								<p className='text-sm text-gray-600'>
-									Published on{' '}
-									{formatDate(post.published_at || post.created_at)}
-								</p>
-								{post.updated_at !== post.created_at && (
-									<p className='text-sm text-gray-500'>
-										Last updated on {formatDate(post.updated_at)}
+						{/* Footer */}
+						<footer className='mt-12 pt-8 border-t border-gray-200'>
+							<div className='flex items-center justify-between'>
+								<div>
+									<p className='text-sm text-gray-600'>
+										Published on{' '}
+										{formatDate(post.published_at || post.created_at)}
 									</p>
-								)}
-							</div>
+									{post.updated_at !== post.created_at && (
+										<p className='text-sm text-gray-500'>
+											Last updated on {formatDate(post.updated_at)}
+										</p>
+									)}
+								</div>
 
-							<button
-								onClick={handleShare}
-								className='flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
-							>
-								<Share2 className='w-4 h-4' />
-								Share Article
-							</button>
-						</div>
-					</footer>
-				</motion.div>
-			</article>
-		</div>
+								<button
+									onClick={handleShare}
+									className='flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
+								>
+									<Share2 className='w-4 h-4' />
+									Share Article
+								</button>
+							</div>
+						</footer>
+					</motion.div>
+				</article>
+			</div>
+		</>
 	);
 };
 
