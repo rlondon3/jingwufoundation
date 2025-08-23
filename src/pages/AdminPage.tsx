@@ -884,8 +884,8 @@ const AdminPage = () => {
 						)}&background=random&size=64`,
 				},
 				progress: enrollment.progress || 0,
-				lastLogin: enrollment.start_date
-					? formatDate(enrollment.start_date)
+				lastLogin: enrollment.last_login
+					? formatDate(enrollment.last_login)
 					: 'Never',
 				rating: userReview?.rating || 0,
 				review: userReview,
