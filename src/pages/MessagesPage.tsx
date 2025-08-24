@@ -618,9 +618,9 @@ const MessagesPage = () => {
 										onChange={(e) => setMessageText(e.target.value)}
 										onKeyDown={handleKeyPress}
 										placeholder='Type a message...'
-										rows={1}
-										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none'
-										style={{ minHeight: '40px', maxHeight: '120px' }}
+										rows={3}
+										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
+										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
 								</div>
 								<button
@@ -656,9 +656,9 @@ const MessagesPage = () => {
 										onChange={(e) => setMessageText(e.target.value)}
 										onKeyDown={handleKeyPress}
 										placeholder='Start a new conversation...'
-										rows={1}
-										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none'
-										style={{ minHeight: '40px', maxHeight: '120px' }}
+										rows={3}
+										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
+										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
 								</div>
 								<button
