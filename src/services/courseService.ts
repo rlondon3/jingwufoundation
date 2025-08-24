@@ -867,8 +867,8 @@ export const courseService = {
 										moduleTitle: module.title,
 										moduleId: module.id,
 										totalAttempts: attempts.length,
-										bestScore: bestAttempt.score_percentage,
-										latestScore: attempts[attempts.length - 1]?.score_percentage || 0,
+										bestScore: parseFloat(bestAttempt.score_percentage) || 0,
+										latestScore: parseFloat(attempts[attempts.length - 1]?.score_percentage) || 0,
 										attempts: attempts,
 										completedAt: bestAttempt.attempt_completed
 									});
