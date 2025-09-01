@@ -15,9 +15,11 @@
     "@dnd-kit/utilities": "^3.2.2",
     "axios": "^1.9.0",
     "framer-motion": "^11.0.8",
+    "gtag": "^1.0.1",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-ga4": "^2.1.0",
     "react-helmet-async": "^2.0.5",
     "react-router-dom": "^6.22.3"
   },

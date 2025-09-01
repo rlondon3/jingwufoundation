@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
 	BrowserRouter,
 	Routes,
@@ -46,6 +46,8 @@ import { BadgeProvider } from './contexts/BadgeContext';
 import { HelmetProvider } from 'react-helmet-async';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import TermsOfServiceGuard from './components/auth/TermsOfServiceGuard';
+import RouteTracker from './components/analytics/RouteTracker';
+import { initGA } from './utils/analytics';
 
 // Dashboard component that renders the appropriate dashboard based on user role
 const Dashboard = () => {
@@ -96,13 +98,17 @@ const AppLayout = () => {
 							<Sidebar
 								user={user}
 								onLogout={logout}
-								currentPage={window.location.pathname.split('/')[2] || 'dashboard'}
+								currentPage={
+									window.location.pathname.split('/')[2] || 'dashboard'
+								}
 								isCollapsed={isSidebarCollapsed}
 							/>
 							<Header
 								user={user}
 								onLogout={logout}
-								onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+								onToggleSidebar={() =>
+									setIsSidebarCollapsed(!isSidebarCollapsed)
+								}
 								isSidebarCollapsed={isSidebarCollapsed}
 							/>
 							<main
@@ -122,129 +128,165 @@ const AppLayout = () => {
 };
 
 function App() {
+	// Initialize Google Analytics
+	useEffect(() => {
+		initGA();
+	}, []);
+
 	return (
 		<HelmetProvider>
 			<BrowserRouter>
+				<RouteTracker />
 				<AuthProvider>
 					<ToastProvider>
-					<Routes>
-					{/* Landing page with its own built-in navigation/footer */}
-					<Route path='/' element={<LandingPage />} />
+						<Routes>
+							{/* Landing page with its own built-in navigation/footer */}
+							<Route
+								path='/'
+								element={<LandingPage />}
+							/>
 
-					{/* Other public routes with shared layout */}
-					<Route path='/' element={<PublicLayout />}>
-						<Route path='about' element={<AboutPage />} />
-						<Route path='lineage' element={<LineagePage />} />
-						<Route path='classes' element={<ClassesPage />} />
-						<Route path='workshops' element={<WorkshopsPage />} />
-						<Route path='shop' element={<ShopPage />} />
-						<Route path='shop/resource/:id' element={<ShopResourcePage />} />
-						<Route path='blog' element={<BlogPage />} />
-						<Route path='blog/:slug' element={<BlogPostPage />} />
-					</Route>
+							{/* Other public routes with shared layout */}
+							<Route
+								path='/'
+								element={<PublicLayout />}
+							>
+								<Route
+									path='about'
+									element={<AboutPage />}
+								/>
+								<Route
+									path='lineage'
+									element={<LineagePage />}
+								/>
+								<Route
+									path='classes'
+									element={<ClassesPage />}
+								/>
+								<Route
+									path='workshops'
+									element={<WorkshopsPage />}
+								/>
+								<Route
+									path='shop'
+									element={<ShopPage />}
+								/>
+								<Route
+									path='shop/resource/:id'
+									element={<ShopResourcePage />}
+								/>
+								<Route
+									path='blog'
+									element={<BlogPage />}
+								/>
+								<Route
+									path='blog/:slug'
+									element={<BlogPostPage />}
+								/>
+							</Route>
 
-					{/* Login route - no shared layout */}
-					<Route
-						path='/app/login'
-						element={<LoginPage />}
-					/>
+							{/* Login route - no shared layout */}
+							<Route
+								path='/app/login'
+								element={<LoginPage />}
+							/>
 
-					{/* Payment routes - no shared layout */}
-					<Route
-						path='/payment/success'
-						element={<PaymentSuccessPage />}
-					/>
-					<Route
-						path='/payment/failed'
-						element={<PaymentFailedPage />}
-					/>
-					<Route
-						path='/download-success'
-						element={<DownloadSuccessPage />}
-					/>
+							{/* Payment routes - no shared layout */}
+							<Route
+								path='/payment/success'
+								element={<PaymentSuccessPage />}
+							/>
+							<Route
+								path='/payment/failed'
+								element={<PaymentFailedPage />}
+							/>
+							<Route
+								path='/download-success'
+								element={<DownloadSuccessPage />}
+							/>
 
-					{/* App routes - require authentication */}
-					<Route
-						path='/app'
-						element={<ProtectedRoute />}
-					>
-						<Route element={<AppLayout />}>
+							{/* App routes - require authentication */}
 							<Route
-								index
-								element={<Dashboard />}
-							/>
-							<Route
-								path='courses'
-								element={<CoursesPage />}
-							/>
-							<Route
-								path='series'
-								element={<SeriesPage />}
-							/>
-							<Route
-								path='course/:courseId'
-								element={<CoursePage />}
-							/>
-							<Route
-								path='community'
-								element={<CommunityPage />}
-							/>
-							<Route
-								path='messages'
-								element={<MessagesPage />}
-							/>
-							<Route
-								path='resources'
-								element={<ResourcesPage />}
-							/>
-							<Route
-								path='sifu-notes'
-								element={<SifuNotesPage />}
-							/>
-							<Route
-								path='support'
-								element={<SupportPage />}
-							/>
-							<Route
-								path='settings'
-								element={<SettingsPage />}
-							/>
-							<Route
-								path='news/:id'
-								element={<NewsPage />}
-							/>
-						</Route>
-					</Route>
+								path='/app'
+								element={<ProtectedRoute />}
+							>
+								<Route element={<AppLayout />}>
+									<Route
+										index
+										element={<Dashboard />}
+									/>
+									<Route
+										path='courses'
+										element={<CoursesPage />}
+									/>
+									<Route
+										path='series'
+										element={<SeriesPage />}
+									/>
+									<Route
+										path='course/:courseId'
+										element={<CoursePage />}
+									/>
+									<Route
+										path='community'
+										element={<CommunityPage />}
+									/>
+									<Route
+										path='messages'
+										element={<MessagesPage />}
+									/>
+									<Route
+										path='resources'
+										element={<ResourcesPage />}
+									/>
+									<Route
+										path='sifu-notes'
+										element={<SifuNotesPage />}
+									/>
+									<Route
+										path='support'
+										element={<SupportPage />}
+									/>
+									<Route
+										path='settings'
+										element={<SettingsPage />}
+									/>
+									<Route
+										path='news/:id'
+										element={<NewsPage />}
+									/>
+								</Route>
+							</Route>
 
-					{/* Admin-only routes */}
-					<Route
-						path='/app/admin'
-						element={<ProtectedRoute requireAdmin={true} />}
-					>
-						<Route element={<AppLayout />}>
+							{/* Admin-only routes */}
 							<Route
-								index
-								element={<Dashboard />}
-							/>
-							<Route
-								path='blog'
-								element={<AdminBlogPage />}
-							/>
-							{/* Other admin-specific routes can go here */}
-						</Route>
-					</Route>
+								path='/app/admin'
+								element={<ProtectedRoute requireAdmin={true} />}
+							>
+								<Route element={<AppLayout />}>
+									<Route
+										index
+										element={<Dashboard />}
+									/>
+									<Route
+										path='blog'
+										element={<AdminBlogPage />}
+									/>
+									{/* Other admin-specific routes can go here */}
+								</Route>
+							</Route>
 
-					{/* Fallback redirect */}
-					<Route
-						path='*'
-						element={
-							<Navigate
-								to='/'
-								replace
+							{/* Fallback redirect */}
+							<Route
+								path='*'
+								element={
+									<Navigate
+										to='/'
+										replace
+									/>
+								}
 							/>
-						}
-					/>
-					</Routes>
+						</Routes>
 					</ToastProvider>
 				</AuthProvider>
 			</BrowserRouter>

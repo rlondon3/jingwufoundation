@@ -3,7 +3,7 @@ import api from './api';
 export interface Booking {
 	id: number;
 	booking_guid: string;
-	appointment_type: 'workshop' | 'private_class' | 'written_guidance' | 'video_review' | 'live_consultation' | 'intensive_mentorship';
+	appointment_type: 'workshop' | 'private_class' | 'written_guidance' | 'video_review' | 'live_consultation' | 'intensive_mentorship' | 'free_class';
 	full_name: string;
 	email: string;
 	phone_number?: string;
@@ -19,7 +19,7 @@ export interface Booking {
 }
 
 export interface CreateBookingData {
-	appointment_type: 'workshop' | 'private_class' | 'written_guidance' | 'video_review' | 'live_consultation' | 'intensive_mentorship';
+	appointment_type: 'workshop' | 'private_class' | 'written_guidance' | 'video_review' | 'live_consultation' | 'intensive_mentorship' | 'free_class';
 	full_name: string;
 	email: string;
 	phone_number?: string;
@@ -86,6 +86,17 @@ class BookingService {
 			return response.data;
 		} catch (error) {
 			console.error('Error fetching bookings by email:', error);
+			throw error;
+		}
+	}
+
+	// Check if user has existing free class booking (public endpoint)
+	async checkFreeClassExists(email: string): Promise<{ hasFreeClass: boolean }> {
+		try {
+			const response = await api.post('/bookings/check-free-class', { email });
+			return response.data;
+		} catch (error) {
+			console.error('Error checking free class existence:', error);
 			throw error;
 		}
 	}

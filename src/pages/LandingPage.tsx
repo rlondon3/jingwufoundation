@@ -10,6 +10,7 @@ import {
 import { motion, useScroll, useTransform } from 'framer-motion';
 import PublicNavigation from '../components/layout/PublicNavigation';
 import PublicFooter from '../components/layout/PublicFooter';
+import { trackEvent } from '../utils/analytics';
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 const aboutImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/aboutImg_rhshqt.jpg';
 const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
@@ -246,15 +247,17 @@ const LandingPage = () => {
 							<Link
 								to='/app'
 								className='bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2'
+								onClick={() => trackEvent('e_learning_click', { location: 'hero_section' })}
 							>
 								E-Learning
 								<ArrowRight className='w-5 h-5' />
 							</Link>
 							<Link
-								to='/workshops'
-								className='bg-white/10 backdrop-blur-sm text-white px-6 py-3 rounded-lg hover:bg-white/20 transition-colors'
+								to='/classes'
+								className='bg-primary-800 text-white px-6 py-3 rounded-lg hover:bg-primary-400 transition-colors'
+								onClick={() => trackEvent('explore_classes_click', { location: 'hero_section' })}
 							>
-								Book Session
+								Explore Classes
 							</Link>
 						</div>
 
@@ -501,6 +504,7 @@ const LandingPage = () => {
 						<Link
 							to="/lineage"
 							className="inline-block bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-all duration-300 text-lg font-semibold"
+							onClick={() => trackEvent('study_with_us_click', { location: 'about_section' })}
 						>
 							Study with us
 						</Link>
@@ -632,6 +636,7 @@ const LandingPage = () => {
 									<Link
 										to='/app'
 										className='bg-secondary-500 text-white px-8 py-4 rounded-lg hover:bg-secondary-600 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
+										onClick={() => trackEvent('e_learning_click', { location: 'vision_section' })}
 									>
 										E-learning Platform
 									</Link>
@@ -641,10 +646,11 @@ const LandingPage = () => {
 									whileTap={{ scale: 0.95 }}
 								>
 									<Link
-										to='/classes'
-										className='bg-primary-800 text-white px-8 py-4 rounded-lg hover:bg-primary-400 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
+										to='/workshops'
+										className='bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
+										onClick={() => trackEvent('book_session_click', { location: 'vision_section' })}
 									>
-										Explore Classes
+										Book Session
 									</Link>
 								</motion.div>
 							</div>

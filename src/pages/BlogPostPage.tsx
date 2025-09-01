@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
+import { trackEvent } from '../utils/analytics';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -14,6 +15,8 @@ const BlogPostPage = () => {
 	const [post, setPost] = useState<BlogPost | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [scrollProgress, setScrollProgress] = useState<Set<number>>(new Set());
+	const contentRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		const fetchPost = async () => {
@@ -34,6 +37,47 @@ const BlogPostPage = () => {
 		fetchPost();
 	}, [slug]);
 
+	// Track article view when post loads
+	useEffect(() => {
+		if (post && !loading) {
+			trackEvent('article_view', {
+				article_title: post.title,
+				article_slug: post.slug,
+				author: post.author
+			});
+		}
+	}, [post, loading]);
+
+	// Scroll progress tracking
+	useEffect(() => {
+		const handleScroll = () => {
+			if (!contentRef.current) return;
+
+			const scrollTop = window.scrollY;
+			const docHeight = contentRef.current.offsetHeight;
+			const winHeight = window.innerHeight;
+			const scrollPercent = Math.round((scrollTop / (docHeight - winHeight)) * 100);
+
+			// Track at 25%, 50%, 75%, and 100% milestones
+			const milestones = [25, 50, 75, 100];
+			milestones.forEach(milestone => {
+				if (scrollPercent >= milestone && !scrollProgress.has(milestone)) {
+					setScrollProgress(prev => new Set(prev).add(milestone));
+					trackEvent('scroll_progress', {
+						percentage: milestone,
+						article_title: post?.title,
+						article_slug: post?.slug
+					});
+				}
+			});
+		};
+
+		if (post && !loading) {
+			window.addEventListener('scroll', handleScroll, { passive: true });
+			return () => window.removeEventListener('scroll', handleScroll);
+		}
+	}, [post, loading, scrollProgress]);
+
 	const formatDate = (dateString: string) => {
 		return new Date(dateString).toLocaleDateString('en-US', {
 			year: 'numeric',
@@ -50,6 +94,12 @@ const BlogPostPage = () => {
 	};
 
 	const handleShare = async () => {
+		trackEvent('article_share', {
+			article_title: post?.title,
+			article_slug: post?.slug,
+			share_method: 'native_share'
+		});
+
 		if (navigator.share && post) {
 			try {
 				await navigator.share({
@@ -73,6 +123,12 @@ const BlogPostPage = () => {
 			const shareUrl = getShareUrl();
 			await navigator.clipboard.writeText(shareUrl);
 			showToast('Blog link copied to clipboard!', 'success');
+			
+			trackEvent('article_share', {
+				article_title: post?.title,
+				article_slug: post?.slug,
+				share_method: 'copy_link'
+			});
 		} catch (error) {
 			console.error('Failed to copy to clipboard:', error);
 			showToast('Failed to copy link. Please try again.', 'error');
@@ -210,7 +266,7 @@ const BlogPostPage = () => {
 			
 			<div className='min-h-screen bg-gray-50'>
 				{/* Article */}
-				<article className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
+				<article className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12' ref={contentRef}>
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}

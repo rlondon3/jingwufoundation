@@ -1,3 +1,19 @@
+/*
+ * WARNING: This file appears to be DEAD CODE
+ * 
+ * Analysis shows this configuration is not used anywhere in the codebase:
+ * - No imports of this file found across the entire project
+ * - stripeProducts array is never referenced
+ * - Helper functions getProductByPriceId() and getProductById() are unused
+ * - Predefined product IDs and prices are not used in actual payment flows
+ * 
+ * The actual payment system uses dynamic pricing from database records:
+ * - Course payments: use course.pricing.regular from database
+ * - Shop payments: use resource.price from database
+ * 
+ * Consider removing this file after confirming it's truly unused.
+ */
+
 export interface StripeProduct {
 	id: string;
 	priceId: string;

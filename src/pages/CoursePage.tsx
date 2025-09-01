@@ -22,6 +22,7 @@ import type {
 	GuidedFeedbackResponse,
 	FeedbackSession,
 } from '../services/guidedFeedbackService';
+import { trackEvent } from '../utils/analytics';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -350,6 +351,14 @@ const CoursePage = () => {
 		const newSearchParams = new URLSearchParams(searchParams);
 		newSearchParams.set('lesson', lesson.id);
 		setSearchParams(newSearchParams);
+		
+		// Track lesson start
+		trackEvent('lesson_start', {
+			course_id: courseId,
+			course_title: course?.title,
+			lesson_id: lesson.id,
+			lesson_title: lesson.title
+		});
 	};
 
 	const handleLessonClose = () => {
@@ -427,6 +436,16 @@ const CoursePage = () => {
 				user?.id?.toString() || '',
 				lessonId
 			);
+
+			// Track lesson completion
+			const lesson = allLessons.find(l => l.id === lessonId);
+			trackEvent('lesson_complete', {
+				course_id: courseId,
+				course_title: course?.title,
+				lesson_id: lessonId,
+				lesson_title: lesson?.title,
+				user_id: user?.id
+			});
 
 			// Use integrated backend progress calculation with feedback trigger checking
 			if (user?.id && courseId) {
@@ -593,6 +612,14 @@ const CoursePage = () => {
 			showToast('Course pricing information is not available.', 'error');
 			return;
 		}
+
+		// Track course enrollment attempt
+		trackEvent('course_enrollment_attempt', {
+			course_id: courseId,
+			course_title: course?.title,
+			course_price: course.pricing.regular,
+			user_id: user.id
+		});
 
 		try {
 			// Redirect to Stripe checkout for payment

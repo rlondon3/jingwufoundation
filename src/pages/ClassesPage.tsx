@@ -459,28 +459,50 @@ const ClassesPage: React.FC = () => {
 																				Membership Required
 																			</span>
 																		)}
+																	</div>
+
+																	{/* Action Buttons Row */}
+																	<div className='flex gap-2 mt-2'>
+																		{/* Media Button */}
+																		{classItem.video_embed_url && (
+																			<button
+																				onClick={(e) => {
+																					e.stopPropagation();
+																					toggleCardFlip(classItem.id);
+																				}}
+																				className='flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors'
+																			>
+																				<Play className='w-4 h-4' />
+																				Media{' '}
+																				{!classItem.video_embed_url && '(Test)'}
+																			</button>
+																		)}
+
+																		{/* Interest/Waitlist Buttons */}
 																		{classItem.waitlist_enabled && (
 																			<>
 																				{/* Show Interest List when class is not at capacity */}
 																				{(classItem.current_enrollment || 0) <
 																					classItem.max_capacity && (
 																					<button
-																						onClick={() =>
-																							handleInterestClick(classItem)
-																						}
-																						className='px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded hover:bg-purple-200 transition-colors cursor-pointer'
+																						onClick={(e) => {
+																							e.stopPropagation();
+																							handleInterestClick(classItem);
+																						}}
+																						className='flex-1 px-4 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-400 transition-colors'
 																					>
-																						Interest List
+																						Free Class
 																					</button>
 																				)}
 																				{/* Show Waitlist when class is at capacity */}
 																				{(classItem.current_enrollment || 0) >=
 																					classItem.max_capacity && (
 																					<button
-																						onClick={() =>
-																							handleWaitlistClick(classItem)
-																						}
-																						className='px-2 py-1 bg-green-100 text-green-700 text-xs rounded hover:bg-green-200 transition-colors cursor-pointer'
+																						onClick={(e) => {
+																							e.stopPropagation();
+																							handleWaitlistClick(classItem);
+																						}}
+																						className='flex-1 px-4 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-400 transition-colors'
 																					>
 																						Waitlist Available
 																					</button>
@@ -488,21 +510,6 @@ const ClassesPage: React.FC = () => {
 																			</>
 																		)}
 																	</div>
-
-																	{/* Media Button */}
-																	{classItem.video_embed_url && (
-																		<button
-																			onClick={(e) => {
-																				e.stopPropagation();
-																				toggleCardFlip(classItem.id);
-																			}}
-																			className='w-full flex items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors'
-																		>
-																			<Play className='w-4 h-4' />
-																			Media{' '}
-																			{!classItem.video_embed_url && '(Test)'}
-																		</button>
-																	)}
 																</div>
 															</div>
 														</div>

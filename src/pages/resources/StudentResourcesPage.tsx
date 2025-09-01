@@ -7,6 +7,7 @@ import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
+import { trackEvent } from '../../utils/analytics';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const StudentResourcesPage = () => {
@@ -96,6 +97,13 @@ const StudentResourcesPage = () => {
   const openResourceModal = (resource: Resource) => {
     // Only open modal if user has access to the resource
     if (!resource.is_add_on || resource.user_has_access) {
+      // Track resource view
+      trackEvent('resource_view', {
+        resource_id: resource.id,
+        resource_title: resource.title,
+        resource_type: resource.type
+      });
+
       setSelectedResource(resource);
       setShowModal(true);
     }
@@ -117,6 +125,14 @@ const StudentResourcesPage = () => {
   };
 
   const downloadAsPDF = async (resource: Resource) => {
+    // Track resource download
+    trackEvent('resource_download', {
+      resource_id: resource.id,
+      resource_title: resource.title,
+      resource_type: resource.type,
+      download_format: 'pdf'
+    });
+
     try {
       // Create a new window for PDF generation
       const printWindow = window.open('', '_blank');
