@@ -11,6 +11,7 @@ import {
 	BookOpen,
 	Download,
 	CreditCard,
+	Share2,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import stripeService from '../services/stripeService';
@@ -85,6 +86,48 @@ const ShopResourcePage: React.FC = () => {
 		}
 	};
 
+	const getShareUrl = () => {
+		if (!resource) return window.location.href;
+		// Use the backend API URL for meta tag injection
+		const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3002';
+		return `${apiBaseUrl}/api/meta/resource/${resource.id}`;
+	};
+
+	const handleShare = async () => {
+		if (!resource) return;
+
+		const shareUrl = getShareUrl();
+
+		if (navigator.share) {
+			try {
+				await navigator.share({
+					title: resource.title,
+					text: resource.description || `${resource.title} by ${resource.author} - Premium martial arts resource`,
+					url: shareUrl,
+				});
+				showToast('Resource shared successfully!', 'success');
+			} catch (error) {
+				// Fallback to copying URL if share fails or is cancelled
+				if ((error as Error).name !== 'AbortError') {
+					copyToClipboard();
+				}
+			}
+		} else {
+			copyToClipboard();
+		}
+	};
+
+	const copyToClipboard = async () => {
+		try {
+			const shareUrl = getShareUrl();
+			await navigator.clipboard.writeText(shareUrl);
+			showToast('URL copied to clipboard!', 'success');
+		} catch (error) {
+			console.error('Failed to copy to clipboard:', error);
+			showToast('Failed to copy link. Please try again.', 'error');
+		}
+	};
+
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
@@ -109,7 +152,6 @@ const ShopResourcePage: React.FC = () => {
 		);
 	}
 
-	const shareUrl = `${window.location.origin}/shop/resource/${resource.id}`;
 	const metaDescription = resource.description || `${resource.title} by ${resource.author} - Premium martial arts resource`;
 
 	return (
@@ -119,19 +161,24 @@ const ShopResourcePage: React.FC = () => {
 				<meta name="description" content={metaDescription} />
 				<meta property="og:title" content={resource.title} />
 				<meta property="og:description" content={metaDescription} />
-				<meta property="og:type" content="product" />
-				<meta property="og:url" content={shareUrl} />
+				<meta property="og:type" content={resource.is_add_on ? "product" : "article"} />
+				<meta property="og:url" content={getShareUrl()} />
 				{resource.thumbnail && (
 					<meta property="og:image" content={resource.thumbnail} />
 				)}
-				<meta property="product:price:amount" content={resource.price?.toString()} />
-				<meta property="product:price:currency" content="USD" />
+				{resource.is_add_on && resource.price && (
+					<>
+						<meta property="product:price:amount" content={resource.price.toString()} />
+						<meta property="product:price:currency" content="USD" />
+					</>
+				)}
 				<meta name="twitter:card" content="summary_large_image" />
 				<meta name="twitter:title" content={resource.title} />
 				<meta name="twitter:description" content={metaDescription} />
 				{resource.thumbnail && (
 					<meta name="twitter:image" content={resource.thumbnail} />
 				)}
+				<link rel="canonical" href={getShareUrl()} />
 			</Helmet>
 
 			<div className='min-h-screen bg-gray-50'>
@@ -262,19 +309,27 @@ const ShopResourcePage: React.FC = () => {
 								<div className='space-y-3'>
 									<input
 										type='text'
-										value={shareUrl}
+										value={getShareUrl()}
 										readOnly
 										className='w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-white'
 									/>
-									<button
-										onClick={() => {
-											navigator.clipboard.writeText(shareUrl);
-											showToast('URL copied to clipboard!', 'success');
-										}}
-										className='w-full px-3 py-2 bg-gray-800 text-white rounded-md text-sm hover:bg-gray-700 transition-colors'
-									>
-										Copy Link
-									</button>
+									<div className='grid grid-cols-2 gap-3'>
+										<button
+											onClick={copyToClipboard}
+											className='px-3 py-2 bg-gray-800 text-white rounded-md text-sm hover:bg-gray-700 transition-colors'
+										>
+											Copy Link
+										</button>
+										{'share' in navigator && (
+											<button
+												onClick={handleShare}
+												className='flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-md text-sm hover:bg-primary-700 transition-colors'
+											>
+												<Share2 className='w-4 h-4 mr-2' />
+												Share
+											</button>
+										)}
+									</div>
 								</div>
 							</div>
 						</div>
