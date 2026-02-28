@@ -29,7 +29,7 @@ const DownloadSuccessPage = () => {
 	const sessionId = searchParams.get('session_id');
 	const orderId = searchParams.get('order_id');
 	const isPayPal = searchParams.get('paypal') === 'true';
-	
+
 	// PayPal sends token parameter for order identification
 	const paypalToken = searchParams.get('token');
 
@@ -47,7 +47,7 @@ const DownloadSuccessPage = () => {
 			} else {
 				throw new Error('Missing payment information for download');
 			}
-			
+
 			downloadLink.download = `${res.title
 				.replace(/[^a-zA-Z0-9\s]/g, '')
 				.replace(/\s+/g, '-')}.pdf`;
@@ -55,10 +55,8 @@ const DownloadSuccessPage = () => {
 			downloadLink.click();
 			document.body.removeChild(downloadLink);
 
-			// Reset download state after a brief delay
-			setTimeout(() => {
-				setDownloadStarted(false);
-			}, 1000);
+			// Don't reset download state - keep showing processing message
+			// Large files can take 3-5 minutes to generate
 		} catch (error) {
 			console.error('Download error:', error);
 			setDownloadStarted(false);
@@ -89,11 +87,11 @@ const DownloadSuccessPage = () => {
 					const captureResponse = await fetch(`${API_BASE_URL}/paypal/capture/${paypalId}`, {
 						method: 'POST'
 					});
-					
+
 					if (!captureResponse.ok) {
 						throw new Error('Failed to capture PayPal order');
 					}
-					
+
 					// Now get the shop info
 					response = await fetch(`${API_BASE_URL}/paypal/shop-info/${paypalId}`);
 				} else if (sessionId) {
@@ -191,9 +189,20 @@ const DownloadSuccessPage = () => {
 				)}
 
 				{downloadStarted && (
-					<p className='text-sm text-green-600 mb-6'>
-						✅ Download started! Check your downloads folder.
-					</p>
+					<div className='mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg'>
+						<div className='flex items-center justify-center gap-2 mb-2'>
+							<div className='animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600'></div>
+							<p className='text-sm font-semibold text-blue-800'>
+								Processing your download...
+							</p>
+						</div>
+						<p className='text-xs text-blue-600'>
+							Large files may take 3-5 minutes to process. Please be patient and keep this window open.
+						</p>
+						<p className='text-xs text-blue-600 mt-1'>
+							Your download will start automatically when ready.
+						</p>
+					</div>
 				)}
 
 				<div className='space-y-4'>
