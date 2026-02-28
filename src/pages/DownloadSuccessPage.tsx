@@ -22,6 +22,7 @@ const DownloadSuccessPage = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [downloadStarted, setDownloadStarted] = useState(false);
+	const [downloadComplete, setDownloadComplete] = useState(false);
 	const [downloadConfirmed, setDownloadConfirmed] = useState(false);
 	const hasAutoDownloaded = useRef(false);
 	const hasFetched = useRef(false);
@@ -33,33 +34,48 @@ const DownloadSuccessPage = () => {
 	// PayPal sends token parameter for order identification
 	const paypalToken = searchParams.get('token');
 
-	const downloadResource = useCallback((res: Resource) => {
+	const downloadResource = useCallback(async (res: Resource) => {
 		try {
 			setDownloadStarted(true);
+			setDownloadComplete(false);
 
-			// Direct PDF download from backend
-			const downloadLink = document.createElement('a');
+			// Determine download URL
 			const paypalId = orderId || paypalToken;
+			let downloadUrl: string;
 			if (isPayPal && paypalId) {
-				downloadLink.href = `${API_BASE_URL}/paypal/shop-download/${paypalId}`;
+				downloadUrl = `${API_BASE_URL}/paypal/shop-download/${paypalId}`;
 			} else if (sessionId) {
-				downloadLink.href = `${API_BASE_URL}/stripe/shop-download/${sessionId}`;
+				downloadUrl = `${API_BASE_URL}/stripe/shop-download/${sessionId}`;
 			} else {
 				throw new Error('Missing payment information for download');
 			}
 
+			// Fetch the PDF (waits for backend to finish processing)
+			const response = await fetch(downloadUrl);
+
+			if (!response.ok) {
+				throw new Error('Download failed');
+			}
+
+			// Get the blob and trigger download
+			const blob = await response.blob();
+			const url = window.URL.createObjectURL(blob);
+			const downloadLink = document.createElement('a');
+			downloadLink.href = url;
 			downloadLink.download = `${res.title
 				.replace(/[^a-zA-Z0-9\s]/g, '')
 				.replace(/\s+/g, '-')}.pdf`;
 			document.body.appendChild(downloadLink);
 			downloadLink.click();
 			document.body.removeChild(downloadLink);
+			window.URL.revokeObjectURL(url);
 
-			// Don't reset download state - keep showing processing message
-			// Large files can take 3-5 minutes to generate
+			// Download is complete once blob is received
+			setDownloadComplete(true);
 		} catch (error) {
 			console.error('Download error:', error);
 			setDownloadStarted(false);
+			setDownloadComplete(false);
 			alert('Download failed. Please try again.');
 		}
 	}, [isPayPal, orderId, sessionId, paypalToken]);
@@ -188,7 +204,7 @@ const DownloadSuccessPage = () => {
 					</p>
 				)}
 
-				{downloadStarted && (
+				{downloadStarted && !downloadComplete && (
 					<div className='mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg'>
 						<div className='flex items-center justify-center gap-2 mb-2'>
 							<div className='animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600'></div>
@@ -201,6 +217,20 @@ const DownloadSuccessPage = () => {
 						</p>
 						<p className='text-xs text-blue-600 mt-1'>
 							Your download will start automatically when ready.
+						</p>
+					</div>
+				)}
+
+				{downloadComplete && (
+					<div className='mb-6 p-4 bg-green-50 border border-green-200 rounded-lg'>
+						<div className='flex items-center justify-center gap-2 mb-2'>
+							<CheckCircle className='w-5 h-5 text-green-600' />
+							<p className='text-sm font-semibold text-green-800'>
+								Download complete!
+							</p>
+						</div>
+						<p className='text-xs text-green-600'>
+							Check your downloads folder. If you didn't receive it, click "Download Now" below.
 						</p>
 					</div>
 				)}
