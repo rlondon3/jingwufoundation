@@ -292,6 +292,50 @@ class StripeService {
       throw error;
     }
   }
+
+  // Public class fee payment (no auth required). Student chooses the amount.
+  async payClassFee(
+    classId: number,
+    amount: number,
+    studentName: string,
+    studentEmail: string
+  ): Promise<void> {
+    try {
+      const baseUrl = window.location.origin;
+      const checkoutData = {
+        class_id: classId,
+        amount,
+        student_name: studentName,
+        student_email: studentEmail,
+        success_url: `${baseUrl}/class-payment-success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/classes`,
+      };
+
+      const response = await fetch(
+        `${API_BASE_URL}/stripe/create-class-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error || `Failed to create checkout session: ${response.statusText}`
+        );
+      }
+
+      const result = await response.json();
+      this.redirectToCheckout(result.url);
+    } catch (error) {
+      console.error('Error initiating class fee payment:', error);
+      throw error;
+    }
+  }
 }
 
 // Export singleton instance

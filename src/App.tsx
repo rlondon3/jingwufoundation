@@ -28,6 +28,7 @@ import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
 import DownloadSuccessPage from './pages/DownloadSuccessPage';
+import ClassPaymentSuccessPage from './pages/ClassPaymentSuccessPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
 import AboutPage from './pages/AboutPage';
@@ -203,6 +204,10 @@ function App() {
 							<Route
 								path='/download-success'
 								element={<DownloadSuccessPage />}
+							/>
+							<Route
+								path='/class-payment-success'
+								element={<ClassPaymentSuccessPage />}
 							/>
 
 							{/* App routes - require authentication */}

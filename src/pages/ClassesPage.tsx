@@ -12,6 +12,7 @@ import {
 import classService, { Class } from '../services/classService';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
+import PayFeeModal from '../components/classes/PayFeeModal';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
 const visionImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
@@ -26,6 +27,7 @@ const ClassesPage: React.FC = () => {
 	);
 	const [interestModalOpen, setInterestModalOpen] = useState(false);
 	const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
+	const [payFeeModalOpen, setPayFeeModalOpen] = useState(false);
 	const [selectedClass, setSelectedClass] = useState<Class | null>(null);
 
 	useEffect(() => {
@@ -109,6 +111,11 @@ const ClassesPage: React.FC = () => {
 	const handleWaitlistClick = (classItem: Class) => {
 		setSelectedClass(classItem);
 		setWaitlistModalOpen(true);
+	};
+
+	const handlePayFeeClick = (classItem: Class) => {
+		setSelectedClass(classItem);
+		setPayFeeModalOpen(true);
 	};
 
 	const handleInterestSubmit = async (data: {
@@ -509,6 +516,17 @@ const ClassesPage: React.FC = () => {
 																				)}
 																			</>
 																		)}
+
+																		{/* Pay Fee Button */}
+																		<button
+																			onClick={(e) => {
+																				e.stopPropagation();
+																				handlePayFeeClick(classItem);
+																			}}
+																			className='flex-1 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors'
+																			>
+																			Pay Fee
+																		</button>
 																	</div>
 																</div>
 															</div>
@@ -691,6 +709,15 @@ const ClassesPage: React.FC = () => {
 					onClose={() => setWaitlistModalOpen(false)}
 					classItem={selectedClass}
 					onSubmit={handleWaitlistSubmit}
+				/>
+			)}
+
+			{/* Pay Fee Modal */}
+			{selectedClass && (
+				<PayFeeModal
+					isOpen={payFeeModalOpen}
+					onClose={() => setPayFeeModalOpen(false)}
+					classItem={selectedClass}
 				/>
 			)}
 		</div>
