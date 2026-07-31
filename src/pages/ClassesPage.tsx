@@ -513,7 +513,8 @@ const ClassesPage: React.FC = () => {
 																			</>
 																		)}
 
-																		{/* Pay Fee Button */}
+																		{/* Pay Fee Button - only for Xingyi classes */}
+																		{classItem.class_name?.toLowerCase().includes('xing') && (
 																		<button
 																			onClick={(e) => {
 																				e.stopPropagation();
@@ -523,6 +524,7 @@ const ClassesPage: React.FC = () => {
 																			>
 																			Pay Fee
 																		</button>
+																		)}
 																	</div>
 																</div>
 															</div>
