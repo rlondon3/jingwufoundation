@@ -15,6 +15,7 @@ const ClassPaymentSuccessPage: React.FC = () => {
 	const sessionId = searchParams.get('session_id'); // Stripe
 	const isPayPal = searchParams.get('paypal') === 'true';
 	const paypalToken = searchParams.get('token'); // PayPal order id
+	const isReunion = searchParams.get('type') === 'reunion';
 
 	useEffect(() => {
 		if (hasRun.current) return;
@@ -97,11 +98,12 @@ const ClassPaymentSuccessPage: React.FC = () => {
 							<CheckCircle className='w-10 h-10 text-green-600' />
 						</div>
 						<h1 className='text-2xl font-bold text-gray-800 mb-2'>
-							Payment Received!
+							{isReunion ? 'Deposit Received!' : 'Payment Received!'}
 						</h1>
 						<p className='text-gray-600 mb-6'>
-							Thank you for paying your class fee. Your payment has been
-							recorded. We look forward to seeing you in class!
+							{isReunion
+								? 'Thank you for your reunion deposit. Your place has been reserved — we look forward to seeing you in Beijing!'
+								: 'Thank you for paying your class fee. Your payment has been recorded. We look forward to seeing you in class!'}
 						</p>
 					</>
 				)}
