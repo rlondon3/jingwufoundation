@@ -443,6 +443,49 @@ class PayPalService {
       throw error;
     }
   }
+
+  // Public reunion deposit payment (no auth). Fixed $600, set server-side.
+  async payReunionDeposit(
+    studentName: string,
+    studentEmail: string,
+    studentPhone?: string
+  ): Promise<void> {
+    try {
+      const baseUrl = window.location.origin;
+      const checkoutData = {
+        student_name: studentName,
+        student_email: studentEmail,
+        student_phone: studentPhone || '',
+        success_url: `${baseUrl}/class-payment-success?type=reunion&paypal=true`,
+        cancel_url: `${baseUrl}/classes`,
+      };
+
+      const response = await fetch(
+        `${API_BASE_URL}/paypal/create-reunion-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(checkoutData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error ||
+            `Failed to create PayPal checkout session: ${response.statusText}`
+        );
+      }
+
+      const result = await response.json();
+      this.redirectToPayPal(result.approvalUrl);
+    } catch (error) {
+      console.error('Error initiating PayPal reunion deposit payment:', error);
+      throw error;
+    }
+  }
 }
 
 // Export singleton instance
