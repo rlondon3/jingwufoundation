@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, CreditCard, Lock } from 'lucide-react';
 import { Class } from '../../services/classService';
 import stripeService from '../../services/stripeService';
@@ -28,6 +28,19 @@ const PayFeeModal: React.FC<PayFeeModalProps> = ({
 	const [email, setEmail] = useState(user?.email || '');
 	const [error, setError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+
+	// Re-sync fields whenever the modal opens or the selected class changes, so
+	// the amount always reflects THIS class's price (the useState initializers
+	// only run on first mount, and the modal stays mounted between opens).
+	useEffect(() => {
+		if (isOpen) {
+			setAmount(classItem.price ? classItem.price.toString() : '');
+			setName(user?.name || '');
+			setEmail(user?.email || '');
+			setError(null);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isOpen, classItem.id, classItem.price]);
 
 	if (!isOpen) return null;
 
