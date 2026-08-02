@@ -4,6 +4,7 @@ import { MapPin, CalendarDays, Plane, X, CreditCard, Lock } from 'lucide-react';
 import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { useAuth } from '../../contexts/AuthContext';
+import { REUNION_TERMS_TEXT } from '../../constants/reunionTerms';
 
 const DEPOSIT_AMOUNT = 600;
 
@@ -17,12 +18,20 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 	const [name, setName] = useState(user?.name || '');
 	const [email, setEmail] = useState(user?.email || '');
 	const [phone, setPhone] = useState('');
+	const [termsAccepted, setTermsAccepted] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	if (!isOpen) return null;
 
+	// Nothing in the form is usable until the non-refundable terms are accepted.
+	const isLocked = !termsAccepted || isSubmitting;
+
 	const validate = (): boolean => {
+		if (!termsAccepted) {
+			setError('Please accept the deposit terms to continue.');
+			return false;
+		}
 		if (!name.trim()) {
 			setError('Please enter your name.');
 			return false;
@@ -35,14 +44,32 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 		return true;
 	};
 
+	const handleClose = () => {
+		if (isSubmitting) return;
+		// Re-acceptance is required each time the modal is opened.
+		setTermsAccepted(false);
+		setError(null);
+		onClose();
+	};
+
 	const handlePay = async (provider: 'stripe' | 'paypal') => {
 		if (!validate()) return;
 		setIsSubmitting(true);
 		try {
 			if (provider === 'stripe') {
-				await stripeService.payReunionDeposit(name.trim(), email.trim(), phone.trim());
+				await stripeService.payReunionDeposit(
+					name.trim(),
+					email.trim(),
+					phone.trim(),
+					termsAccepted
+				);
 			} else {
-				await paypalService.payReunionDeposit(name.trim(), email.trim(), phone.trim());
+				await paypalService.payReunionDeposit(
+					name.trim(),
+					email.trim(),
+					phone.trim(),
+					termsAccepted
+				);
 			}
 		} catch (err: any) {
 			setError(err.message || 'Failed to start payment. Please try again.');
@@ -56,7 +83,7 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 				<div className='flex items-center justify-between p-6 border-b border-gray-200'>
 					<h2 className='text-xl font-semibold text-gray-900'>Reserve Your Place</h2>
 					<button
-						onClick={() => !isSubmitting && onClose()}
+						onClick={handleClose}
 						className='text-gray-400 hover:text-gray-600 transition-colors'
 						disabled={isSubmitting}
 					>
@@ -73,6 +100,27 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							A <strong>${DEPOSIT_AMOUNT}</strong> deposit reserves your place for
 							the reunion.
 						</p>
+
+						<div className='mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg'>
+							<p className='text-amber-900 text-sm leading-relaxed'>
+								{REUNION_TERMS_TEXT}
+							</p>
+							<label className='mt-3 flex items-start gap-2 cursor-pointer'>
+								<input
+									type='checkbox'
+									checked={termsAccepted}
+									onChange={(e) => {
+										setTermsAccepted(e.target.checked);
+										if (e.target.checked) setError(null);
+									}}
+									disabled={isSubmitting}
+									className='mt-0.5 h-4 w-4 shrink-0 rounded border-amber-400 text-primary-800 focus:ring-primary-500 disabled:cursor-not-allowed'
+								/>
+								<span className='text-sm font-medium text-amber-900'>
+									I have read and accept these terms.
+								</span>
+							</label>
+						</div>
 					</div>
 
 					{error && (
@@ -90,9 +138,9 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 								type='text'
 								value={name}
 								onChange={(e) => setName(e.target.value)}
-								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:cursor-not-allowed'
 								required
-								disabled={isSubmitting}
+								disabled={isLocked}
 							/>
 						</div>
 
@@ -104,10 +152,10 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 								type='email'
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
-								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:cursor-not-allowed'
 								placeholder='you@example.com'
 								required
-								disabled={isSubmitting}
+								disabled={isLocked}
 							/>
 						</div>
 
@@ -119,8 +167,8 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 								type='tel'
 								value={phone}
 								onChange={(e) => setPhone(e.target.value)}
-								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
-								disabled={isSubmitting}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:cursor-not-allowed'
+								disabled={isLocked}
 							/>
 						</div>
 
@@ -128,7 +176,7 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							<button
 								type='button'
 								onClick={() => handlePay('stripe')}
-								disabled={isSubmitting}
+								disabled={isLocked}
 								className='w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
 							>
 								<CreditCard className='w-5 h-5' />
@@ -137,7 +185,7 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							<button
 								type='button'
 								onClick={() => handlePay('paypal')}
-								disabled={isSubmitting}
+								disabled={isLocked}
 								className='w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#ffc439] text-[#003087] font-semibold rounded-lg hover:bg-[#f0b90b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
 							>
 								{isSubmitting ? 'Redirecting…' : 'Pay with PayPal'}

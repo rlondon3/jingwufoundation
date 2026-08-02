@@ -1,4 +1,6 @@
 // Stripe Service - Frontend API calls for Stripe payments
+import { REUNION_TERMS_VERSION } from '../constants/reunionTerms';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface CreateCheckoutData {
@@ -341,7 +343,8 @@ class StripeService {
   async payReunionDeposit(
     studentName: string,
     studentEmail: string,
-    studentPhone?: string
+    studentPhone?: string,
+    termsAccepted: boolean = false
   ): Promise<void> {
     try {
       const baseUrl = window.location.origin;
@@ -351,6 +354,9 @@ class StripeService {
         student_phone: studentPhone || '',
         success_url: `${baseUrl}/class-payment-success?type=reunion&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/classes`,
+        // Server records the acceptance and rejects a version mismatch.
+        terms_accepted: termsAccepted,
+        terms_version: REUNION_TERMS_VERSION,
       };
 
       const response = await fetch(

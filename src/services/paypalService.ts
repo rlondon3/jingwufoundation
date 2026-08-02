@@ -1,4 +1,6 @@
 // PayPal Service - Frontend API calls for PayPal payments
+import { REUNION_TERMS_VERSION } from '../constants/reunionTerms';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 interface CreatePayPalCheckoutData {
@@ -448,7 +450,8 @@ class PayPalService {
   async payReunionDeposit(
     studentName: string,
     studentEmail: string,
-    studentPhone?: string
+    studentPhone?: string,
+    termsAccepted: boolean = false
   ): Promise<void> {
     try {
       const baseUrl = window.location.origin;
@@ -458,6 +461,9 @@ class PayPalService {
         student_phone: studentPhone || '',
         success_url: `${baseUrl}/class-payment-success?type=reunion&paypal=true`,
         cancel_url: `${baseUrl}/classes`,
+        // Server records the acceptance and rejects a version mismatch.
+        terms_accepted: termsAccepted,
+        terms_version: REUNION_TERMS_VERSION,
       };
 
       const response = await fetch(
