@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# npm lockfile — this project uses pnpm
+package-lock.json
