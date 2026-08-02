@@ -10,8 +10,24 @@
  * The actual payment system uses dynamic pricing from database records:
  * - Course payments: use course.pricing.regular from database
  * - Shop payments: use resource.price from database
- * 
- * Consider removing this file after confirming it's truly unused.
+ *
+ * KEPT ON PURPOSE — this is retained for a possible future use, not an
+ * oversight. Do not delete it on the assumption that it is merely leftover.
+ *
+ * Before reviving any of it, note two things confirmed on 2026-08-02:
+ *
+ * 1. All three priceIds below exist in Stripe LIVE MODE ONLY. Retrieving them
+ *    with a test key fails ("No such price ... a similar object exists in live
+ *    mode"). Anything wired to them is therefore untestable outside production
+ *    as written. Follow the pattern used for the reunion deposit instead:
+ *    read the id from an env var and fall back to the live id, so a test-mode
+ *    price can be substituted locally (see STRIPE_REUNION_PRICE_ID in
+ *    jingwufoundationBackend/src/handlers/stripe.js).
+ *
+ * 2. The prices hard-coded here ($59 / $349 / $119) are a snapshot, not a
+ *    source of truth, and are not kept in step with the database values that
+ *    actually get charged. Re-verify them against Stripe and the DB before
+ *    displaying or charging any of them.
  */
 
 export interface StripeProduct {
