@@ -1,12 +1,28 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, CalendarDays, Plane, X, CreditCard, Lock } from 'lucide-react';
-import stripeService from '../../services/stripeService';
+import {
+	MapPin,
+	CalendarDays,
+	Plane,
+	X,
+	CreditCard,
+	Lock,
+	Tag,
+	Loader2,
+	Check,
+} from 'lucide-react';
+import stripeService, {
+	ReunionCouponQuote,
+} from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { useAuth } from '../../contexts/AuthContext';
 import { REUNION_TERMS_TEXT } from '../../constants/reunionTerms';
 
 const DEPOSIT_AMOUNT = 600;
+
+// Whole dollars stay whole; a discount that lands on cents shows them.
+const formatUsd = (amount: number): string =>
+	Number.isInteger(amount) ? `${amount}` : amount.toFixed(2);
 
 // Deposit modal (name / email / phone -> Stripe or PayPal). Both handlers
 // redirect away to the payment provider on success.
@@ -21,11 +37,44 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 	const [termsAccepted, setTermsAccepted] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [couponInput, setCouponInput] = useState('');
+	const [coupon, setCoupon] = useState<ReunionCouponQuote | null>(null);
+	const [couponError, setCouponError] = useState<string | null>(null);
+	const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
 
 	if (!isOpen) return null;
 
 	// Nothing in the form is usable until the non-refundable terms are accepted.
 	const isLocked = !termsAccepted || isSubmitting;
+
+	// A quote only ever moves the displayed figure; checkout re-prices server-side.
+	const amountDue = coupon?.valid ? coupon.final_usd ?? DEPOSIT_AMOUNT : DEPOSIT_AMOUNT;
+
+	const applyCoupon = async () => {
+		const code = couponInput.trim();
+		if (!code) return;
+
+		setIsValidatingCoupon(true);
+		setCouponError(null);
+		try {
+			const quote = await stripeService.validateReunionCoupon(code);
+			if (quote.valid) {
+				setCoupon(quote);
+				setError(null);
+			} else {
+				setCoupon(null);
+				setCouponError(quote.error || 'Invalid coupon code');
+			}
+		} finally {
+			setIsValidatingCoupon(false);
+		}
+	};
+
+	const removeCoupon = () => {
+		setCoupon(null);
+		setCouponInput('');
+		setCouponError(null);
+	};
 
 	const validate = (): boolean => {
 		if (!termsAccepted) {
@@ -49,6 +98,7 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 		// Re-acceptance is required each time the modal is opened.
 		setTermsAccepted(false);
 		setError(null);
+		removeCoupon();
 		onClose();
 	};
 
@@ -61,9 +111,12 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 					name.trim(),
 					email.trim(),
 					phone.trim(),
-					termsAccepted
+					termsAccepted,
+					coupon?.valid ? couponInput.trim() : undefined
 				);
 			} else {
+				// Coupons are Stripe objects, so PayPal is barred while one is applied
+				// rather than quietly charging the full deposit (see the button below).
 				await paypalService.payReunionDeposit(
 					name.trim(),
 					email.trim(),
@@ -97,8 +150,18 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							Jing Wu Foundation Reunion — Beijing 2027
 						</h3>
 						<p className='text-gray-600 text-sm'>
-							A <strong>${DEPOSIT_AMOUNT}</strong> deposit reserves your place for
-							the reunion.
+							A{' '}
+							{coupon?.valid ? (
+								<>
+									<span className='line-through text-gray-400'>
+										${DEPOSIT_AMOUNT}
+									</span>{' '}
+									<strong>${formatUsd(amountDue)}</strong>
+								</>
+							) : (
+								<strong>${DEPOSIT_AMOUNT}</strong>
+							)}{' '}
+							deposit reserves your place for the reunion.
 						</p>
 
 						<div className='mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg'>
@@ -172,6 +235,69 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							/>
 						</div>
 
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-2'>
+								Coupon Code (Optional)
+							</label>
+							{coupon?.valid ? (
+								<div className='flex items-center justify-between gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg'>
+									<div className='flex items-center gap-2 min-w-0'>
+										<Check className='w-4 h-4 shrink-0 text-green-600' />
+										<span className='text-sm text-green-800 truncate'>
+											<strong>{coupon.code}</strong> applied — $
+											{formatUsd(coupon.discount_usd ?? 0)} off
+										</span>
+									</div>
+									<button
+										type='button'
+										onClick={removeCoupon}
+										disabled={isSubmitting}
+										className='text-sm text-green-700 hover:text-green-900 underline shrink-0 disabled:cursor-not-allowed'
+									>
+										Remove
+									</button>
+								</div>
+							) : (
+								<div className='flex gap-2'>
+									<div className='relative flex-1'>
+										<Tag className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400' />
+										<input
+											type='text'
+											value={couponInput}
+											onChange={(e) => {
+												setCouponInput(e.target.value);
+												if (couponError) setCouponError(null);
+											}}
+											onKeyDown={(e) => {
+												if (e.key === 'Enter') {
+													e.preventDefault();
+													applyCoupon();
+												}
+											}}
+											className='w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:cursor-not-allowed'
+											placeholder='Enter code'
+											disabled={isLocked}
+										/>
+									</div>
+									<button
+										type='button'
+										onClick={applyCoupon}
+										disabled={isLocked || isValidatingCoupon || !couponInput.trim()}
+										className='px-4 py-2 border border-primary-800 text-primary-800 rounded-lg hover:bg-primary-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+									>
+										{isValidatingCoupon ? (
+											<Loader2 className='w-4 h-4 animate-spin' />
+										) : (
+											'Apply'
+										)}
+									</button>
+								</div>
+							)}
+							{couponError && (
+								<p className='mt-2 text-sm text-red-600'>{couponError}</p>
+							)}
+						</div>
+
 						<div className='pt-2 space-y-3'>
 							<button
 								type='button'
@@ -180,16 +306,24 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 								className='w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
 							>
 								<CreditCard className='w-5 h-5' />
-								{isSubmitting ? 'Redirecting…' : `Pay $${DEPOSIT_AMOUNT} with Card`}
+								{isSubmitting
+									? 'Redirecting…'
+									: `Pay $${formatUsd(amountDue)} with Card`}
 							</button>
 							<button
 								type='button'
 								onClick={() => handlePay('paypal')}
-								disabled={isLocked}
+								disabled={isLocked || !!coupon?.valid}
 								className='w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#ffc439] text-[#003087] font-semibold rounded-lg hover:bg-[#f0b90b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
 							>
 								{isSubmitting ? 'Redirecting…' : 'Pay with PayPal'}
 							</button>
+							{coupon?.valid && (
+								<p className='text-xs text-gray-500 text-center'>
+									Coupon codes apply to card payments only. Remove the coupon to
+									pay the full ${DEPOSIT_AMOUNT} with PayPal.
+								</p>
+							)}
 						</div>
 
 						<div className='flex items-center justify-center gap-1 text-xs text-gray-500 pt-1'>

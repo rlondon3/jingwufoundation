@@ -35,6 +35,20 @@ interface StripeOrder {
   updated_at: string;
 }
 
+// What /stripe/validate-reunion-coupon returns: the deposit is a fixed price, so
+// the server quotes the resulting total rather than leaving the UI to compute it.
+interface ReunionCouponQuote {
+  valid: boolean;
+  code?: string;
+  name?: string | null;
+  percent_off?: number | null;
+  amount_off?: number | null;
+  original_usd?: number;
+  discount_usd?: number;
+  final_usd?: number;
+  error?: string;
+}
+
 interface CouponData {
   valid: boolean;
   id?: string;
@@ -339,12 +353,41 @@ class StripeService {
     }
   }
 
-  // Public reunion deposit payment (no auth). Fixed $600, set server-side.
+  // Quote a coupon against the reunion deposit. Public, like the deposit itself,
+  // so it deliberately does not send auth headers. The returned total is only a
+  // display figure — checkout re-resolves the code server-side.
+  async validateReunionCoupon(couponCode: string): Promise<ReunionCouponQuote> {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/stripe/validate-reunion-coupon`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ coupon_code: couponCode }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        return { valid: false, error: data.error || 'Invalid coupon code' };
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error validating reunion coupon:', error);
+      return { valid: false, error: 'Failed to validate coupon code' };
+    }
+  }
+
+  // Public reunion deposit payment (no auth). $600 less any coupon, all priced
+  // server-side; couponCode is passed through as typed for the server to resolve.
   async payReunionDeposit(
     studentName: string,
     studentEmail: string,
     studentPhone?: string,
-    termsAccepted: boolean = false
+    termsAccepted: boolean = false,
+    couponCode?: string
   ): Promise<void> {
     try {
       const baseUrl = window.location.origin;
@@ -357,6 +400,7 @@ class StripeService {
         // Server records the acceptance and rejects a version mismatch.
         terms_accepted: termsAccepted,
         terms_version: REUNION_TERMS_VERSION,
+        coupon_code: couponCode || '',
       };
 
       const response = await fetch(
@@ -396,4 +440,5 @@ export type {
   CheckoutResponse,
   StripeOrder,
   CouponData,
+  ReunionCouponQuote,
 };
