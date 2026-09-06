@@ -50,6 +50,11 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 	// A quote only ever moves the displayed figure; checkout re-prices server-side.
 	const amountDue = coupon?.valid ? coupon.final_usd ?? DEPOSIT_AMOUNT : DEPOSIT_AMOUNT;
 
+	// Any text in the coupon box counts, not just an applied one: someone who
+	// typed a code and went straight to PayPal without pressing Apply is expecting
+	// a discount, and PayPal would silently charge them the full deposit.
+	const hasCouponIntent = !!couponInput.trim() || !!coupon?.valid;
+
 	const applyCoupon = async () => {
 		const code = couponInput.trim();
 		if (!code) return;
@@ -104,6 +109,14 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
 	const handlePay = async (provider: 'stripe' | 'paypal') => {
 		if (!validate()) return;
+		// Belt and braces behind the disabled button: PayPal always charges the
+		// full deposit, so it must never run while a coupon is in play.
+		if (provider === 'paypal' && hasCouponIntent) {
+			setError(
+				'Coupon codes apply to card payments only. Clear the coupon to pay with PayPal.'
+			);
+			return;
+		}
 		setIsSubmitting(true);
 		try {
 			if (provider === 'stripe') {
@@ -313,15 +326,17 @@ const DepositModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 							<button
 								type='button'
 								onClick={() => handlePay('paypal')}
-								disabled={isLocked || !!coupon?.valid}
+								disabled={isLocked || hasCouponIntent}
 								className='w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#ffc439] text-[#003087] font-semibold rounded-lg hover:bg-[#f0b90b] transition-colors disabled:opacity-60 disabled:cursor-not-allowed'
 							>
 								{isSubmitting ? 'Redirecting…' : 'Pay with PayPal'}
 							</button>
-							{coupon?.valid && (
+							{hasCouponIntent && (
 								<p className='text-xs text-gray-500 text-center'>
-									Coupon codes apply to card payments only. Remove the coupon to
-									pay the full ${DEPOSIT_AMOUNT} with PayPal.
+									Coupon codes apply to card payments only.{' '}
+									{coupon?.valid
+										? `Remove the coupon to pay the full $${DEPOSIT_AMOUNT} with PayPal.`
+										: `Clear the coupon box to pay the full $${DEPOSIT_AMOUNT} with PayPal.`}
 								</p>
 							)}
 						</div>
