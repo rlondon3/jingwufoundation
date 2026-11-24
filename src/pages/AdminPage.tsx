@@ -91,6 +91,7 @@ const AdminPage = () => {
 	const [editingNews, setEditingNews] = useState<any>(null);
 	const [news, setNews] = useState<NewsItem[]>([]);
 	const [newsletterNews, setNewsletterNews] = useState<NewsItem | null>(null);
+	const [newsletterChecked, setNewsletterChecked] = useState(false);
 	const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 	const [currentThumbnail, setCurrentThumbnail] = useState<string>('');
 	const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
@@ -1003,10 +1004,17 @@ const AdminPage = () => {
 		}
 	};
 
+	// Each time the news form opens, start with the newsletter box unticked
+	useEffect(() => {
+		if (showNewsModal) setNewsletterChecked(false);
+	}, [showNewsModal]);
+
 	const handleSaveNews = async (e: React.FormEvent) => {
 		e.preventDefault();
 		const form = e.target as HTMLFormElement;
 		const formData = new FormData(form);
+		const sendAsNewsletter = formData.get('send_newsletter') === 'true';
+		const alreadyPublished = editingNews?.status === 'published';
 
 		const newsData = {
 			title: formData.get('title') as string,
@@ -1015,15 +1023,17 @@ const AdminPage = () => {
 			author_name: formData.get('author_name') as string,
 			thumbnail_url: currentThumbnail || editingNews?.thumbnail_url || '',
 			is_important: formData.get('important') === 'true',
-			status: 'published' as const,
+			// A newsletter stays a draft until it's sent from the preview
+			status:
+				sendAsNewsletter && !alreadyPublished
+					? ('draft' as const)
+					: ('published' as const),
 			tags:
 				(formData.get('tags') as string)
 					?.split(',')
 					.map((tag) => tag.trim())
 					.filter((tag) => tag) || [],
 		};
-
-		const sendAsNewsletter = formData.get('send_newsletter') === 'true';
 
 		try {
 			let saved: NewsItem;
@@ -1671,6 +1681,11 @@ const AdminPage = () => {
 													{item.is_important && (
 														<span className='px-1 py-0.5 bg-red-100 text-red-600 text-xs rounded'>
 															Important
+														</span>
+													)}
+													{item.status === 'draft' && (
+														<span className='px-1 py-0.5 bg-amber-100 text-amber-800 text-xs rounded'>
+															Draft
 														</span>
 													)}
 													{item.newsletter_sent_at && (
@@ -2669,14 +2684,17 @@ const AdminPage = () => {
 													name='send_newsletter'
 													id='send_newsletter'
 													value='true'
+													checked={newsletterChecked}
+													onChange={(e) => setNewsletterChecked(e.target.checked)}
 													className='rounded text-red-500 focus:ring-red-500'
 												/>
 												<label
 													htmlFor='send_newsletter'
 													className='text-sm text-gray-700'
 												>
-													Send as newsletter to all members (you'll see a
-													preview first)
+													{editingNews?.status === 'published'
+														? 'Email this to all members (preview first)'
+														: "Send as newsletter: saves as a draft and shows the email. Nothing is published or sent until you confirm."}
 												</label>
 											</div>
 										)}
@@ -2697,7 +2715,11 @@ const AdminPage = () => {
 												type='submit'
 												className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors'
 											>
-												{editingNews ? 'Save Changes' : 'Add News'}
+												{newsletterChecked && editingNews?.status !== 'published'
+													? 'Save draft & preview email'
+													: editingNews
+													? 'Save Changes'
+													: 'Add News'}
 											</button>
 										</div>
 									</form>
@@ -2709,7 +2731,7 @@ const AdminPage = () => {
 							<NewsletterDialog
 								news={newsletterNews}
 								onClose={() => setNewsletterNews(null)}
-								onSent={async () => setNews(await newsService.getAllAdminNews())}
+								onChanged={async () => setNews(await newsService.getAllAdminNews())}
 							/>
 						)}
 

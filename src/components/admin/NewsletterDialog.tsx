@@ -5,13 +5,14 @@ import newsService, { NewsItem } from '../../services/newsService';
 interface NewsletterDialogProps {
   news: NewsItem;
   onClose: () => void;
-  onSent: () => void;
+  // Called after the article is published or emailed, to refresh the list
+  onChanged: () => void;
 }
 
 const errorMessage = (error: unknown, fallback: string) =>
   (error as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback;
 
-const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSent }) => {
+const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onChanged }) => {
   const [previewHtml, setPreviewHtml] = useState('');
   const [audience, setAudience] = useState<{ count: number; email_configured: boolean } | null>(null);
   const [testEmail, setTestEmail] = useState('admin@jingwupai.org');
@@ -21,8 +22,29 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSe
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [justSent, setJustSent] = useState(false);
+  const [published, setPublished] = useState(news.status === 'published');
+  const [publishing, setPublishing] = useState(false);
 
   const alreadySent = Boolean(news.newsletter_sent_at) || justSent;
+
+  const publish = async () => {
+    await newsService.updateNewsStatus(news.id, 'published');
+    setPublished(true);
+    onChanged();
+  };
+
+  const handlePublishOnly = async () => {
+    setPublishing(true);
+    setNotice(null);
+    try {
+      await publish();
+      setNotice({ type: 'success', text: 'Published to the site. No email was sent.' });
+    } catch (error) {
+      setNotice({ type: 'error', text: errorMessage(error, 'Failed to publish.') });
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   useEffect(() => {
     newsService
@@ -48,9 +70,19 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSe
     }
   };
 
+  // Drafts are published at the same moment they're emailed
   const handleSendAll = async () => {
     setSending(true);
     setNotice(null);
+    try {
+      if (!published) {
+        await publish();
+      }
+    } catch (error) {
+      setNotice({ type: 'error', text: errorMessage(error, 'Failed to publish.') });
+      setSending(false);
+      return;
+    }
     try {
       const result = await newsService.sendNewsletter(news.id);
       setNotice({
@@ -59,9 +91,15 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSe
       });
       setConfirming(false);
       setJustSent(true);
-      onSent();
+      onChanged();
     } catch (error) {
-      setNotice({ type: 'error', text: errorMessage(error, 'Failed to send newsletter.') });
+      setNotice({
+        type: 'error',
+        text: `${published ? '' : 'Published, but the email was not sent: '}${errorMessage(
+          error,
+          'Failed to send newsletter.'
+        )}`,
+      });
     } finally {
       setSending(false);
     }
@@ -79,6 +117,21 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSe
             <X className='w-5 h-5' />
           </button>
         </div>
+
+        {!published && (
+          <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2 bg-amber-50 border-b border-amber-100 text-sm text-amber-800'>
+            <span>
+              <strong>Draft:</strong> not on the site yet. It's published when you send it.
+            </span>
+            <button
+              onClick={handlePublishOnly}
+              disabled={publishing || sending}
+              className='self-start sm:self-auto px-3 py-1 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50'
+            >
+              {publishing ? 'Publishing…' : 'Publish without emailing'}
+            </button>
+          </div>
+        )}
 
         <div className='flex-1 overflow-hidden bg-gray-100 min-h-[300px]'>
           {previewHtml ? (
@@ -162,16 +215,18 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onSe
                     disabled={sending}
                     className='px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50'
                   >
-                    {sending ? 'Starting…' : `Yes, email ${audience?.count ?? ''} members`}
+                    {sending
+                      ? 'Starting…'
+                      : `Yes, ${published ? '' : 'publish and '}email ${audience?.count ?? ''} members`}
                   </button>
                 </div>
               ) : (
                 <button
                   onClick={() => setConfirming(true)}
-                  disabled={!audience?.email_configured || news.status !== 'published'}
+                  disabled={!audience?.email_configured || publishing}
                   className='px-4 py-2 text-sm bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50'
                 >
-                  Send to all members
+                  {published ? 'Send to all members' : 'Publish & send to all members'}
                 </button>
               ))}
           </div>
