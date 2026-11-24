@@ -296,7 +296,9 @@ const StudentList = ({
 					transition={{ duration: 0.3 }}
 				>
 					<h3 className='font-medium'>{student.name}</h3>
-					<p className='text-sm text-gray-500'>{student.email}</p>
+					{student.email && (
+						<p className='text-sm text-gray-500'>{student.email}</p>
+					)}
 				</motion.div>
 			);
 		}
