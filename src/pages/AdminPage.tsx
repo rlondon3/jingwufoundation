@@ -60,6 +60,7 @@ import { useReviews } from '../contexts/ReviewContext';
 import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
 import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
+import ShopPurchases from '../components/admin/ShopPurchases';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1671,6 +1672,8 @@ const AdminPage = () => {
 							<BookingManagement />
 							<ClassManagement />
 						</div>
+
+						<ShopPurchases />
 
 						{/* Three Column Layout */}
 						<div className='grid grid-cols-3 gap-6 mb-8'>

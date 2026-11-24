@@ -14,8 +14,7 @@ import {
 	Share2,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
-import stripeService from '../services/stripeService';
-import paypalService from '../services/paypalService';
+import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 import { useToast } from '../contexts/ToastContext';
 
 const ShopResourcePage: React.FC = () => {
@@ -25,6 +24,7 @@ const ShopResourcePage: React.FC = () => {
 	const [resource, setResource] = useState<Resource | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [checkoutMethod, setCheckoutMethod] = useState<'stripe' | 'paypal' | null>(null);
 
 	useEffect(() => {
 		const fetchResource = async () => {
@@ -55,19 +55,10 @@ const ShopResourcePage: React.FC = () => {
 		fetchResource();
 	}, [id]);
 
-	const handlePurchase = async (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
+	// Ask for their email first; the dialog starts checkout
+	const handlePurchase = (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		if (!resource || !resource.price) return;
-
-		try {
-			if (paymentMethod === 'paypal') {
-				await paypalService.purchaseResourcePublic(resource.id, resource.price);
-			} else {
-				await stripeService.purchaseResourcePublic(resource.id, resource.price);
-			}
-		} catch (error) {
-			console.error(`Failed to purchase resource via ${paymentMethod}:`, error);
-			showToast(`Failed to initiate ${paymentMethod.toUpperCase()} purchase. Please try again.`, 'error');
-		}
+		setCheckoutMethod(paymentMethod);
 	};
 
 	const getResourceIcon = (type: string) => {
@@ -355,6 +346,13 @@ const ShopResourcePage: React.FC = () => {
 					</motion.div>
 				</div>
 			</div>
+			{checkoutMethod && (
+				<ShopEmailDialog
+					resource={resource}
+					method={checkoutMethod}
+					onClose={() => setCheckoutMethod(null)}
+				/>
+			)}
 		</>
 	);
 };

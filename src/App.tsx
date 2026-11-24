@@ -21,6 +21,7 @@ import StudentResourcesPage from './pages/resources/StudentResourcesPage';
 import MessagesPage from './pages/MessagesPage';
 import SettingsPage from './pages/SettingsPage';
 import SifuNotesPage from './pages/SifuNotesPage';
+import { AI_SIFU_ENABLED } from './constants/features';
 import SupportPage from './pages/SupportPage';
 import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
@@ -246,7 +247,9 @@ function App() {
 									/>
 									<Route
 										path='sifu-notes'
-										element={<SifuNotesPage />}
+										element={
+											AI_SIFU_ENABLED ? <SifuNotesPage /> : <Navigate to='/app' replace />
+										}
 									/>
 									<Route
 										path='support'

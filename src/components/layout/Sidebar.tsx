@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
+import { AI_SIFU_ENABLED } from '../../constants/features';
 
 interface SidebarProps {
 	user: any;
@@ -97,38 +98,40 @@ const Sidebar = ({
 					active={location.pathname === '/app/resources'}
 					isCollapsed={isCollapsed}
 				/>
-				<NavItem
-					to='/app/sifu-notes'
-					icon={<Bot />}
-					label="Sifu's Notes"
-					active={location.pathname === '/app/sifu-notes'}
-					badge={sifuNotesUnreadCount > 0 ? sifuNotesUnreadCount : undefined}
-					isCollapsed={isCollapsed}
-					onClick={async () => {
-						// Mark all Sifu notes as read when sidebar is clicked
-						if (sifuNotesUnreadCount > 0) {
-							try {
-								const token = localStorage.getItem('authToken');
-								if (token) {
-									await fetch(
-										`${import.meta.env.VITE_API_BASE_URL}/users/${user?.id}/sifu-notes/mark-all-read`,
-										{
-											method: 'PUT',
-											headers: {
-												'Authorization': `Bearer ${token}`,
-												'Content-Type': 'application/json',
-											},
-										}
-									);
-									// Refresh badge after marking as read
-									await refreshSifuNotesBadge();
+				{AI_SIFU_ENABLED && (
+					<NavItem
+						to='/app/sifu-notes'
+						icon={<Bot />}
+						label="Sifu's Notes"
+						active={location.pathname === '/app/sifu-notes'}
+						badge={sifuNotesUnreadCount > 0 ? sifuNotesUnreadCount : undefined}
+						isCollapsed={isCollapsed}
+						onClick={async () => {
+							// Mark all Sifu notes as read when sidebar is clicked
+							if (sifuNotesUnreadCount > 0) {
+								try {
+									const token = localStorage.getItem('authToken');
+									if (token) {
+										await fetch(
+											`${import.meta.env.VITE_API_BASE_URL}/users/${user?.id}/sifu-notes/mark-all-read`,
+											{
+												method: 'PUT',
+												headers: {
+													'Authorization': `Bearer ${token}`,
+													'Content-Type': 'application/json',
+												},
+											}
+										);
+										// Refresh badge after marking as read
+										await refreshSifuNotesBadge();
+									}
+								} catch (error) {
+									console.error('Failed to mark Sifu notes as read:', error);
 								}
-							} catch (error) {
-								console.error('Failed to mark Sifu notes as read:', error);
 							}
-						}
-					}}
-				/>
+						}}
+					/>
+				)}
 				{user?.isAdmin && (
 					<NavItem
 						to='/app/admin/blog'

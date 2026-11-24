@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { AI_SIFU_ENABLED } from '../constants/features';
 
 interface BadgeContextType {
   sifuNotesUnreadCount: number;
@@ -13,7 +14,7 @@ export const BadgeProvider = ({ children }: { children: React.ReactNode }) => {
   const [sifuNotesUnreadCount, setSifuNotesUnreadCount] = useState(0);
 
   const refreshSifuNotesBadge = async () => {
-    if (!user?.id) return;
+    if (!AI_SIFU_ENABLED || !user?.id) return;
     
     try {
       const token = localStorage.getItem('authToken');

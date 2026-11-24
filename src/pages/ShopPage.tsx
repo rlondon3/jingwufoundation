@@ -13,9 +13,7 @@ import {
 	CreditCard,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
-import stripeService from '../services/stripeService';
-import paypalService from '../services/paypalService';
-import { useToast } from '../contexts/ToastContext';
+import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 
 const shopBanner =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1754526467/raychan-QtHYdJsBRFU-unsplash_vumdfa.jpg';
@@ -24,9 +22,8 @@ const ShopPage: React.FC = () => {
 	const [resources, setResources] = useState<Resource[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [purchasingResource, setPurchasingResource] = useState<{resourceId: number, method: string} | null>(null);
+	const [checkout, setCheckout] = useState<{ resource: Resource; method: 'stripe' | 'paypal' } | null>(null);
 	const navigate = useNavigate();
-	const { showToast } = useToast();
 
 	useEffect(() => {
 		const fetchPaidResources = async () => {
@@ -50,27 +47,11 @@ const ShopPage: React.FC = () => {
 		fetchPaidResources();
 	}, []);
 
-	const handlePurchase = async (e: React.MouseEvent, resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
+	// Ask for their email first; the dialog starts checkout
+	const handlePurchase = (e: React.MouseEvent, resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
 		e.stopPropagation(); // Prevent card click navigation
 		if (!resource.price) return;
-
-		// Set loading state for this resource and payment method
-		setPurchasingResource({ resourceId: resource.id, method: paymentMethod });
-
-		try {
-			if (paymentMethod === 'paypal') {
-				await paypalService.purchaseResourcePublic(resource.id, resource.price);
-			} else {
-				// Use public purchase method for shop (no auth required)
-				await stripeService.purchaseResourcePublic(resource.id, resource.price);
-			}
-		} catch (error) {
-			console.error(`Failed to purchase resource via ${paymentMethod}:`, error);
-			showToast(`Failed to initiate ${paymentMethod.toUpperCase()} purchase. Please try again.`, 'error');
-		} finally {
-			// Clear loading state
-			setPurchasingResource(null);
-		}
+		setCheckout({ resource, method: paymentMethod });
 	};
 
 	const handleCardClick = (resource: Resource) => {
@@ -247,40 +228,20 @@ const ShopPage: React.FC = () => {
 											<div className='grid grid-cols-2 gap-2'>
 												<button
 													onClick={(e) => handlePurchase(e, resource, 'stripe')}
-													disabled={purchasingResource !== null}
 													className='flex items-center justify-center px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
 												>
-													{purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
-														<>
-															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
-															Purchasing...
-														</>
-													) : (
-														<>
-															<CreditCard className='w-4 h-4 mr-1' />
-															Pay with Card
-														</>
-													)}
+													<CreditCard className='w-4 h-4 mr-1' />
+													Pay with Card
 												</button>
 												
 												<button
 													onClick={(e) => handlePurchase(e, resource, 'paypal')}
-													disabled={purchasingResource !== null}
 													className='flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm'
 												>
-													{purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
-														<>
-															<div className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full mr-1"></div>
-															Purchasing...
-														</>
-													) : (
-														<>
-															<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
-																<span className='text-blue-600 font-bold text-xs'>PP</span>
-															</div>
-															Pay with PayPal
-														</>
-													)}
+													<div className='w-4 h-4 bg-white rounded mr-1 flex items-center justify-center'>
+														<span className='text-blue-600 font-bold text-xs'>PP</span>
+													</div>
+													Pay with PayPal
 												</button>
 											</div>
 										</div>
@@ -340,6 +301,13 @@ const ShopPage: React.FC = () => {
 					</div>
 				</motion.div>
 			</div>
+			{checkout && (
+				<ShopEmailDialog
+					resource={checkout.resource}
+					method={checkout.method}
+					onClose={() => setCheckout(null)}
+				/>
+			)}
 		</div>
 	);
 };

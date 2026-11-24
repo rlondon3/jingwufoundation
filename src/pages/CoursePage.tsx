@@ -16,6 +16,7 @@ import CourseCompletionModal from '../components/course/CourseCompletionModal';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import AiSifu from '../components/ai/AiSifu';
+import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import BookQAModal from '../components/modals/BookQAModal';
 import type { Lesson } from '../types';
@@ -1179,7 +1180,8 @@ const CoursePage = () => {
 			)}
 
 			{/* AI Sifu - Course-specific guidance */}
-			{user &&
+			{AI_SIFU_ENABLED &&
+				user &&
 				!user.isAdmin &&
 				isEnrolled &&
 				course.isPublished &&

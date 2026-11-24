@@ -64,7 +64,6 @@ const StudentPage = () => {
 	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
 	const announcements = [
 		'Be sure to check out resources for supplementary materials such as manuals, videos, and articles.',
-		'AI Sifu is available in each course. Click the widget and let AI Sifu answer your questions.',
 		'Enroll in a class today, and start your practice!',
 	];
 	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
