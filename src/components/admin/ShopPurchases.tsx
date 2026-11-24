@@ -44,8 +44,9 @@ const ShopPurchases: React.FC = () => {
 	useEffect(() => {
 		Promise.all([loadPurchases(), resourceService.getAdminResources()])
 			.then(([, allResources]) =>
-				// Videos and audio have no text to turn into a PDF
-				setResources(allResources.filter((r) => r.type !== 'video' && r.type !== 'audio'))
+				// Ebooks and articles; imported 'pdf' resources were AI Sifu's
+				// knowledge base, and videos/audio have no text to turn into a PDF
+				setResources(allResources.filter((r) => r.type === 'manual' || r.type === 'blog'))
 			)
 			.catch(() => showToast('Failed to load shop purchases', 'error'))
 			.finally(() => setLoading(false));
