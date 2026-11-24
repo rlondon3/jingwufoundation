@@ -14,6 +14,7 @@ import {
 	UserPlus,
 	Copy,
 	Star,
+	MailMinus,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
@@ -53,6 +54,7 @@ interface Student {
 	termsAccepted?: boolean;
 	is_active?: boolean;
 	deletion_requested?: boolean;
+	newsletter_unsubscribed_at?: string | null;
 	created_at?: string;
 	signup_date?: string;
 }
@@ -568,6 +570,17 @@ const StudentList = ({
 											>
 												<UserX className="w-3 h-3" />
 												<span>Not Enrolled</span>
+											</motion.div>
+										)}
+										{/* Unsubscribed from news emails - Only visible to admins */}
+										{isAdminView && student.newsletter_unsubscribed_at && (
+											<motion.div
+												className="flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 rounded-full text-xs font-medium"
+												title={`Unsubscribed from news emails on ${new Date(student.newsletter_unsubscribed_at).toLocaleDateString()}`}
+												whileHover={{ scale: 1.05 }}
+											>
+												<MailMinus className="w-3 h-3" />
+												<span>Unsubscribed</span>
 											</motion.div>
 										)}
 									</div>
