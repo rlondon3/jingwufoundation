@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play, ExternalLink } from 'lucide-react';
+import { Clock, Users, Star, CheckCircle, Play, ExternalLink, Quote } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
-import guidedFeedbackService from '../services/guidedFeedbackService';
+import guidedFeedbackService, {
+	DEFAULT_FEATURED_HEADING,
+	type FeaturedFeedback,
+} from '../services/guidedFeedbackService';
 import resourceService from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
@@ -46,6 +49,15 @@ const CoursePage = () => {
 	const [allLessons, setAllLessons] = useState<Lesson[]>([]);
 	const [isEnrolled, setIsEnrolled] = useState<boolean>(false);
 	const [checkingEnrollment, setCheckingEnrollment] = useState<boolean>(true);
+	const [featuredFeedback, setFeaturedFeedback] = useState<FeaturedFeedback | null>(null);
+
+	useEffect(() => {
+		if (!courseId) return;
+		guidedFeedbackService
+			.getFeaturedFeedback(parseInt(courseId))
+			.then(setFeaturedFeedback)
+			.catch(() => setFeaturedFeedback(null));
+	}, [courseId]);
 	const [userRating, setUserRating] = useState<number>(0);
 	const [overallRating, setOverallRating] = useState<RatingSummary | null>(
 		null
@@ -660,6 +672,11 @@ const CoursePage = () => {
 	// Use the actual authenticated user instead of a hardcoded one
 	const isCompleted = user?.completedCourses?.includes(course.id);
 	const isAdmin = user?.isAdmin || false;
+	// Student quotes are for people deciding whether to enroll; admins see them to preview
+	const showFeaturedFeedback =
+		!checkingEnrollment &&
+		(!isEnrolled || isAdmin) &&
+		(featuredFeedback?.questions.length ?? 0) > 0;
 	const hasModules = course.modules && course.modules.length > 0;
 	const totalLessons = hasModules
 		? course.modules.reduce(
@@ -962,6 +979,44 @@ const CoursePage = () => {
 								</div>
 							)}
 						</div>
+
+						{showFeaturedFeedback && featuredFeedback && (
+							<div className='mt-10 pt-8 border-t border-gray-200'>
+								<h2 className='text-xl font-semibold mb-6'>
+									{featuredFeedback.heading || DEFAULT_FEATURED_HEADING}
+								</h2>
+								{isAdmin && isEnrolled && (
+									<p className='mb-4 text-sm text-gray-500'>
+										Admin preview: students who haven't enrolled see this section.
+									</p>
+								)}
+								<div className='space-y-8'>
+									{featuredFeedback.questions.map((question) => (
+										<div key={question.question_id}>
+											<h3 className='text-sm font-medium text-gray-500 italic mb-3'>
+												{question.question_text}
+											</h3>
+											<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+												{question.responses.map((response) => (
+													<figure
+														key={response.id}
+														className='p-5 bg-primary-50 border border-primary-100 rounded-lg'
+													>
+														<Quote className='w-5 h-5 text-primary-400 mb-2' />
+														<blockquote className='text-gray-800 leading-relaxed whitespace-pre-line'>
+															{response.text}
+														</blockquote>
+														<figcaption className='mt-3 text-sm text-primary-700 font-medium'>
+															— {response.name}
+														</figcaption>
+													</figure>
+												))}
+											</div>
+										</div>
+									))}
+								</div>
+							</div>
+						)}
 					</div>
 				</div>
 			</div>

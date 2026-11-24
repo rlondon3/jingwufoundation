@@ -12,7 +12,8 @@ import {
 	MessageSquare,
 	Clock,
 	Lock,
-	Unlock
+	Unlock,
+	Quote
 } from 'lucide-react';
 import guidedFeedbackService, {
 	GuidedFeedbackQuestion,
@@ -20,6 +21,7 @@ import guidedFeedbackService, {
 	FeedbackAnalytics
 } from '../../services/guidedFeedbackService';
 import { useToast } from '../../contexts/ToastContext';
+import FeaturedFeedbackPicker from './FeaturedFeedbackPicker';
 
 interface GuidedFeedbackManagerProps {
 	courseId: number;
@@ -27,7 +29,7 @@ interface GuidedFeedbackManagerProps {
 	onClose: () => void;
 }
 
-type TabType = 'questions' | 'triggers' | 'analytics';
+type TabType = 'questions' | 'triggers' | 'analytics' | 'quotes';
 
 const GuidedFeedbackManager: React.FC<GuidedFeedbackManagerProps> = ({
 	courseId,
@@ -246,11 +248,12 @@ const GuidedFeedbackManager: React.FC<GuidedFeedbackManagerProps> = ({
 
 				{/* Tabs */}
 				<div className="px-6 border-b border-gray-200">
-					<nav className="flex space-x-8">
+					<nav className="flex space-x-8 overflow-x-auto">
 						{([
 							{ key: 'questions', label: 'Questions', icon: MessageSquare },
 							{ key: 'triggers', label: 'Triggers', icon: Clock },
-							{ key: 'analytics', label: 'Analytics', icon: BarChart3 }
+							{ key: 'analytics', label: 'Analytics', icon: BarChart3 },
+							{ key: 'quotes', label: 'Course Page Quotes', icon: Quote }
 						] as const).map(({ key, label, icon: Icon }) => (
 							<button
 								key={key}
@@ -628,6 +631,9 @@ const GuidedFeedbackManager: React.FC<GuidedFeedbackManagerProps> = ({
 							</AnimatePresence>
 						</div>
 					)}
+
+					{/* Course Page Quotes Tab (loads its own data) */}
+					{activeTab === 'quotes' && <FeaturedFeedbackPicker courseId={courseId} />}
 
 					{/* Analytics Tab */}
 					{activeTab === 'analytics' && (

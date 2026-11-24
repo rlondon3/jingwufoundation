@@ -57,6 +57,28 @@ export interface FeedbackAnalytics {
 	text_responses?: string[];
 }
 
+export interface FeedbackTextResponse {
+	id: number;
+	question_id: number;
+	question_text: string;
+	question_is_active: boolean;
+	response_text: string;
+	is_featured: boolean;
+	created_at: string;
+	user_name: string;
+}
+
+export interface FeaturedFeedback {
+	heading: string | null;
+	questions: {
+		question_id: number;
+		question_text: string;
+		responses: { id: number; text: string; name: string }[];
+	}[];
+}
+
+export const DEFAULT_FEATURED_HEADING = 'What students have said about this course';
+
 class GuidedFeedbackService {
 	// ========================
 	// STUDENT FEEDBACK METHODS
@@ -362,6 +384,27 @@ class GuidedFeedbackService {
 	/**
 	 * Get response analytics for course (admin)
 	 */
+	// Course page quotes
+	async getCourseTextResponses(courseId: number): Promise<FeedbackTextResponse[]> {
+		const response = await api.get(`/admin/courses/${courseId}/feedback/responses`);
+		return response.data;
+	}
+
+	async setResponseFeatured(responseId: number, isFeatured: boolean): Promise<void> {
+		await api.put(`/admin/feedback/responses/${responseId}/featured`, {
+			is_featured: isFeatured,
+		});
+	}
+
+	async setFeaturedHeading(courseId: number, heading: string): Promise<void> {
+		await api.put(`/admin/courses/${courseId}/feedback/featured-heading`, { heading });
+	}
+
+	async getFeaturedFeedback(courseId: number): Promise<FeaturedFeedback> {
+		const response = await api.get(`/courses/${courseId}/featured-feedback`);
+		return response.data;
+	}
+
 	async getCourseResponseAnalytics(courseId: number): Promise<FeedbackAnalytics[]> {
 		try {
 			const response = await api.get(`/admin/courses/${courseId}/feedback/analytics`);
