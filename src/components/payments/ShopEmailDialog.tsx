@@ -19,6 +19,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onClose }) => {
 	const { showToast } = useToast();
 	const [email, setEmail] = useState('');
+	const [newsletterOptIn, setNewsletterOptIn] = useState(true);
 	const [submitting, setSubmitting] = useState(false);
 	const isValid = EMAIL_PATTERN.test(email.trim());
 
@@ -28,9 +29,19 @@ const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onC
 		setSubmitting(true);
 		try {
 			if (method === 'paypal') {
-				await paypalService.purchaseResourcePublic(resource.id, resource.price, email.trim());
+				await paypalService.purchaseResourcePublic(
+					resource.id,
+					resource.price,
+					email.trim(),
+					newsletterOptIn
+				);
 			} else {
-				await stripeService.purchaseResourcePublic(resource.id, resource.price, email.trim());
+				await stripeService.purchaseResourcePublic(
+					resource.id,
+					resource.price,
+					email.trim(),
+					newsletterOptIn
+				);
 			}
 			// The page redirects to checkout; stay in the submitting state until it does
 		} catch (error) {
@@ -85,6 +96,18 @@ const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onC
 						className='w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 					/>
 				</div>
+
+				<label className='mt-4 flex items-start gap-2 text-sm text-gray-700 cursor-pointer'>
+					<input
+						type='checkbox'
+						checked={newsletterOptIn}
+						onChange={(e) => setNewsletterOptIn(e.target.checked)}
+						className='mt-0.5 rounded text-primary-600 focus:ring-primary-500'
+					/>
+					<span>
+						Email me when new books and courses are released. You can unsubscribe any time.
+					</span>
+				</label>
 
 				<div className='mt-4 rounded-lg bg-primary-50 border border-primary-200 p-3 text-sm text-gray-700'>
 					Your download starts automatically after payment, so please save it then. We'll

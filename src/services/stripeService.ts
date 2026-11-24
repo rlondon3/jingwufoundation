@@ -273,13 +273,19 @@ class StripeService {
   }
 
   // Public purchase method for shop (no auth required)
-  async purchaseResourcePublic(resourceId: number, resourcePrice: number, buyerEmail: string): Promise<void> {
+  async purchaseResourcePublic(
+    resourceId: number,
+    resourcePrice: number,
+    buyerEmail: string,
+    newsletterOptIn: boolean
+  ): Promise<void> {
     try {
       const baseUrl = window.location.origin;
       const checkoutData = {
         resource_id: resourceId,
         resource_price: resourcePrice,
         buyer_email: buyerEmail,
+        newsletter_opt_in: newsletterOptIn,
         success_url: `${baseUrl}/download-success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/shop`,
         mode: 'payment'

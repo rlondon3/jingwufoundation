@@ -87,7 +87,7 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
       const result = await newsService.sendNewsletter(news.id);
       setNotice({
         type: 'success',
-        text: `Sending to ${result.recipient_count} members. This continues in the background, so you can close this window.`,
+        text: `Sending to ${result.recipient_count} subscribers. This continues in the background, so you can close this window.`,
       });
       setConfirming(false);
       setJustSent(true);
@@ -193,11 +193,11 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
               {justSent
                 ? ' '
                 : alreadySent
-                ? `Already emailed to ${news.newsletter_recipient_count ?? 'all'} members on ${new Date(
+                ? `Already emailed to ${news.newsletter_recipient_count ?? 'all'} subscribers on ${new Date(
                     news.newsletter_sent_at as string
                   ).toLocaleDateString()}.`
                 : audience
-                ? `${audience.count} members will receive this.`
+                ? `${audience.count} subscribers will receive this (${audience.members} members, ${audience.buyers} shop buyers).`
                 : ' '}
             </p>
             {!alreadySent &&
@@ -217,7 +217,7 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
                   >
                     {sending
                       ? 'Starting…'
-                      : `Yes, ${published ? '' : 'publish and '}email ${audience?.count ?? ''} members`}
+                      : `Yes, ${published ? '' : 'publish and '}email ${audience?.count ?? ''} subscribers`}
                   </button>
                 </div>
               ) : (
@@ -226,7 +226,7 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
                   disabled={!audience?.email_configured || publishing}
                   className='px-4 py-2 text-sm bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors disabled:opacity-50'
                 >
-                  {published ? 'Send to all members' : 'Publish & send to all members'}
+                  {published ? 'Send to all subscribers' : 'Publish & send to all subscribers'}
                 </button>
               ))}
           </div>

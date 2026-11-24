@@ -184,12 +184,18 @@ class PayPalService {
   }
 
   // Public purchase method for shop (no auth required)
-  async purchaseResourcePublic(resourceId: number, resourcePrice: number, buyerEmail: string): Promise<void> {
+  async purchaseResourcePublic(
+    resourceId: number,
+    resourcePrice: number,
+    buyerEmail: string,
+    newsletterOptIn: boolean
+  ): Promise<void> {
     try {
       const checkoutData = {
         resource_id: resourceId,
         resource_price: resourcePrice,
         buyer_email: buyerEmail,
+        newsletter_opt_in: newsletterOptIn,
       };
 
       // Use the public shop checkout endpoint

@@ -1715,7 +1715,7 @@ const AdminPage = () => {
 														className='text-gray-400 hover:text-secondary-500 transition-colors'
 														title={
 															item.newsletter_sent_at
-																? 'Already emailed to members'
+																? 'Already emailed to subscribers'
 																: 'Send as newsletter'
 														}
 													>
@@ -2733,7 +2733,7 @@ const AdminPage = () => {
 													className='text-sm text-gray-700'
 												>
 													{editingNews?.status === 'published'
-														? 'Email this to all members (preview first)'
+														? 'Email this to all subscribers (preview first)'
 														: "Send as newsletter: saves as a draft and shows the email. Nothing is published or sent until you confirm."}
 												</label>
 											</div>

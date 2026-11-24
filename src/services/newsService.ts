@@ -139,7 +139,12 @@ export const newsService = {
   },
 
   // Newsletter (admin only)
-  getNewsletterAudience: async (): Promise<{ count: number; email_configured: boolean }> => {
+  getNewsletterAudience: async (): Promise<{
+    count: number;
+    members: number;
+    buyers: number;
+    email_configured: boolean;
+  }> => {
     const response = await api.get('/admin/newsletter/audience');
     return response.data;
   },
