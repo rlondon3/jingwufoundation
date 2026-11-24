@@ -14,6 +14,8 @@ export interface NewsItem {
   publish_at?: string;
   expires_at?: string;
   view_count?: number;
+  newsletter_sent_at?: string | null;
+  newsletter_recipient_count?: number | null;
   created_at: string;
   updated_at: string;
   // Backwards compatibility aliases
@@ -132,6 +134,29 @@ export const newsService = {
       console.error('Error fetching news tags:', error);
       throw error;
     }
+  },
+
+  // Newsletter (admin only)
+  getNewsletterAudience: async (): Promise<{ count: number; email_configured: boolean }> => {
+    const response = await api.get('/admin/newsletter/audience');
+    return response.data;
+  },
+
+  getNewsletterPreview: async (id: number): Promise<string> => {
+    const response = await api.get(`/admin/news/${id}/newsletter/preview`, {
+      responseType: 'text',
+    });
+    return response.data;
+  },
+
+  sendNewsletterTest: async (id: number, email: string): Promise<{ message: string }> => {
+    const response = await api.post(`/admin/news/${id}/newsletter/test`, { email });
+    return response.data;
+  },
+
+  sendNewsletter: async (id: number): Promise<{ message: string; recipient_count: number }> => {
+    const response = await api.post(`/admin/news/${id}/newsletter/send`);
+    return response.data;
   }
 };
 

@@ -39,6 +39,7 @@ import {
 	BookOpen,
 	Database,
 	Tag,
+	Mail,
 } from 'lucide-react';
 import SortableModule from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
@@ -48,6 +49,7 @@ import courseService from '../services/courseService';
 import coursePreviewService from '../services/coursePreviewService';
 import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
+import NewsletterDialog from '../components/admin/NewsletterDialog';
 import ratingService from '../services/ratingService';
 import backupService from '../services/backupService';
 import aiSifuService from '../services/aiSifuService';
@@ -88,6 +90,7 @@ const AdminPage = () => {
 	const [showNewsModal, setShowNewsModal] = useState(false);
 	const [editingNews, setEditingNews] = useState<any>(null);
 	const [news, setNews] = useState<NewsItem[]>([]);
+	const [newsletterNews, setNewsletterNews] = useState<NewsItem | null>(null);
 	const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 	const [currentThumbnail, setCurrentThumbnail] = useState<string>('');
 	const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
@@ -1020,13 +1023,16 @@ const AdminPage = () => {
 					.filter((tag) => tag) || [],
 		};
 
+		const sendAsNewsletter = formData.get('send_newsletter') === 'true';
+
 		try {
+			let saved: NewsItem;
 			if (editingNews) {
 				// Update existing news
-				await newsService.updateNews(editingNews.id, newsData);
+				saved = await newsService.updateNews(editingNews.id, newsData);
 			} else {
 				// Create new news
-				await newsService.createNews(newsData);
+				saved = await newsService.createNews(newsData);
 			}
 
 			// Refresh news list
@@ -1036,6 +1042,11 @@ const AdminPage = () => {
 			setShowNewsModal(false);
 			setEditingNews(null);
 			setCurrentThumbnail('');
+
+			// Review the email and send a test before it goes to everyone
+			if (sendAsNewsletter) {
+				setNewsletterNews(saved);
+			}
 		} catch (error) {
 			console.error('Error saving news:', error);
 			alert('Failed to save news. Please try again.');
@@ -1662,8 +1673,26 @@ const AdminPage = () => {
 															Important
 														</span>
 													)}
+													{item.newsletter_sent_at && (
+														<span className='px-1 py-0.5 bg-green-100 text-green-700 text-xs rounded'>
+															Emailed
+															{item.newsletter_recipient_count != null &&
+																` to ${item.newsletter_recipient_count}`}
+														</span>
+													)}
 												</div>
 												<div className='flex items-center gap-1'>
+													<button
+														onClick={() => setNewsletterNews(item)}
+														className='text-gray-400 hover:text-secondary-500 transition-colors'
+														title={
+															item.newsletter_sent_at
+																? 'Already emailed to members'
+																: 'Send as newsletter'
+														}
+													>
+														<Mail className='w-3 h-3' />
+													</button>
 													<button
 														onClick={() => {
 															setEditingNews(item);
@@ -2633,6 +2662,25 @@ const AdminPage = () => {
 											</label>
 										</div>
 
+										{!editingNews?.newsletter_sent_at && (
+											<div className='flex items-center gap-2'>
+												<input
+													type='checkbox'
+													name='send_newsletter'
+													id='send_newsletter'
+													value='true'
+													className='rounded text-red-500 focus:ring-red-500'
+												/>
+												<label
+													htmlFor='send_newsletter'
+													className='text-sm text-gray-700'
+												>
+													Send as newsletter to all members (you'll see a
+													preview first)
+												</label>
+											</div>
+										)}
+
 										<div className='flex justify-end gap-2 pt-4'>
 											<button
 												type='button'
@@ -2655,6 +2703,14 @@ const AdminPage = () => {
 									</form>
 								</div>
 							</div>
+						)}
+
+						{newsletterNews && (
+							<NewsletterDialog
+								news={newsletterNews}
+								onClose={() => setNewsletterNews(null)}
+								onSent={async () => setNews(await newsService.getAllAdminNews())}
+							/>
 						)}
 
 						{selectedQuiz && (
