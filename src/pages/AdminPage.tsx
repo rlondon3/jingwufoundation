@@ -151,6 +151,9 @@ const AdminPage = () => {
 		title: '',
 		message: '',
 	});
+	// `alert` above shadows window.alert, so errors go through the page's dialog
+	const showError = (title: string, message: string) =>
+		setAlert({ isOpen: true, type: 'error', title, message });
 	const [expandedCourses, setExpandedCourses] = useState<Set<string>>(
 		new Set()
 	);
@@ -947,7 +950,8 @@ const AdminPage = () => {
 		} catch (err) {
 			console.error('Error saving course:', err);
 			// Show error message to user
-			alert(
+			showError(
+				'Course Not Saved',
 				`Failed to save course: ${
 					err instanceof Error ? err.message : 'Unknown error'
 				}`
@@ -1023,6 +1027,8 @@ const AdminPage = () => {
 			author_name: formData.get('author_name') as string,
 			thumbnail_url: currentThumbnail || editingNews?.thumbnail_url || '',
 			is_important: formData.get('important') === 'true',
+			button_text: ((formData.get('button_text') as string) || '').trim() || null,
+			button_url: ((formData.get('button_url') as string) || '').trim() || null,
 			// A newsletter stays a draft until it's sent from the preview
 			status:
 				sendAsNewsletter && !alreadyPublished
@@ -1059,7 +1065,11 @@ const AdminPage = () => {
 			}
 		} catch (error) {
 			console.error('Error saving news:', error);
-			alert('Failed to save news. Please try again.');
+			showError(
+				'News Not Saved',
+				(error as { response?: { data?: { error?: string } } })?.response?.data
+					?.error || 'Failed to save news. Please try again.'
+			);
 		}
 	};
 
@@ -1111,12 +1121,12 @@ const AdminPage = () => {
 		// Basic validation
 		if (file.size > 5 * 1024 * 1024) {
 			// 5MB limit
-			alert('Please choose an image smaller than 5MB');
+			showError('Image Too Large', 'Please choose an image smaller than 5MB');
 			return;
 		}
 
 		if (!file.type.startsWith('image/')) {
-			alert('Please choose an image file');
+			showError('Not an Image', 'Please choose an image file');
 			return;
 		}
 
@@ -1164,7 +1174,7 @@ const AdminPage = () => {
 			}, 3000);
 		} catch (error) {
 			console.error('Upload error:', error);
-			alert('Failed to upload image. Please try again.');
+			showError('Upload Failed', 'Failed to upload image. Please try again.');
 			setCurrentThumbnail('');
 		} finally {
 			setUploadingThumbnail(false);
@@ -2658,6 +2668,33 @@ const AdminPage = () => {
 												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
 												placeholder='tag1, tag2, tag3'
 											/>
+										</div>
+
+										<div>
+											<label className='block text-sm font-medium text-gray-700 mb-1'>
+												Button (optional)
+											</label>
+											<div className='flex flex-col sm:flex-row gap-2'>
+												<input
+													type='text'
+													name='button_text'
+													maxLength={60}
+													defaultValue={editingNews?.button_text || ''}
+													className='sm:w-2/5 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+													placeholder='Button text, e.g. Register now'
+												/>
+												<input
+													type='url'
+													name='button_url'
+													defaultValue={editingNews?.button_url || ''}
+													className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+													placeholder='https://jingwupai.org/classes'
+												/>
+											</div>
+											<p className='text-xs text-gray-500 mt-1'>
+												Shown in the email and on the article. Leave both blank
+												for no button.
+											</p>
 										</div>
 
 										<div className='flex items-center gap-2'>

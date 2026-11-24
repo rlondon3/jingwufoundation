@@ -143,6 +143,19 @@ const NewsPage = () => {
 							))}
 						</div>
 
+						{newsItem.button_text && newsItem.button_url && (
+							<div className="mt-6">
+								<a
+									href={newsItem.button_url}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="inline-block px-6 py-3 bg-primary-700 text-white font-semibold rounded-lg hover:bg-primary-800 transition-colors"
+								>
+									{newsItem.button_text}
+								</a>
+							</div>
+						)}
+
 						{/* Tags */}
 						{newsItem.tags && newsItem.tags.length > 0 && (
 							<div className="mt-8 pt-6 border-t border-gray-200">

@@ -15,6 +15,8 @@ export interface NewsItem {
   expires_at?: string;
   view_count?: number;
   newsletter_sent_at?: string | null;
+  button_text?: string | null;
+  button_url?: string | null;
   newsletter_recipient_count?: number | null;
   created_at: string;
   updated_at: string;
