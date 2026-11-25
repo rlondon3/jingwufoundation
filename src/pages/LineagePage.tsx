@@ -12,6 +12,7 @@ import {
 	MapPin,
 	X,
 } from 'lucide-react';
+import LineageChart from '../components/lineage/LineageChart';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const lineage2 =
@@ -495,11 +496,10 @@ const LineagePage = () => {
 											}
 										}}
 									>
-										{art.title === 'Song Style Xingyiquan' && showSongLineage
-											? 'Back'
-											: art.title === 'Chen Style Taijiquan' && showChenLineage
-											? 'Back'
-											: art.subtitle}
+										{(art.title === 'Song Style Xingyiquan' && showSongLineage) ||
+										(art.title === 'Chen Style Taijiquan' && showChenLineage)
+											? art.subtitle
+											: 'Back'}
 									</p>
 								</div>
 								{art.title === 'Song Style Xingyiquan' && showSongLineage ? (
@@ -652,21 +652,7 @@ const LineagePage = () => {
 						))}
 					</motion.div>
 
-					{/* Lineage chart */}
-					<motion.div
-						className='max-w-3xl mx-auto mt-12 bg-white rounded-lg shadow-lg p-4 sm:p-6'
-						initial='hidden'
-						whileInView='visible'
-						viewport={{ once: true, amount: 0.2 }}
-						variants={fadeInUp}
-					>
-						<img
-							src='/images/lin.svg'
-							alt='Jing Wu Pai lineage of transmission, from founder Song Shirong through Raphael Smith (5th generation) to the 6th generation'
-							className='w-full h-auto'
-							loading='lazy'
-						/>
-					</motion.div>
+					<LineageChart onSelect={setSelectedImage} />
 				</div>
 			</div>
 

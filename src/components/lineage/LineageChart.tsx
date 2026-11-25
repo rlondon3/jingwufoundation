@@ -1,0 +1,245 @@
+import React from 'react';
+import { motion, MotionConfig } from 'framer-motion';
+
+interface Ancestor {
+	name: string;
+	chineseName: string;
+	generation: string;
+	photo: string;
+	// imageData id on the Lineage page, opens that teacher's popup
+	detailId?: number;
+}
+
+const ANCESTORS: Ancestor[] = [
+	{
+		name: 'Song Shirong',
+		chineseName: '宋世荣',
+		generation: 'Founder',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/songshirong_pyl41q.jpg',
+	},
+	{
+		name: 'Song Huchen',
+		chineseName: '宋虎臣',
+		generation: '1st Generation',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241101/IMG_4577_hqzewf.jpg',
+		detailId: 1,
+	},
+	{
+		name: 'Li Xuzhou',
+		chineseName: '李旭周',
+		generation: '2nd Generation',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241104/IMG_4575_zprimk.jpg',
+		detailId: 2,
+	},
+	{
+		name: 'Xu Fanzeng',
+		chineseName: '许繁曾',
+		generation: '3rd Generation',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241102/IMG_4578_wa2gql.jpg',
+		detailId: 3,
+	},
+	{
+		name: 'Li Yujie',
+		chineseName: '李雨洁',
+		generation: '4th Generation',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp',
+	},
+	{
+		name: 'Raphael Smith',
+		chineseName: '史乐飞',
+		generation: '5th Generation',
+		photo:
+			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg',
+	},
+];
+
+const SIXTH_GENERATION: { name: string; chineseName?: string }[] = [
+	{ name: 'Paul Holcomb' },
+	{ name: 'Li Xiangyuan', chineseName: '李翔远' },
+	{ name: 'John A. Heilbron' },
+	{ name: 'Gene K. Fong' },
+	{ name: 'Richard Hicks Jr.' },
+	{ name: 'Steven W. Kregger' },
+	{ name: 'Kwong Shuet Yiu' },
+];
+
+const fadeInUp = {
+	hidden: { opacity: 0, y: 20 },
+	visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+};
+
+// Each generation draws its line down from the one above, then appears
+const generation = {
+	hidden: {},
+	visible: { transition: { staggerChildren: 0.25 } },
+};
+
+const drawDown = {
+	hidden: { scaleY: 0 },
+	visible: { scaleY: 1, transition: { duration: 0.3, ease: 'easeOut' } },
+};
+
+const drawAcross = {
+	hidden: { scaleX: 0 },
+	visible: { scaleX: 1, transition: { duration: 0.5, ease: 'easeOut' } },
+};
+
+const appear = {
+	hidden: { opacity: 0, y: 16 },
+	visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+};
+
+const sixthGeneration = {
+	hidden: {},
+	visible: { transition: { staggerChildren: 0.08, delayChildren: 0.3 } },
+};
+
+const Connector = () => (
+	<motion.div
+		className='w-px h-6 bg-secondary-300 mx-auto origin-top'
+		variants={drawDown}
+	/>
+);
+
+// Starts each part of the chart as it scrolls into view
+const inView = {
+	initial: 'hidden',
+	whileInView: 'visible',
+	viewport: { once: true, amount: 0.8 },
+} as const;
+
+interface LineageChartProps {
+	onSelect: (detailId: number) => void;
+}
+
+/**
+ * Song Style Xingyiquan line of transmission, founder to 6th generation.
+ */
+const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
+	<MotionConfig reducedMotion='user'>
+		<motion.div
+			className='max-w-5xl mx-auto mt-12 bg-white rounded-lg shadow-lg px-4 py-8 sm:px-8'
+			initial='hidden'
+			whileInView='visible'
+			viewport={{ once: true, amount: 0.05 }}
+			variants={fadeInUp}
+		>
+			<div className='text-center mb-8'>
+				<p className='text-xs tracking-[0.3em] uppercase text-gray-500'>
+					Jing Wu Pai
+				</p>
+				<h3 className='text-2xl md:text-3xl font-semibold text-gray-900 mt-1'>
+					Lineage of Transmission
+				</h3>
+				<p className='text-secondary-600 text-sm mt-1'>Song Style Xingyiquan</p>
+				<div className='w-12 h-0.5 bg-secondary-500 mx-auto mt-3' />
+			</div>
+
+			{/* Founder to 5th generation */}
+			<div className='max-w-sm mx-auto'>
+				{ANCESTORS.map((a, i) => {
+					const isCurrent = i === ANCESTORS.length - 1;
+					const content = (
+						<>
+							<img
+								src={a.photo}
+								alt={a.name}
+								loading='lazy'
+								className={`w-14 h-14 rounded-full object-cover shrink-0 border-2 ${
+									isCurrent ? 'border-secondary-500' : 'border-secondary-200'
+								}`}
+							/>
+							<div className='text-left min-w-0'>
+								<p className='font-semibold text-gray-900 leading-tight'>
+									{a.name}
+								</p>
+								<p className='font-chinese text-lg text-gray-700 leading-tight'>
+									{a.chineseName}
+								</p>
+								<p className='text-xs uppercase tracking-wide text-secondary-600'>
+									{a.generation}
+								</p>
+							</div>
+						</>
+					);
+					const boxClass = `w-full flex items-center gap-4 p-3 rounded-lg border bg-white ${
+						isCurrent ? 'border-secondary-500 shadow-md' : 'border-gray-200'
+					}`;
+					return (
+						<motion.div key={a.name} variants={generation} {...inView}>
+							{i > 0 && <Connector />}
+							{a.detailId ? (
+								<motion.button
+									type='button'
+									variants={appear}
+									onClick={() => onSelect(a.detailId!)}
+									className={`${boxClass} hover:border-secondary-500 hover:shadow-md transition-[border-color,box-shadow] duration-300`}
+								>
+									{content}
+								</motion.button>
+							) : (
+								<motion.div variants={appear} className={boxClass}>
+									{content}
+								</motion.div>
+							)}
+						</motion.div>
+					);
+				})}
+			</div>
+
+			{/* 6th generation */}
+			<motion.div
+				variants={generation}
+				{...inView}
+				viewport={{ once: true, amount: 0.3 }}
+			>
+				<div className='max-w-sm mx-auto'>
+					<Connector />
+				</div>
+				<motion.div
+					className='h-0.5 bg-secondary-300 origin-center'
+					variants={drawAcross}
+				/>
+				<motion.div
+					className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 pt-6'
+					variants={sixthGeneration}
+				>
+					{SIXTH_GENERATION.map((s, i) => (
+						<motion.div
+							key={s.name}
+							variants={appear}
+							// Center the odd one out when the names wrap two to a row
+							className={`${
+								i === SIXTH_GENERATION.length - 1 && SIXTH_GENERATION.length % 2
+									? 'col-span-2 sm:col-span-1 justify-self-center w-1/2 sm:w-auto'
+									: ''
+							} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-gray-50 min-h-[4.5rem]`}
+						>
+							<p className='text-sm font-medium text-gray-900 leading-snug'>
+								{s.name}
+							</p>
+							{s.chineseName && (
+								<p className='font-chinese text-sm text-gray-700'>
+									{s.chineseName}
+								</p>
+							)}
+						</motion.div>
+					))}
+				</motion.div>
+				<motion.p
+					variants={appear}
+					className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-4'
+				>
+					6th Generation
+				</motion.p>
+			</motion.div>
+		</motion.div>
+	</MotionConfig>
+);
+
+export default LineageChart;
