@@ -14,6 +14,7 @@ import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import PayFeeModal from '../components/classes/PayFeeModal';
 import ReunionCard from '../components/classes/ReunionCard';
+import { REUNION_ENABLED } from '../constants/features';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
 const visionImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
@@ -240,12 +241,24 @@ const ClassesPage: React.FC = () => {
 							) : !classes ||
 							  !Array.isArray(classes) ||
 							  classes.length === 0 ? (
-								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-									<ReunionCard />
-								</div>
+								REUNION_ENABLED ? (
+									<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+										<ReunionCard />
+									</div>
+								) : (
+									<div className='text-center py-12'>
+										<Calendar className='h-16 w-16 text-gray-300 mx-auto mb-4' />
+										<h3 className='text-xl font-semibold text-gray-900 mb-2'>
+											No Classes Available
+										</h3>
+										<p className='text-gray-600'>
+											Check back soon for upcoming class schedules.
+										</p>
+									</div>
+								)
 							) : (
 								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-									<ReunionCard />
+									{REUNION_ENABLED && <ReunionCard />}
 									{classes.map((classItem) =>
 										classItem && classItem.id ? (
 											<div

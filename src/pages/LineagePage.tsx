@@ -27,8 +27,8 @@ const raphael =
 
 const LineagePage = () => {
 	const [selectedImage, setSelectedImage] = useState<number | null>(null);
-	const [showSongLineage, setShowSongLineage] = useState(false);
-	const [showChenLineage, setShowChenLineage] = useState(false);
+	const [showSongLineage, setShowSongLineage] = useState(true);
+	const [showChenLineage, setShowChenLineage] = useState(true);
 	const navigate = useNavigate();
 
 	const imageData = [
@@ -650,6 +650,22 @@ const LineagePage = () => {
 								)}
 							</motion.div>
 						))}
+					</motion.div>
+
+					{/* Lineage chart */}
+					<motion.div
+						className='max-w-3xl mx-auto mt-12 bg-white rounded-lg shadow-lg p-4 sm:p-6'
+						initial='hidden'
+						whileInView='visible'
+						viewport={{ once: true, amount: 0.2 }}
+						variants={fadeInUp}
+					>
+						<img
+							src='/images/lin.svg'
+							alt='Jing Wu Pai lineage of transmission, from founder Song Shirong through Raphael Smith (5th generation) to the 6th generation'
+							className='w-full h-auto'
+							loading='lazy'
+						/>
 					</motion.div>
 				</div>
 			</div>
