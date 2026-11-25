@@ -58,14 +58,21 @@ const ANCESTORS: Ancestor[] = [
 	},
 ];
 
-const SIXTH_GENERATION: { name: string; chineseName?: string }[] = [
-	{ name: 'Paul Holcomb' },
-	{ name: 'Li Xiangyuan', chineseName: '李翔远' },
-	{ name: 'John A. Heilbron' },
-	{ name: 'Gene K. Fong' },
-	{ name: 'Richard Hicks Jr.' },
-	{ name: 'Steven W. Kregger' },
-	{ name: 'Kwong Shuet Yiu' },
+const XINGYI = 'Song Style Xingyiquan';
+const NEIGONG = 'Neigong';
+
+const SIXTH_GENERATION: {
+	name: string;
+	chineseName?: string;
+	focus: string;
+}[] = [
+	{ name: 'Paul Holcomb', focus: XINGYI },
+	{ name: 'Li Xiangyuan', chineseName: '李翔远', focus: XINGYI },
+	{ name: 'John A. Heilbron', focus: NEIGONG },
+	{ name: 'Gene K. Fong', focus: NEIGONG },
+	{ name: 'Richard Hicks Jr.', focus: XINGYI },
+	{ name: 'Steven W. Kregger', focus: NEIGONG },
+	{ name: 'Kwong Shuet Yiu', focus: NEIGONG },
 ];
 
 const fadeInUp = {
@@ -130,10 +137,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 			variants={fadeInUp}
 		>
 			<div className='text-center mb-8'>
-				<p className='text-xs tracking-[0.3em] uppercase text-gray-500'>
-					Jing Wu Pai
-				</p>
-				<h3 className='text-2xl md:text-3xl font-semibold text-gray-900 mt-1'>
+				<h3 className='text-2xl md:text-3xl font-semibold text-gray-900'>
 					Lineage of Transmission
 				</h3>
 				<p className='text-secondary-600 text-sm mt-1'>Song Style Xingyiquan</p>
@@ -168,7 +172,9 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 						</>
 					);
 					const boxClass = `w-full flex items-center gap-4 sm:gap-6 p-3 sm:p-4 rounded-lg border bg-white ${
-						isCurrent ? 'border-secondary-500 shadow-md' : 'border-gray-200 shadow-sm'
+						isCurrent
+							? 'border-secondary-500 shadow-md'
+							: 'border-gray-200 shadow-sm'
 					}`;
 					return (
 						<motion.div key={a.name} variants={generation} {...inView}>
@@ -228,6 +234,9 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 									{s.chineseName}
 								</p>
 							)}
+							<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>
+								{s.focus}
+							</p>
 						</motion.div>
 					))}
 				</motion.div>
