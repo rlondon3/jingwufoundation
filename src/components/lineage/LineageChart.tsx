@@ -101,7 +101,7 @@ const sixthGeneration = {
 
 const Connector = () => (
 	<motion.div
-		className='w-px h-6 bg-secondary-300 mx-auto origin-top'
+		className='w-px h-8 bg-secondary-300 mx-auto origin-top'
 		variants={drawDown}
 	/>
 );
@@ -123,7 +123,7 @@ interface LineageChartProps {
 const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 	<MotionConfig reducedMotion='user'>
 		<motion.div
-			className='max-w-5xl mx-auto mt-12 bg-white rounded-lg shadow-lg px-4 py-8 sm:px-8'
+			className='max-w-7xl mx-auto mt-16'
 			initial='hidden'
 			whileInView='visible'
 			viewport={{ once: true, amount: 0.05 }}
@@ -141,7 +141,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 			</div>
 
 			{/* Founder to 5th generation */}
-			<div className='max-w-sm mx-auto'>
+			<div className='max-w-xl mx-auto'>
 				{ANCESTORS.map((a, i) => {
 					const isCurrent = i === ANCESTORS.length - 1;
 					const content = (
@@ -150,25 +150,25 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 								src={a.photo}
 								alt={a.name}
 								loading='lazy'
-								className={`w-14 h-14 rounded-full object-cover shrink-0 border-2 ${
+								className={`w-16 h-16 sm:w-24 sm:h-24 rounded-full object-cover shrink-0 border-2 ${
 									isCurrent ? 'border-secondary-500' : 'border-secondary-200'
 								}`}
 							/>
 							<div className='text-left min-w-0'>
-								<p className='font-semibold text-gray-900 leading-tight'>
+								<p className='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'>
 									{a.name}
 								</p>
-								<p className='font-chinese text-lg text-gray-700 leading-tight'>
+								<p className='font-chinese text-xl sm:text-2xl text-gray-700 leading-tight'>
 									{a.chineseName}
 								</p>
-								<p className='text-xs uppercase tracking-wide text-secondary-600'>
+								<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
 									{a.generation}
 								</p>
 							</div>
 						</>
 					);
-					const boxClass = `w-full flex items-center gap-4 p-3 rounded-lg border bg-white ${
-						isCurrent ? 'border-secondary-500 shadow-md' : 'border-gray-200'
+					const boxClass = `w-full flex items-center gap-4 sm:gap-6 p-3 sm:p-4 rounded-lg border bg-white ${
+						isCurrent ? 'border-secondary-500 shadow-md' : 'border-gray-200 shadow-sm'
 					}`;
 					return (
 						<motion.div key={a.name} variants={generation} {...inView}>
@@ -198,7 +198,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 				{...inView}
 				viewport={{ once: true, amount: 0.3 }}
 			>
-				<div className='max-w-sm mx-auto'>
+				<div className='max-w-xl mx-auto'>
 					<Connector />
 				</div>
 				<motion.div
@@ -218,7 +218,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 								i === SIXTH_GENERATION.length - 1 && SIXTH_GENERATION.length % 2
 									? 'col-span-2 sm:col-span-1 justify-self-center w-1/2 sm:w-auto'
 									: ''
-							} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-gray-50 min-h-[4.5rem]`}
+							} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-white shadow-sm min-h-[4.5rem]`}
 						>
 							<p className='text-sm font-medium text-gray-900 leading-snug'>
 								{s.name}
