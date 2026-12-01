@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordResetModal from './PasswordResetModal';
+import TermsOfServiceModal from './TermsOfServiceModal';
 import passwordResetService, {
 	ResetRequestResult,
 } from '../../services/passwordResetService';
@@ -21,6 +22,8 @@ const LoginForm: React.FC = () => {
 	});
 	const [currentImageIndex] = useState(0);
 	const [showPasswordReset, setShowPasswordReset] = useState(false);
+	const [termsAccepted, setTermsAccepted] = useState(false);
+	const [showTerms, setShowTerms] = useState(false);
 	const navigate = useNavigate();
 
 	// Use our auth context instead of props and local state
@@ -82,6 +85,8 @@ const LoginForm: React.FC = () => {
 					}
 				}
 			} else {
+				if (!termsAccepted) return;
+
 				// Registration using the auth context
 				const registrationData = {
 					name: formData.name,
@@ -99,6 +104,7 @@ const LoginForm: React.FC = () => {
 						progress: 'public',
 						courses: 'public',
 					},
+					terms_accepted: true,
 				};
 
 				await register(registrationData);
@@ -384,10 +390,32 @@ const LoginForm: React.FC = () => {
 							</>
 						)}
 
+						{!isLogin && (
+							<label className='flex items-start gap-2 text-sm text-white/90 cursor-pointer'>
+								<input
+									type='checkbox'
+									required
+									checked={termsAccepted}
+									onChange={(e) => setTermsAccepted(e.target.checked)}
+									className='mt-0.5 w-4 h-4 rounded text-secondary-500 focus:ring-secondary-500'
+								/>
+								<span>
+									I have read and agree to the{' '}
+									<button
+										type='button'
+										onClick={() => setShowTerms(true)}
+										className='underline hover:text-secondary-200'
+									>
+										Terms of Service
+									</button>
+								</span>
+							</label>
+						)}
+
 						<div className='space-y-4'>
 							<button
 								type='submit'
-								disabled={loading}
+								disabled={loading || (!isLogin && !termsAccepted)}
 								className='group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-secondary-500 hover:bg-secondary-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-500 disabled:opacity-50 disabled:cursor-not-allowed'
 							>
 								<span className='absolute left-0 inset-y-0 flex items-center pl-3'>
@@ -426,6 +454,14 @@ const LoginForm: React.FC = () => {
 				onClose={() => setShowPasswordReset(false)}
 				onTempPasswordReceived={handleTempPasswordReceived}
 				onAutoLogin={handleAutoLogin}
+			/>
+			<TermsOfServiceModal
+				isOpen={showTerms}
+				onClose={() => setShowTerms(false)}
+				onAccept={() => {
+					setTermsAccepted(true);
+					setShowTerms(false);
+				}}
 			/>
 		</div>
 	);

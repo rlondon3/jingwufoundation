@@ -7,7 +7,8 @@ interface TermsOfServiceModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 	onAccept: () => void;
-	userId: string;
+	// Omitted at sign-up, before the account exists; the form records acceptance
+	userId?: string;
 	isRequired?: boolean;
 }
 
@@ -38,7 +39,9 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 		setError(null);
 
 		try {
-			await termsOfServiceService.acceptTerms(userId);
+			if (userId) {
+				await termsOfServiceService.acceptTerms(userId);
+			}
 			onAccept(); // This will handle the toast and closing
 		} catch (err: any) {
 			setError(
