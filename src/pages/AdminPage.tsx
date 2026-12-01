@@ -853,10 +853,11 @@ const AdminPage = () => {
 		})
 	);
 
-	const handleDragEnd = (event: any) => {
+	const handleDragEnd = async (event: any) => {
 		const { active, over } = event;
 
-		if (active.id !== over.id && selectedCourse) {
+		if (over && active.id !== over.id && selectedCourse) {
+			const previousCourse = selectedCourse;
 			const modules = [...selectedCourse.modules];
 			const oldIndex = modules.findIndex((m) => m.id === active.id);
 			const newIndex = modules.findIndex((m) => m.id === over.id);
@@ -866,6 +867,55 @@ const AdminPage = () => {
 			setSelectedCourse(updatedCourse);
 			setCourses(
 				courses.map((c) => (c.id === updatedCourse.id ? updatedCourse : c))
+			);
+
+			try {
+				await courseService.reorderModules(
+					selectedCourse.id,
+					newModules.map((m) => m.id)
+				);
+			} catch (error) {
+				console.error('Error saving module order:', error);
+				showToast('Failed to save module order. Please try again.', 'error');
+				setSelectedCourse(previousCourse);
+				setCourses(
+					courses.map((c) => (c.id === previousCourse.id ? previousCourse : c))
+				);
+			}
+		}
+	};
+
+	const reorderLessons = async (moduleId: string, newLessons: Lesson[]) => {
+		if (!selectedCourse) return;
+
+		const previousCourse = selectedCourse;
+		// Lesson saves send order_sequence, so keep it in step with the new order
+		const lessons = newLessons.map((lesson, i) => ({
+			...lesson,
+			order_sequence: i + 1,
+		}));
+		const updatedCourse = {
+			...selectedCourse,
+			modules: selectedCourse.modules.map((module) =>
+				module.id === moduleId ? { ...module, lessons } : module
+			),
+		};
+		setSelectedCourse(updatedCourse);
+		setCourses(
+			courses.map((c) => (c.id === updatedCourse.id ? updatedCourse : c))
+		);
+
+		try {
+			await courseService.reorderLessons(
+				moduleId,
+				lessons.map((l) => l.id)
+			);
+		} catch (error) {
+			console.error('Error saving lesson order:', error);
+			showToast('Failed to save lesson order. Please try again.', 'error');
+			setSelectedCourse(previousCourse);
+			setCourses(
+				courses.map((c) => (c.id === previousCourse.id ? previousCourse : c))
 			);
 		}
 	};
@@ -3194,6 +3244,7 @@ const AdminPage = () => {
 											onAddLesson={addLesson}
 											onUpdateLesson={updateLesson}
 											onDeleteLesson={deleteLesson}
+											onReorderLessons={reorderLessons}
 										/>
 									))}
 								</div>

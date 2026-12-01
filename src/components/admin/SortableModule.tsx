@@ -1,5 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useSortable } from '@dnd-kit/sortable';
+import {
+	DndContext,
+	closestCenter,
+	KeyboardSensor,
+	PointerSensor,
+	useSensor,
+	useSensors,
+	DragEndEvent,
+} from '@dnd-kit/core';
+import {
+	arrayMove,
+	SortableContext,
+	sortableKeyboardCoordinates,
+	useSortable,
+	verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
 	GripVertical,
@@ -27,7 +42,70 @@ interface SortableModuleProps {
 		updates: Partial<Lesson>
 	) => void;
 	onDeleteLesson: (moduleId: string, lessonId: string) => void;
+	onReorderLessons: (moduleId: string, lessons: Lesson[]) => void;
 }
+
+interface SortableLessonProps {
+	lesson: Lesson;
+	onClick: () => void;
+	onDelete: () => void;
+}
+
+const SortableLesson = ({ lesson, onClick, onDelete }: SortableLessonProps) => {
+	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+		useSortable({ id: lesson.id });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+	};
+
+	return (
+		<div
+			ref={setNodeRef}
+			style={style}
+			className={`flex items-center gap-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors ${
+				isDragging ? 'relative z-10 shadow-md' : ''
+			}`}
+		>
+			<button
+				type='button'
+				{...attributes}
+				{...listeners}
+				className='pl-3 py-3 cursor-grab active:cursor-grabbing touch-none'
+				aria-label={`Drag to reorder ${lesson.title}`}
+			>
+				<GripVertical className='w-4 h-4 text-gray-400' />
+			</button>
+			<button
+				type='button'
+				onClick={onClick}
+				className='flex-1 flex items-center gap-4 py-3 min-w-0'
+			>
+				{lesson.type === 'video' && <Video className='w-5 h-5 text-blue-500' />}
+				{lesson.type === 'article' && (
+					<FileText className='w-5 h-5 text-green-500' />
+				)}
+				{lesson.type === 'quiz' && (
+					<HelpCircle className='w-5 h-5 text-purple-500' />
+				)}
+
+				<span className='flex-1 text-left'>{lesson.title}</span>
+				{lesson.type === 'video' && lesson.duration && (
+					<span className='text-sm text-gray-500'>{lesson.duration}</span>
+				)}
+			</button>
+			<button
+				type='button'
+				onClick={onDelete}
+				className='pr-3 py-3 text-gray-400 hover:text-red-500 transition-colors'
+				aria-label={`Delete ${lesson.title}`}
+			>
+				<Trash2 className='w-4 h-4' />
+			</button>
+		</div>
+	);
+};
 
 const SortableModule = ({
 	module,
@@ -37,6 +115,7 @@ const SortableModule = ({
 	onAddLesson,
 	onUpdateLesson,
 	onDeleteLesson,
+	onReorderLessons,
 }: SortableModuleProps) => {
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [isEditing, setIsEditing] = useState(false);
@@ -51,6 +130,21 @@ const SortableModule = ({
 	const style = {
 		transform: CSS.Transform.toString(transform),
 		transition,
+	};
+
+	// Lessons get their own drag context so they move within this module only
+	const lessonSensors = useSensors(
+		useSensor(PointerSensor),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates,
+		})
+	);
+
+	const handleLessonDragEnd = ({ active, over }: DragEndEvent) => {
+		if (!over || active.id === over.id) return;
+		const oldIndex = module.lessons.findIndex((l) => l.id === active.id);
+		const newIndex = module.lessons.findIndex((l) => l.id === over.id);
+		onReorderLessons(module.id, arrayMove(module.lessons, oldIndex, newIndex));
 	};
 
 	useEffect(() => {
@@ -235,38 +329,25 @@ const SortableModule = ({
 			{isExpanded && (
 				<div className='border-t border-gray-200 p-4 space-y-3'>
 					{/* Lessons */}
-					{module.lessons.map((lesson) => (
-						<button
-							key={lesson.id}
-							onClick={() => handleLessonClick(lesson)}
-							className='w-full flex items-center gap-4 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
+					<DndContext
+						sensors={lessonSensors}
+						collisionDetection={closestCenter}
+						onDragEnd={handleLessonDragEnd}
+					>
+						<SortableContext
+							items={module.lessons.map((l) => l.id)}
+							strategy={verticalListSortingStrategy}
 						>
-							{lesson.type === 'video' && (
-								<Video className='w-5 h-5 text-blue-500' />
-							)}
-							{lesson.type === 'article' && (
-								<FileText className='w-5 h-5 text-green-500' />
-							)}
-							{lesson.type === 'quiz' && (
-								<HelpCircle className='w-5 h-5 text-purple-500' />
-							)}
-
-							<span className='flex-1 text-left'>{lesson.title}</span>
-							{lesson.type === 'video' && lesson.duration && (
-								<span className='text-sm text-gray-500'>{lesson.duration}</span>
-							)}
-
-							<button
-								onClick={(e) => {
-									e.stopPropagation();
-									onDeleteLesson(module.id, lesson.id);
-								}}
-								className='text-gray-400 hover:text-red-500 transition-colors'
-							>
-								<Trash2 className='w-4 h-4' />
-							</button>
-						</button>
-					))}
+							{module.lessons.map((lesson) => (
+								<SortableLesson
+									key={lesson.id}
+									lesson={lesson}
+									onClick={() => handleLessonClick(lesson)}
+									onDelete={() => onDeleteLesson(module.id, lesson.id)}
+								/>
+							))}
+						</SortableContext>
+					</DndContext>
 				</div>
 			)}
 

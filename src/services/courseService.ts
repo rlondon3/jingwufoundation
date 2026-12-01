@@ -463,6 +463,26 @@ export const courseService = {
 		}
 	},
 
+	// Save module order; ids in their new order
+	reorderModules: async (courseId: string, moduleIds: string[]): Promise<void> => {
+		await api.put(`/courses/${courseId}/modules/reorder`, {
+			moduleOrders: moduleIds.map((id, i) => ({
+				moduleId: parseInt(id),
+				newOrder: i + 1,
+			})),
+		});
+	},
+
+	// Save lesson order within a module; ids in their new order
+	reorderLessons: async (moduleId: string, lessonIds: string[]): Promise<void> => {
+		await api.put(`/modules/${moduleId}/lessons/reorder`, {
+			lessonOrders: lessonIds.map((id, i) => ({
+				lessonId: parseInt(id),
+				newOrder: i + 1,
+			})),
+		});
+	},
+
 	// Delete a module
 	deleteModule: async (moduleId: string): Promise<void> => {
 		try {
