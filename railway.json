@@ -5,6 +5,7 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "caddy run --config /app/Caddyfile --adapter caddyfile"
+    "startCommand": "node dist-server/index.js",
+    "healthcheckPath": "/robots.txt"
   }
 }

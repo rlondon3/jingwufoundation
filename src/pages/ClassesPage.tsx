@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import Seo from '../components/seo/Seo';
 import {
 	Clock,
 	MapPin,
@@ -169,6 +170,7 @@ const ClassesPage: React.FC = () => {
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<Seo route='/classes' />
 				<div className='text-center'>
 					<div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4'></div>
 					<p className='text-gray-600'>Loading classes...</p>
@@ -179,6 +181,7 @@ const ClassesPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/classes' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div

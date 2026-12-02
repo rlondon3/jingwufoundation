@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import { Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
 import { trackEvent } from '../utils/analytics';
+import Seo from '../components/seo/Seo';
+import { blogPostSeo, notFoundSeo } from '../seo/routes';
+import { stripDocumentHead } from '../seo/content';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -88,9 +90,8 @@ const BlogPostPage = () => {
 
 	const getShareUrl = () => {
 		if (!post) return window.location.href;
-		// Use the backend API URL for meta tag injection
-		const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3002';
-		return `${apiBaseUrl}/api/meta/blog/${post.slug}`;
+		// The page itself now carries server-rendered Open Graph tags
+		return blogPostSeo(post).canonical ?? window.location.href;
 	};
 
 	const handleShare = async () => {
@@ -136,8 +137,9 @@ const BlogPostPage = () => {
 	};
 
 	const renderContent = (content: string) => {
-		// Basic HTML content rendering - you might want to use a proper markdown/HTML parser
-		return { __html: content };
+		// Posts saved as whole HTML documents carry their own <title>/<meta>;
+		// drop those so the page has one set of metadata, in <head>.
+		return { __html: stripDocumentHead(content) };
 	};
 
 	const renderMedia = () => {
@@ -217,6 +219,7 @@ const BlogPostPage = () => {
 	if (error || !post) {
 		return (
 			<div className='min-h-screen bg-gray-50'>
+				<Seo data={notFoundSeo()} />
 				<div className='flex items-center justify-center pt-32'>
 					<div className='text-center'>
 						<h1 className='text-2xl font-bold text-gray-900 mb-4'>
@@ -239,30 +242,7 @@ const BlogPostPage = () => {
 
 	return (
 		<>
-			<Helmet>
-				<title>{post.title} - Jing Wu Foundation Blog</title>
-				<meta name="description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
-				
-				{/* Open Graph tags */}
-				<meta property="og:title" content={post.title} />
-				<meta property="og:description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
-				<meta property="og:type" content="article" />
-				<meta property="og:url" content={window.location.href} />
-				{post.banner_image && (
-					<meta property="og:image" content={post.banner_image} />
-				)}
-				<meta property="og:site_name" content="Jing Wu Foundation" />
-				<meta property="article:author" content={post.author} />
-				<meta property="article:published_time" content={post.published_at || post.created_at} />
-				
-				{/* Twitter Card tags */}
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:title" content={post.title} />
-				<meta name="twitter:description" content={post.excerpt || `Read "${post.title}" on the Jing Wu Foundation blog`} />
-				{post.banner_image && (
-					<meta name="twitter:image" content={post.banner_image} />
-				)}
-			</Helmet>
+			<Seo data={blogPostSeo(post)} />
 			
 			<div className='min-h-screen bg-gray-50'>
 				{/* Article */}

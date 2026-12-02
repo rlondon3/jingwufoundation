@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Seo from '../components/seo/Seo';
 import {
 	Scroll,
 	BookOpen,
@@ -187,6 +188,7 @@ const LandingPage = () => {
 
 	return (
 		<div className='min-h-screen'>
+			<Seo route='/' />
 			{/* Fixed background images */}
 			<div className='fixed inset-0 -z-10'>
 				{backgrounds.map((bg, index) => (

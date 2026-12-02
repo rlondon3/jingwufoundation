@@ -19,6 +19,7 @@ import bookingService, {
 import classService, { Class } from '../services/classService';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Seo from '../components/seo/Seo';
 const bannerImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
@@ -496,6 +497,7 @@ const WorkshopsPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/workshops' />
 			{/* Hero Section */}
 			<div className='relative h-80 overflow-hidden'>
 				<div

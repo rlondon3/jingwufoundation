@@ -1,0 +1,412 @@
+/**
+ * Per-route metadata. The Node server (server/index.ts) renders these into the
+ * initial HTML; <Seo> renders the same objects through React Helmet, so both
+ * always agree.
+ */
+import {
+	DEFAULT_IMAGE,
+	FOUNDER_ID,
+	ORG_DESCRIPTION,
+	ORG_ID,
+	SITE_NAME,
+	SITE_URL,
+	WEBSITE_ID,
+	type JsonLd,
+} from './site';
+
+export interface SeoData {
+	title: string;
+	description: string;
+	/** Absolute canonical URL. Omitted for pages that must not be indexed. */
+	canonical?: string;
+	robots: 'index' | 'noindex';
+	ogType: 'website' | 'article' | 'book' | 'product';
+	image: string;
+	imageAlt?: string;
+	keywords?: string;
+	/** Extra <meta> tags, e.g. geo.* or article:*, keyed by name/property. */
+	extraMeta?: { key: 'name' | 'property'; name: string; content: string }[];
+	/** Page-specific structured data (site-wide data is in site.ts). */
+	jsonLd: JsonLd[];
+}
+
+export const ROBOTS_INDEX =
+	'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+export const ROBOTS_NOINDEX = 'noindex, nofollow';
+
+const url = (path: string) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`);
+
+/** Trim to ~160 characters at a word boundary for meta descriptions. */
+export const clip = (text: string, max = 160): string => {
+	const clean = text.replace(/\s+/g, ' ').trim();
+	if (clean.length <= max) return clean;
+	const cut = clean.slice(0, max - 1);
+	const lastSpace = cut.lastIndexOf(' ');
+	return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[,;:.\s]+$/, '')}…`;
+};
+
+const withSiteName = (title: string) =>
+	/jing\s?wu\s+foundation/i.test(title) ? title : `${title} | ${SITE_NAME}`;
+
+const breadcrumbs = (trail: { name: string; path: string }[]): JsonLd => ({
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: trail.map((crumb, i) => ({
+		'@type': 'ListItem',
+		position: i + 1,
+		name: crumb.name,
+		item: url(crumb.path),
+	})),
+});
+
+const webPage = (
+	type: string,
+	path: string,
+	name: string,
+	description: string,
+	extra: JsonLd = {}
+): JsonLd => ({
+	'@context': 'https://schema.org',
+	'@type': type,
+	'@id': `${url(path)}#webpage`,
+	url: url(path),
+	name,
+	description,
+	isPartOf: { '@id': WEBSITE_ID },
+	about: { '@id': ORG_ID },
+	inLanguage: 'en',
+	...extra,
+});
+
+const page = (
+	path: string,
+	data: Omit<SeoData, 'canonical' | 'robots' | 'ogType' | 'image'> &
+		Partial<Pick<SeoData, 'ogType' | 'image'>>
+): SeoData => ({
+	ogType: 'website',
+	image: DEFAULT_IMAGE,
+	...data,
+	canonical: url(path),
+	robots: 'index',
+});
+
+// ---------------------------------------------------------------------------
+// Static public routes
+// ---------------------------------------------------------------------------
+
+const HOME_TITLE = 'Jing Wu Foundation | Chinese Internal Martial Arts Education & Research';
+
+const CLASSES_TITLE = 'Internal Martial Arts Classes in Shasta Lake, CA & Online | Jing Wu Foundation';
+const CLASSES_DESCRIPTION =
+	'Authentic internal martial arts classes in Shasta Lake, CA or virtually. Jing Wu Foundation teaches traditional Xingyiquan, Taijiquan, Qigong, and Chinese wrestling. Call first: (916) 707-4373.';
+
+const ABOUT_TITLE = 'About the Jing Wu Foundation (京武派) | Mission & Leadership';
+const ABOUT_DESCRIPTION =
+	'The Jing Wu Foundation (Jing Wu Pai, 京武派) is a nonprofit led by founder and director Raphael Smith, preserving and transmitting Chinese internal martial arts through research and practice.';
+
+const LINEAGE_TITLE = 'Lineage of Song-Style Xingyiquan & Chen Taijiquan | Jing Wu Foundation';
+const LINEAGE_DESCRIPTION =
+	'The lineage and transmission behind the Jing Wu Foundation: Song-style Xingyiquan from Song Shirong and Song Huchen, and Chen-style Taijiquan Practical Method via Hong Junsheng.';
+
+const WORKSHOPS_TITLE = 'Workshops & Private Lessons | Jing Wu Foundation';
+const WORKSHOPS_DESCRIPTION =
+	'Book workshops and private lessons in traditional Chinese internal martial arts with Jing Wu Foundation instructors.';
+
+const SHOP_TITLE = 'Publications & Training Manuals | Jing Wu Foundation';
+const SHOP_DESCRIPTION =
+	'Original educational and research publications from the Jing Wu Foundation, including The Jing Wu Method, The Jīng Wǔ Internal Canon and The Neigong Manual.';
+
+const BLOG_TITLE = 'Research & Articles on Chinese Internal Martial Arts | Jing Wu Foundation';
+const BLOG_DESCRIPTION =
+	'Technical articles and research from the Jing Wu Foundation on Xingyiquan, Taijiquan, Neigong, classical texts, internal force and martial arts pedagogy.';
+
+const founderPerson = (): JsonLd => ({
+	'@context': 'https://schema.org',
+	'@type': 'Person',
+	'@id': FOUNDER_ID,
+	name: 'Raphael Smith',
+	jobTitle: 'Founder and Director',
+	description:
+		'Founder and director of the Jing Wu Foundation and a 5th generation lineage holder of Song-style Xingyiquan.',
+	worksFor: { '@id': ORG_ID },
+	knowsAbout: ['Song-style Xingyiquan', 'Taijiquan', 'Neigong', 'Chinese internal martial arts'],
+	url: `${SITE_URL}/about`,
+});
+
+export const STATIC_ROUTES: Record<string, SeoData> = {
+	'/': page('/', {
+		title: HOME_TITLE,
+		description: ORG_DESCRIPTION,
+		keywords:
+			'Jing Wu Pai, 京武派, Jing Wu Foundation, Chinese internal martial arts, Song-style Xingyiquan, Taijiquan, Neigong, martial arts preservation, martial arts research, nonprofit',
+		jsonLd: [webPage('WebPage', '/', HOME_TITLE, ORG_DESCRIPTION)],
+	}),
+	'/about': page('/about', {
+		title: ABOUT_TITLE,
+		description: ABOUT_DESCRIPTION,
+		jsonLd: [
+			webPage('AboutPage', '/about', ABOUT_TITLE, ABOUT_DESCRIPTION, {
+				mainEntity: { '@id': ORG_ID },
+			}),
+			founderPerson(),
+			{
+				'@context': 'https://schema.org',
+				'@type': 'Person',
+				'@id': `${SITE_URL}/about#chang-linglin`,
+				name: 'Chang Linglin',
+				jobTitle: 'CFO and Chinese Culture Director',
+				worksFor: { '@id': ORG_ID },
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'About', path: '/about' },
+			]),
+		],
+	}),
+	'/lineage': page('/lineage', {
+		title: LINEAGE_TITLE,
+		description: LINEAGE_DESCRIPTION,
+		jsonLd: [
+			webPage('WebPage', '/lineage', LINEAGE_TITLE, LINEAGE_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Lineage', path: '/lineage' },
+			]),
+		],
+	}),
+	'/classes': page('/classes', {
+		title: CLASSES_TITLE,
+		description: CLASSES_DESCRIPTION,
+		keywords:
+			'internal martial arts classes, xingyiquan, taijiquan, qigong, chinese wrestling, Shasta Lake CA, Redding CA, virtual martial arts training',
+		extraMeta: [
+			{ key: 'name', name: 'geo.region', content: 'US-CA' },
+			{ key: 'name', name: 'geo.placename', content: 'Shasta Lake, California' },
+		],
+		jsonLd: [
+			webPage('WebPage', '/classes', CLASSES_TITLE, CLASSES_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Classes', path: '/classes' },
+			]),
+		],
+	}),
+	'/workshops': page('/workshops', {
+		title: WORKSHOPS_TITLE,
+		description: WORKSHOPS_DESCRIPTION,
+		jsonLd: [
+			webPage('WebPage', '/workshops', WORKSHOPS_TITLE, WORKSHOPS_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Workshops', path: '/workshops' },
+			]),
+		],
+	}),
+	'/shop': page('/shop', {
+		title: SHOP_TITLE,
+		description: SHOP_DESCRIPTION,
+		jsonLd: [
+			webPage('CollectionPage', '/shop', SHOP_TITLE, SHOP_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Publications', path: '/shop' },
+			]),
+		],
+	}),
+	'/blog': page('/blog', {
+		title: BLOG_TITLE,
+		description: BLOG_DESCRIPTION,
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': 'Blog',
+				'@id': `${SITE_URL}/blog#blog`,
+				url: `${SITE_URL}/blog`,
+				name: 'Jing Wu Foundation Research & Articles',
+				description: BLOG_DESCRIPTION,
+				publisher: { '@id': ORG_ID },
+				isPartOf: { '@id': WEBSITE_ID },
+				inLanguage: 'en',
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Research & Articles', path: '/blog' },
+			]),
+		],
+	}),
+};
+
+/** Pages that render but must never be indexed (private app, checkout results). */
+export const noindexSeo = (title = SITE_NAME): SeoData => ({
+	title,
+	description: ORG_DESCRIPTION,
+	robots: 'noindex',
+	ogType: 'website',
+	image: DEFAULT_IMAGE,
+	jsonLd: [],
+});
+
+export const notFoundSeo = (): SeoData => noindexSeo(`Page not found | ${SITE_NAME}`);
+
+// ---------------------------------------------------------------------------
+// Dynamic routes
+// ---------------------------------------------------------------------------
+
+export interface BlogPostLike {
+	title: string;
+	slug: string;
+	excerpt?: string | null;
+	meta_description?: string | null;
+	author?: string | null;
+	banner_image?: string | null;
+	published_at?: string | null;
+	created_at: string;
+	updated_at?: string | null;
+	tags?: string[] | null;
+}
+
+const authorRef = (author?: string | null): JsonLd => {
+	if (!author || /jing\s?wu\s+foundation/i.test(author)) return { '@id': ORG_ID };
+	if (/^raphael smith$/i.test(author.trim())) return { '@id': FOUNDER_ID, '@type': 'Person', name: 'Raphael Smith' };
+	return { '@type': 'Person', name: author };
+};
+
+export const blogPostSeo = (post: BlogPostLike): SeoData => {
+	const path = `/blog/${post.slug}`;
+	const description = clip(
+		post.meta_description || post.excerpt || `Read "${post.title}" from the Jing Wu Foundation.`
+	);
+	const published = post.published_at || post.created_at;
+	const modified = post.updated_at || published;
+	const image = post.banner_image || DEFAULT_IMAGE;
+
+	return {
+		title: withSiteName(post.title),
+		description,
+		canonical: url(path),
+		robots: 'index',
+		ogType: 'article',
+		image,
+		imageAlt: post.title,
+		extraMeta: [
+			{ key: 'property', name: 'article:published_time', content: published },
+			{ key: 'property', name: 'article:modified_time', content: modified },
+			...(post.author ? [{ key: 'property' as const, name: 'article:author', content: post.author }] : []),
+			...(post.tags ?? []).map((tag) => ({ key: 'property' as const, name: 'article:tag', content: tag })),
+		],
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': 'BlogPosting',
+				'@id': `${url(path)}#article`,
+				mainEntityOfPage: url(path),
+				headline: post.title.slice(0, 110),
+				description,
+				image: [image],
+				datePublished: published,
+				dateModified: modified,
+				author: authorRef(post.author),
+				publisher: { '@id': ORG_ID },
+				isPartOf: { '@id': `${SITE_URL}/blog#blog` },
+				inLanguage: 'en',
+				...(post.tags?.length ? { keywords: post.tags.join(', ') } : {}),
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Research & Articles', path: '/blog' },
+				{ name: post.title, path },
+			]),
+		],
+	};
+};
+
+export interface ShopResourceLike {
+	id: number;
+	title: string;
+	type: string;
+	description?: string | null;
+	author?: string | null;
+	thumbnail?: string | null;
+	price?: string | number | null;
+	is_add_on?: boolean | null;
+	is_published?: boolean | null;
+	created_at?: string | null;
+}
+
+/** Same rule as ShopPage/ShopResourcePage: published and priced above zero. */
+export const isIndexableResource = (r: ShopResourceLike) =>
+	Boolean(r.is_published) && Number(r.price) > 0;
+
+export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
+	const path = `/shop/resource/${r.id}`;
+	const author = r.author?.trim();
+	const title = withSiteName(author ? `${r.title} by ${author}` : r.title);
+	const description = clip(r.description || `${r.title}, a publication of the Jing Wu Foundation.`);
+	const image = r.thumbnail || DEFAULT_IMAGE;
+
+	if (!isIndexableResource(r)) {
+		return { ...noindexSeo(title), description, image };
+	}
+
+	const isBook = r.type === 'manual' || r.type === 'pdf';
+	const price = r.price != null ? Number(r.price).toFixed(2) : undefined;
+
+	return {
+		title,
+		description,
+		canonical: url(path),
+		robots: 'index',
+		ogType: isBook ? 'book' : 'product',
+		image,
+		imageAlt: r.title,
+		extraMeta: [
+			...(price
+				? [
+						{ key: 'property' as const, name: 'product:price:amount', content: price },
+						{ key: 'property' as const, name: 'product:price:currency', content: 'USD' },
+					]
+				: []),
+			...(isBook && author ? [{ key: 'property' as const, name: 'book:author', content: author }] : []),
+		],
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': isBook ? ['Book', 'Product'] : 'Product',
+				'@id': `${url(path)}#publication`,
+				name: r.title,
+				description,
+				url: url(path),
+				image,
+				...(author ? { author: authorRef(author) } : {}),
+				publisher: { '@id': ORG_ID },
+				brand: { '@id': ORG_ID },
+				...(isBook ? { bookFormat: 'https://schema.org/EBook', inLanguage: 'en' } : {}),
+				...(price
+					? {
+							offers: {
+								'@type': 'Offer',
+								url: url(path),
+								price,
+								priceCurrency: 'USD',
+								availability: 'https://schema.org/InStock',
+								seller: { '@id': ORG_ID },
+							},
+						}
+					: {}),
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Publications', path: '/shop' },
+				{ name: r.title, path },
+			]),
+		],
+	};
+};
+
+/** Paths that are app-only or transactional: served, but noindex. */
+export const isPrivatePath = (path: string) =>
+	path === '/app' ||
+	path.startsWith('/app/') ||
+	path.startsWith('/payment/') ||
+	path === '/download-success' ||
+	path === '/class-payment-success';

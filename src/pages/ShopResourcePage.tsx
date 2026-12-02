@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import {
 	ShoppingCart,
@@ -16,6 +15,8 @@ import {
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 import { useToast } from '../contexts/ToastContext';
+import Seo from '../components/seo/Seo';
+import { notFoundSeo, shopResourceSeo } from '../seo/routes';
 
 const ShopResourcePage: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
@@ -79,9 +80,8 @@ const ShopResourcePage: React.FC = () => {
 
 	const getShareUrl = () => {
 		if (!resource) return window.location.href;
-		// Use the backend API URL for meta tag injection
-		const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3002';
-		return `${apiBaseUrl}/api/meta/resource/${resource.id}`;
+		// The page itself now carries server-rendered Open Graph tags
+		return shopResourceSeo(resource).canonical ?? window.location.href;
 	};
 
 	const handleShare = async () => {
@@ -130,6 +130,7 @@ const ShopResourcePage: React.FC = () => {
 	if (error || !resource) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<Seo data={notFoundSeo()} />
 				<div className='text-center'>
 					<p className='text-red-600 mb-4'>{error || 'Resource not found'}</p>
 					<button
@@ -143,34 +144,10 @@ const ShopResourcePage: React.FC = () => {
 		);
 	}
 
-	const metaDescription = resource.description || `${resource.title} by ${resource.author} - Premium martial arts resource`;
 
 	return (
 		<>
-			<Helmet>
-				<title>{`${resource.title} - Jing Wu Foundation Shop`}</title>
-				<meta name="description" content={metaDescription} />
-				<meta property="og:title" content={resource.title} />
-				<meta property="og:description" content={metaDescription} />
-				<meta property="og:type" content={resource.is_add_on ? "product" : "article"} />
-				<meta property="og:url" content={getShareUrl()} />
-				{resource.thumbnail && (
-					<meta property="og:image" content={resource.thumbnail} />
-				)}
-				{resource.is_add_on && resource.price && (
-					<>
-						<meta property="product:price:amount" content={resource.price.toString()} />
-						<meta property="product:price:currency" content="USD" />
-					</>
-				)}
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:title" content={resource.title} />
-				<meta name="twitter:description" content={metaDescription} />
-				{resource.thumbnail && (
-					<meta name="twitter:image" content={resource.thumbnail} />
-				)}
-				<link rel="canonical" href={getShareUrl()} />
-			</Helmet>
+			<Seo data={shopResourceSeo(resource)} />
 
 			<div className='min-h-screen bg-gray-50'>
 				{/* Header */}

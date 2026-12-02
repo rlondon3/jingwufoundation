@@ -13,6 +13,7 @@ import {
 	X,
 } from 'lucide-react';
 import LineageChart from '../components/lineage/LineageChart';
+import Seo from '../components/seo/Seo';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const lineage2 =
@@ -138,6 +139,7 @@ const LineagePage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/lineage' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div

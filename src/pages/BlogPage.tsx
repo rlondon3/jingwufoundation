@@ -11,6 +11,7 @@ import {
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { blogService, BlogPost, BlogTag } from '../services/blogService';
+import Seo from '../components/seo/Seo';
 const xingyi2 = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240654/Xingyi2_vvsdp6.jpg';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -117,6 +118,7 @@ const BlogPage = () => {
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<Seo route='/blog' />
 				<div className='text-center'>
 					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
 					<p className='mt-4 text-gray-600'>Loading blog posts...</p>
@@ -127,6 +129,7 @@ const BlogPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/blog' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div

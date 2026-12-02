@@ -23,6 +23,7 @@ const kungfu2009 =
 const kungfu2010 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
 import podcastsData from '../data/podcasts.json';
+import Seo from '../components/seo/Seo';
 
 const AboutPage: React.FC = () => {
 	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(
@@ -205,6 +206,7 @@ Classes are available both in-person in Shasta County and Sacramento, California
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/about' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
+import Seo from '../components/seo/Seo';
 
 const shopBanner =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1754526467/raychan-QtHYdJsBRFU-unsplash_vumdfa.jpg';
@@ -78,6 +79,7 @@ const ShopPage: React.FC = () => {
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<Seo route='/shop' />
 				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600'></div>
 			</div>
 		);
@@ -86,6 +88,7 @@ const ShopPage: React.FC = () => {
 	if (error) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+				<Seo route='/shop' />
 				<div className='text-center'>
 					<p className='text-red-600 mb-4'>{error}</p>
 					<button
@@ -101,6 +104,7 @@ const ShopPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
+			<Seo route='/shop' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div

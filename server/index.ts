@@ -1,0 +1,319 @@
+/**
+ * Production server for www.jingwupai.org (replaces Caddy).
+ *
+ * - Serves the built SPA from dist/, with long-lived caching for hashed assets.
+ * - A missing file (anything with an extension) is a real 404, never index.html,
+ *   so a stale asset hash cannot turn into a white screen.
+ * - Every page request gets index.html with that route's title, description,
+ *   canonical, Open Graph/Twitter tags and JSON-LD already in <head>, built from
+ *   src/seo/ (the same code React Helmet uses after hydration).
+ * - Unknown routes and missing posts/publications answer 404 with noindex.
+ * - /robots.txt and /sitemap.xml are generated here.
+ *
+ * Built with `vite build --ssr server/index.ts --outDir dist-server`; no runtime
+ * dependencies beyond Node itself.
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { injectHead } from '../src/seo/head';
+import {
+	STATIC_ROUTES,
+	blogPostSeo,
+	isIndexableResource,
+	isPrivatePath,
+	noindexSeo,
+	notFoundSeo,
+	shopResourceSeo,
+	type BlogPostLike,
+	type SeoData,
+	type ShopResourceLike,
+} from '../src/seo/routes';
+import { SITE_URL } from '../src/seo/site';
+
+const PORT = Number(process.env.PORT) || 3000;
+const DIST = resolve(process.env.DIST_DIR || 'dist');
+const API_BASE = (
+	process.env.API_BASE_URL ||
+	import.meta.env.VITE_API_BASE_URL ||
+	'https://api.jingwupai.org'
+).replace(/\/+$/, '');
+
+const MIME: Record<string, string> = {
+	'.html': 'text/html; charset=utf-8',
+	'.js': 'text/javascript; charset=utf-8',
+	'.mjs': 'text/javascript; charset=utf-8',
+	'.css': 'text/css; charset=utf-8',
+	'.json': 'application/json; charset=utf-8',
+	'.map': 'application/json; charset=utf-8',
+	'.svg': 'image/svg+xml',
+	'.png': 'image/png',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.gif': 'image/gif',
+	'.webp': 'image/webp',
+	'.avif': 'image/avif',
+	'.ico': 'image/vnd.microsoft.icon',
+	'.woff': 'font/woff',
+	'.woff2': 'font/woff2',
+	'.txt': 'text/plain; charset=utf-8',
+	'.xml': 'application/xml; charset=utf-8',
+	'.pdf': 'application/pdf',
+	'.mp4': 'video/mp4',
+	'.webm': 'video/webm',
+	'.mp3': 'audio/mpeg',
+};
+const COMPRESSIBLE = /^(text\/|application\/(json|xml|javascript)|image\/svg)/;
+
+// ---------------------------------------------------------------------------
+// API data, cached briefly so crawlers don't hammer the backend
+// ---------------------------------------------------------------------------
+
+class UpstreamError extends Error {}
+
+const cache = new Map<string, { expires: number; value: unknown }>();
+const OK_TTL = 5 * 60_000;
+const MISS_TTL = 60_000;
+
+/** GET JSON from the API. Resolves null on 404; throws UpstreamError otherwise. */
+const apiGet = async <T>(path: string): Promise<T | null> => {
+	const hit = cache.get(path);
+	if (hit && hit.expires > Date.now()) return hit.value as T | null;
+
+	let res: Response;
+	try {
+		res = await fetch(`${API_BASE}${path}`, {
+			headers: { accept: 'application/json', 'user-agent': 'jingwupai-web-ssr' },
+			signal: AbortSignal.timeout(4000),
+		});
+	} catch (err) {
+		throw new UpstreamError(`GET ${path}: ${(err as Error).message}`);
+	}
+	if (res.status === 404) {
+		cache.set(path, { expires: Date.now() + MISS_TTL, value: null });
+		return null;
+	}
+	if (!res.ok) throw new UpstreamError(`GET ${path}: HTTP ${res.status}`);
+	const value = (await res.json()) as T;
+	cache.set(path, { expires: Date.now() + OK_TTL, value });
+	return value;
+};
+
+interface BlogPostApi extends BlogPostLike {
+	status?: string;
+}
+interface ResourceApi extends ShopResourceLike {
+	updated_at?: string | null;
+}
+
+const listPosts = async () =>
+	((await apiGet<BlogPostApi[]>('/blog/posts')) ?? []).filter((p) => !p.status || p.status === 'published');
+const listResources = async () => (await apiGet<ResourceApi[]>('/resources')) ?? [];
+
+// ---------------------------------------------------------------------------
+// Route -> metadata
+// ---------------------------------------------------------------------------
+
+interface Resolved {
+	status: number;
+	seo: SeoData;
+}
+
+const resolveRoute = async (path: string): Promise<Resolved> => {
+	const fixed = STATIC_ROUTES[path];
+	if (fixed) return { status: 200, seo: fixed };
+
+	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
+
+	const blog = /^\/blog\/([^/]+)$/.exec(path);
+	if (blog) {
+		const post = await apiGet<BlogPostApi>(`/blog/post/${encodeURIComponent(blog[1])}`);
+		if (!post || (post.status && post.status !== 'published')) return { status: 404, seo: notFoundSeo() };
+		return { status: 200, seo: blogPostSeo(post) };
+	}
+
+	const resource = /^\/shop\/resource\/(\d+)$/.exec(path);
+	if (resource) {
+		const r = await apiGet<ResourceApi>(`/resources/${resource[1]}`);
+		// The page shows "Resource not found" for anything not on sale; match it.
+		if (!r || !isIndexableResource(r)) return { status: 404, seo: notFoundSeo() };
+		return { status: 200, seo: shopResourceSeo(r) };
+	}
+
+	return { status: 404, seo: notFoundSeo() };
+};
+
+// ---------------------------------------------------------------------------
+// robots.txt and sitemap.xml
+// ---------------------------------------------------------------------------
+
+const ROBOTS_TXT = `# ${SITE_URL}
+User-agent: *
+Allow: /
+Disallow: /app/
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+
+const xmlEscape = (s: string) =>
+	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const day = (iso?: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : undefined);
+
+const buildSitemap = async (): Promise<string> => {
+	const [posts, resources] = await Promise.all([listPosts(), listResources()]);
+	const latestPost = posts
+		.map((p) => p.updated_at || p.published_at || p.created_at)
+		.sort()
+		.pop();
+
+	const entries: { loc: string; lastmod?: string }[] = Object.values(STATIC_ROUTES).map((seo) => ({
+		loc: seo.canonical!,
+		lastmod: seo.canonical === `${SITE_URL}/blog` ? day(latestPost) : undefined,
+	}));
+	for (const p of posts) {
+		entries.push({ loc: blogPostSeo(p).canonical!, lastmod: day(p.updated_at || p.published_at || p.created_at) });
+	}
+	for (const r of resources.filter(isIndexableResource)) {
+		entries.push({ loc: shopResourceSeo(r).canonical!, lastmod: day(r.updated_at || r.created_at) });
+	}
+
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+	.map(
+		(e) =>
+			`  <url><loc>${xmlEscape(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}</url>`
+	)
+	.join('\n')}
+</urlset>
+`;
+};
+
+// ---------------------------------------------------------------------------
+// HTTP
+// ---------------------------------------------------------------------------
+
+const send = (
+	req: IncomingMessage,
+	res: ServerResponse,
+	status: number,
+	type: string,
+	body: Buffer | string,
+	headers: Record<string, string> = {}
+) => {
+	let buf = typeof body === 'string' ? Buffer.from(body) : body;
+	const out: Record<string, string> = {
+		'content-type': type,
+		'x-content-type-options': 'nosniff',
+		vary: 'Accept-Encoding',
+		...headers,
+	};
+	if (buf.length > 1024 && COMPRESSIBLE.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding']))) {
+		buf = gzipSync(buf);
+		out['content-encoding'] = 'gzip';
+	}
+	out['content-length'] = String(buf.length);
+	res.writeHead(status, out);
+	res.end(req.method === 'HEAD' ? undefined : buf);
+};
+
+const fileCache = new Map<string, Buffer>();
+const readStatic = async (file: string): Promise<Buffer | null> => {
+	const cached = fileCache.get(file);
+	if (cached) return cached;
+	try {
+		if (!(await stat(file)).isFile()) return null;
+		const data = await readFile(file);
+		fileCache.set(file, data);
+		return data;
+	} catch {
+		return null;
+	}
+};
+
+let template = '';
+
+const handle = async (req: IncomingMessage, res: ServerResponse) => {
+	if (req.method !== 'GET' && req.method !== 'HEAD') {
+		return send(req, res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed', { allow: 'GET, HEAD' });
+	}
+
+	const reqUrl = new URL(req.url || '/', 'http://localhost');
+	let path: string;
+	try {
+		path = decodeURIComponent(reqUrl.pathname);
+	} catch {
+		return send(req, res, 400, 'text/plain; charset=utf-8', 'Bad Request');
+	}
+
+	if (path === '/robots.txt') {
+		return send(req, res, 200, MIME['.txt'], ROBOTS_TXT, { 'cache-control': 'public, max-age=3600' });
+	}
+	if (path === '/sitemap.xml') {
+		try {
+			return send(req, res, 200, MIME['.xml'], await buildSitemap(), { 'cache-control': 'public, max-age=3600' });
+		} catch (err) {
+			console.error('sitemap:', (err as Error).message);
+			return send(req, res, 503, 'text/plain; charset=utf-8', 'Sitemap temporarily unavailable', { 'retry-after': '120' });
+		}
+	}
+
+	// Static files. Anything with an extension is a file request: 404 if missing.
+	const ext = extname(path).toLowerCase();
+	if (ext && ext !== '.html') {
+		const file = normalize(join(DIST, path));
+		if (!file.startsWith(DIST + sep)) return send(req, res, 400, 'text/plain; charset=utf-8', 'Bad Request');
+		const data = await readStatic(file);
+		if (!data) return send(req, res, 404, 'text/plain; charset=utf-8', 'Not Found', { 'cache-control': 'no-store' });
+		const immutable = path.startsWith('/assets/');
+		return send(req, res, 200, MIME[ext] || 'application/octet-stream', data, {
+			'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+		});
+	}
+
+	// One URL per page: drop trailing slashes and /index.html.
+	const clean = path.replace(/\/index\.html$/, '/').replace(/(.)\/+$/, '$1');
+	if (clean !== path) {
+		res.writeHead(301, { location: clean + reqUrl.search, 'cache-control': 'public, max-age=3600' });
+		return res.end();
+	}
+
+	let resolved: Resolved;
+	try {
+		resolved = await resolveRoute(path);
+	} catch (err) {
+		// API unreachable: tell crawlers to come back later rather than index a
+		// page with the wrong metadata. Browsers still get the working app shell.
+		console.error('route metadata:', (err as Error).message);
+		return send(req, res, 503, MIME['.html'], template, { 'cache-control': 'no-store', 'retry-after': '120' });
+	}
+
+	const headers: Record<string, string> = { 'cache-control': 'no-cache' };
+	if (resolved.seo.robots === 'noindex') headers['x-robots-tag'] = 'noindex, nofollow';
+	return send(req, res, resolved.status, MIME['.html'], injectHead(template, resolved.seo), headers);
+};
+
+const main = async () => {
+	template = await readFile(join(DIST, 'index.html'), 'utf8');
+	injectHead(template, noindexSeo()); // fail fast if the SEO markers are missing
+
+	const server = createServer((req, res) => {
+		handle(req, res).catch((err) => {
+			console.error('request failed:', err);
+			if (!res.headersSent) send(req, res, 500, 'text/plain; charset=utf-8', 'Internal Server Error');
+			else res.end();
+		});
+	});
+	server.listen(PORT, () => console.log(`jingwupai web listening on :${PORT} (dist=${DIST}, api=${API_BASE})`));
+
+	const shutdown = () => server.close(() => process.exit(0));
+	process.on('SIGTERM', shutdown);
+	process.on('SIGINT', shutdown);
+};
+
+main().catch((err) => {
+	console.error(err);
+	process.exit(1);
+});
