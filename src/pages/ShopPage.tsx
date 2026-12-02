@@ -157,9 +157,8 @@ const ShopPage: React.FC = () => {
 								Books &amp; Manuals
 							</h2>
 							<p className='text-lg text-gray-600 max-w-2xl mx-auto'>
-								Carefully curated materials from authentic lineages and
-								traditional sources. Each resource has been selected to deepen
-								your understanding and practice.
+								Researched and written by the Jing Wu Foundation, drawn from the
+								lineages we preserve and teach.
 							</p>
 						</motion.div>
 
