@@ -134,10 +134,10 @@ const ShopResourcePage: React.FC = () => {
 				<div className='text-center'>
 					<p className='text-red-600 mb-4'>{error || 'Resource not found'}</p>
 					<button
-						onClick={() => navigate('/shop')}
+						onClick={() => navigate('/publications')}
 						className='btn-primary'
 					>
-						Back to Shop
+						Back to Publications
 					</button>
 				</div>
 			</div>
@@ -154,11 +154,11 @@ const ShopResourcePage: React.FC = () => {
 				<div className='bg-white border-b border-gray-200 sticky top-0 z-10'>
 					<div className='max-w-screen-2xl mx-auto px-4 py-4'>
 						<button
-							onClick={() => navigate('/shop')}
+							onClick={() => navigate('/publications')}
 							className='flex items-center text-gray-600 hover:text-gray-900 transition-colors'
 						>
 							<ArrowLeft className='w-5 h-5 mr-2' />
-							Back to Shop
+							Back to Publications
 						</button>
 					</div>
 				</div>

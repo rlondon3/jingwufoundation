@@ -1,12 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-	BrowserRouter,
-	Routes,
-	Route,
-	Navigate,
-	Outlet,
-	useLocation,
-} from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import AdminPage from './pages/AdminPage';
@@ -50,6 +43,17 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import TermsOfServiceGuard from './components/auth/TermsOfServiceGuard';
 import RouteTracker from './components/analytics/RouteTracker';
 import { initGA } from './utils/analytics';
+
+// /shop/resource/:id -> /publications/:id
+const LegacyPublicationRedirect = () => {
+	const { id } = useParams();
+	return (
+		<Navigate
+			to={`/publications/${id ?? ''}`}
+			replace
+		/>
+	);
+};
 
 // Dashboard component that renders the appropriate dashboard based on user role
 const Dashboard = () => {
@@ -170,12 +174,26 @@ function App() {
 									element={<WorkshopsPage />}
 								/>
 								<Route
-									path='shop'
+									path='publications'
 									element={<ShopPage />}
 								/>
 								<Route
-									path='shop/resource/:id'
+									path='publications/:id'
 									element={<ShopResourcePage />}
+								/>
+								{/* Old shop URLs (the server also 301s these) */}
+								<Route
+									path='shop'
+									element={
+										<Navigate
+											to='/publications'
+											replace
+										/>
+									}
+								/>
+								<Route
+									path='shop/resource/:id'
+									element={<LegacyPublicationRedirect />}
 								/>
 								<Route
 									path='blog'

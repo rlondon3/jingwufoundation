@@ -133,7 +133,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: blogPostSeo(post) };
 	}
 
-	const resource = /^\/shop\/resource\/(\d+)$/.exec(path);
+	const resource = /^\/publications\/(\d+)$/.exec(path);
 	if (resource) {
 		const r = await apiGet<ResourceApi>(`/resources/${resource[1]}`);
 		// The page shows "Resource not found" for anything not on sale; match it.
@@ -271,6 +271,14 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 		return send(req, res, 200, MIME[ext] || 'application/octet-stream', data, {
 			'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
 		});
+	}
+
+	// Publications used to live under /shop; keep old links and bookmarks working.
+	const oldItem = /^\/shop\/resource\/(\d+)\/?$/.exec(path);
+	const moved = /^\/shop\/?$/.test(path) ? '/publications' : oldItem ? `/publications/${oldItem[1]}` : null;
+	if (moved) {
+		res.writeHead(301, { location: moved + reqUrl.search, 'cache-control': 'public, max-age=86400' });
+		return res.end();
 	}
 
 	// One URL per page: drop trailing slashes and /index.html.

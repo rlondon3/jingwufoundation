@@ -28,7 +28,7 @@ const PaymentFailedPage = () => {
     } else {
       // Redirect based on purchase type
       if (isShopPurchase) {
-        navigate('/shop');
+        navigate('/publications');
       } else if (resourceId) {
         navigate('/app/resources');
       } else if (isSeries) {
@@ -125,7 +125,7 @@ const PaymentFailedPage = () => {
 
   const handleRetryPayment = () => {
     if (isShopPurchase) {
-      navigate('/shop');
+      navigate('/publications');
     } else if (resourceId) {
       navigate('/app/resources');
     } else if (isSeries) {
@@ -167,7 +167,7 @@ const PaymentFailedPage = () => {
           <p className="text-sm text-gray-600">
             You will be redirected to the {
               isShopPurchase 
-                ? 'shop' 
+                ? 'publications' 
                 : resourceId 
                   ? 'resources' 
                   : isSeries
@@ -195,7 +195,7 @@ const PaymentFailedPage = () => {
           <button
             onClick={() => {
               if (isShopPurchase) {
-                navigate('/shop');
+                navigate('/publications');
               } else if (resourceId) {
                 navigate('/app/resources');
               } else if (isSeries) {

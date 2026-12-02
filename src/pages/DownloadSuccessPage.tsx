@@ -152,7 +152,7 @@ const DownloadSuccessPage = () => {
 
 		// Navigate back to shop after a brief delay (since this is a shop purchase)
 		setTimeout(() => {
-			navigate('/shop');
+			navigate('/publications');
 		}, 1000);
 	};
 
@@ -177,10 +177,10 @@ const DownloadSuccessPage = () => {
 					</h2>
 					<p className='text-gray-600 mb-4'>{error || 'Resource not found'}</p>
 					<a
-						href='/shop'
+						href='/publications'
 						className='bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700'
 					>
-						Return to Shop
+						Return to Publications
 					</a>
 				</div>
 			</div>

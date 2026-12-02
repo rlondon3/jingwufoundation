@@ -56,7 +56,7 @@ const ShopPage: React.FC = () => {
 	};
 
 	const handleCardClick = (resource: Resource) => {
-		navigate(`/shop/resource/${resource.id}`);
+		navigate(`/publications/${resource.id}`);
 	};
 
 
@@ -79,7 +79,7 @@ const ShopPage: React.FC = () => {
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
-				<Seo route='/shop' />
+				<Seo route='/publications' />
 				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600'></div>
 			</div>
 		);
@@ -88,7 +88,7 @@ const ShopPage: React.FC = () => {
 	if (error) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
-				<Seo route='/shop' />
+				<Seo route='/publications' />
 				<div className='text-center'>
 					<p className='text-red-600 mb-4'>{error}</p>
 					<button
@@ -104,7 +104,7 @@ const ShopPage: React.FC = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<Seo route='/shop' />
+			<Seo route='/publications' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
@@ -175,7 +175,7 @@ const ShopPage: React.FC = () => {
 									className='rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer flex flex-col h-full relative'
 									style={{
 										backgroundImage: `url(${resource.thumbnail && resource.thumbnail.trim() !== '' ? resource.thumbnail : 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png'})`,
-										backgroundSize: 'cover',
+										backgroundSize: '70%',
 										backgroundPosition: 'center',
 										backgroundRepeat: 'no-repeat'
 									}}
@@ -212,7 +212,7 @@ const ShopPage: React.FC = () => {
 												<button 
 													onClick={(e) => {
 														e.stopPropagation();
-														navigate(`/shop/resource/${resource.id}`);
+														navigate(`/publications/${resource.id}`);
 													}}
 													className='text-white text-sm mt-1 hover:underline'
 												>

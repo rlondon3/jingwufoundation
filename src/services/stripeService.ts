@@ -287,7 +287,7 @@ class StripeService {
         buyer_email: buyerEmail,
         newsletter_opt_in: newsletterOptIn,
         success_url: `${baseUrl}/download-success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${baseUrl}/shop`,
+        cancel_url: `${baseUrl}/publications`,
         mode: 'payment'
       };
 

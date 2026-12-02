@@ -167,8 +167,11 @@ const PublicFooter = () => {
 					variants={fadeInUp}
 				>
 					<p>
-						&copy; {new Date().getFullYear()} Jing Wu Foundation 501c(3). All
-						rights reserved.
+						&copy; {new Date().getFullYear()} Jing Wu Foundation{' '}
+						<span className='whitespace-nowrap'>
+							(Jing Wu Pai <span lang='zh'>京武派</span>),
+						</span>{' '}
+						a 501(c)(3) nonprofit. All rights reserved.
 					</p>
 				</motion.div>
 			</div>

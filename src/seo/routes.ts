@@ -202,14 +202,14 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			]),
 		],
 	}),
-	'/shop': page('/shop', {
+	'/publications': page('/publications', {
 		title: SHOP_TITLE,
 		description: SHOP_DESCRIPTION,
 		jsonLd: [
-			webPage('CollectionPage', '/shop', SHOP_TITLE, SHOP_DESCRIPTION),
+			webPage('CollectionPage', '/publications', SHOP_TITLE, SHOP_DESCRIPTION),
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
-				{ name: 'Publications', path: '/shop' },
+				{ name: 'Publications', path: '/publications' },
 			]),
 		],
 	}),
@@ -338,7 +338,7 @@ export const isIndexableResource = (r: ShopResourceLike) =>
 	Boolean(r.is_published) && Number(r.price) > 0;
 
 export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
-	const path = `/shop/resource/${r.id}`;
+	const path = `/publications/${r.id}`;
 	const author = r.author?.trim();
 	const title = withSiteName(author ? `${r.title} by ${author}` : r.title);
 	const description = clip(r.description || `${r.title}, a publication of the Jing Wu Foundation.`);
@@ -396,7 +396,7 @@ export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 			},
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
-				{ name: 'Publications', path: '/shop' },
+				{ name: 'Publications', path: '/publications' },
 				{ name: r.title, path },
 			]),
 		],
