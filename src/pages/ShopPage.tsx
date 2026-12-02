@@ -127,9 +127,8 @@ const ShopPage: React.FC = () => {
 							Publications
 						</h1>
 						<p className='text-xl text-white/90 max-w-3xl mx-auto'>
-							Access the comprehensive martial arts resources used by our
-							virtual students. These authentic materials support your journey
-							in traditional Chinese martial arts.
+							Original books and manuals by the Jing Wu Foundation on the
+							theory, method and transmission of Chinese internal martial arts.
 						</p>
 					</motion.div>
 				</div>
@@ -155,7 +154,7 @@ const ShopPage: React.FC = () => {
 							className='text-center mb-12'
 						>
 							<h2 className='text-3xl font-bold text-gray-900 mb-4'>
-								Premium Training Resources
+								Books &amp; Manuals
 							</h2>
 							<p className='text-lg text-gray-600 max-w-2xl mx-auto'>
 								Carefully curated materials from authentic lineages and
