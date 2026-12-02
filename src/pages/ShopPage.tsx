@@ -124,7 +124,7 @@ const ShopPage: React.FC = () => {
 						className='text-center text-white'
 					>
 						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
-							Resource Library
+							Publications
 						</h1>
 						<p className='text-xl text-white/90 max-w-3xl mx-auto'>
 							Access the comprehensive martial arts resources used by our
