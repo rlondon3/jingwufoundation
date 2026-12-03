@@ -152,7 +152,7 @@ const TestimonialsSlider: React.FC<TestimonialsSliderProps> = ({
 
 			<div className="relative">
 				{/* Main slider */}
-				<div className="relative overflow-hidden" style={{height: '340px'}}>
+				<div className="relative overflow-hidden" style={{height: '360px'}}>
 					<AnimatePresence mode="wait">
 						<motion.div
 							key={currentIndex}
