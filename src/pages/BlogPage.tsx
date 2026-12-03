@@ -150,7 +150,7 @@ const BlogPage = () => {
 					>
 						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Articles</h1>
 						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Insights and stories from the Jing Wu Foundation
+							Research, essays and technical writing on the internal arts
 						</p>
 					</motion.div>
 				</div>

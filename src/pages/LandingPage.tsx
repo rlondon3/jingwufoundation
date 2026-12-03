@@ -227,10 +227,10 @@ const LandingPage = () => {
 							<span className='text-secondary-500 mt-2'>Potential</span>
 						</h1>
 						<p className='text-xl text-white/90 mb-8 max-w-3xl mx-auto'>
-							A nonprofit dedicated to preserving authentic Chinese internal
-							martial arts. Learn traditional Xingyiquan, Taijiquan, and
-							cultural practices from certified instructors in a supportive,
-							mission-driven environment.
+							Jing Wu Pai (<span lang='zh'>京武派</span>) is a nonprofit
+							dedicated to the preservation, research and transmission of
+							traditional Chinese internal martial arts, including Song-style
+							Xingyiquan, Taijiquan and Neigong.
 						</p>
 
 						{/* Call to Action Section */}
@@ -241,7 +241,7 @@ const LandingPage = () => {
 							className='mb-8 text-center max-w-3xl mx-auto'
 						>
 							<h2 className='text-2xl font-bold text-white mb-3'>
-								Ready to Start Your Martial Arts Journey?
+								Study with Us
 							</h2>
 						</motion.div>
 
