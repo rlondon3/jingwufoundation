@@ -2,6 +2,27 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
+		<!-- Every deploy renames /assets/* and removes the old files. A browser
+		     going Back can reuse an old copy of this page whose script no longer
+		     exists, leaving a white screen. If one of our assets fails to load,
+		     reload once to fetch the current page (guarded against loops). -->
+		<script>
+			window.addEventListener(
+				'error',
+				function (e) {
+					var el = e.target;
+					var url = el && (el.src || el.href);
+					if (!url || url.indexOf(location.origin + '/assets/') !== 0) return;
+					try {
+						var last = Number(sessionStorage.getItem('assetReloadAt') || 0);
+						if (Date.now() - last < 30000) return;
+						sessionStorage.setItem('assetReloadAt', String(Date.now()));
+					} catch (_) {}
+					location.reload();
+				},
+				true
+			);
+		</script>
 
 		<meta
 			name="viewport"
