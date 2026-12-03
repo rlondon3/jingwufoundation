@@ -62,8 +62,12 @@ const REFERENCES: { source: string; title: string; href: string; note?: string }
 ];
 
 const LiYujiePage = () => {
-	// Opened from deep in /lineage: start at the top, not the old scroll position
-	useEffect(() => window.scrollTo(0, 0), []);
+	// Opened from deep in /lineage: start at the top, not the old scroll position.
+	// Braces matter: newer Chrome returns a Promise from scrollTo, and an effect
+	// that returns anything but a function crashes React when the page closes.
+	useEffect(() => {
+		window.scrollTo(0, 0);
+	}, []);
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
