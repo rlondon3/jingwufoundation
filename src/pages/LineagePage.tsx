@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	ArrowRight,
@@ -523,21 +523,28 @@ const LineagePage = () => {
 													(1849–1927) founder
 												</p>
 											</div>
-											<div className='text-center'>
-												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto'>
+											<Link
+												to='/lineage/li-yujie'
+												onClick={(e) => e.stopPropagation()}
+												className='group block text-center'
+											>
+												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto ring-2 ring-transparent group-hover:ring-secondary-500 transition'>
 													<img
 														src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp'
-														alt='Li Yujie'
+														alt='Master Li Yujie'
 														className='w-full h-full object-cover'
 													/>
 												</div>
-												<p className='text-sm font-semibold text-gray-900'>
+												<p className='text-sm font-semibold text-gray-900 group-hover:text-secondary-600'>
 													Li Yujie - 李雨洁
 												</p>
 												<p className='text-xs text-gray-600'>
 													(1973 - ) 4th Generation Lineage Holder
 												</p>
-											</div>
+												<p className='text-xs text-secondary-600 mt-1 group-hover:underline'>
+													Read biography
+												</p>
+											</Link>
 										</div>
 
 										{/* Lineage Description */}

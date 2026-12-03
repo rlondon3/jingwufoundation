@@ -20,7 +20,7 @@ export interface SeoData {
 	/** Absolute canonical URL. Omitted for pages that must not be indexed. */
 	canonical?: string;
 	robots: 'index' | 'noindex';
-	ogType: 'website' | 'article' | 'book' | 'product';
+	ogType: 'website' | 'article' | 'book' | 'product' | 'profile';
 	image: string;
 	imageAlt?: string;
 	keywords?: string;
@@ -108,6 +108,13 @@ const LINEAGE_TITLE = 'Lineage of Song-Style Xingyiquan & Chen Taijiquan | Jing 
 const LINEAGE_DESCRIPTION =
 	'The lineage and transmission behind the Jing Wu Foundation: Song-style Xingyiquan from Song Shirong and Song Huchen, and Chen-style Taijiquan Practical Method via Hong Junsheng.';
 
+const LI_YUJIE_PATH = '/lineage/li-yujie';
+const LI_YUJIE_TITLE = 'Master Li Yujie (李雨洁), Song-style Xingyiquan Inheritor | Jing Wu Foundation';
+const LI_YUJIE_DESCRIPTION =
+	'Master Li Yujie (李雨洁), fourth-generation inheritor of Song-style Xingyiquan and fifth of Baguazhang: her training, competition, teaching and lineage.';
+export const LI_YUJIE_IMAGE =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.jpg';
+
 const WORKSHOPS_TITLE = 'Workshops & Private Lessons | Jing Wu Foundation';
 const WORKSHOPS_DESCRIPTION =
 	'Book workshops and private lessons in traditional Chinese internal martial arts with Jing Wu Foundation instructors.';
@@ -119,6 +126,8 @@ const SHOP_DESCRIPTION =
 const BLOG_TITLE = 'Research & Articles on Chinese Internal Martial Arts | Jing Wu Foundation';
 const BLOG_DESCRIPTION =
 	'Technical articles and research from the Jing Wu Foundation on Xingyiquan, Taijiquan, Neigong, classical texts, internal force and martial arts pedagogy.';
+
+const LI_YUJIE_ID = `${SITE_URL}/lineage/li-yujie#person`;
 
 const founderPerson = (): JsonLd => ({
 	'@context': 'https://schema.org',
@@ -171,6 +180,57 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
 				{ name: 'Lineage', path: '/lineage' },
+			]),
+		],
+	}),
+	[LI_YUJIE_PATH]: page(LI_YUJIE_PATH, {
+		title: LI_YUJIE_TITLE,
+		description: LI_YUJIE_DESCRIPTION,
+		ogType: 'profile',
+		image: LI_YUJIE_IMAGE,
+		imageAlt: 'Master Li Yujie (李雨洁)',
+		keywords:
+			'Li Yujie, 李雨洁, Li Yanhua, 李彦华, Song-style Xingyiquan, 宋氏形意拳, Baguazhang, Xu Fanzeng, Beijing Xingyiquan Research Association, Jing Wu Pai, 京武派',
+		jsonLd: [
+			webPage('ProfilePage', LI_YUJIE_PATH, LI_YUJIE_TITLE, LI_YUJIE_DESCRIPTION, {
+				mainEntity: { '@id': LI_YUJIE_ID },
+			}),
+			{
+				'@context': 'https://schema.org',
+				'@type': 'Person',
+				'@id': LI_YUJIE_ID,
+				name: 'Li Yujie',
+				alternateName: ['李雨洁', 'Li Yanhua', '李彦华', 'Master Li Yujie'],
+				gender: 'Female',
+				birthDate: '1973-07',
+				birthPlace: { '@type': 'Place', name: 'Handan, Hebei, China' },
+				nationality: { '@type': 'Country', name: 'China' },
+				image: LI_YUJIE_IMAGE,
+				url: `${SITE_URL}${LI_YUJIE_PATH}`,
+				description: LI_YUJIE_DESCRIPTION,
+				jobTitle: 'Martial arts master and educator',
+				knowsAbout: [
+					'Song-style Xingyiquan',
+					'Baguazhang',
+					'Chuojiao Fanziquan',
+					'Chen-style Taijiquan',
+					'Traditional Chinese martial arts',
+				],
+				hasCredential: [
+					'Sixth Duan, Chinese Wushu',
+					'National First-Class Wushu Referee',
+					'Intangible Cultural Heritage Inheritor of Song-style Xingyiquan, Beijing Daxing District',
+				].map((name) => ({ '@type': 'EducationalOccupationalCredential', name })),
+				memberOf: [
+					{ '@type': 'Organization', name: 'Chinese Wushu Association' },
+					{ '@type': 'Organization', name: 'Beijing Xingyiquan Research Association' },
+				],
+				sameAs: ['https://baike.baidu.com/item/李雨洁/16443062'],
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Lineage', path: '/lineage' },
+				{ name: 'Master Li Yujie', path: LI_YUJIE_PATH },
 			]),
 		],
 	}),

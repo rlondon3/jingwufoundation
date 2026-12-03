@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion, MotionConfig } from 'framer-motion';
 
 interface Ancestor {
@@ -8,6 +9,8 @@ interface Ancestor {
 	photo: string;
 	// imageData id on the Lineage page, opens that teacher's popup
 	detailId?: number;
+	// Full biography page
+	href?: string;
 }
 
 const ANCESTORS: Ancestor[] = [
@@ -48,6 +51,7 @@ const ANCESTORS: Ancestor[] = [
 		generation: '4th Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp',
+		href: '/lineage/li-yujie',
 	},
 	{
 		name: 'Raphael Smith',
@@ -168,6 +172,11 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 								<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
 									{a.generation}
 								</p>
+								{a.href && (
+									<p className='text-xs text-secondary-600 mt-1 underline underline-offset-2'>
+										Read biography
+									</p>
+								)}
 							</div>
 						</>
 					);
@@ -179,7 +188,16 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 					return (
 						<motion.div key={a.name} variants={generation} {...inView}>
 							{i > 0 && <Connector />}
-							{a.detailId ? (
+							{a.href ? (
+								<motion.div variants={appear}>
+									<Link
+										to={a.href}
+										className={`${boxClass} hover:border-secondary-500 hover:shadow-md transition-[border-color,box-shadow] duration-300`}
+									>
+										{content}
+									</Link>
+								</motion.div>
+							) : a.detailId ? (
 								<motion.button
 									type='button'
 									variants={appear}
