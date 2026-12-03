@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
 	ShoppingCart,
 	BookOpen,
@@ -11,10 +11,13 @@ import {
 	Star,
 	Gem,
 	CreditCard,
+	Gift,
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 import Seo from '../components/seo/Seo';
+import GiftClaim, { useStoredGift } from '../components/newsletter/GiftClaim';
+import newsletterService, { apiError } from '../services/newsletterService';
 
 const shopBanner =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1754526467/raychan-QtHYdJsBRFU-unsplash_vumdfa.jpg';
@@ -25,6 +28,31 @@ const ShopPage: React.FC = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [checkout, setCheckout] = useState<{ resource: Resource; method: 'stripe' | 'paypal' } | null>(null);
 	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
+	const gift = useStoredGift();
+	const [giftError, setGiftError] = useState<string | null>(null);
+
+	// The welcome email links here with ?gift=CODE: check it, remember it in
+	// this browser, and take it out of the address bar
+	useEffect(() => {
+		const code = searchParams.get('gift');
+		if (!code) {
+			// A code remembered from an earlier visit may be used or expired
+			const saved = newsletterService.storedGift();
+			if (saved) newsletterService.checkGift(saved.code).catch(() => newsletterService.clearGift());
+			return;
+		}
+		newsletterService
+			.checkGift(code)
+			.then((info) => {
+				newsletterService.storeGift(info);
+				setGiftError(null);
+			})
+			.catch((error) => setGiftError(apiError(error, "We couldn't check your gift code.")));
+		const next = new URLSearchParams(searchParams);
+		next.delete('gift');
+		setSearchParams(next, { replace: true });
+	}, [searchParams, setSearchParams]);
 
 	useEffect(() => {
 		const fetchPaidResources = async () => {
@@ -136,6 +164,28 @@ const ShopPage: React.FC = () => {
 
 			{/* Main Content */}
 			<div className='max-w-screen-2xl mx-auto px-4 py-12'>
+				{(gift || giftError) && (
+					<div
+						role='status'
+						className={`max-w-3xl mx-auto mb-10 flex items-start gap-3 rounded-lg border p-4 ${
+							gift
+								? 'border-secondary-200 bg-secondary-50 text-gray-800'
+								: 'border-red-200 bg-red-50 text-red-800'
+						}`}
+					>
+						<Gift className='w-5 h-5 mt-0.5 shrink-0 text-secondary-600' />
+						<p>
+							{gift ? (
+								<>
+									<strong>Your free ebook is waiting.</strong> Choose any book below and
+									select <em>Claim free with gift code</em>. We'll email it to {gift.email}.
+								</>
+							) : (
+								giftError
+							)}
+						</p>
+					</div>
+				)}
 				{resources.length === 0 ? (
 					<div className='text-center py-12'>
 						<ShoppingCart className='w-16 h-16 text-gray-400 mx-auto mb-4' />
@@ -221,6 +271,11 @@ const ShopPage: React.FC = () => {
 
 										{/* Price and Action */}
 										<div className='pt-4 border-t border-white/20 mt-auto'>
+											<GiftClaim
+												resourceId={resource.id}
+												title={resource.title}
+												variant='card'
+											/>
 											<div className='flex items-center justify-center mb-4'>
 												<span className='text-2xl font-bold text-white'>
 													${resource.price}

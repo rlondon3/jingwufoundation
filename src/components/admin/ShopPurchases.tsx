@@ -148,7 +148,7 @@ const ShopPurchases: React.FC = () => {
 									</p>
 									<p className='text-xs text-gray-500'>
 										{formatDate(p.created_at)} · ${p.amount} {p.currency} ·{' '}
-										{p.provider === 'paypal' ? 'PayPal' : 'Card'}
+										{p.provider === 'paypal' ? 'PayPal' : p.provider === 'gift' ? 'Newsletter gift' : 'Card'}
 									</p>
 									{p.emailed_at ? (
 										<p className='flex items-center gap-1 text-xs text-green-700 mt-1'>

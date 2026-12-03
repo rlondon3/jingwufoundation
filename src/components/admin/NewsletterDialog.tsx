@@ -14,7 +14,7 @@ const errorMessage = (error: unknown, fallback: string) =>
 
 const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onChanged }) => {
   const [previewHtml, setPreviewHtml] = useState('');
-  const [audience, setAudience] = useState<{ count: number; email_configured: boolean } | null>(null);
+  const [audience, setAudience] = useState<{ count: number; members: number; buyers: number; email_configured: boolean } | null>(null);
   const [testEmail, setTestEmail] = useState('admin@jingwupai.org');
   const [sendingTest, setSendingTest] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -197,7 +197,7 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
                     news.newsletter_sent_at as string
                   ).toLocaleDateString()}.`
                 : audience
-                ? `${audience.count} subscribers will receive this (${audience.members} members, ${audience.buyers} shop buyers).`
+                ? `${audience.count} subscribers will receive this (${audience.members} members, ${audience.buyers} shop buyers and website sign-ups).`
                 : ' '}
             </p>
             {!alreadySent &&

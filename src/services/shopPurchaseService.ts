@@ -1,7 +1,7 @@
 import api from './api';
 
 export interface ShopPurchase {
-	provider: 'stripe' | 'paypal';
+	provider: 'stripe' | 'paypal' | 'gift';
 	id: number;
 	order_ref: string;
 	resource_id: number;

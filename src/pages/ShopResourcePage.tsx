@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
+import GiftClaim from '../components/newsletter/GiftClaim';
 import { useToast } from '../contexts/ToastContext';
 import Seo from '../components/seo/Seo';
 import { notFoundSeo, shopResourceSeo } from '../seo/routes';
@@ -266,6 +267,12 @@ const ShopResourcePage: React.FC = () => {
 									<p className='text-xs text-gray-500'>
 										Secure payment processed by Stripe or PayPal
 									</p>
+
+									<GiftClaim
+										resourceId={resource.id}
+										title={resource.title}
+										variant='page'
+									/>
 								</div>
 							</div>
 

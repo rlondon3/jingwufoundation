@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
+import NewsletterSignup from '../newsletter/NewsletterSignup';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const PublicFooter = () => {
@@ -103,22 +104,8 @@ const PublicFooter = () => {
 						</ul>
 					</motion.div>
 					<motion.div variants={fadeInUp}>
-						<h3 className='font-semibold mb-4 text-white'>Want your own version of this platform?</h3>
-						<div className='space-y-3'>
-							<p className='text-white/80'>
-								It was built by{' '}
-								<a
-									href='https://www.daviah.io'
-									target='_blank'
-									rel='noopener noreferrer'
-									className='text-white hover:text-red-400 transition-colors font-medium underline'
-								>
-									Daviah IO
-								</a>
-								{' '}— the tech partner behind this app.
-							</p>
-							<p className='text-white/60 text-sm'>Serious inquiries only.</p>
-						</div>
+						<h3 className='font-semibold mb-4 text-white'>Newsletter</h3>
+						<NewsletterSignup variant='footer' />
 					</motion.div>
 					<motion.div variants={fadeInUp}>
 						<h3 className='font-semibold mb-4'>Contact</h3>

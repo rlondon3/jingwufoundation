@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import Seo from '../components/seo/Seo';
 import {
 	Scroll,
@@ -267,6 +268,10 @@ const LandingPage = () => {
 							<p className='text-white/80 text-sm'>
 								First week free for in-person courses • Beginner-friendly
 							</p>
+						</div>
+
+						<div className='mt-12'>
+							<NewsletterSignup variant='hero' />
 						</div>
 					</motion.div>
 				</div>
