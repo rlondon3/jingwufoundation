@@ -172,11 +172,6 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
 								<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
 									{a.generation}
 								</p>
-								{a.href && (
-									<p className='text-xs text-secondary-600 mt-1 underline underline-offset-2'>
-										Read biography
-									</p>
-								)}
 							</div>
 						</>
 					);
