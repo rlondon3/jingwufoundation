@@ -266,7 +266,7 @@ const BlogPage = () => {
 										initial={{ opacity: 0, y: 20 }}
 										animate={{ opacity: 1, y: 0 }}
 										transition={{ duration: 0.6, delay: index * 0.1 }}
-										className='bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow group'
+										className='bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow group flex flex-col'
 									>
 										{/* Featured Image */}
 										{(
@@ -280,7 +280,7 @@ const BlogPage = () => {
 										)}
 
 										{/* Content */}
-										<div className='p-6'>
+										<div className='p-6 flex flex-col flex-1'>
 											{/* Tags */}
 											{post.tags && post.tags.length > 0 && (
 												<div className='flex flex-wrap gap-2 mb-3'>
@@ -302,7 +302,7 @@ const BlogPage = () => {
 											)}
 
 											{/* Title */}
-											<h2 className='text-xl font-bold text-gray-900 mb-3 group-hover:text-primary-600 transition-colors'>
+											<h2 className='text-xl font-bold text-gray-900 mb-3 group-hover:text-primary-600 transition-colors line-clamp-2 min-h-[3.5rem]'>
 												{truncateText(post.title, 60)}
 											</h2>
 
@@ -312,7 +312,7 @@ const BlogPage = () => {
 											</p>
 
 											{/* Meta */}
-											<div className='flex items-center justify-between text-sm text-gray-500 mb-4'>
+											<div className='mt-auto flex items-center justify-between text-sm text-gray-500 mb-4'>
 												<div className='flex items-center gap-4'>
 													<div className='flex items-center gap-0.5'>
 														<img 
