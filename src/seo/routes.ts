@@ -213,15 +213,15 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			]),
 		],
 	}),
-	'/blog': page('/blog', {
+	'/articles': page('/articles', {
 		title: BLOG_TITLE,
 		description: BLOG_DESCRIPTION,
 		jsonLd: [
 			{
 				'@context': 'https://schema.org',
 				'@type': 'Blog',
-				'@id': `${SITE_URL}/blog#blog`,
-				url: `${SITE_URL}/blog`,
+				'@id': `${SITE_URL}/articles#blog`,
+				url: `${SITE_URL}/articles`,
 				name: 'Jing Wu Foundation Research & Articles',
 				description: BLOG_DESCRIPTION,
 				publisher: { '@id': ORG_ID },
@@ -230,7 +230,7 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			},
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
-				{ name: 'Research & Articles', path: '/blog' },
+				{ name: 'Research & Articles', path: '/articles' },
 			]),
 		],
 	}),
@@ -272,7 +272,7 @@ const authorRef = (author?: string | null): JsonLd => {
 };
 
 export const blogPostSeo = (post: BlogPostLike): SeoData => {
-	const path = `/blog/${post.slug}`;
+	const path = `/articles/${post.slug}`;
 	const description = clip(
 		post.meta_description || post.excerpt || `Read "${post.title}" from the Jing Wu Foundation.`
 	);
@@ -307,13 +307,13 @@ export const blogPostSeo = (post: BlogPostLike): SeoData => {
 				dateModified: modified,
 				author: authorRef(post.author),
 				publisher: { '@id': ORG_ID },
-				isPartOf: { '@id': `${SITE_URL}/blog#blog` },
+				isPartOf: { '@id': `${SITE_URL}/articles#blog` },
 				inLanguage: 'en',
 				...(post.tags?.length ? { keywords: post.tags.join(', ') } : {}),
 			},
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
-				{ name: 'Research & Articles', path: '/blog' },
+				{ name: 'Research & Articles', path: '/articles' },
 				{ name: post.title, path },
 			]),
 		],

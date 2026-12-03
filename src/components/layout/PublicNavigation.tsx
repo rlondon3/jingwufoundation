@@ -142,10 +142,10 @@ const PublicNavigation = () => {
 							Publications
 						</Link>
 						<Link
-							to='/blog'
+							to='/articles'
 							className='text-white/80 hover:text-white transition-colors'
 						>
-							Blog
+							Articles
 						</Link>
 						<motion.div
 							whileHover={{ scale: 1.05 }}
@@ -255,11 +255,11 @@ const PublicNavigation = () => {
 						transition={{ duration: 0.2 }}
 					>
 						<Link
-							to='/blog'
+							to='/articles'
 							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
 							onClick={() => setIsMobileMenuOpen(false)}
 						>
-							Blog
+							Articles
 						</Link>
 					</motion.div>
 					<motion.div

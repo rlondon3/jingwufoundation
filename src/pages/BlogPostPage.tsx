@@ -30,7 +30,7 @@ const BlogPostPage = () => {
 				setPost(postData);
 			} catch (err) {
 				console.error('Error fetching blog post:', err);
-				setError('Blog post not found');
+				setError('Article not found');
 			} finally {
 				setLoading(false);
 			}
@@ -123,7 +123,7 @@ const BlogPostPage = () => {
 		try {
 			const shareUrl = getShareUrl();
 			await navigator.clipboard.writeText(shareUrl);
-			showToast('Blog link copied to clipboard!', 'success');
+			showToast('Article link copied to clipboard!', 'success');
 			
 			trackEvent('article_share', {
 				article_title: post?.title,
@@ -210,7 +210,7 @@ const BlogPostPage = () => {
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
 				<div className='text-center'>
 					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
-					<p className='mt-4 text-gray-600'>Loading blog post...</p>
+					<p className='mt-4 text-gray-600'>Loading article...</p>
 				</div>
 			</div>
 		);
@@ -223,16 +223,16 @@ const BlogPostPage = () => {
 				<div className='flex items-center justify-center pt-32'>
 					<div className='text-center'>
 						<h1 className='text-2xl font-bold text-gray-900 mb-4'>
-							Post Not Found
+							Article Not Found
 						</h1>
 						<p className='text-gray-600 mb-8'>
-							The blog post you're looking for doesn't exist.
+							The article you're looking for doesn't exist.
 						</p>
 						<Link
-							to='/blog'
+							to='/articles'
 							className='px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 						>
-							Back to Blog
+							Back to Articles
 						</Link>
 					</div>
 				</div>

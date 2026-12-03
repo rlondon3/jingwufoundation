@@ -137,11 +137,11 @@ const AdminBlogPage = () => {
 			}
 
 			setDeleteDialog({ isOpen: false, postId: 0, postTitle: '' });
-			showToast('Blog post deleted successfully', 'success');
+			showToast('Article deleted successfully', 'success');
 			await fetchData();
 		} catch (error) {
 			console.error('Error deleting post:', error);
-			showToast('Failed to delete blog post. Please try again.', 'error');
+			showToast('Failed to delete article. Please try again.', 'error');
 		}
 	};
 
@@ -153,7 +153,7 @@ const AdminBlogPage = () => {
 		setShowEditor(false);
 		setEditingPost(null);
 		showToast(
-			`Blog post ${editingPost ? 'updated' : 'created'} successfully!`,
+			`Article ${editingPost ? 'updated' : 'created'} successfully!`,
 			'success'
 		);
 		fetchData();
@@ -194,7 +194,7 @@ const AdminBlogPage = () => {
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
 				<div className='text-center'>
 					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
-					<p className='mt-4 text-gray-600'>Loading blog posts...</p>
+					<p className='mt-4 text-gray-600'>Loading articles...</p>
 				</div>
 			</div>
 		);
@@ -208,26 +208,26 @@ const AdminBlogPage = () => {
 					<div className='flex items-center justify-between mb-4'>
 						<div>
 							<h1 className='text-2xl font-bold text-gray-900'>
-								Blog Management
+								Articles
 							</h1>
-							<p className='text-gray-600'>Create and manage blog posts</p>
+							<p className='text-gray-600'>Create and manage articles</p>
 						</div>
 						<div className='flex gap-3'>
 							<Link
-								to='/blog'
+								to='/articles'
 								target='_blank'
 								rel='noopener noreferrer'
 								className='flex items-center gap-2 px-4 py-2 text-primary-600 border border-primary-600 rounded-lg hover:bg-primary-50 transition-colors'
 							>
 								<ExternalLink className='w-4 h-4' />
-								View Public Blog
+								View Public Articles
 							</Link>
 							<button
 								onClick={handleCreatePost}
 								className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 							>
 								<Plus className='w-4 h-4' />
-								Create Post
+								Create Article
 							</button>
 						</div>
 					</div>
@@ -235,7 +235,7 @@ const AdminBlogPage = () => {
 					{/* Stats */}
 					<div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
 						<div className='bg-gray-50 rounded-lg p-4'>
-							<div className='text-sm text-gray-600'>Total Posts</div>
+							<div className='text-sm text-gray-600'>Total Articles</div>
 							<div className='text-2xl font-bold text-gray-900'>
 								{posts.length}
 							</div>
@@ -270,7 +270,7 @@ const AdminBlogPage = () => {
 								<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
 								<input
 									type='text'
-									placeholder='Search blog posts...'
+									placeholder='Search articles...'
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
 									onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -358,10 +358,10 @@ const AdminBlogPage = () => {
 					{posts.length === 0 ? (
 						<div className='text-center py-12'>
 							<h3 className='text-xl font-medium text-gray-900 mb-2'>
-								No blog posts found
+								No articles found
 							</h3>
 							<p className='text-gray-600 mb-6'>
-								Create your first blog post to get started.
+								Create your first article to get started.
 							</p>
 							<button
 								onClick={handleCreatePost}
@@ -457,7 +457,7 @@ const AdminBlogPage = () => {
 												<div className='flex justify-end gap-2'>
 													{post.status === 'published' && (
 														<Link
-															to={`/blog/${post.slug}`}
+															to={`/articles/${post.slug}`}
 															target='_blank'
 															rel='noopener noreferrer'
 															className='text-gray-500 hover:text-blue-500'
@@ -494,7 +494,7 @@ const AdminBlogPage = () => {
 			{/* Confirm Dialog */}
 			<ConfirmDialog
 				isOpen={deleteDialog.isOpen}
-				title='Delete Blog Post'
+				title='Delete Article'
 				message={`Are you sure you want to delete "${deleteDialog.postTitle}"? This action cannot be undone and will also remove all associated images.`}
 				confirmText='Delete'
 				cancelText='Cancel'

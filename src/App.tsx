@@ -55,6 +55,17 @@ const LegacyPublicationRedirect = () => {
 	);
 };
 
+// /blog/:slug -> /articles/:slug
+const LegacyArticleRedirect = () => {
+	const { slug } = useParams();
+	return (
+		<Navigate
+			to={`/articles/${slug ?? ''}`}
+			replace
+		/>
+	);
+};
+
 // Dashboard component that renders the appropriate dashboard based on user role
 const Dashboard = () => {
 	const { user } = useAuth();
@@ -196,12 +207,26 @@ function App() {
 									element={<LegacyPublicationRedirect />}
 								/>
 								<Route
-									path='blog'
+									path='articles'
 									element={<BlogPage />}
 								/>
 								<Route
-									path='blog/:slug'
+									path='articles/:slug'
 									element={<BlogPostPage />}
+								/>
+								{/* Old blog URLs (the server also 301s these) */}
+								<Route
+									path='blog'
+									element={
+										<Navigate
+											to='/articles'
+											replace
+										/>
+									}
+								/>
+								<Route
+									path='blog/:slug'
+									element={<LegacyArticleRedirect />}
 								/>
 							</Route>
 

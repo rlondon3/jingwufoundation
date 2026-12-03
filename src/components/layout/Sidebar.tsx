@@ -136,7 +136,7 @@ const Sidebar = ({
 					<NavItem
 						to='/app/admin/blog'
 						icon={<PenTool />}
-						label='Blog'
+						label='Articles'
 						active={
 							location.pathname === '/app/admin/blog' ||
 							location.pathname.startsWith('/app/admin/blog/')

@@ -86,10 +86,10 @@ const PublicFooter = () => {
 							</li>
 							<li>
 								<Link
-									to='/blog'
+									to='/articles'
 									className='text-white/60 hover:text-white transition-colors'
 								>
-									Blog
+									Articles
 								</Link>
 							</li>
 							<li>

@@ -126,7 +126,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
-	const blog = /^\/blog\/([^/]+)$/.exec(path);
+	const blog = /^\/articles\/([^/]+)$/.exec(path);
 	if (blog) {
 		const post = await apiGet<BlogPostApi>(`/blog/post/${encodeURIComponent(blog[1])}`);
 		if (!post || (post.status && post.status !== 'published')) return { status: 404, seo: notFoundSeo() };
@@ -170,7 +170,7 @@ const buildSitemap = async (): Promise<string> => {
 
 	const entries: { loc: string; lastmod?: string }[] = Object.values(STATIC_ROUTES).map((seo) => ({
 		loc: seo.canonical!,
-		lastmod: seo.canonical === `${SITE_URL}/blog` ? day(latestPost) : undefined,
+		lastmod: seo.canonical === `${SITE_URL}/articles` ? day(latestPost) : undefined,
 	}));
 	for (const p of posts) {
 		entries.push({ loc: blogPostSeo(p).canonical!, lastmod: day(p.updated_at || p.published_at || p.created_at) });
@@ -273,9 +273,18 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 		});
 	}
 
-	// Publications used to live under /shop; keep old links and bookmarks working.
+	// Publications used to live under /shop and articles under /blog; keep old links working.
 	const oldItem = /^\/shop\/resource\/(\d+)\/?$/.exec(path);
-	const moved = /^\/shop\/?$/.test(path) ? '/publications' : oldItem ? `/publications/${oldItem[1]}` : null;
+	const oldPost = /^\/blog\/([^/]+?)\/?$/.exec(path);
+	const moved = /^\/shop\/?$/.test(path)
+		? '/publications'
+		: oldItem
+			? `/publications/${oldItem[1]}`
+			: /^\/blog\/?$/.test(path)
+				? '/articles'
+				: oldPost
+					? `/articles/${encodeURIComponent(oldPost[1])}`
+					: null;
 	if (moved) {
 		res.writeHead(301, { location: moved + reqUrl.search, 'cache-control': 'public, max-age=86400' });
 		return res.end();

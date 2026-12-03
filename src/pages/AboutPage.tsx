@@ -734,10 +734,10 @@ Classes are available both in-person in Shasta County and Sacramento, California
 								</Link>
 
 								<Link
-									to='/blog'
+									to='/articles'
 									className='block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
 								>
-									<h4 className='font-medium text-gray-900'>Blog</h4>
+									<h4 className='font-medium text-gray-900'>Articles</h4>
 									<p className='text-sm text-gray-600'>
 										Read our latest articles
 									</p>

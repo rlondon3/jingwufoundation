@@ -118,10 +118,10 @@ const BlogPage = () => {
 	if (loading) {
 		return (
 			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
-				<Seo route='/blog' />
+				<Seo route='/articles' />
 				<div className='text-center'>
 					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
-					<p className='mt-4 text-gray-600'>Loading blog posts...</p>
+					<p className='mt-4 text-gray-600'>Loading articles...</p>
 				</div>
 			</div>
 		);
@@ -129,7 +129,7 @@ const BlogPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<Seo route='/blog' />
+			<Seo route='/articles' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
@@ -148,7 +148,7 @@ const BlogPage = () => {
 						transition={{ duration: 0.8 }}
 						className='text-center text-white'
 					>
-						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Blog</h1>
+						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Articles</h1>
 						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
 							Insights and stories from the Jing Wu Foundation
 						</p>
@@ -175,7 +175,7 @@ const BlogPage = () => {
 										<Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
 										<input
 											type='text'
-											placeholder='Search blog posts by title or keywords...'
+											placeholder='Search articles by title or keywords...'
 											value={searchQuery}
 											onChange={(e) => setSearchQuery(e.target.value)}
 											onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -251,7 +251,7 @@ const BlogPage = () => {
 								className='text-center py-12'
 							>
 								<h3 className='text-xl font-medium text-gray-900 mb-2'>
-									No blog posts found
+									No articles found
 								</h3>
 								<p className='text-gray-600'>
 									Try adjusting your search criteria or check back later for new
@@ -331,7 +331,7 @@ const BlogPage = () => {
 
 											{/* Read More Link */}
 											<Link
-												to={`/blog/${post.slug}`}
+												to={`/articles/${post.slug}`}
 												className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors'
 											>
 												Read More

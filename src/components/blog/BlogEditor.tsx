@@ -153,7 +153,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 			const errorMessage =
 				error.response?.data?.error ||
 				error.message ||
-				'Failed to save blog post. Please try again.';
+				'Failed to save article. Please try again.';
 			console.error('Backend error:', errorMessage);
 
 			setErrors({ submit: errorMessage });
@@ -356,7 +356,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
 					<div className='flex items-center justify-between mb-4'>
 						<h1 className='text-2xl font-bold text-gray-900'>
-							{mode === 'create' ? 'Create New Blog Post' : 'Edit Blog Post'}
+							{mode === 'create' ? 'Create New Article' : 'Edit Article'}
 						</h1>
 						<div className='flex items-center gap-2'>
 							<button
@@ -407,7 +407,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 										setFormData((prev) => ({ ...prev, title: e.target.value }))
 									}
 									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
-									placeholder='Enter blog post title...'
+									placeholder='Enter article title...'
 								/>
 								{errors.title && (
 									<p className='text-red-500 text-sm mt-1'>{errors.title}</p>
@@ -429,7 +429,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 									}
 									rows={3}
 									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent'
-									placeholder='Brief description of the blog post...'
+									placeholder='Brief description of the article...'
 								/>
 								{errors.excerpt && (
 									<p className='text-red-500 text-sm mt-1'>{errors.excerpt}</p>
@@ -509,7 +509,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 								<div className='border-2 border-dashed border-gray-300 rounded-lg p-8 text-center'>
 									<ImageIcon className='mx-auto h-12 w-12 text-gray-400 mb-4' />
 									<p className='text-gray-600 mb-4'>
-										Upload a banner image for your blog post
+										Upload a banner image for your article
 									</p>
 									<label className='inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 cursor-pointer transition-colors'>
 										<Upload className='w-4 h-4' />
@@ -541,7 +541,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 								}
 								rows={15}
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono'
-								placeholder='Write your blog post content here... You can use HTML tags for formatting.'
+								placeholder='Write your article content here... You can use HTML tags for formatting.'
 							/>
 							{errors.content && (
 								<p className='text-red-500 text-sm mt-1'>{errors.content}</p>
