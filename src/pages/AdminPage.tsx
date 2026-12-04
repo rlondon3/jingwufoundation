@@ -1549,6 +1549,12 @@ const AdminPage = () => {
 			setCourses(
 				courses.map((c) => (c.id === selectedCourse.id ? updatedCourse : c))
 			);
+			// Bring the new module (added at the bottom) into view
+			setTimeout(() => {
+				document
+					.querySelector(`[data-module-id="${newModule.id}"]`)
+					?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			}, 100);
 		} catch (error) {
 			console.error('Error creating module:', error);
 			setAlert({
@@ -3362,15 +3368,12 @@ const AdminPage = () => {
 									<BookOpen className='w-5 h-5' />
 									Course Previews
 								</button>
-								<button
-									onClick={addModule}
-									className='flex items-center gap-2 bg-primary-700 text-white px-4 py-2 rounded-lg hover:bg-secondary-500 transition-colors'
-								>
-									<Plus className='w-5 h-5' />
-									Add Module
-								</button>
 							</div>
 						</div>
+
+						{/* Modules on the left; Add Module floats beside them while scrolling */}
+						<div className='flex items-start gap-6'>
+						<div className='flex-1 min-w-0'>
 
 						<DndContext
 							sensors={sensors}
@@ -3413,6 +3416,17 @@ const AdminPage = () => {
 								)}
 							</DragOverlay>
 						</DndContext>
+						</div>
+						<div className='sticky top-24 shrink-0'>
+							<button
+								onClick={addModule}
+								className='flex items-center gap-2 whitespace-nowrap bg-primary-700 text-white px-4 py-2 rounded-lg shadow-md hover:bg-secondary-500 transition-colors'
+							>
+								<Plus className='w-5 h-5' />
+								Add Module
+							</button>
+						</div>
+						</div>
 					</>
 				)}
 			</div>

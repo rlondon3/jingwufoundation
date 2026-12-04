@@ -158,10 +158,6 @@ const SortableModule = ({
 		return () => document.removeEventListener('mousedown', handleClickOutside);
 	}, []);
 
-	const handleTitleClick = () => {
-		if (!isEditing) setIsExpanded(!isExpanded);
-	};
-
 	const handleTitleDoubleClick = (e: React.MouseEvent) => {
 		e.stopPropagation();
 		setIsEditing(true);
@@ -205,6 +201,7 @@ const SortableModule = ({
 		<div
 			ref={setNodeRef}
 			style={style}
+			data-module-id={module.id}
 			className={`bg-white rounded-lg border overflow-visible transition-shadow ${
 				dropIndex !== null
 					? 'border-secondary-500 ring-2 ring-secondary-500'
@@ -219,52 +216,51 @@ const SortableModule = ({
 					<GripVertical className='w-5 h-5 text-gray-400' />
 				</button>
 
-				<div
-					onClick={handleTitleClick}
-					className='flex-1 cursor-pointer'
+				{/* Only the arrow opens and closes the module, so the title can be edited */}
+				<button
+					type='button'
+					onClick={() => setIsExpanded(!isExpanded)}
+					className='p-1 -m-1 rounded hover:bg-gray-100 transition-colors'
+					aria-expanded={isExpanded}
+					aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${title}`}
 				>
-					{isEditing ? (
-						<div
-							className='flex items-center gap-2'
-							onClick={(e) => e.stopPropagation()}
-						>
-							{isExpanded ? (
-								<ChevronDown className='w-5 h-5' />
-							) : (
-								<ChevronRight className='w-5 h-5' />
-							)}
-							<input
-								type='text'
-								value={title}
-								onChange={handleChange}
-								onBlur={handleSave}
-								onKeyDown={(e) => {
-									if (e.key === 'Enter') {
-										e.preventDefault();
-										handleSave();
-									}
-									if (e.key === 'Escape') {
-										e.preventDefault();
-										setTitle(module.title);
-										setIsEditing(false);
-									}
-								}}
-								className='flex-1 px-2 py-1 border border-gray-300 rounded font-medium'
-								autoFocus
-								onClick={(e) => e.stopPropagation()}
-							/>
-						</div>
+					{isExpanded ? (
+						<ChevronDown className='w-5 h-5' />
 					) : (
-						<div
-							className='flex items-center gap-2'
-							onDoubleClick={handleTitleDoubleClick}
-						>
-							{isExpanded ? (
-								<ChevronDown className='w-5 h-5' />
-							) : (
-								<ChevronRight className='w-5 h-5' />
-							)}
-							<h3 className='font-medium'>{title}</h3>
+						<ChevronRight className='w-5 h-5' />
+					)}
+				</button>
+
+				<div className='flex-1 min-w-0'>
+					{isEditing ? (
+						<input
+							type='text'
+							value={title}
+							onChange={handleChange}
+							onBlur={handleSave}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter') {
+									e.preventDefault();
+									handleSave();
+								}
+								if (e.key === 'Escape') {
+									e.preventDefault();
+									setTitle(module.title);
+									setIsEditing(false);
+								}
+							}}
+							className='w-full px-2 py-1 border border-gray-300 rounded font-medium'
+							autoFocus
+						/>
+					) : (
+						<div className='flex items-center gap-2'>
+							<h3
+								className='font-medium cursor-text'
+								onDoubleClick={handleTitleDoubleClick}
+								title='Double-click to rename'
+							>
+								{title}
+							</h3>
 							{!isExpanded && dropIndex !== null && (
 								<span className='text-sm text-secondary-600'>
 									Drop to add at the end
