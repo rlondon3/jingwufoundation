@@ -483,6 +483,14 @@ export const courseService = {
 		});
 	},
 
+	// Move a lesson into another module of the same course; index is 0-based
+	moveLesson: async (lessonId: string, moduleId: string, index: number): Promise<void> => {
+		await api.put(`/lessons/${lessonId}/move`, {
+			moduleId: parseInt(moduleId),
+			position: index,
+		});
+	},
+
 	// Delete a module
 	deleteModule: async (moduleId: string): Promise<void> => {
 		try {

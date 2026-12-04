@@ -1,11 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import {
 	DndContext,
+	DragOverlay,
 	closestCenter,
+	pointerWithin,
 	KeyboardSensor,
 	PointerSensor,
 	useSensor,
 	useSensors,
+} from '@dnd-kit/core';
+import type {
+	Active,
+	CollisionDetection,
+	DragEndEvent,
+	DragMoveEvent,
+	DragStartEvent,
+	Over,
 } from '@dnd-kit/core';
 import {
 	arrayMove,
@@ -18,6 +28,7 @@ import {
 	Pencil,
 	Trash2,
 	Megaphone,
+	GripVertical,
 	X,
 	Star,
 	Clock,
@@ -41,7 +52,7 @@ import {
 	Tag,
 	Mail,
 } from 'lucide-react';
-import SortableModule from '../components/admin/SortableModule';
+import SortableModule, { moduleDragId, type DragData } from '../components/admin/SortableModule';
 import CourseEditor from '../components/admin/CourseEditor';
 import CoursePreviewManager from '../components/admin/CoursePreviewManager';
 import type { Course, Module, Lesson } from '../types';
@@ -858,14 +869,101 @@ const AdminPage = () => {
 		})
 	);
 
-	const handleDragEnd = async (event: any) => {
-		const { active, over } = event;
+	// Where a lesson dragged out of its module would land: { moduleId, index }.
+	// Within its own module the sortable list handles the preview itself.
+	const [lessonDrop, setLessonDrop] = useState<{ moduleId: string; index: number } | null>(null);
+	// The lesson being dragged, shown floating under the pointer
+	const [draggedLesson, setDraggedLesson] = useState<Lesson | null>(null);
 
-		if (over && active.id !== over.id && selectedCourse) {
+	const handleDragStart = ({ active }: DragStartEvent) => {
+		const d = dragData(active);
+		if (d?.type !== 'lesson' || !selectedCourse) return;
+		const lesson = selectedCourse.modules
+			.find((m) => m.id === d.moduleId)
+			?.lessons.find((l) => l.id === d.lessonId);
+		setDraggedLesson(lesson ?? null);
+	};
+
+	const dragData = (x: Active | Over | null) => x?.data.current as DragData | undefined;
+
+	const lessonTarget = (active: Active, over: Over | null) => {
+		const from = dragData(active);
+		const to = dragData(over);
+		if (!selectedCourse || !over || from?.type !== 'lesson' || !to) return null;
+		const target = selectedCourse.modules.find((m) => m.id === to.moduleId);
+		if (!target) return null;
+		if (to.type === 'module') return { moduleId: target.id, index: target.lessons.length, sameModule: target.id === from.moduleId };
+		let index = target.lessons.findIndex((l) => l.id === to.lessonId);
+		// Below the middle of the lesson it's over: land after it
+		const dragged = active.rect.current.translated;
+		if (dragged && dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2) index += 1;
+		return { moduleId: target.id, index, sameModule: target.id === from.moduleId };
+	};
+
+	// Modules only collide with modules. Lessons prefer the lesson under the
+	// pointer, then the nearest lesson in the module under the pointer, then
+	// that module itself (empty or collapsed: add at the end).
+	const courseCollision: CollisionDetection = (args) => {
+		const containers = args.droppableContainers;
+		const ofType = (type: DragData['type']) =>
+			containers.filter((c) => (c.data.current as DragData | undefined)?.type === type);
+		if (dragData(args.active)?.type === 'module') {
+			return closestCenter({ ...args, droppableContainers: ofType('module') });
+		}
+		const lessons = ofType('lesson');
+		const onLesson = pointerWithin({ ...args, droppableContainers: lessons });
+		if (onLesson.length) return onLesson;
+		const onModule = pointerWithin({ ...args, droppableContainers: ofType('module') });
+		if (onModule.length) {
+			const moduleId = (containers.find((c) => c.id === onModule[0].id)?.data.current as DragData).moduleId;
+			const inModule = lessons.filter((c) => (c.data.current as DragData).moduleId === moduleId);
+			return inModule.length
+				? closestCenter({ ...args, droppableContainers: inModule })
+				: onModule;
+		}
+		return closestCenter({ ...args, droppableContainers: lessons });
+	};
+
+	const handleDragMove = ({ active, over }: DragMoveEvent) => {
+		const t = lessonTarget(active, over);
+		const next = t && !t.sameModule ? { moduleId: t.moduleId, index: t.index } : null;
+		setLessonDrop((prev) =>
+			prev?.moduleId === next?.moduleId && prev?.index === next?.index ? prev : next
+		);
+	};
+
+	const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+		setLessonDrop(null);
+		setDraggedLesson(null);
+		if (!over || !selectedCourse) return;
+		const from = dragData(active);
+
+		if (from?.type === 'lesson') {
+			const t = lessonTarget(active, over);
+			if (!t) return;
+			if (t.sameModule) {
+				const module = selectedCourse.modules.find((m) => m.id === t.moduleId)!;
+				const oldIndex = module.lessons.findIndex((l) => l.id === from.lessonId);
+				const to = dragData(over);
+				const newIndex =
+					to?.type === 'lesson'
+						? module.lessons.findIndex((l) => l.id === to.lessonId)
+						: module.lessons.length - 1;
+				if (oldIndex !== newIndex) {
+					reorderLessons(module.id, arrayMove(module.lessons, oldIndex, newIndex));
+				}
+				return;
+			}
+			moveLesson(from.lessonId, from.moduleId, t.moduleId, t.index);
+			return;
+		}
+
+		if (active.id !== over.id) {
 			const previousCourse = selectedCourse;
 			const modules = [...selectedCourse.modules];
-			const oldIndex = modules.findIndex((m) => m.id === active.id);
-			const newIndex = modules.findIndex((m) => m.id === over.id);
+			const oldIndex = modules.findIndex((m) => moduleDragId(m.id) === active.id);
+			const newIndex = modules.findIndex((m) => moduleDragId(m.id) === over.id);
+			if (oldIndex < 0 || newIndex < 0) return;
 			const newModules = arrayMove(modules, oldIndex, newIndex);
 
 			const updatedCourse = { ...selectedCourse, modules: newModules };
@@ -887,6 +985,48 @@ const AdminPage = () => {
 					courses.map((c) => (c.id === previousCourse.id ? previousCourse : c))
 				);
 			}
+		}
+	};
+
+	// Move a lesson into another module of this course at `index`
+	const moveLesson = async (
+		lessonId: string,
+		fromModuleId: string,
+		toModuleId: string,
+		index: number
+	) => {
+		if (!selectedCourse) return;
+		const previousCourse = selectedCourse;
+		const source = selectedCourse.modules.find((m) => m.id === fromModuleId);
+		const target = selectedCourse.modules.find((m) => m.id === toModuleId);
+		const lesson = source?.lessons.find((l) => l.id === lessonId);
+		if (!source || !target || !lesson) return;
+
+		const renumber = (lessons: Lesson[]) =>
+			lessons.map((l, i) => ({ ...l, order_sequence: i + 1 }));
+		const targetLessons = [...target.lessons];
+		targetLessons.splice(index, 0, { ...lesson, module_id: toModuleId } as Lesson);
+		const updatedCourse = {
+			...selectedCourse,
+			modules: selectedCourse.modules.map((m) =>
+				m.id === fromModuleId
+					? { ...m, lessons: renumber(m.lessons.filter((l) => l.id !== lessonId)) }
+					: m.id === toModuleId
+						? { ...m, lessons: renumber(targetLessons) }
+						: m
+			),
+		};
+		setSelectedCourse(updatedCourse);
+		setCourses(courses.map((c) => (c.id === updatedCourse.id ? updatedCourse : c)));
+
+		try {
+			await courseService.moveLesson(lessonId, toModuleId, index);
+			showToast(`Moved "${lesson.title}" to ${target.title}`, 'success');
+		} catch (error) {
+			console.error('Error moving lesson:', error);
+			showToast('Failed to move the lesson. Please try again.', 'error');
+			setSelectedCourse(previousCourse);
+			setCourses(courses.map((c) => (c.id === previousCourse.id ? previousCourse : c)));
 		}
 	};
 
@@ -3234,11 +3374,18 @@ const AdminPage = () => {
 
 						<DndContext
 							sensors={sensors}
-							collisionDetection={closestCenter}
+							collisionDetection={courseCollision}
+							onDragStart={handleDragStart}
+							onDragMove={handleDragMove}
+							onDragOver={handleDragMove}
 							onDragEnd={handleDragEnd}
+							onDragCancel={() => {
+								setLessonDrop(null);
+								setDraggedLesson(null);
+							}}
 						>
 							<SortableContext
-								items={selectedCourse.modules.map((m) => m.id)}
+								items={selectedCourse.modules.map((m) => moduleDragId(m.id))}
 								strategy={verticalListSortingStrategy}
 							>
 								<div className='space-y-6'>
@@ -3252,11 +3399,19 @@ const AdminPage = () => {
 											onAddLesson={addLesson}
 											onUpdateLesson={updateLesson}
 											onDeleteLesson={deleteLesson}
-											onReorderLessons={reorderLessons}
+											dropIndex={lessonDrop?.moduleId === module.id ? lessonDrop.index : null}
 										/>
 									))}
 								</div>
 							</SortableContext>
+							<DragOverlay>
+								{draggedLesson && (
+									<div className='flex items-center gap-3 px-4 py-3 bg-white rounded-lg border-2 border-secondary-500 shadow-lg cursor-grabbing'>
+										<GripVertical className='w-4 h-4 text-gray-400' />
+										<span className='font-medium'>{draggedLesson.title}</span>
+									</div>
+								)}
+							</DragOverlay>
 						</DndContext>
 					</>
 				)}

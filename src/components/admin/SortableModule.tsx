@@ -1,17 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-	DndContext,
-	closestCenter,
-	KeyboardSensor,
-	PointerSensor,
-	useSensor,
-	useSensors,
-	DragEndEvent,
-} from '@dnd-kit/core';
-import {
-	arrayMove,
 	SortableContext,
-	sortableKeyboardCoordinates,
 	useSortable,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -42,18 +31,37 @@ interface SortableModuleProps {
 		updates: Partial<Lesson>
 	) => void;
 	onDeleteLesson: (moduleId: string, lessonId: string) => void;
-	onReorderLessons: (moduleId: string, lessons: Lesson[]) => void;
+	/**
+	 * While a lesson from another module is dragged over this one: the index
+	 * it would land at (shown as a line). null otherwise.
+	 */
+	dropIndex?: number | null;
 }
+
+/** Drag ids are prefixed: modules and lessons share one drag area on the page */
+export const moduleDragId = (id: string) => `module:${id}`;
+export const lessonDragId = (id: string) => `lesson:${id}`;
+export type DragData =
+	| { type: 'module'; moduleId: string }
+	| { type: 'lesson'; moduleId: string; lessonId: string };
+
+const DropLine = () => (
+	<div className='h-1 rounded-full bg-secondary-500' aria-hidden='true' />
+);
 
 interface SortableLessonProps {
 	lesson: Lesson;
+	moduleId: string;
 	onClick: () => void;
 	onDelete: () => void;
 }
 
-const SortableLesson = ({ lesson, onClick, onDelete }: SortableLessonProps) => {
+const SortableLesson = ({ lesson, moduleId, onClick, onDelete }: SortableLessonProps) => {
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-		useSortable({ id: lesson.id });
+		useSortable({
+			id: lessonDragId(lesson.id),
+			data: { type: 'lesson', moduleId, lessonId: lesson.id } satisfies DragData,
+		});
 
 	const style = {
 		transform: CSS.Transform.toString(transform),
@@ -65,7 +73,7 @@ const SortableLesson = ({ lesson, onClick, onDelete }: SortableLessonProps) => {
 			ref={setNodeRef}
 			style={style}
 			className={`flex items-center gap-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors ${
-				isDragging ? 'relative z-10 shadow-md' : ''
+				isDragging ? 'opacity-40' : ''
 			}`}
 		>
 			<button
@@ -73,7 +81,8 @@ const SortableLesson = ({ lesson, onClick, onDelete }: SortableLessonProps) => {
 				{...attributes}
 				{...listeners}
 				className='pl-3 py-3 cursor-grab active:cursor-grabbing touch-none'
-				aria-label={`Drag to reorder ${lesson.title}`}
+				aria-label={`Drag to reorder or move ${lesson.title}`}
+				title='Drag to reorder, or into another module'
 			>
 				<GripVertical className='w-4 h-4 text-gray-400' />
 			</button>
@@ -115,7 +124,7 @@ const SortableModule = ({
 	onAddLesson,
 	onUpdateLesson,
 	onDeleteLesson,
-	onReorderLessons,
+	dropIndex = null,
 }: SortableModuleProps) => {
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [isEditing, setIsEditing] = useState(false);
@@ -125,26 +134,14 @@ const SortableModule = ({
 	const dropdownRef = useRef<HTMLDivElement>(null);
 
 	const { attributes, listeners, setNodeRef, transform, transition } =
-		useSortable({ id: module.id });
+		useSortable({
+			id: moduleDragId(module.id),
+			data: { type: 'module', moduleId: module.id } satisfies DragData,
+		});
 
 	const style = {
 		transform: CSS.Transform.toString(transform),
 		transition,
-	};
-
-	// Lessons get their own drag context so they move within this module only
-	const lessonSensors = useSensors(
-		useSensor(PointerSensor),
-		useSensor(KeyboardSensor, {
-			coordinateGetter: sortableKeyboardCoordinates,
-		})
-	);
-
-	const handleLessonDragEnd = ({ active, over }: DragEndEvent) => {
-		if (!over || active.id === over.id) return;
-		const oldIndex = module.lessons.findIndex((l) => l.id === active.id);
-		const newIndex = module.lessons.findIndex((l) => l.id === over.id);
-		onReorderLessons(module.id, arrayMove(module.lessons, oldIndex, newIndex));
 	};
 
 	useEffect(() => {
@@ -208,7 +205,11 @@ const SortableModule = ({
 		<div
 			ref={setNodeRef}
 			style={style}
-			className='bg-white rounded-lg border border-gray-200 overflow-visible'
+			className={`bg-white rounded-lg border overflow-visible transition-shadow ${
+				dropIndex !== null
+					? 'border-secondary-500 ring-2 ring-secondary-500'
+					: 'border-gray-200'
+			}`}
 		>
 			<div className='flex items-center p-4 gap-4'>
 				<button
@@ -264,6 +265,11 @@ const SortableModule = ({
 								<ChevronRight className='w-5 h-5' />
 							)}
 							<h3 className='font-medium'>{title}</h3>
+							{!isExpanded && dropIndex !== null && (
+								<span className='text-sm text-secondary-600'>
+									Drop to add at the end
+								</span>
+							)}
 						</div>
 					)}
 				</div>
@@ -328,26 +334,29 @@ const SortableModule = ({
 
 			{isExpanded && (
 				<div className='border-t border-gray-200 p-4 space-y-3'>
-					{/* Lessons */}
-					<DndContext
-						sensors={lessonSensors}
-						collisionDetection={closestCenter}
-						onDragEnd={handleLessonDragEnd}
+					{/* Lessons (the drag area is the course editor's, so they can change module) */}
+					<SortableContext
+						items={module.lessons.map((l) => lessonDragId(l.id))}
+						strategy={verticalListSortingStrategy}
 					>
-						<SortableContext
-							items={module.lessons.map((l) => l.id)}
-							strategy={verticalListSortingStrategy}
-						>
-							{module.lessons.map((lesson) => (
+						{module.lessons.map((lesson, index) => (
+							<React.Fragment key={lesson.id}>
+								{dropIndex === index && <DropLine />}
 								<SortableLesson
-									key={lesson.id}
 									lesson={lesson}
+									moduleId={module.id}
 									onClick={() => handleLessonClick(lesson)}
 									onDelete={() => onDeleteLesson(module.id, lesson.id)}
 								/>
-							))}
-						</SortableContext>
-					</DndContext>
+							</React.Fragment>
+						))}
+						{dropIndex !== null && dropIndex >= module.lessons.length && <DropLine />}
+					</SortableContext>
+					{module.lessons.length === 0 && dropIndex === null && (
+						<p className='text-sm text-gray-400'>
+							No lessons yet. Add one, or drag a lesson here from another module.
+						</p>
+					)}
 				</div>
 			)}
 
