@@ -14,6 +14,19 @@ export interface GiftInfo {
 	email: string;
 }
 
+/** A website sign-up who isn't a community member (admin view) */
+export interface NewsletterSubscriber {
+	id: number;
+	email: string;
+	/** 'home' or 'footer' */
+	source: string | null;
+	created_at: string;
+	unsubscribed_at: string | null;
+	gift_sent_at: string | null;
+	gift_claimed_at: string | null;
+	gift_title: string | null;
+}
+
 export const apiError = (error: unknown, fallback: string): string =>
 	(error as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback;
 
@@ -27,6 +40,11 @@ const newsletterService = {
 			.then((res) => Boolean(res.data.active))
 			.catch(() => false);
 		return offerRequest;
+	},
+
+	async adminSubscribers(): Promise<NewsletterSubscriber[]> {
+		const res = await api.get('/admin/newsletter/subscribers');
+		return res.data;
 	},
 
 	async subscribe(email: string, source: string, website = ''): Promise<string> {

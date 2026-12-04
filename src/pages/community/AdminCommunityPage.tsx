@@ -5,9 +5,11 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Alert from '../../components/ui/Alert';
 import { userService } from '../../services/userService';
 import courseService from '../../services/courseService';
+import newsletterService, { NewsletterSubscriber } from '../../services/newsletterService';
 
 const AdminCommunityPage = () => {
 	const [users, setUsers] = useState<any[]>([]);
+	const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
 	const [courses, setCourses] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -94,6 +96,10 @@ const AdminCommunityPage = () => {
 		};
 
 		fetchData();
+		newsletterService
+			.adminSubscribers()
+			.then(setSubscribers)
+			.catch((err) => console.error('Error fetching newsletter subscribers:', err));
 	}, [currentUserId]);
 
 	const handleEditUser = (user: any, reactivateFunction?: (student: any) => Promise<void>) => {
@@ -293,6 +299,7 @@ const AdminCommunityPage = () => {
 				<div className='grid grid-cols-1 gap-6'>
 					<StudentList
 						students={users}
+						newsletterSubscribers={subscribers}
 						isAdminView={true}
 						currentUserId={currentUserId || ''}
 						onEditUser={handleEditUser}

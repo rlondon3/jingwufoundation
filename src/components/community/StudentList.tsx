@@ -15,12 +15,15 @@ import {
 	Copy,
 	Star,
 	MailMinus,
+	Mail,
+	Gift,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
 import { termsOfServiceService } from '../../services/termsOfServiceService';
 import { userService } from '../../services/userService';
 import { useToast } from '../../contexts/ToastContext';
+import { NewsletterSubscriber } from '../../services/newsletterService';
 
 interface EnrolledCourseDetails {
 	courseId: string;
@@ -61,6 +64,8 @@ interface Student {
 
 interface StudentListProps {
 	students: Student[];
+	/** Admin only: website newsletter sign-ups without an account */
+	newsletterSubscribers?: NewsletterSubscriber[];
 	isAdminView: boolean;
 	currentUserId: string;
 	onEditUser?: (
@@ -74,6 +79,7 @@ interface StudentListProps {
 
 const StudentList = ({
 	students,
+	newsletterSubscribers = [],
 	isAdminView,
 	currentUserId,
 	onEditUser,
@@ -90,6 +96,9 @@ const StudentList = ({
 	const [copySuccess, setCopySuccess] = useState(false);
 	const [copyNotEnrolledSuccess, setCopyNotEnrolledSuccess] = useState(false);
 	const [copyNoTOSSuccess, setCopyNoTOSSuccess] = useState(false);
+	const [copyNewsletterSuccess, setCopyNewsletterSuccess] = useState(false);
+	// Admin: show everyone, only students, or only newsletter sign-ups
+	const [audienceFilter, setAudienceFilter] = useState<'all' | 'students' | 'newsletter'>('all');
 	const { showToast } = useToast();
 
 	// Fetch terms of service status for all students
@@ -236,6 +245,23 @@ const StudentList = ({
 		}
 	};
 
+	// Copy the emails of newsletter sign-ups who are still subscribed
+	const copyNewsletterEmails = async () => {
+		const active = newsletterSubscribers.filter((s) => !s.unsubscribed_at);
+		if (active.length === 0) {
+			showToast('No active newsletter subscribers to copy', 'warning');
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(active.map((s) => s.email).join(', '));
+			setCopyNewsletterSuccess(true);
+			showToast(`Copied ${active.length} subscriber email addresses to clipboard`, 'success');
+			setTimeout(() => setCopyNewsletterSuccess(false), 2000);
+		} catch (error) {
+			showToast('Failed to copy email addresses', 'error');
+		}
+	};
+
 	// Helper function to check if user is early adopter (signed up before August 1st)
 	const isEarlyAdopter = (student: Student): boolean => {
 		const signupDate = student.created_at || student.signup_date;
@@ -361,7 +387,575 @@ const StudentList = ({
 		);
 	};
 
-	const renderStudentList = (students: Student[], title: string) => (
+
+	const sourceLabel = (source: string | null) =>
+		source === 'home' ? 'Homepage' : source === 'footer' ? 'Footer' : source || 'Website';
+
+	// A newsletter sign-up without an account: email only, in brand colours
+	const renderNewsletterRow = (subscriber: NewsletterSubscriber, index: number) => (
+		<motion.div
+			key={`newsletter-${subscriber.id}`}
+			variants={item}
+			className='m-2 p-4 rounded-lg !border-2 !border-secondary-500'
+			initial={{ opacity: 0, y: 20 }}
+			animate={{ opacity: 1, y: 0 }}
+			exit={{ opacity: 0, y: -20 }}
+			transition={{ delay: Math.min(index, 10) * 0.05 }}
+		>
+			<div className={`flex items-center gap-4 ${subscriber.unsubscribed_at ? 'opacity-70' : ''}`}>
+				<div className='w-10 h-10 rounded-full bg-secondary-100 flex items-center justify-center shrink-0'>
+					<Mail className='w-5 h-5 text-secondary-600' />
+				</div>
+				<div className='min-w-0'>
+					<h3 className='font-medium text-primary-800 break-all'>{subscriber.email}</h3>
+					<p className='text-sm text-primary-600'>
+						Newsletter · {sourceLabel(subscriber.source)} · signed up{' '}
+						{new Date(subscriber.created_at).toLocaleDateString()}
+					</p>
+				</div>
+				<div className='flex flex-wrap items-center gap-2 ml-auto'>
+					{subscriber.gift_claimed_at ? (
+						<span
+							className='flex items-center gap-1 px-2 py-1 bg-secondary-100 text-primary-800 rounded-full text-xs font-medium'
+							title={`Claimed ${new Date(subscriber.gift_claimed_at).toLocaleDateString()}`}
+						>
+							<Gift className='w-3 h-3' />
+							<span>Free ebook: {subscriber.gift_title || 'claimed'}</span>
+						</span>
+					) : subscriber.gift_sent_at ? (
+						<span className='flex items-center gap-1 px-2 py-1 bg-secondary-50 text-primary-700 rounded-full text-xs font-medium'>
+							<Gift className='w-3 h-3' />
+							<span>Gift code sent</span>
+						</span>
+					) : null}
+					{subscriber.unsubscribed_at && (
+						<span
+							className='flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 rounded-full text-xs font-medium'
+							title={`Unsubscribed on ${new Date(subscriber.unsubscribed_at).toLocaleDateString()}`}
+						>
+							<MailMinus className='w-3 h-3' />
+							<span>Unsubscribed</span>
+						</span>
+					)}
+				</div>
+			</div>
+		</motion.div>
+	);
+
+	const renderStudentRow = (student: Student, index: number) => (
+		<motion.div
+			key={student.id}
+			variants={item}
+			className='p-4 cursor-pointer'
+			initial={{ opacity: 0, y: 20 }}
+			animate={{
+				opacity: 1,
+				y: 0,
+				height: expandedStudent === student.id ? 'auto' : 'auto',
+			}}
+			exit={{ opacity: 0, y: -20 }}
+			transition={{ delay: index * 0.1 }}
+			whileHover={{
+				scale: 1.02,
+				backgroundColor: 'rgba(0, 0, 0, 0.02)',
+				transition: { duration: 0.2 },
+			}}
+		>
+			<div
+				className={`flex items-center gap-6 ${
+					student.is_active === false ? 'opacity-60' : ''
+				}`}
+			>
+				<div className='flex items-center gap-4 min-w-[250px]'>
+					<div className='relative'>
+						<motion.div
+							whileHover={{ scale: 1.1 }}
+							whileTap={{ scale: 0.95 }}
+							transition={{
+								type: 'spring',
+								stiffness: 400,
+								damping: 17,
+							}}
+						>
+							{isAdminView ||
+							student.privacy.profile === 'public' ||
+							student.role === 'admin' ? (
+								<>
+									{student.avatar ? (
+										<motion.img
+											src={student.avatar}
+											alt={student.name}
+											className='w-10 h-10 rounded-full object-cover'
+											whileHover={{ rotate: 5 }}
+											onError={(e) => {
+												e.currentTarget.style.display = 'none';
+												const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+												if (fallback) fallback.style.display = 'flex';
+											}}
+										/>
+									) : null}
+									{/* Fallback with icon for when avatar fails to load or doesn't exist */}
+									<motion.div
+										className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
+										style={{ display: student.avatar ? 'none' : 'flex' }}
+										whileHover={{ rotate: 5 }}
+									>
+										<User className='w-6 h-6 text-gray-600' />
+									</motion.div>
+								</>
+							) : (
+								<motion.div
+									className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center'
+									whileHover={{ rotate: 5 }}
+								>
+									<Users className='w-6 h-6 text-gray-400' />
+								</motion.div>
+							)}
+							{student.deletion_requested && (
+								<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
+									<X className='w-2.5 h-2.5 text-white' />
+								</div>
+							)}
+							{!student.deletion_requested &&
+								student.is_active === false && (
+									<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
+										<UserX className='w-2.5 h-2.5 text-white' />
+									</div>
+								)}
+						</motion.div>
+					</div>
+					<div className="flex items-center gap-2">
+						{renderStudentInfo(student)}
+						{/* Early Adopter Icon - Only visible to admins and not for admin users themselves */}
+						{isAdminView && isEarlyAdopter(student) && student.role !== 'admin' && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-medium"
+								title="Early Adopter - Joined before August 1st"
+								whileHover={{ scale: 1.05 }}
+							>
+								<Star className="w-3 h-3 fill-current" />
+								<span>Early Adopter</span>
+							</motion.div>
+						)}
+						{/* Not Enrolled Icon - Only visible to admins and not for admin users themselves */}
+						{isAdminView && isNotEnrolled(student) && student.role !== 'admin' && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium"
+								title="Not Enrolled - No course enrollments"
+								whileHover={{ scale: 1.05 }}
+							>
+								<UserX className="w-3 h-3" />
+								<span>Not Enrolled</span>
+							</motion.div>
+						)}
+						{/* Unsubscribed from news emails - Only visible to admins */}
+						{isAdminView && student.newsletter_unsubscribed_at && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 rounded-full text-xs font-medium"
+								title={`Unsubscribed from news emails on ${new Date(student.newsletter_unsubscribed_at).toLocaleDateString()}`}
+								whileHover={{ scale: 1.05 }}
+							>
+								<MailMinus className="w-3 h-3" />
+								<span>Unsubscribed</span>
+							</motion.div>
+						)}
+					</div>
+				</div>
+
+				<div className='flex items-center justify-between flex-1 gap-4'>
+					{renderProgress(student)}
+					<div className='flex items-center gap-2 ml-auto'>
+						{isAdminView && (
+							<>
+								<motion.button
+									onClick={(e) => {
+										e.stopPropagation();
+										onEditUser?.(student, handleReactivateAccount);
+									}}
+									className='p-2 text-gray-500 hover:text-secondary-500 transition-colors'
+									whileHover={{ scale: 1.1 }}
+									whileTap={{ scale: 0.95 }}
+									title='Edit User'
+								>
+									<Edit className='w-4 h-4' />
+								</motion.button>
+								<motion.button
+									onClick={(e) => {
+										e.stopPropagation();
+										if (student.deletion_requested) {
+											// If deletion is requested, admin can confirm delete
+											onDeleteUser?.(student);
+										} else {
+											// Normal users request deletion
+											onDeleteRequest?.(student);
+										}
+									}}
+									className={`p-2 transition-colors ${
+										student.deletion_requested
+											? 'text-red-500 hover:text-red-700'
+											: 'text-gray-500 hover:text-red-500'
+									}`}
+									whileHover={{ scale: 1.1 }}
+									whileTap={{ scale: 0.95 }}
+									title={
+										student.deletion_requested
+											? 'Confirm Delete or Cancel Request'
+											: 'Request Delete'
+									}
+								>
+									<Trash2 className='w-4 h-4' />
+								</motion.button>
+							</>
+						)}
+						{student.id !== currentUserId && canStartChat(student) && (
+							<motion.button
+								onClick={(e) => {
+									e.stopPropagation();
+									setSelectedStudent(student);
+								}}
+								className='p-2 text-gray-500 hover:text-primary-500 transition-colors'
+								whileHover={{ scale: 1.1 }}
+								whileTap={{ scale: 0.95 }}
+								title='Send Message'
+							>
+								<MessageSquare className='w-5 h-5' />
+							</motion.button>
+						)}
+						{/* Only show expand/collapse button if not admin in student view */}
+						{!(student.role === 'admin' && !isAdminView) && (
+							<motion.button
+								onClick={(e) => {
+									e.stopPropagation();
+									setExpandedStudent(
+										expandedStudent === student.id ? null : student.id
+									);
+								}}
+								className='p-2 text-gray-500 hover:text-gray-700 transition-colors'
+								whileHover={{ scale: 1.1 }}
+								whileTap={{ scale: 0.95 }}
+								title={
+									expandedStudent === student.id
+										? 'Hide details'
+										: 'Show details'
+								}
+							>
+								{expandedStudent === student.id ? (
+									<ChevronUp className='w-4 h-4' />
+								) : (
+									<ChevronDown className='w-4 h-4' />
+								)}
+							</motion.button>
+						)}
+					</div>
+				</div>
+			</div>
+
+			{/* Expanded Profile Details */}
+			<AnimatePresence>
+				{expandedStudent === student.id &&
+					(isAdminView || student.privacy.profile === 'public') &&
+					!(student.role === 'admin' && !isAdminView) && (
+						<motion.div
+							initial={{ opacity: 0, height: 0 }}
+							animate={{ opacity: 1, height: 'auto' }}
+							exit={{ opacity: 0, height: 0 }}
+							transition={{ duration: 0.3 }}
+							className='mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200'
+						>
+							<div className='space-y-4'>
+								{isAdminView ? (
+									<div className='grid grid-cols-2 gap-4'>
+										<div>
+											<h4 className='font-medium text-gray-900 mb-2'>
+												Profile Information
+											</h4>
+											<div className='space-y-2 text-sm'>
+												{student.username && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>
+															Username:
+														</span>
+														<span className='font-medium'>
+															{student.username}
+														</span>
+													</div>
+												)}
+												{/* Signup Date */}
+												{(student.created_at || student.signup_date) && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>
+															Signup Date:
+														</span>
+														<span className='font-medium'>
+															{getSignupDate(student).toLocaleDateString()}
+														</span>
+													</div>
+												)}
+												{student.city && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>City:</span>
+														<span className='font-medium'>
+															{student.city}
+														</span>
+													</div>
+												)}
+												{student.country && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>
+															Country:
+														</span>
+														<span className='font-medium'>
+															{student.country}
+														</span>
+													</div>
+												)}
+												{(student.martialArt ||
+													student.martial_art) && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>
+															Martial Art:
+														</span>
+														<span className='font-medium'>
+															{student.martialArt ||
+																student.martial_art}
+														</span>
+													</div>
+												)}
+												{student.experience !== undefined && (
+													<div className='flex justify-between'>
+														<span className='text-gray-600'>
+															Experience:
+														</span>
+														<span className='font-medium'>
+															{student.experience} years
+														</span>
+													</div>
+												)}
+												{student.current_courses &&
+													student.current_courses.length > 0 && (
+														<div className='flex justify-between'>
+															<span className='text-gray-600'>
+																Current Courses:
+															</span>
+															<span className='font-medium'>
+																{student.current_courses.length}
+															</span>
+														</div>
+													)}
+											</div>
+										</div>
+
+										<div>
+											<h4 className='font-medium text-gray-900 mb-2'>
+												Privacy Settings
+											</h4>
+											<div className='space-y-2 text-sm'>
+												<div className='flex justify-between'>
+													<span className='text-gray-600'>
+														Profile:
+													</span>
+													<span
+														className={`px-2 py-1 rounded text-xs font-medium ${
+															student.privacy.profile === 'public'
+																? 'bg-green-100 text-green-800'
+																: 'bg-red-100 text-red-800'
+														}`}
+													>
+														{student.privacy.profile}
+													</span>
+												</div>
+												<div className='flex justify-between'>
+													<span className='text-gray-600'>
+														Progress:
+													</span>
+													<span
+														className={`px-2 py-1 rounded text-xs font-medium ${
+															student.privacy.progress === 'public'
+																? 'bg-green-100 text-green-800'
+																: 'bg-red-100 text-red-800'
+														}`}
+													>
+														{student.privacy.progress}
+													</span>
+												</div>
+												<div className='flex justify-between'>
+													<span className='text-gray-600'>
+														Courses:
+													</span>
+													<span
+														className={`px-2 py-1 rounded text-xs font-medium ${
+															student.privacy.courses === 'public'
+																? 'bg-green-100 text-green-800'
+																: 'bg-red-100 text-red-800'
+														}`}
+													>
+														{student.privacy.courses}
+													</span>
+												</div>
+												<div className='flex justify-between'>
+													<span className='text-gray-600'>
+														Terms Accepted:
+													</span>
+													<span
+														className={`flex items-center justify-center w-6 h-6 rounded-full ${
+															termsStatus[student.id]
+																? 'bg-green-100 text-green-600'
+																: 'bg-red-100 text-red-600'
+														}`}
+													>
+														{termsStatus[student.id] ? (
+															<Check className='w-4 h-4' />
+														) : (
+															<X className='w-4 h-4' />
+														)}
+													</span>
+												</div>
+												<div className='flex justify-between'>
+													<span className='text-gray-600'>
+														Account Status:
+													</span>
+													<span
+														className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 ${
+															student.deletion_requested
+																? 'bg-red-100 text-red-800'
+																: student.is_active !== false
+																? 'bg-green-100 text-green-800'
+																: 'bg-yellow-100 text-yellow-800'
+														}`}
+													>
+														{student.deletion_requested ? (
+															<>
+																<X className='w-3 h-3' />
+																Deletion Requested
+															</>
+														) : student.is_active !== false ? (
+															<>
+																<Check className='w-3 h-3' />
+																Active
+															</>
+														) : (
+															<>
+																<UserX className='w-3 h-3' />
+																Deactivated
+															</>
+														)}
+													</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								) : (
+									<div className='text-center'>
+										<h4 className='font-medium text-gray-900 mb-2'>
+											Profile Information
+										</h4>
+										<div className='space-y-2 text-sm'>
+											{student.country && (
+												<div className='flex justify-center'>
+													<span className='text-gray-600'>
+														Country:&nbsp;
+													</span>
+													<span className='font-medium'>
+														{student.country}
+													</span>
+												</div>
+											)}
+											{(student.martialArt || student.martial_art) && (
+												<div className='flex justify-center'>
+													<span className='text-gray-600'>
+														Martial Art:&nbsp;
+													</span>
+													<span className='font-medium'>
+														{student.martialArt || student.martial_art}
+													</span>
+												</div>
+											)}
+											{student.experience !== undefined && (
+												<div className='flex justify-center'>
+													<span className='text-gray-600'>
+														Experience:&nbsp;
+													</span>
+													<span className='font-medium'>
+														{student.experience} years
+													</span>
+												</div>
+											)}
+										</div>
+									</div>
+								)}
+
+								{/* Course Progress Section */}
+								{student.enrolledCoursesDetails &&
+									student.enrolledCoursesDetails.length > 0 && (
+										<div>
+											<h4 className='font-medium text-gray-900 mb-2'>
+												Course Progress
+											</h4>
+											<div className='space-y-3'>
+												{student.enrolledCoursesDetails.map(
+													(course, index) => (
+														<div
+															key={index}
+															className='bg-white p-3 rounded border'
+														>
+															<div className='flex items-center justify-between mb-2'>
+																<span className='text-sm font-medium text-gray-900'>
+																	{course.courseName}
+																</span>
+																<span className='text-sm text-gray-600'>
+																	{course.progress}%
+																</span>
+															</div>
+															<div className='w-full bg-gray-200 rounded-full h-2'>
+																<div
+																	className='bg-secondary-500 h-2 rounded-full transition-all duration-300'
+																	style={{
+																		width: `${course.progress}%`,
+																	}}
+																></div>
+															</div>
+															<div className='text-xs text-gray-500 mt-1'>
+																Started:{' '}
+																{new Date(
+																	course.startDate
+																).toLocaleDateString()}
+															</div>
+														</div>
+													)
+												)}
+											</div>
+										</div>
+									)}
+							</div>
+						</motion.div>
+					)}
+			</AnimatePresence>
+		</motion.div>
+	);
+
+	type ListEntry =
+		| { kind: 'student'; student: Student; date: number }
+		| { kind: 'newsletter'; subscriber: NewsletterSubscriber; date: number };
+
+	// Students and newsletter sign-ups in one list, newest first
+	const renderStudentList = (
+		students: Student[],
+		title: string,
+		subscribers: NewsletterSubscriber[] = []
+	) => {
+		const entries: ListEntry[] = [
+			...students.map((student) => ({
+				kind: 'student' as const,
+				student,
+				date: getSignupDate(student).getTime(),
+			})),
+			...subscribers.map((subscriber) => ({
+				kind: 'newsletter' as const,
+				subscriber,
+				date: new Date(subscriber.created_at).getTime(),
+			})),
+		].sort((a, b) => b.date - a.date);
+		return (
 		<motion.div
 			className='bg-white rounded-lg border border-gray-200 overflow-hidden mb-6'
 			initial={{ opacity: 0, y: 20 }}
@@ -453,9 +1047,34 @@ const StudentList = ({
 								</motion.button>
 							</>
 						)}
+						{isAdminView && title === 'Newsletter Subscribers' && (
+							<motion.button
+								onClick={copyNewsletterEmails}
+								className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors ${
+									copyNewsletterSuccess
+										? 'bg-green-100 text-green-700'
+										: 'bg-primary-700 text-white hover:bg-secondary-500'
+								}`}
+								whileHover={{ scale: 1.05 }}
+								whileTap={{ scale: 0.95 }}
+								title='Copy the email addresses of subscribers who have not unsubscribed'
+							>
+								{copyNewsletterSuccess ? (
+									<>
+										<Check className='w-4 h-4' />
+										<span>Copied!</span>
+									</>
+								) : (
+									<>
+										<Copy className='w-4 h-4' />
+										<span>Copy Emails</span>
+									</>
+								)}
+							</motion.button>
+						)}
 						<div className='flex items-center gap-2 text-sm text-gray-500'>
 							<Users className='w-4 h-4' />
-							<span>{students.length}</span>
+							<span>{entries.length}</span>
 						</div>
 					</div>
 				</div>
@@ -468,509 +1087,61 @@ const StudentList = ({
 				animate='show'
 			>
 				<AnimatePresence>
-					{students.map((student, index) => (
-						<motion.div
-							key={student.id}
-							variants={item}
-							className='p-4 cursor-pointer'
-							initial={{ opacity: 0, y: 20 }}
-							animate={{
-								opacity: 1,
-								y: 0,
-								height: expandedStudent === student.id ? 'auto' : 'auto',
-							}}
-							exit={{ opacity: 0, y: -20 }}
-							transition={{ delay: index * 0.1 }}
-							whileHover={{
-								scale: 1.02,
-								backgroundColor: 'rgba(0, 0, 0, 0.02)',
-								transition: { duration: 0.2 },
-							}}
-						>
-							<div
-								className={`flex items-center gap-6 ${
-									student.is_active === false ? 'opacity-60' : ''
-								}`}
-							>
-								<div className='flex items-center gap-4 min-w-[250px]'>
-									<div className='relative'>
-										<motion.div
-											whileHover={{ scale: 1.1 }}
-											whileTap={{ scale: 0.95 }}
-											transition={{
-												type: 'spring',
-												stiffness: 400,
-												damping: 17,
-											}}
-										>
-											{isAdminView ||
-											student.privacy.profile === 'public' ||
-											student.role === 'admin' ? (
-												<>
-													{student.avatar ? (
-														<motion.img
-															src={student.avatar}
-															alt={student.name}
-															className='w-10 h-10 rounded-full object-cover'
-															whileHover={{ rotate: 5 }}
-															onError={(e) => {
-																e.currentTarget.style.display = 'none';
-																const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-																if (fallback) fallback.style.display = 'flex';
-															}}
-														/>
-													) : null}
-													{/* Fallback with icon for when avatar fails to load or doesn't exist */}
-													<motion.div
-														className='w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center'
-														style={{ display: student.avatar ? 'none' : 'flex' }}
-														whileHover={{ rotate: 5 }}
-													>
-														<User className='w-6 h-6 text-gray-600' />
-													</motion.div>
-												</>
-											) : (
-												<motion.div
-													className='w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center'
-													whileHover={{ rotate: 5 }}
-												>
-													<Users className='w-6 h-6 text-gray-400' />
-												</motion.div>
-											)}
-											{student.deletion_requested && (
-												<div className='absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center'>
-													<X className='w-2.5 h-2.5 text-white' />
-												</div>
-											)}
-											{!student.deletion_requested &&
-												student.is_active === false && (
-													<div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
-														<UserX className='w-2.5 h-2.5 text-white' />
-													</div>
-												)}
-										</motion.div>
-									</div>
-									<div className="flex items-center gap-2">
-										{renderStudentInfo(student)}
-										{/* Early Adopter Icon - Only visible to admins and not for admin users themselves */}
-										{isAdminView && isEarlyAdopter(student) && student.role !== 'admin' && (
-											<motion.div
-												className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-medium"
-												title="Early Adopter - Joined before August 1st"
-												whileHover={{ scale: 1.05 }}
-											>
-												<Star className="w-3 h-3 fill-current" />
-												<span>Early Adopter</span>
-											</motion.div>
-										)}
-										{/* Not Enrolled Icon - Only visible to admins and not for admin users themselves */}
-										{isAdminView && isNotEnrolled(student) && student.role !== 'admin' && (
-											<motion.div
-												className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium"
-												title="Not Enrolled - No course enrollments"
-												whileHover={{ scale: 1.05 }}
-											>
-												<UserX className="w-3 h-3" />
-												<span>Not Enrolled</span>
-											</motion.div>
-										)}
-										{/* Unsubscribed from news emails - Only visible to admins */}
-										{isAdminView && student.newsletter_unsubscribed_at && (
-											<motion.div
-												className="flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 rounded-full text-xs font-medium"
-												title={`Unsubscribed from news emails on ${new Date(student.newsletter_unsubscribed_at).toLocaleDateString()}`}
-												whileHover={{ scale: 1.05 }}
-											>
-												<MailMinus className="w-3 h-3" />
-												<span>Unsubscribed</span>
-											</motion.div>
-										)}
-									</div>
-								</div>
-
-								<div className='flex items-center justify-between flex-1 gap-4'>
-									{renderProgress(student)}
-									<div className='flex items-center gap-2 ml-auto'>
-										{isAdminView && (
-											<>
-												<motion.button
-													onClick={(e) => {
-														e.stopPropagation();
-														onEditUser?.(student, handleReactivateAccount);
-													}}
-													className='p-2 text-gray-500 hover:text-secondary-500 transition-colors'
-													whileHover={{ scale: 1.1 }}
-													whileTap={{ scale: 0.95 }}
-													title='Edit User'
-												>
-													<Edit className='w-4 h-4' />
-												</motion.button>
-												<motion.button
-													onClick={(e) => {
-														e.stopPropagation();
-														if (student.deletion_requested) {
-															// If deletion is requested, admin can confirm delete
-															onDeleteUser?.(student);
-														} else {
-															// Normal users request deletion
-															onDeleteRequest?.(student);
-														}
-													}}
-													className={`p-2 transition-colors ${
-														student.deletion_requested
-															? 'text-red-500 hover:text-red-700'
-															: 'text-gray-500 hover:text-red-500'
-													}`}
-													whileHover={{ scale: 1.1 }}
-													whileTap={{ scale: 0.95 }}
-													title={
-														student.deletion_requested
-															? 'Confirm Delete or Cancel Request'
-															: 'Request Delete'
-													}
-												>
-													<Trash2 className='w-4 h-4' />
-												</motion.button>
-											</>
-										)}
-										{student.id !== currentUserId && canStartChat(student) && (
-											<motion.button
-												onClick={(e) => {
-													e.stopPropagation();
-													setSelectedStudent(student);
-												}}
-												className='p-2 text-gray-500 hover:text-primary-500 transition-colors'
-												whileHover={{ scale: 1.1 }}
-												whileTap={{ scale: 0.95 }}
-												title='Send Message'
-											>
-												<MessageSquare className='w-5 h-5' />
-											</motion.button>
-										)}
-										{/* Only show expand/collapse button if not admin in student view */}
-										{!(student.role === 'admin' && !isAdminView) && (
-											<motion.button
-												onClick={(e) => {
-													e.stopPropagation();
-													setExpandedStudent(
-														expandedStudent === student.id ? null : student.id
-													);
-												}}
-												className='p-2 text-gray-500 hover:text-gray-700 transition-colors'
-												whileHover={{ scale: 1.1 }}
-												whileTap={{ scale: 0.95 }}
-												title={
-													expandedStudent === student.id
-														? 'Hide details'
-														: 'Show details'
-												}
-											>
-												{expandedStudent === student.id ? (
-													<ChevronUp className='w-4 h-4' />
-												) : (
-													<ChevronDown className='w-4 h-4' />
-												)}
-											</motion.button>
-										)}
-									</div>
-								</div>
-							</div>
-
-							{/* Expanded Profile Details */}
-							<AnimatePresence>
-								{expandedStudent === student.id &&
-									(isAdminView || student.privacy.profile === 'public') &&
-									!(student.role === 'admin' && !isAdminView) && (
-										<motion.div
-											initial={{ opacity: 0, height: 0 }}
-											animate={{ opacity: 1, height: 'auto' }}
-											exit={{ opacity: 0, height: 0 }}
-											transition={{ duration: 0.3 }}
-											className='mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200'
-										>
-											<div className='space-y-4'>
-												{isAdminView ? (
-													<div className='grid grid-cols-2 gap-4'>
-														<div>
-															<h4 className='font-medium text-gray-900 mb-2'>
-																Profile Information
-															</h4>
-															<div className='space-y-2 text-sm'>
-																{student.username && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>
-																			Username:
-																		</span>
-																		<span className='font-medium'>
-																			{student.username}
-																		</span>
-																	</div>
-																)}
-																{/* Signup Date */}
-																{(student.created_at || student.signup_date) && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>
-																			Signup Date:
-																		</span>
-																		<span className='font-medium'>
-																			{getSignupDate(student).toLocaleDateString()}
-																		</span>
-																	</div>
-																)}
-																{student.city && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>City:</span>
-																		<span className='font-medium'>
-																			{student.city}
-																		</span>
-																	</div>
-																)}
-																{student.country && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>
-																			Country:
-																		</span>
-																		<span className='font-medium'>
-																			{student.country}
-																		</span>
-																	</div>
-																)}
-																{(student.martialArt ||
-																	student.martial_art) && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>
-																			Martial Art:
-																		</span>
-																		<span className='font-medium'>
-																			{student.martialArt ||
-																				student.martial_art}
-																		</span>
-																	</div>
-																)}
-																{student.experience !== undefined && (
-																	<div className='flex justify-between'>
-																		<span className='text-gray-600'>
-																			Experience:
-																		</span>
-																		<span className='font-medium'>
-																			{student.experience} years
-																		</span>
-																	</div>
-																)}
-																{student.current_courses &&
-																	student.current_courses.length > 0 && (
-																		<div className='flex justify-between'>
-																			<span className='text-gray-600'>
-																				Current Courses:
-																			</span>
-																			<span className='font-medium'>
-																				{student.current_courses.length}
-																			</span>
-																		</div>
-																	)}
-															</div>
-														</div>
-
-														<div>
-															<h4 className='font-medium text-gray-900 mb-2'>
-																Privacy Settings
-															</h4>
-															<div className='space-y-2 text-sm'>
-																<div className='flex justify-between'>
-																	<span className='text-gray-600'>
-																		Profile:
-																	</span>
-																	<span
-																		className={`px-2 py-1 rounded text-xs font-medium ${
-																			student.privacy.profile === 'public'
-																				? 'bg-green-100 text-green-800'
-																				: 'bg-red-100 text-red-800'
-																		}`}
-																	>
-																		{student.privacy.profile}
-																	</span>
-																</div>
-																<div className='flex justify-between'>
-																	<span className='text-gray-600'>
-																		Progress:
-																	</span>
-																	<span
-																		className={`px-2 py-1 rounded text-xs font-medium ${
-																			student.privacy.progress === 'public'
-																				? 'bg-green-100 text-green-800'
-																				: 'bg-red-100 text-red-800'
-																		}`}
-																	>
-																		{student.privacy.progress}
-																	</span>
-																</div>
-																<div className='flex justify-between'>
-																	<span className='text-gray-600'>
-																		Courses:
-																	</span>
-																	<span
-																		className={`px-2 py-1 rounded text-xs font-medium ${
-																			student.privacy.courses === 'public'
-																				? 'bg-green-100 text-green-800'
-																				: 'bg-red-100 text-red-800'
-																		}`}
-																	>
-																		{student.privacy.courses}
-																	</span>
-																</div>
-																<div className='flex justify-between'>
-																	<span className='text-gray-600'>
-																		Terms Accepted:
-																	</span>
-																	<span
-																		className={`flex items-center justify-center w-6 h-6 rounded-full ${
-																			termsStatus[student.id]
-																				? 'bg-green-100 text-green-600'
-																				: 'bg-red-100 text-red-600'
-																		}`}
-																	>
-																		{termsStatus[student.id] ? (
-																			<Check className='w-4 h-4' />
-																		) : (
-																			<X className='w-4 h-4' />
-																		)}
-																	</span>
-																</div>
-																<div className='flex justify-between'>
-																	<span className='text-gray-600'>
-																		Account Status:
-																	</span>
-																	<span
-																		className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 ${
-																			student.deletion_requested
-																				? 'bg-red-100 text-red-800'
-																				: student.is_active !== false
-																				? 'bg-green-100 text-green-800'
-																				: 'bg-yellow-100 text-yellow-800'
-																		}`}
-																	>
-																		{student.deletion_requested ? (
-																			<>
-																				<X className='w-3 h-3' />
-																				Deletion Requested
-																			</>
-																		) : student.is_active !== false ? (
-																			<>
-																				<Check className='w-3 h-3' />
-																				Active
-																			</>
-																		) : (
-																			<>
-																				<UserX className='w-3 h-3' />
-																				Deactivated
-																			</>
-																		)}
-																	</span>
-																</div>
-															</div>
-														</div>
-													</div>
-												) : (
-													<div className='text-center'>
-														<h4 className='font-medium text-gray-900 mb-2'>
-															Profile Information
-														</h4>
-														<div className='space-y-2 text-sm'>
-															{student.country && (
-																<div className='flex justify-center'>
-																	<span className='text-gray-600'>
-																		Country:&nbsp;
-																	</span>
-																	<span className='font-medium'>
-																		{student.country}
-																	</span>
-																</div>
-															)}
-															{(student.martialArt || student.martial_art) && (
-																<div className='flex justify-center'>
-																	<span className='text-gray-600'>
-																		Martial Art:&nbsp;
-																	</span>
-																	<span className='font-medium'>
-																		{student.martialArt || student.martial_art}
-																	</span>
-																</div>
-															)}
-															{student.experience !== undefined && (
-																<div className='flex justify-center'>
-																	<span className='text-gray-600'>
-																		Experience:&nbsp;
-																	</span>
-																	<span className='font-medium'>
-																		{student.experience} years
-																	</span>
-																</div>
-															)}
-														</div>
-													</div>
-												)}
-
-												{/* Course Progress Section */}
-												{student.enrolledCoursesDetails &&
-													student.enrolledCoursesDetails.length > 0 && (
-														<div>
-															<h4 className='font-medium text-gray-900 mb-2'>
-																Course Progress
-															</h4>
-															<div className='space-y-3'>
-																{student.enrolledCoursesDetails.map(
-																	(course, index) => (
-																		<div
-																			key={index}
-																			className='bg-white p-3 rounded border'
-																		>
-																			<div className='flex items-center justify-between mb-2'>
-																				<span className='text-sm font-medium text-gray-900'>
-																					{course.courseName}
-																				</span>
-																				<span className='text-sm text-gray-600'>
-																					{course.progress}%
-																				</span>
-																			</div>
-																			<div className='w-full bg-gray-200 rounded-full h-2'>
-																				<div
-																					className='bg-secondary-500 h-2 rounded-full transition-all duration-300'
-																					style={{
-																						width: `${course.progress}%`,
-																					}}
-																				></div>
-																			</div>
-																			<div className='text-xs text-gray-500 mt-1'>
-																				Started:{' '}
-																				{new Date(
-																					course.startDate
-																				).toLocaleDateString()}
-																			</div>
-																		</div>
-																	)
-																)}
-															</div>
-														</div>
-													)}
-											</div>
-										</motion.div>
-									)}
-							</AnimatePresence>
-						</motion.div>
-					))}
+					{entries.map((entry, index) =>
+						entry.kind === 'student'
+							? renderStudentRow(entry.student, index)
+							: renderNewsletterRow(entry.subscriber, index)
+					)}
 				</AnimatePresence>
 			</motion.div>
 		</motion.div>
-	);
+		);
+	};
 
 	return (
 		<>
-			{instructors.length > 0 && renderStudentList(instructors, 'Instructors')}
-			{regularStudents.length > 0 &&
+			{isAdminView && (
+				<div className='flex flex-wrap items-center gap-2 mb-4' role='group' aria-label='Show'>
+					{(
+						[
+							['all', 'All', regularStudents.length + newsletterSubscribers.length],
+							['students', 'Students', regularStudents.length],
+							['newsletter', 'Newsletter', newsletterSubscribers.length],
+						] as const
+					).map(([value, label, count]) => (
+						<button
+							key={value}
+							type='button'
+							aria-pressed={audienceFilter === value}
+							onClick={() => setAudienceFilter(value)}
+							className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+								audienceFilter === value
+									? value === 'newsletter'
+										? 'bg-secondary-500 border-secondary-500 text-white'
+										: 'bg-primary-700 border-primary-700 text-white'
+									: 'bg-white border-gray-300 text-gray-700 hover:border-secondary-500'
+							}`}
+						>
+							{label} <span className='opacity-75'>({count})</span>
+						</button>
+					))}
+				</div>
+			)}
+			{audienceFilter !== 'newsletter' &&
+				instructors.length > 0 &&
+				renderStudentList(instructors, 'Instructors')}
+			{audienceFilter === 'all' &&
+				regularStudents.length + newsletterSubscribers.length > 0 &&
 				renderStudentList(
 					regularStudents,
-					isAdminView ? 'All Students' : 'Course Students'
+					isAdminView ? 'All Students' : 'Course Students',
+					newsletterSubscribers
 				)}
+			{audienceFilter === 'students' &&
+				regularStudents.length > 0 &&
+				renderStudentList(regularStudents, 'All Students')}
+			{audienceFilter === 'newsletter' &&
+				renderStudentList([], 'Newsletter Subscribers', newsletterSubscribers)}
 
 			{selectedStudent && (
 				<ChatWindow

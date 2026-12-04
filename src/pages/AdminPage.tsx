@@ -57,7 +57,11 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Alert from '../components/ui/Alert';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import { useReviews } from '../contexts/ReviewContext';
-import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
+// NOTE: AI Sifu Analytics is switched off on the dashboard, not removed.
+// The component (components/admin/AiSifuAnalytics.tsx), its service calls and
+// the backend endpoints are all kept for future use. To bring it back, uncomment
+// this import and the "AI Sifu Analytics Section" block in the dashboard below.
+// import AiSifuAnalyticsComponent from '../components/admin/AiSifuAnalytics';
 import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
 import ShopPurchases from '../components/admin/ShopPurchases';
@@ -2092,10 +2096,11 @@ const AdminPage = () => {
 							</div>
 						</div>
 
-						{/* AI Sifu Analytics Section */}
+						{/* AI Sifu Analytics Section: hidden for now, kept for future use.
+						    See the NOTE by the imports at the top of this file.
 						<div className='mb-8'>
 							<AiSifuAnalyticsComponent />
-						</div>
+						</div> */}
 
 						{/* <div className='flex items-center justify-between mb-4'>
 							<h2 className='text-xl font-semibold'>Course Management</h2>

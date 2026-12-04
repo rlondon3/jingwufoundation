@@ -1,3 +1,5 @@
+// NOTE: Not shown on the admin dashboard for now, kept for future use.
+// To re-enable it, uncomment its import and section in pages/AdminPage.tsx.
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Users, DollarSign, Clock, TrendingUp, RefreshCw } from 'lucide-react';
