@@ -21,16 +21,20 @@ import { injectHead } from '../src/seo/head';
 import {
 	STATIC_ROUTES,
 	blogPostSeo,
+	courseSeo,
+	isPublicCourse,
 	isIndexableResource,
 	isPrivatePath,
 	noindexSeo,
 	notFoundSeo,
 	shopResourceSeo,
 	type BlogPostLike,
+	type CourseLike,
 	type SeoData,
 	type ShopResourceLike,
 } from '../src/seo/routes';
 import { SITE_URL } from '../src/seo/site';
+import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = resolve(process.env.DIST_DIR || 'dist');
@@ -110,6 +114,11 @@ interface ResourceApi extends ShopResourceLike {
 const listPosts = async () =>
 	((await apiGet<BlogPostApi[]>('/blog/posts')) ?? []).filter((p) => !p.status || p.status === 'published');
 const listResources = async () => (await apiGet<ResourceApi[]>('/resources')) ?? [];
+interface CourseApi extends CourseLike {
+	updated_at?: string | null;
+	created_at?: string | null;
+}
+const listCourses = async () => ((await apiGet<CourseApi[]>('/courses')) ?? []).filter(isPublicCourse);
 
 // ---------------------------------------------------------------------------
 // Route -> metadata
@@ -133,12 +142,20 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: blogPostSeo(post) };
 	}
 
-	const resource = /^\/publications\/(\d+)$/.exec(path);
-	if (resource) {
-		const r = await apiGet<ResourceApi>(`/resources/${resource[1]}`);
+	const resource = /^\/publications\/([^/]+)$/.exec(path);
+	const resourceId = resource && publicationIdFromParam(resource[1]);
+	if (resourceId) {
+		const r = await apiGet<ResourceApi>(`/resources/${resourceId}`);
 		// The page shows "Resource not found" for anything not on sale; match it.
 		if (!r || !isIndexableResource(r)) return { status: 404, seo: notFoundSeo() };
 		return { status: 200, seo: shopResourceSeo(r) };
+	}
+
+	const course = /^\/courses\/(\d+)$/.exec(path);
+	if (course) {
+		const c = await apiGet<CourseApi>(`/courses/${course[1]}`);
+		if (!c || !isPublicCourse(c)) return { status: 404, seo: notFoundSeo() };
+		return { status: 200, seo: courseSeo(c) };
 	}
 
 	return { status: 404, seo: notFoundSeo() };
@@ -162,7 +179,7 @@ const xmlEscape = (s: string) =>
 const day = (iso?: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : undefined);
 
 const buildSitemap = async (): Promise<string> => {
-	const [posts, resources] = await Promise.all([listPosts(), listResources()]);
+	const [posts, resources, courses] = await Promise.all([listPosts(), listResources(), listCourses()]);
 	const latestPost = posts
 		.map((p) => p.updated_at || p.published_at || p.created_at)
 		.sort()
@@ -177,6 +194,9 @@ const buildSitemap = async (): Promise<string> => {
 	}
 	for (const r of resources.filter(isIndexableResource)) {
 		entries.push({ loc: shopResourceSeo(r).canonical!, lastmod: day(r.updated_at || r.created_at) });
+	}
+	for (const c of courses) {
+		entries.push({ loc: courseSeo(c).canonical!, lastmod: day(c.updated_at || c.created_at) });
 	}
 
 	return `<?xml version="1.0" encoding="UTF-8"?>
@@ -275,12 +295,20 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 
 	// Publications used to live under /shop and articles under /blog; keep old links working.
 	const oldItem = /^\/shop\/resource\/(\d+)\/?$/.exec(path);
+	// Books with a readable address: the numbered one redirects to it
+	const numbered = /^\/publications\/(\d+)\/?$/.exec(path);
+	const renamedTo =
+		numbered && publicationPath(numbered[1]) !== `/publications/${numbered[1]}` ? publicationPath(numbered[1]) : null;
 	const oldPost = /^\/blog\/([^/]+?)\/?$/.exec(path);
 	const moved = /^\/shop\/?$/.test(path)
 		? '/publications'
 		: oldItem
-			? `/publications/${oldItem[1]}`
-			: /^\/blog\/?$/.test(path)
+			? publicationPath(oldItem[1])
+			: renamedTo
+				? renamedTo
+				: /^\/courses\/?$/.test(path)
+					? '/classes#online-courses'
+					: /^\/blog\/?$/.test(path)
 				? '/articles'
 				: oldPost
 					? `/articles/${encodeURIComponent(oldPost[1])}`

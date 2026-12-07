@@ -5,6 +5,7 @@ import Header from './components/layout/Header';
 import AdminPage from './pages/AdminPage';
 import StudentPage from './pages/StudentPage';
 import CoursesPage from './pages/CoursesPage';
+import PublicCoursePage from './pages/PublicCoursePage';
 import SeriesPage from './pages/SeriesPage';
 import CoursePage from './pages/CoursePage';
 import AdminCommunityPage from './pages/community/AdminCommunityPage';
@@ -44,13 +45,14 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import TermsOfServiceGuard from './components/auth/TermsOfServiceGuard';
 import RouteTracker from './components/analytics/RouteTracker';
 import { initGA } from './utils/analytics';
+import { publicationPath } from './seo/publications';
 
-// /shop/resource/:id -> /publications/:id
+// /shop/resource/:id -> /publications/:slug (or :id)
 const LegacyPublicationRedirect = () => {
 	const { id } = useParams();
 	return (
 		<Navigate
-			to={`/publications/${id ?? ''}`}
+			to={id ? publicationPath(id) : '/publications'}
 			replace
 		/>
 	);
@@ -184,6 +186,19 @@ function App() {
 								<Route
 									path='classes'
 									element={<ClassesPage />}
+								/>
+								<Route
+									path='courses/:id'
+									element={<PublicCoursePage />}
+								/>
+								<Route
+									path='courses'
+									element={
+										<Navigate
+											to='/classes#online-courses'
+											replace
+										/>
+									}
 								/>
 								<Route
 									path='workshops'

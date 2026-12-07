@@ -74,7 +74,7 @@ const PublicFooter = () => {
 									to='/classes'
 									className='text-white/60 hover:text-white transition-colors'
 								>
-									Classes
+									Classes & Courses
 								</Link>
 							</li>
 							<li>

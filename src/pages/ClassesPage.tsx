@@ -17,6 +17,7 @@ import PayFeeModal from '../components/classes/PayFeeModal';
 import ReunionCard from '../components/classes/ReunionCard';
 import { REUNION_ENABLED } from '../constants/features';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
+import OnlineCourses from '../components/courses/OnlineCourses';
 const visionImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
@@ -200,10 +201,10 @@ const ClassesPage: React.FC = () => {
 						className='text-center text-white'
 					>
 						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
-							Regular Classes
+							Classes & Courses
 						</h1>
 						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Join our weekly traditional kung fu classes
+							Train with us in person in Shasta Lake, CA, or online from anywhere
 						</p>
 					</motion.div>
 				</div>
@@ -222,7 +223,7 @@ const ClassesPage: React.FC = () => {
 						>
 							<div className='flex items-center justify-between mb-6'>
 								<h2 className='text-2xl font-bold text-gray-900'>
-									Available Classes
+									In Person Classes
 								</h2>
 								<div className='flex items-center gap-2 text-sm text-gray-600'>
 									<BookOpen className='w-4 h-4' />
@@ -619,6 +620,8 @@ const ClassesPage: React.FC = () => {
 								</div>
 							)}
 						</motion.div>
+
+						<OnlineCourses />
 					</div>
 
 					{/* Info Sidebar */}

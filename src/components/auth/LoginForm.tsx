@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordResetModal from './PasswordResetModal';
@@ -25,6 +25,7 @@ const LoginForm: React.FC = () => {
 	const [termsAccepted, setTermsAccepted] = useState(false);
 	const [showTerms, setShowTerms] = useState(false);
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	// Use our auth context instead of props and local state
 	const {
@@ -46,11 +47,13 @@ const LoginForm: React.FC = () => {
 			if (user.requiresPasswordChange) {
 				navigate('/app/settings?openSecurity=true', { replace: true });
 			} else {
-				// Normal redirect based on user role
-				navigate('/app', { replace: true });
+				// Back to where they were headed (e.g. enrolling from a public
+				// course page), otherwise the dashboard
+				const from = (location.state as { from?: string } | null)?.from;
+				navigate(from?.startsWith('/app/') ? from : '/app', { replace: true });
 			}
 		}
-	}, [isAuthenticated, user, navigate]);
+	}, [isAuthenticated, user, navigate, location.state]);
 
 	const handleInputChange = (field: string, value: string) => {
 		setFormData((prev) => ({

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
 	ShoppingCart,
 	BookOpen,
@@ -16,6 +16,7 @@ import {
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 import Seo from '../components/seo/Seo';
+import { publicationPath } from '../seo/publications';
 import GiftClaim, { useStoredGift } from '../components/newsletter/GiftClaim';
 import newsletterService, { apiError } from '../services/newsletterService';
 
@@ -84,7 +85,7 @@ const ShopPage: React.FC = () => {
 	};
 
 	const handleCardClick = (resource: Resource) => {
-		navigate(`/publications/${resource.id}`);
+		navigate(publicationPath(resource.id));
 	};
 
 
@@ -242,8 +243,15 @@ const ShopPage: React.FC = () => {
 										</div>
 
 										{/* Title */}
+										{/* Real links so search engines can follow them to each book */}
 										<h3 className='text-xl font-bold text-white mb-2 line-clamp-2'>
-											{resource.title}
+											<Link
+												to={publicationPath(resource.id)}
+												onClick={(e) => e.stopPropagation()}
+												className='hover:underline'
+											>
+												{resource.title}
+											</Link>
 										</h3>
 
 										{/* Author */}
@@ -257,15 +265,13 @@ const ShopPage: React.FC = () => {
 												<p className='text-white/90 line-clamp-3'>
 													{resource.description}
 												</p>
-												<button 
-													onClick={(e) => {
-														e.stopPropagation();
-														navigate(`/publications/${resource.id}`);
-													}}
-													className='text-white text-sm mt-1 hover:underline'
+												<Link
+													to={publicationPath(resource.id)}
+													onClick={(e) => e.stopPropagation()}
+													className='inline-block text-white text-sm mt-1 hover:underline'
 												>
 													Read more
-												</button>
+												</Link>
 											</div>
 										)}
 

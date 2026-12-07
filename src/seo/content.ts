@@ -10,3 +10,17 @@ export const stripDocumentHead = (html: string): string =>
 		.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
 		.replace(/<meta\b[^>]*>/gi, '')
 		.replace(/<link\b[^>]*\brel=["']?canonical["']?[^>]*>/gi, '');
+
+/** Readable text from stored HTML (course descriptions are whole documents). */
+export const htmlToText = (html: string): string =>
+	html
+		.replace(/<(head|style|script|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&amp;/g, '&')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;|&apos;/g, "'")
+		.replace(/\s+/g, ' ')
+		.trim();

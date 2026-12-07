@@ -13,6 +13,8 @@ import {
 	WEBSITE_ID,
 	type JsonLd,
 } from './site';
+import { htmlToText } from './content';
+import { publicationPath, publicationSearchTitle } from './publications';
 
 export interface SeoData {
 	title: string;
@@ -98,7 +100,7 @@ const HOME_TITLE = 'Jing Wu Foundation | Chinese Internal Martial Arts Education
 
 const CLASSES_TITLE = 'Internal Martial Arts Classes in Shasta Lake, CA & Online | Jing Wu Foundation';
 const CLASSES_DESCRIPTION =
-	'Authentic internal martial arts classes in Shasta Lake, CA or virtually. Jing Wu Foundation teaches traditional Xingyiquan, Taijiquan, Qigong, and Chinese wrestling. Call first: (916) 707-4373.';
+	'Authentic internal martial arts classes in Shasta Lake, CA and online courses. Jing Wu Foundation teaches traditional Xingyiquan, Taijiquan, Qigong, and Chinese wrestling. Call first: (916) 707-4373.';
 
 const ABOUT_TITLE = 'About the Jing Wu Foundation (京武派) | Mission & Leadership';
 const ABOUT_DESCRIPTION =
@@ -398,9 +400,11 @@ export const isIndexableResource = (r: ShopResourceLike) =>
 	Boolean(r.is_published) && Number(r.price) > 0;
 
 export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
-	const path = `/publications/${r.id}`;
+	const path = publicationPath(r.id);
 	const author = r.author?.trim();
-	const title = withSiteName(author ? `${r.title} by ${author}` : r.title);
+	const title = withSiteName(
+		publicationSearchTitle(r.id) ?? (author ? `${r.title} by ${author}` : r.title)
+	);
 	const description = clip(r.description || `${r.title}, a publication of the Jing Wu Foundation.`);
 	const image = r.thumbnail || DEFAULT_IMAGE;
 
@@ -458,6 +462,89 @@ export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 				{ name: 'Home', path: '/' },
 				{ name: 'Publications', path: '/publications' },
 				{ name: r.title, path },
+			]),
+		],
+	};
+};
+
+export interface CourseLike {
+	id: number;
+	title: string;
+	description?: string | null;
+	thumbnail_url?: string | null;
+	instructor_name?: string | null;
+	skill_level?: string | null;
+	category?: string | null;
+	language?: string | null;
+	estimated_hours?: string | number | null;
+	regular_price?: string | number | null;
+	learning_objectives?: string | null;
+	is_published?: boolean | null;
+	is_series?: boolean | null;
+}
+
+/** Same rule as the Online Courses section: published single courses. */
+export const isPublicCourse = (c: CourseLike) => Boolean(c.is_published) && !c.is_series;
+
+export const courseSeo = (c: CourseLike): SeoData => {
+	const path = `/courses/${c.id}`;
+	const subject = c.category?.trim();
+	const title = withSiteName(`${c.title}, Online ${subject ? `${subject} ` : ''}Course`);
+	const description = clip(
+		htmlToText(c.description || '') ||
+			c.learning_objectives ||
+			`${c.title}, an online course from the Jing Wu Foundation.`
+	);
+	const image = c.thumbnail_url || DEFAULT_IMAGE;
+	const price = c.regular_price != null ? Number(c.regular_price).toFixed(2) : undefined;
+	const hours = Number(c.estimated_hours) || 0;
+
+	return {
+		title,
+		description,
+		canonical: url(path),
+		robots: 'index',
+		ogType: 'website',
+		image,
+		imageAlt: c.title,
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': 'Course',
+				'@id': `${url(path)}#course`,
+				name: c.title,
+				description,
+				url: url(path),
+				image,
+				provider: { '@id': ORG_ID },
+				inLanguage: c.language?.toLowerCase().startsWith('en') === false ? c.language : 'en',
+				...(c.skill_level ? { educationalLevel: c.skill_level } : {}),
+				...(subject ? { about: subject } : {}),
+				...(price
+					? {
+							offers: {
+								'@type': 'Offer',
+								url: url(path),
+								price,
+								priceCurrency: 'USD',
+								category: Number(price) > 0 ? 'Paid' : 'Free',
+								availability: 'https://schema.org/InStock',
+							},
+						}
+					: {}),
+				hasCourseInstance: {
+					'@type': 'CourseInstance',
+					courseMode: 'Online',
+					...(hours ? { courseWorkload: `PT${Math.round(hours * 60)}M` } : {}),
+					...(c.instructor_name
+						? { instructor: /smith/i.test(c.instructor_name) ? { '@id': FOUNDER_ID } : { '@type': 'Person', name: c.instructor_name } }
+						: {}),
+				},
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Classes & Courses', path: '/classes' },
+				{ name: c.title, path },
 			]),
 		],
 	};

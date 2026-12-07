@@ -314,6 +314,27 @@ export const courseService = {
 		}
 	},
 
+	// Published courses for the public site. No login, so no enrollment
+	// counts or admin avatar; those endpoints need a token.
+	getPublicCourses: async (): Promise<Course[]> => {
+		const response = await api.get<any[]>('/courses');
+		return (Array.isArray(response.data) ? response.data : [])
+			.filter((course) => course.is_published && !course.is_series)
+			.map(transformApiCourseToFrontend);
+	},
+
+	// One published course for its public page, with the raw record for its
+	// search metadata; null when it isn't on offer
+	getPublicCourse: async (
+		id: string
+	): Promise<{ course: Course; record: ApiCourse } | null> => {
+		const response = await api.get<ApiCourse>(`/courses/${id}`);
+		const course = transformApiCourseToFrontend(response.data);
+		return course.isPublished && !course.isSeries
+			? { course, record: response.data }
+			: null;
+	},
+
 	// Search courses
 	searchCourses: async (searchTerm: string): Promise<Course[]> => {
 		try {

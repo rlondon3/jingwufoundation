@@ -133,7 +133,7 @@ const PublicNavigation = () => {
 							to='/classes'
 							className='text-white/80 hover:text-white transition-colors'
 						>
-							Schedule
+							Courses
 						</Link>
 						<Link
 							to='/publications'
@@ -235,7 +235,7 @@ const PublicNavigation = () => {
 							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
 							onClick={() => setIsMobileMenuOpen(false)}
 						>
-							Schedule
+							Courses
 						</Link>
 					</motion.div>
 					<motion.div

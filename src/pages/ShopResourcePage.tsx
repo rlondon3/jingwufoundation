@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	ShoppingCart,
@@ -18,10 +18,14 @@ import GiftClaim from '../components/newsletter/GiftClaim';
 import { useToast } from '../contexts/ToastContext';
 import Seo from '../components/seo/Seo';
 import { notFoundSeo, shopResourceSeo } from '../seo/routes';
+import { publicationIdFromParam, publicationPath } from '../seo/publications';
 
 const ShopResourcePage: React.FC = () => {
-	const { id } = useParams<{ id: string }>();
+	const { id: param } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const location = useLocation();
+	// The address is a slug for books that have one, a number otherwise
+	const id = param ? publicationIdFromParam(param) : null;
 	const { showToast } = useToast();
 	const [resource, setResource] = useState<Resource | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -31,14 +35,20 @@ const ShopResourcePage: React.FC = () => {
 	useEffect(() => {
 		const fetchResource = async () => {
 			if (!id) {
-				setError('Invalid resource ID');
+				setError('Resource not found');
 				setLoading(false);
+				return;
+			}
+
+			// Numbered address of a book with a slug: move to the slug
+			if (publicationPath(id) !== `/publications/${param}`) {
+				navigate(publicationPath(id) + location.search, { replace: true });
 				return;
 			}
 
 			try {
 				setLoading(true);
-				const foundResource = await resourceService.getResource(parseInt(id));
+				const foundResource = await resourceService.getResource(id);
 				
 				// Verify it's a shop resource (has price and is published)
 				if (!foundResource || !foundResource.price || foundResource.price <= 0 || !foundResource.is_published) {
@@ -55,7 +65,7 @@ const ShopResourcePage: React.FC = () => {
 		};
 
 		fetchResource();
-	}, [id]);
+	}, [id, param, navigate, location.search]);
 
 	// Ask for their email first; the dialog starts checkout
 	const handlePurchase = (paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
