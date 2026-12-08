@@ -26,6 +26,10 @@ export interface ApiCourse {
 	coming_soon?: boolean;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
 	thumbnail_focus?: string;
+	/** Admin only: discount code emailed to course-page newsletter sign-ups */
+	launch_code?: string | null;
+	/** Public: whether the course has a launch code */
+	has_launch_code?: boolean;
 	created_at: string;
 	updated_at: string;
 	features: CourseFeature[];
@@ -73,6 +77,10 @@ export interface Course {
 	comingSoon?: boolean;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
 	thumbnailFocus?: string;
+	/** Admin only: discount code emailed to course-page newsletter sign-ups */
+	launchCode?: string;
+	/** Whether the course has a launch code */
+	hasLaunchCode?: boolean;
 	has_guided_feedback?: boolean; // Added field for guided feedback indicator
 	pricing: {
 		regular: number;

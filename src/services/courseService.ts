@@ -153,6 +153,8 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 		isSeries: apiCourse.is_series || false,
 		comingSoon: apiCourse.coming_soon || false,
 		thumbnailFocus: apiCourse.thumbnail_focus,
+		launchCode: apiCourse.launch_code ?? undefined,
+		hasLaunchCode: Boolean(apiCourse.launch_code || apiCourse.has_launch_code),
 		category: apiCourse.category,
 		language: apiCourse.language,
 		lastUpdated: new Date(apiCourse.updated_at).toISOString().split('T')[0],
@@ -202,6 +204,8 @@ const transformFrontendCourseToApi = (course: Course): any => {
 		is_series: course.isSeries,
 		coming_soon: course.comingSoon || false,
 		...(course.thumbnailFocus && { thumbnail_focus: course.thumbnailFocus }),
+		// Only the editor sets this; other saves leave the code alone
+		...(course.launchCode !== undefined && { launch_code: course.launchCode }),
 		features: featureIds, // Send feature IDs as a simple array
 	};
 

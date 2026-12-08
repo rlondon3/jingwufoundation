@@ -7,10 +7,12 @@ import { trackEvent } from '../../utils/analytics';
  * Pre-signup for a Coming soon course. It is the newsletter sign-up (the
  * course opening is announced there); the source records which course.
  */
-const ComingSoonSignup: React.FC<{ courseId: string; title: string }> = ({
-	courseId,
-	title,
-}) => {
+const ComingSoonSignup: React.FC<{
+	courseId: string;
+	title: string;
+	/** The course has a launch code, sent with the welcome email */
+	hasLaunchCode?: boolean;
+}> = ({ courseId, title, hasLaunchCode = false }) => {
 	const [email, setEmail] = useState('');
 	// Honeypot: hidden from people, filled in by bots
 	const [website, setWebsite] = useState('');
@@ -47,8 +49,9 @@ const ComingSoonSignup: React.FC<{ courseId: string; title: string }> = ({
 			>
 				<CheckCircle className='w-5 h-5 shrink-0 text-green-500' />
 				<p>
-					You're on the list. We'll announce {title} in our newsletter; check
-					your inbox for the welcome email.
+					{hasLaunchCode
+						? `You're on the list. Your launch code for ${title} is in your inbox.`
+						: `You're on the list. We'll announce ${title} in our newsletter; check your inbox for the welcome email.`}
 				</p>
 			</div>
 		);
@@ -57,7 +60,9 @@ const ComingSoonSignup: React.FC<{ courseId: string; title: string }> = ({
 	return (
 		<form onSubmit={submit} className='relative'>
 			<p className='text-sm text-gray-700 mb-2'>
-				Get notified when it opens. You'll join our newsletter.
+				{hasLaunchCode
+					? "Sign up for our newsletter to receive your launch discount code. We'll also tell you when the course opens."
+					: "Get notified when it opens. You'll join our newsletter."}
 			</p>
 			<div className='flex gap-2'>
 				<input
@@ -76,7 +81,7 @@ const ComingSoonSignup: React.FC<{ courseId: string; title: string }> = ({
 					className='inline-flex items-center gap-1 px-4 py-2 bg-secondary-500 text-white text-sm font-medium rounded-lg hover:bg-secondary-600 disabled:opacity-60 transition-colors'
 				>
 					{status === 'sending' && <Loader2 className='w-4 h-4 animate-spin' />}
-					Notify me
+					{hasLaunchCode ? 'Send my code' : 'Notify me'}
 				</button>
 			</div>
 			{status === 'error' && (

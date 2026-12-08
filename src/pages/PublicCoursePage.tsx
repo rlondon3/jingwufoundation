@@ -239,7 +239,11 @@ const PublicCoursePage: React.FC = () => {
 						</div>
 						{comingSoon && (
 							<div className='lg:hidden bg-white rounded-xl shadow-sm border border-gray-200 p-4'>
-								<ComingSoonSignup courseId={course.id} title={course.title} />
+								<ComingSoonSignup
+									courseId={course.id}
+									title={course.title}
+									hasLaunchCode={course.hasLaunchCode}
+								/>
 							</div>
 						)}
 
@@ -361,7 +365,11 @@ const PublicCoursePage: React.FC = () => {
 									<p className='font-semibold text-secondary-700 mb-1'>
 										Coming soon
 									</p>
-									<ComingSoonSignup courseId={course.id} title={course.title} />
+									<ComingSoonSignup
+										courseId={course.id}
+										title={course.title}
+										hasLaunchCode={course.hasLaunchCode}
+									/>
 								</div>
 							) : (
 								<button

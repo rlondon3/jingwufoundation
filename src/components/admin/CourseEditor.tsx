@@ -327,6 +327,7 @@ const CourseEditor = ({
 			isSeries: course.isSeries || false,
 			comingSoon: course.comingSoon || false,
 			thumbnailFocus: course.thumbnailFocus,
+			launchCode: course.launchCode,
 			pricing: {
 				regular: course.pricing?.regular || 0,
 				currency: 'USD',
@@ -626,6 +627,36 @@ const CourseEditor = ({
 							</div>
 						)}
 					</div>
+
+					{(course.comingSoon || course.launchCode) && (
+						<div>
+							<label
+								htmlFor='launch_code'
+								className='block text-sm font-medium text-gray-700 mb-1'
+							>
+								Launch code
+							</label>
+							<input
+								type='text'
+								id='launch_code'
+								value={course.launchCode || ''}
+								onChange={(e) =>
+									setCourse({
+										...course,
+										launchCode: e.target.value.replace(/[^A-Za-z0-9_-]/g, ''),
+									})
+								}
+								maxLength={64}
+								placeholder='e.g. 8METHODS'
+								className='w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg font-mono focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							/>
+							<p className='text-xs text-gray-500 mt-1'>
+								Emailed with the welcome email to people who sign up from this
+								course's page. Create the same code in Stripe so it works at
+								checkout. Leave empty for no code.
+							</p>
+						</div>
+					)}
 
 					<div className='grid grid-cols-1 md:grid-cols-1 gap-4'>
 						<div>
