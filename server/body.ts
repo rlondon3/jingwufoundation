@@ -156,7 +156,12 @@ const lines = (text?: string | null) =>
 		.map((l) => l.trim())
 		.filter(Boolean);
 
-export const courseBody = (c: CourseBody) => {
+export interface FeedbackBody {
+	heading?: string | null;
+	questions: { question_text: string; responses: { text: string; name: string }[] }[];
+}
+
+export const courseBody = (c: CourseBody, feedback?: FeedbackBody | null) => {
 	const objectives = lines(c.learning_objectives);
 	const needs = lines(c.prerequisites);
 	const modules = c.modules ?? [];
@@ -176,6 +181,18 @@ ${
 					return `<li><h3>${esc(m.title)}</h3>${ls.length ? `<ul>${ls.map((l) => `<li>${esc(l!.title)}</li>`).join('')}</ul>` : ''}</li>`;
 				})
 				.join('')}</ol></section>`
+		: ''
+}
+${
+	feedback?.questions.length
+		? `<section><h2>${esc(feedback.heading || 'What students have said about this course')}</h2>${feedback.questions
+				.map(
+					(q) =>
+						`<h3>${esc(q.question_text)}</h3>${q.responses
+							.map((r) => `<figure><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}</figcaption></figure>`)
+							.join('')}`
+				)
+				.join('')}</section>`
 		: ''
 }
 ${needs.length ? `<section><h2>What you'll need</h2><ul>${needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>` : ''}

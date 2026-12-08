@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play, ExternalLink, Quote } from 'lucide-react';
+import { Clock, Users, Star, CheckCircle, Play, ExternalLink } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import guidedFeedbackService, {
-	DEFAULT_FEATURED_HEADING,
 	type FeaturedFeedback,
 } from '../services/guidedFeedbackService';
+import FeaturedFeedbackSection from '../components/courses/FeaturedFeedback';
 import resourceService from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
@@ -983,39 +983,18 @@ const CoursePage = () => {
 
 						{showFeaturedFeedback && featuredFeedback && (
 							<div className='mt-10 pt-8 border-t border-gray-200'>
-								<h2 className='text-xl font-semibold mb-6'>
-									{featuredFeedback.heading || DEFAULT_FEATURED_HEADING}
-								</h2>
-								{isAdmin && isEnrolled && (
-									<p className='mb-4 text-sm text-gray-500'>
-										Admin preview: students who haven't enrolled see this section.
-									</p>
-								)}
-								<div className='space-y-8'>
-									{featuredFeedback.questions.map((question) => (
-										<div key={question.question_id}>
-											<h3 className='text-sm font-medium text-gray-500 italic mb-3'>
-												{question.question_text}
-											</h3>
-											<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-												{question.responses.map((response) => (
-													<figure
-														key={response.id}
-														className='p-5 bg-primary-50 border border-primary-100 rounded-lg'
-													>
-														<Quote className='w-5 h-5 text-primary-400 mb-2' />
-														<blockquote className='text-gray-800 leading-relaxed whitespace-pre-line'>
-															{response.text}
-														</blockquote>
-														<figcaption className='mt-3 text-sm text-primary-700 font-medium'>
-															— {response.name}
-														</figcaption>
-													</figure>
-												))}
-											</div>
-										</div>
-									))}
-								</div>
+								<FeaturedFeedbackSection
+									feedback={featuredFeedback}
+									note={
+										isAdmin &&
+										isEnrolled && (
+											<p className='mb-4 text-sm text-gray-500'>
+												Admin preview: students who haven't enrolled see this
+												section.
+											</p>
+										)
+									}
+								/>
 							</div>
 						)}
 					</div>

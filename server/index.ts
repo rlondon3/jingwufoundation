@@ -46,6 +46,7 @@ import {
 	publicationsBody,
 	type ClassBody,
 	type CourseBody,
+	type FeedbackBody,
 } from './body';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -207,8 +208,11 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		if (!c) return { status: 404, seo: notFoundSeo() };
 		if (coursePath(c) !== path) return { status: 301, seo: notFoundSeo(), redirect: coursePath(c) };
 		// The detail adds the outline; lesson content is never public
-		const detail = await apiGet<CourseBody>(`/courses/${c.id}`);
-		return { status: 200, seo: courseSeo(c), body: inShell(courseBody(detail ?? c)) };
+		const [detail, feedback] = await Promise.all([
+			apiGet<CourseBody>(`/courses/${c.id}`),
+			apiGet<FeedbackBody>(`/courses/${c.id}/featured-feedback`).catch(() => null),
+		]);
+		return { status: 200, seo: courseSeo(c), body: inShell(courseBody(detail ?? c, feedback)) };
 	}
 
 	return { status: 404, seo: notFoundSeo() };

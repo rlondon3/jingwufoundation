@@ -16,6 +16,10 @@ import courseService from '../services/courseService';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCoursePrice } from '../components/courses/CourseCard';
 import type { ApiCourse, Course } from '../types';
+import guidedFeedbackService, {
+	type FeaturedFeedback,
+} from '../services/guidedFeedbackService';
+import FeaturedFeedbackSection from '../components/courses/FeaturedFeedback';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -87,6 +91,21 @@ const PublicCoursePage: React.FC = () => {
 		record: ApiCourse;
 	} | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [feedback, setFeedback] = useState<FeaturedFeedback | null>(null);
+	const courseId = data?.course.id;
+
+	// Student quotes the admin featured for this course
+	useEffect(() => {
+		if (!courseId) return;
+		let cancelled = false;
+		guidedFeedbackService
+			.getFeaturedFeedback(parseInt(courseId))
+			.then((f) => !cancelled && setFeedback(f))
+			.catch(() => !cancelled && setFeedback(null));
+		return () => {
+			cancelled = true;
+		};
+	}, [courseId]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -264,6 +283,12 @@ const PublicCoursePage: React.FC = () => {
 										</li>
 									))}
 								</ol>
+							</section>
+						)}
+
+						{feedback && feedback.questions.length > 0 && (
+							<section className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+								<FeaturedFeedbackSection feedback={feedback} />
 							</section>
 						)}
 
