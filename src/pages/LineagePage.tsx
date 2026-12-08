@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	ArrowRight,
@@ -13,6 +13,9 @@ import {
 	X,
 } from 'lucide-react';
 import LineageChart from '../components/lineage/LineageChart';
+
+// A real link (crawlable, opens in a new tab) with the button's motion
+const MotionLink = motion.create(Link);
 import Seo from '../components/seo/Seo';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
@@ -31,7 +34,6 @@ const LineagePage = () => {
 	const [selectedImage, setSelectedImage] = useState<number | null>(null);
 	const [showSongLineage, setShowSongLineage] = useState(true);
 	const [showChenLineage, setShowChenLineage] = useState(true);
-	const navigate = useNavigate();
 
 	const imageData = [
 		{
@@ -845,24 +847,24 @@ const LineagePage = () => {
 						viewport={{ once: true, amount: 0.3 }}
 						variants={staggerContainer}
 					>
-						<motion.button
-							className='bg-black/10 backdrop-blur-sm text-gray-800 px-8 py-4 rounded-lg hover:bg-black/20 hover:text-gray-900 transition-all duration-300 text-lg font-semibold flex-1 border border-gray-200'
+						<MotionLink
+							to='/classes'
+							className='text-center bg-black/10 backdrop-blur-sm text-gray-800 px-8 py-4 rounded-lg hover:bg-black/20 hover:text-gray-900 transition-all duration-300 text-lg font-semibold flex-1 border border-gray-200'
 							variants={cardVariants}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
-							onClick={() => navigate('/classes')}
 						>
 							Class Schedule
-						</motion.button>
-						<motion.button
-							className='bg-secondary-500/10 text-secondary-700 px-8 py-4 rounded-lg hover:bg-secondary-500/20 hover:text-secondary-800 transition-all duration-300 text-lg font-semibold flex-1 border border-secondary-200'
+						</MotionLink>
+						<MotionLink
+							to='/app/login'
+							className='text-center bg-secondary-500/10 text-secondary-700 px-8 py-4 rounded-lg hover:bg-secondary-500/20 hover:text-secondary-800 transition-all duration-300 text-lg font-semibold flex-1 border border-secondary-200'
 							variants={cardVariants}
 							whileHover={{ scale: 1.05 }}
 							whileTap={{ scale: 0.95 }}
-							onClick={() => navigate('/app/login')}
 						>
 							Online
-						</motion.button>
+						</MotionLink>
 					</motion.div>
 				</div>
 			</div>

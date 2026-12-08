@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	ShoppingCart,
@@ -144,12 +144,12 @@ const ShopResourcePage: React.FC = () => {
 				<Seo data={notFoundSeo()} />
 				<div className='text-center'>
 					<p className='text-red-600 mb-4'>{error || 'Resource not found'}</p>
-					<button
-						onClick={() => navigate('/publications')}
-						className='btn-primary'
+					<Link
+						to='/publications'
+						className='btn-primary inline-block'
 					>
 						Back to Publications
-					</button>
+					</Link>
 				</div>
 			</div>
 		);
@@ -164,13 +164,13 @@ const ShopResourcePage: React.FC = () => {
 				{/* Header */}
 				<div className='bg-white border-b border-gray-200 sticky top-0 z-10'>
 					<div className='max-w-screen-2xl mx-auto px-4 py-4'>
-						<button
-							onClick={() => navigate('/publications')}
-							className='flex items-center text-gray-600 hover:text-gray-900 transition-colors'
+						<Link
+							to='/publications'
+							className='inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors'
 						>
 							<ArrowLeft className='w-5 h-5 mr-2' />
 							Back to Publications
-						</button>
+						</Link>
 					</div>
 				</div>
 
