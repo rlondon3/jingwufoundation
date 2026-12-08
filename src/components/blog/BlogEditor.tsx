@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ThumbnailFocusPicker, { ARTICLE_PREVIEWS } from '../admin/ThumbnailFocusPicker';
 import {
 	Save,
 	X,
@@ -67,6 +68,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				excerpt: post.excerpt,
 				author: post.author,
 				banner_image: post.banner_image || '',
+				banner_focus: post.banner_focus,
 				meta_description: post.meta_description || '',
 				status: post.status,
 				tags: post.tags || [],
@@ -111,6 +113,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				excerpt: formData.excerpt.trim(),
 				author: formData.author || 'Jing Wu Foundation',
 				banner_image: formData.banner_image || '',
+				...(formData.banner_focus && { banner_focus: formData.banner_focus }),
 				meta_description: formData.meta_description || '',
 				status,
 				tags: formData.tags || [],
@@ -484,6 +487,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 										src={formData.banner_image}
 										alt='Banner preview'
 										className='w-full h-48 object-cover rounded-lg'
+										style={{ objectPosition: formData.banner_focus || undefined }}
 									/>
 									<button
 										onClick={() => {
@@ -504,6 +508,16 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 									>
 										<X className='w-4 h-4' />
 									</button>
+									<div className='mt-4'>
+										<ThumbnailFocusPicker
+											src={formData.banner_image}
+											focus={formData.banner_focus}
+											previews={ARTICLE_PREVIEWS}
+											onChange={(banner_focus) =>
+												setFormData((prev) => ({ ...prev, banner_focus }))
+											}
+										/>
+									</div>
 								</div>
 							) : (
 								<div className='border-2 border-dashed border-gray-300 rounded-lg p-8 text-center'>
@@ -706,6 +720,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 								src={formData.banner_image}
 								alt='Banner'
 								className='w-full h-64 object-cover rounded-lg mb-6'
+								style={{ objectPosition: formData.banner_focus || undefined }}
 							/>
 						)}
 

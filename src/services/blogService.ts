@@ -9,6 +9,8 @@ export interface BlogPost {
 	excerpt: string;
 	author: string;
 	banner_image?: string;
+	/** CSS object-position, "X% Y%": the part of the banner kept in view */
+	banner_focus?: string;
 	slug: string;
 	meta_description?: string;
 	status: 'draft' | 'published';
@@ -31,6 +33,8 @@ export interface CreateBlogPost {
 	excerpt: string;
 	author?: string;
 	banner_image?: string;
+	/** CSS object-position, "X% Y%": the part of the banner kept in view */
+	banner_focus?: string;
 	meta_description?: string;
 	status?: 'draft' | 'published';
 	tags?: string[];

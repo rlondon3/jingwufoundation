@@ -8,6 +8,8 @@ export interface Resource {
 	description?: string;
 	author: string;
 	thumbnail?: string;
+	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
+	thumbnail_focus?: string;
 	video_url?: string;
 	audio_url?: string;
 	duration?: string;

@@ -471,6 +471,7 @@ const StudentResourcesPage = () => {
                 src={resource.thumbnail || logo}
                 alt={resource.title}
                 className="w-full h-full object-cover"
+                style={{ objectPosition: resource.thumbnail_focus || undefined }}
               />
               <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20">
                 <Video className="w-8 h-8 text-white" />
@@ -585,7 +586,7 @@ const StudentResourcesPage = () => {
                     height: expandedDescription === resource.id ? '500px' : '400px',
                     backgroundImage: `url(${resource.thumbnail || logo})`,
                     backgroundSize: 'cover',
-                    backgroundPosition: 'center',
+                    backgroundPosition: resource.thumbnail_focus || 'center',
                     backgroundRepeat: 'no-repeat',
                     transition: 'height 0.3s ease-in-out'
                   }}

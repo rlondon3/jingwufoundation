@@ -394,8 +394,8 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										<div className='bg-amber-50 border-l-4 border-amber-400 p-4 mb-3'>
 											<p className='font-bold text-amber-800 flex items-center gap-2 mb-2'>
 												<AlertTriangle className='w-5 h-5' />
-												IMPORTANT NOTICE: ALL COURSE PURCHASES ARE FINAL. NO
-												REFUNDS WILL BE PROVIDED.
+												IMPORTANT NOTICE: ALL PURCHASES, INCLUDING COURSES AND
+												PUBLICATIONS, ARE FINAL. NO REFUNDS WILL BE PROVIDED.
 											</p>
 											<p className='text-amber-700 mb-2'>This policy:</p>
 											<ul className='list-disc list-inside space-y-1 ml-4 text-amber-700'>
@@ -469,7 +469,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 											Terms.
 										</p>
 										<p className='mb-3'>
-											<strong>Last Updated:</strong> 07/14/2025
+											<strong>Last Updated:</strong> 12/08/2026
 										</p>
 										<p className='text-sm text-gray-600'>
 											© 2025 Jing Wu Pai Incorporated. All rights reserved. Jing

@@ -188,6 +188,7 @@ const ShopResourcePage: React.FC = () => {
 							{resource.thumbnail && resource.thumbnail.trim() !== '' ? (
 								<img
 									src={resource.thumbnail}
+									style={{ objectPosition: resource.thumbnail_focus || undefined }}
 									alt={resource.title}
 									className='w-24 h-24 object-cover rounded-xl shadow-lg bg-white flex-shrink-0'
 									onError={(e) => {

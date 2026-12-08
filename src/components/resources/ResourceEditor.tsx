@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ThumbnailFocusPicker, { PUBLICATION_PREVIEWS } from '../admin/ThumbnailFocusPicker';
 import { X, Upload, Eye, EyeOff } from 'lucide-react';
 import { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
@@ -20,6 +21,8 @@ interface FormData {
 	video_url: string;
 	audio_url: string;
 	thumbnail: string;
+	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
+	thumbnail_focus?: string;
 	duration: string;
 	is_published: boolean;
 	is_add_on: boolean;
@@ -790,6 +793,18 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 								<p className='text-sm text-blue-600 mt-1'>
 									Opening upload widget...
 								</p>
+							)}
+							{formData.thumbnail && (
+								<div className='mt-3'>
+									<ThumbnailFocusPicker
+										src={formData.thumbnail}
+										focus={formData.thumbnail_focus}
+										previews={PUBLICATION_PREVIEWS}
+										onChange={(thumbnail_focus) =>
+											setFormData({ ...formData, thumbnail_focus })
+										}
+									/>
+								</div>
 							)}
 						</div>
 					)}

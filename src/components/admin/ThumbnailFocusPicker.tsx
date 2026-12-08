@@ -9,16 +9,38 @@ const parse = (focus?: string) => {
 	return m ? { x: Number(m[1]), y: Number(m[2]) } : { x: 50, y: 50 };
 };
 
+/** A crop to preview: its label and Tailwind size/shape classes */
+export interface FocusPreview {
+	label: string;
+	className: string;
+}
+
+export const COURSE_PREVIEWS: FocusPreview[] = [
+	{ label: 'Course card', className: 'w-48 h-24' },
+	{ label: 'Course banner', className: 'w-72 h-16' },
+];
+export const PUBLICATION_PREVIEWS: FocusPreview[] = [
+	{ label: 'Publication page', className: 'w-16 h-16' },
+	{ label: 'Library card', className: 'w-24 h-28' },
+	{ label: 'Video card', className: 'w-40 aspect-video' },
+];
+export const ARTICLE_PREVIEWS: FocusPreview[] = [
+	{ label: 'Article card', className: 'w-40 aspect-video' },
+	{ label: 'Article banner', className: 'w-56 aspect-[2/1]' },
+];
+
 /**
- * Pick which part of a course thumbnail stays in view when the course card
- * and the course banner crop it. Click (or drag across) the full image to set
- * the point; the previews show both crops as students will see them.
+ * Pick which part of an image (course thumbnail, publication thumbnail,
+ * article banner) stays in view where the site crops it. Click (or drag
+ * across) the full image to set the point; the previews show each crop as
+ * visitors will see it.
  */
 const ThumbnailFocusPicker: React.FC<{
 	src: string;
 	focus?: string;
 	onChange: (focus: string) => void;
-}> = ({ src, focus, onChange }) => {
+	previews?: FocusPreview[];
+}> = ({ src, focus, onChange, previews = COURSE_PREVIEWS }) => {
 	const { x, y } = parse(focus);
 	const position = `${x}% ${y}%`;
 
@@ -80,24 +102,17 @@ const ThumbnailFocusPicker: React.FC<{
 				</div>
 
 				<div className='space-y-2'>
-					<div>
-						<p className='text-xs text-gray-500 mb-1'>Course card</p>
-						<img
-							src={src}
-							alt=''
-							className='w-48 h-24 object-cover rounded border border-gray-200'
-							style={{ objectPosition: position }}
-						/>
-					</div>
-					<div>
-						<p className='text-xs text-gray-500 mb-1'>Course banner</p>
-						<img
-							src={src}
-							alt=''
-							className='w-72 h-16 object-cover rounded border border-gray-200'
-							style={{ objectPosition: position }}
-						/>
-					</div>
+					{previews.map((preview) => (
+						<div key={preview.label}>
+							<p className='text-xs text-gray-500 mb-1'>{preview.label}</p>
+							<img
+								src={src}
+								alt=''
+								className={`${preview.className} object-cover rounded border border-gray-200`}
+								style={{ objectPosition: position }}
+							/>
+						</div>
+					))}
 					{position !== DEFAULT_THUMBNAIL_FOCUS && (
 						<button
 							type='button'

@@ -304,6 +304,7 @@ const BlogPostPage = () => {
 										src={post.banner_image}
 										alt={post.title}
 										className='w-full h-full object-cover'
+										style={{ objectPosition: post.banner_focus || undefined }}
 									/>
 								</div>
 							)}
