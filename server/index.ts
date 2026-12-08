@@ -36,9 +36,22 @@ import {
 import { SITE_URL } from '../src/seo/site';
 import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
 import { coursePath, findCourseByParam } from '../src/seo/courses';
+import {
+	articleBody,
+	articlesBody,
+	classesBody,
+	courseBody,
+	injectBody,
+	publicationBody,
+	publicationsBody,
+	type ClassBody,
+	type CourseBody,
+} from './body';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = resolve(process.env.DIST_DIR || 'dist');
+// Written by scripts/prerender.mjs; kept out of dist/ so it isn't served
+const PRERENDER_FILE = resolve(process.env.PRERENDER_FILE || 'dist-server/prerender.json');
 const API_BASE = (
 	process.env.API_BASE_URL ||
 	import.meta.env.VITE_API_BASE_URL ||
@@ -130,11 +143,36 @@ interface Resolved {
 	seo: SeoData;
 	/** Permanent redirect to this path instead (e.g. a course's numbered address) */
 	redirect?: string;
+	/** Page content for the initial HTML, so crawlers can read it without JavaScript */
+	body?: string;
 }
+
+// Build-time HTML (scripts/prerender.mjs): the pages whose text lives in the
+// code, and the header/footer shell that API-built pages are placed in.
+let prerendered: Record<string, string> = {};
+const SHELL_SLOT = '<div id="ssr-slot"></div>';
+const inShell = (content: string) =>
+	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, content) : content;
+
+/** Content for the listing pages. Optional: without it the page still serves. */
+const listingBody = async (path: string): Promise<string | undefined> => {
+	try {
+		if (path === '/articles') return inShell(articlesBody(await listPosts()));
+		if (path === '/publications')
+			return inShell(publicationsBody((await listResources()).filter(isIndexableResource)));
+		if (path === '/classes') {
+			const [classes, courses] = await Promise.all([apiGet<ClassBody[]>('/classes'), listCourses()]);
+			return inShell(classesBody(classes ?? [], courses));
+		}
+	} catch (err) {
+		console.error(`body ${path}:`, (err as Error).message);
+	}
+	return prerendered[path];
+};
 
 const resolveRoute = async (path: string): Promise<Resolved> => {
 	const fixed = STATIC_ROUTES[path];
-	if (fixed) return { status: 200, seo: fixed };
+	if (fixed) return { status: 200, seo: fixed, body: await listingBody(path) };
 
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
@@ -142,7 +180,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	if (blog) {
 		const post = await apiGet<BlogPostApi>(`/blog/post/${encodeURIComponent(blog[1])}`);
 		if (!post || (post.status && post.status !== 'published')) return { status: 404, seo: notFoundSeo() };
-		return { status: 200, seo: blogPostSeo(post) };
+		return { status: 200, seo: blogPostSeo(post), body: inShell(articleBody(post)) };
 	}
 
 	const resource = /^\/publications\/([^/]+)$/.exec(path);
@@ -151,7 +189,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		const r = await apiGet<ResourceApi>(`/resources/${resourceId}`);
 		// The page shows "Resource not found" for anything not on sale; match it.
 		if (!r || !isIndexableResource(r)) return { status: 404, seo: notFoundSeo() };
-		return { status: 200, seo: shopResourceSeo(r) };
+		return { status: 200, seo: shopResourceSeo(r), body: inShell(publicationBody(r)) };
 	}
 
 	const course = /^\/courses\/([^/]+)$/.exec(path);
@@ -159,7 +197,9 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		const c = findCourseByParam(await listCourses(), course[1]);
 		if (!c) return { status: 404, seo: notFoundSeo() };
 		if (coursePath(c) !== path) return { status: 301, seo: notFoundSeo(), redirect: coursePath(c) };
-		return { status: 200, seo: courseSeo(c) };
+		// The detail adds the outline; lesson content is never public
+		const detail = await apiGet<CourseBody>(`/courses/${c.id}`);
+		return { status: 200, seo: courseSeo(c), body: inShell(courseBody(detail ?? c)) };
 	}
 
 	return { status: 404, seo: notFoundSeo() };
@@ -346,11 +386,17 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 
 	const headers: Record<string, string> = { 'cache-control': 'no-cache' };
 	if (resolved.seo.robots === 'noindex') headers['x-robots-tag'] = 'noindex, nofollow';
-	return send(req, res, resolved.status, MIME['.html'], injectHead(template, resolved.seo), headers);
+	const head = injectHead(template, resolved.seo);
+	return send(req, res, resolved.status, MIME['.html'], resolved.body ? injectBody(head, resolved.body) : head, headers);
 };
 
 const main = async () => {
 	template = await readFile(join(DIST, 'index.html'), 'utf8');
+	try {
+		prerendered = JSON.parse(await readFile(PRERENDER_FILE, 'utf8'));
+	} catch (err) {
+		console.error('prerender.json not loaded; pages will have no initial content:', (err as Error).message);
+	}
 	injectHead(template, noindexSeo()); // fail fast if the SEO markers are missing
 
 	const server = createServer((req, res) => {

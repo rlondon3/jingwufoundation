@@ -19,7 +19,8 @@ RUN pnpm run build
 # Fail the deploy rather than ship an un-built index.html or one without SEO
 RUN grep -q 'src="/assets/' dist/index.html \
  && grep -q '<!--seo:start-->' dist/index.html \
- && test -f dist-server/index.js
+ && test -f dist-server/index.js \
+ && test -s dist-server/prerender.json
 
 FROM node:22-alpine
 WORKDIR /app

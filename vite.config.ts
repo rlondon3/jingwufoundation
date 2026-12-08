@@ -19,4 +19,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   // The server build (server/index.ts) serves dist/; it needs no public/ copy
   build: { copyPublicDir: !isSsrBuild },
+  // Server-side builds bundle their dependencies: dist-server runs without
+  // node_modules, and the prerender build avoids CommonJS interop issues
+  ssr: { noExternal: true },
 }))

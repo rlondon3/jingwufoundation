@@ -1,0 +1,245 @@
+/**
+ * Page content for the initial HTML of routes built from API data (articles,
+ * publications, courses, classes). Crawlers that don't run JavaScript read
+ * this; browsers that do never see it, because the app replaces it (see
+ * SSR_STYLE). It mirrors the text of the React pages, not their look.
+ */
+import { stripDocumentHead } from '../src/seo/content';
+import { publicationPath, publicationSearchTitle } from '../src/seo/publications';
+import { coursePath } from '../src/seo/courses';
+
+const esc = (s: unknown) =>
+	String(s ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+
+/** Stored HTML without document chrome, styles, scripts or embeds. */
+const contentHtml = (html: string) =>
+	stripDocumentHead(html)
+		.replace(/<(head|style|script|iframe|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+		.replace(/<\/?(html|body)\b[^>]*>/gi, '');
+
+/** Plain text with blank lines between paragraphs, as written in the admin. */
+const paragraphs = (text?: string | null) =>
+	String(text ?? '')
+		.split(/\n\s*\n/)
+		.map((p) => p.trim())
+		.filter(Boolean)
+		.map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
+		.join('');
+
+const date = (iso?: string | null) =>
+	iso
+		? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+		: '';
+
+const money = (price: unknown) => (Number(price) > 0 ? `$${Number(price).toFixed(2)}` : 'Free');
+
+const page = (inner: string) => `<main class="max-w-4xl mx-auto px-4 py-12">${inner}</main>`;
+
+/**
+ * Hides the server-rendered copy in browsers that run JavaScript (the app
+ * draws the page itself a moment later); shown where scripts are off.
+ */
+export const SSR_STYLE =
+	'<style>[data-ssr]{visibility:hidden}</style><noscript><style>[data-ssr]{visibility:visible}</style></noscript>';
+
+/** Put `body` inside <div id="root"> of the built index.html. */
+export const injectBody = (template: string, body: string): string =>
+	template
+		.replace('</head>', `${SSR_STYLE}</head>`)
+		.replace('<div id="root"></div>', `<div id="root"><div data-ssr>${body}</div></div>`);
+
+// ---------------------------------------------------------------------------
+// Articles
+// ---------------------------------------------------------------------------
+
+export interface PostBody {
+	title: string;
+	slug: string;
+	content?: string | null;
+	excerpt?: string | null;
+	author?: string | null;
+	banner_image?: string | null;
+	published_at?: string | null;
+	created_at: string;
+}
+
+export const articleBody = (post: PostBody) =>
+	page(`<article>
+<nav><a href="/">Home</a> › <a href="/articles">Research &amp; Articles</a></nav>
+<h1 class="text-3xl font-bold text-gray-900">${esc(post.title)}</h1>
+<p class="text-gray-600">${post.author ? `By ${esc(post.author)} · ` : ''}${date(post.published_at || post.created_at)}</p>
+${post.banner_image ? `<img src="${esc(post.banner_image)}" alt="${esc(post.title)}">` : ''}
+${post.excerpt ? `<p><strong>${esc(post.excerpt)}</strong></p>` : ''}
+<div class="prose prose-lg">${contentHtml(post.content || '')}</div>
+</article>
+<p><a href="/articles">More research and articles</a></p>`);
+
+export const articlesBody = (posts: PostBody[]) =>
+	page(`<h1 class="text-3xl font-bold text-gray-900">Research &amp; Articles</h1>
+<p>Technical articles and research from the Jing Wu Foundation on Xingyiquan, Taijiquan, Neigong, classical texts, internal force and martial arts pedagogy.</p>
+<ul>${posts
+		.map(
+			(p) => `<li><article>
+<h2><a href="/articles/${encodeURIComponent(p.slug)}">${esc(p.title)}</a></h2>
+<p>${p.author ? `${esc(p.author)} · ` : ''}${date(p.published_at || p.created_at)}</p>
+${p.excerpt ? `<p>${esc(p.excerpt)}</p>` : ''}
+</article></li>`
+		)
+		.join('')}</ul>`);
+
+// ---------------------------------------------------------------------------
+// Publications
+// ---------------------------------------------------------------------------
+
+export interface PublicationBody {
+	id: number;
+	title: string;
+	type: string;
+	description?: string | null;
+	author?: string | null;
+	thumbnail?: string | null;
+	price?: string | number | null;
+}
+
+export const publicationBody = (r: PublicationBody) =>
+	page(`<article>
+<nav><a href="/">Home</a> › <a href="/publications">Publications</a></nav>
+<h1 class="text-3xl font-bold text-gray-900">${esc(r.title)}</h1>
+${publicationSearchTitle(r.id) ? `<p>${esc(publicationSearchTitle(r.id))}</p>` : ''}
+${r.author ? `<p>by ${esc(r.author)}</p>` : ''}
+${r.thumbnail ? `<img src="${esc(r.thumbnail)}" alt="${esc(r.title)}">` : ''}
+${paragraphs(r.description)}
+<p><strong>${money(r.price)}</strong>, PDF download, emailed after purchase.</p>
+</article>
+<p><a href="/publications">All publications</a></p>`);
+
+export const publicationsBody = (resources: PublicationBody[]) =>
+	page(`<h1 class="text-3xl font-bold text-gray-900">Publications</h1>
+<h2>Books &amp; Manuals</h2>
+<p>Researched and published by the Jing Wu Foundation, drawn from the lineages we preserve and teach.</p>
+<ul>${resources
+		.map(
+			(r) => `<li><article>
+<h3><a href="${publicationPath(r.id)}">${esc(r.title)}</a></h3>
+${r.author ? `<p>by ${esc(r.author)}</p>` : ''}
+${paragraphs(r.description)}
+<p>${money(r.price)} · <a href="${publicationPath(r.id)}">Read more</a></p>
+</article></li>`
+		)
+		.join('')}</ul>`);
+
+// ---------------------------------------------------------------------------
+// Courses and classes
+// ---------------------------------------------------------------------------
+
+export interface CourseBody {
+	id: number;
+	title: string;
+	description?: string | null;
+	category?: string | null;
+	instructor_name?: string | null;
+	skill_level?: string | null;
+	estimated_hours?: string | number | null;
+	regular_price?: string | number | null;
+	learning_objectives?: string | null;
+	prerequisites?: string | null;
+	modules?: { title: string; lessons?: ({ id: number | null; title: string | null } | null)[] }[];
+}
+
+const lines = (text?: string | null) =>
+	String(text ?? '')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter(Boolean);
+
+export const courseBody = (c: CourseBody) => {
+	const objectives = lines(c.learning_objectives);
+	const needs = lines(c.prerequisites);
+	const modules = c.modules ?? [];
+	return page(`<article>
+<nav><a href="/">Home</a> › <a href="/classes">Classes &amp; Courses</a></nav>
+<p>Online course${c.category ? ` · ${esc(c.category)}` : ''}</p>
+<h1 class="text-3xl font-bold text-gray-900">${esc(c.title)}</h1>
+${c.instructor_name ? `<p>Taught by ${esc(c.instructor_name)}</p>` : ''}
+<p><strong>${money(c.regular_price)}</strong>${c.skill_level ? ` · ${esc(c.skill_level)} level` : ''}${Number(c.estimated_hours) ? ` · ${Number(c.estimated_hours)} hours` : ''} · <a href="/app/courses?enroll=${c.id}">Enroll</a></p>
+<section>${contentHtml(c.description || '')}</section>
+${objectives.length ? `<section><h2>What you'll learn</h2><ul>${objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>` : ''}
+${
+	modules.length
+		? `<section><h2>Course outline</h2><ol>${modules
+				.map((m) => {
+					const ls = (m.lessons ?? []).filter((l) => l && l.id != null && l.title);
+					return `<li><h3>${esc(m.title)}</h3>${ls.length ? `<ul>${ls.map((l) => `<li>${esc(l!.title)}</li>`).join('')}</ul>` : ''}</li>`;
+				})
+				.join('')}</ol></section>`
+		: ''
+}
+${needs.length ? `<section><h2>What you'll need</h2><ul>${needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>` : ''}
+</article>
+<p><a href="/classes">All classes and courses</a></p>`);
+};
+
+export interface ClassBody {
+	id: number;
+	class_name: string;
+	description?: string | null;
+	instructor_name?: string | null;
+	location?: string | null;
+	skill_focus?: string | null;
+	class_type?: string | null;
+	day_of_week?: string | null;
+	start_time?: string | null;
+	end_time?: string | null;
+	price?: string | number | null;
+}
+
+const time = (t?: string | null) => {
+	const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');
+	if (!m) return '';
+	const h = Number(m[1]);
+	return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
+export const classesBody = (classes: ClassBody[], courses: { id: number; title: string; description?: string | null; learning_objectives?: string | null; regular_price?: string | number | null }[]) =>
+	page(`<h1 class="text-3xl font-bold text-gray-900">Classes &amp; Courses</h1>
+<p>Train with us in person in Shasta Lake, CA, or online from anywhere.</p>
+<section><h2>In Person Classes</h2>
+${
+	classes.length
+		? `<ul>${classes
+				.map(
+					(k) => `<li><article>
+<h3>${esc(k.class_name)}</h3>
+${k.skill_focus ? `<p>${esc(k.skill_focus)}</p>` : ''}
+${paragraphs(k.description)}
+<p>${[
+						k.day_of_week ? esc(k.day_of_week[0].toUpperCase() + k.day_of_week.slice(1)) + 's' : '',
+						k.start_time ? `${time(k.start_time)}${k.end_time ? `–${time(k.end_time)}` : ''}` : '',
+						esc(k.location),
+						k.instructor_name ? `with ${esc(k.instructor_name)}` : '',
+						k.price != null ? `$${esc(k.price)}` : '',
+					]
+						.filter(Boolean)
+						.join(' · ')}</p>
+</article></li>`
+				)
+				.join('')}</ul>`
+		: '<p>No classes are scheduled right now. Check back soon.</p>'
+}
+<p>Call first: (916) 707-4373 · admin@jingwupai.org · Shasta Lake, CA</p>
+</section>
+<section id="online-courses"><h2>Online Courses</h2>
+<ul>${courses
+		.map(
+			(c) => `<li><article>
+<h3><a href="${coursePath(c)}">${esc(c.title)}</a></h3>
+${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
+<p>${money(c.regular_price)} · <a href="${coursePath(c)}">Course details</a></p>
+</article></li>`
+		)
+		.join('')}</ul>
+</section>`);
