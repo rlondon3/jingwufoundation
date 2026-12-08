@@ -400,6 +400,29 @@ export interface ShopResourceLike {
 export const isIndexableResource = (r: ShopResourceLike) =>
 	Boolean(r.is_published) && Number(r.price) > 0;
 
+/**
+ * Publications are PDFs emailed straight after purchase, so for Google's
+ * merchant listings: free, same-day "shipping", and no returns (Terms of
+ * Service 9.3, all sales final).
+ */
+const DIGITAL_DELIVERY = {
+	shippingDetails: {
+		'@type': 'OfferShippingDetails',
+		shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'USD' },
+		shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'US' },
+		deliveryTime: {
+			'@type': 'ShippingDeliveryTime',
+			handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+			transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+		},
+	},
+	hasMerchantReturnPolicy: {
+		'@type': 'MerchantReturnPolicy',
+		applicableCountry: 'US',
+		returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+	},
+};
+
 export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 	const path = publicationPath(r.id);
 	const author = r.author?.trim();
@@ -444,7 +467,8 @@ export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 				image,
 				...(author ? { author: authorRef(author) } : {}),
 				publisher: { '@id': ORG_ID },
-				brand: { '@id': ORG_ID },
+				// Google only accepts an inline Brand here, not an @id reference
+				brand: { '@type': 'Brand', name: SITE_NAME },
 				...(isBook ? { bookFormat: 'https://schema.org/EBook', inLanguage: 'en' } : {}),
 				...(price
 					? {
@@ -455,6 +479,7 @@ export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 								priceCurrency: 'USD',
 								availability: 'https://schema.org/InStock',
 								seller: { '@id': ORG_ID },
+								...DIGITAL_DELIVERY,
 							},
 						}
 					: {}),
