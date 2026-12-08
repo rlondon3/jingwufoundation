@@ -228,23 +228,11 @@ const SeriesPage = () => {
 			setPurchasing(paymentMethod);
 
 			if (paymentMethod === 'paypal') {
-				let finalPrice = parseFloat(selectedCourse.pricing.regular.toString());
-				
-				if (paypalCouponApplied && appliedCoupon) {
-					const originalPrice = parseFloat(selectedCourse.pricing.regular.toString());
-					
-					if (appliedCoupon.percent_off) {
-						finalPrice = originalPrice * (1 - appliedCoupon.percent_off / 100);
-					} else if (appliedCoupon.amount_off) {
-						finalPrice = Math.max(0, originalPrice - (appliedCoupon.amount_off / 100));
-					}
-					
-					finalPrice = parseFloat(finalPrice.toFixed(2));
-				}
-				
+				// The server applies the coupon to the course's own price
 				await paypalService.purchaseCourse(
 					parseInt(selectedCourse.id),
-					finalPrice
+					selectedCourse.pricing.regular,
+					paypalCouponApplied && appliedCoupon ? appliedCoupon.id : undefined
 				);
 			} else {
 				await stripeService.purchaseCourse(

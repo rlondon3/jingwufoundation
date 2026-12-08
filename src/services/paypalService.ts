@@ -78,11 +78,14 @@ class PayPalService {
   }
 
   // Create checkout session for course purchase with automatic price calculation
-  async createCourseCheckout(courseId: number, coursePrice: number): Promise<PayPalCheckoutResponse> {
+  // The server charges the course's own price less the coupon it verifies;
+  // coursePrice is only the listed price
+  async createCourseCheckout(courseId: number, coursePrice: number, couponCode?: string): Promise<PayPalCheckoutResponse> {
     try {
       const checkoutData: CreatePayPalCheckoutData = {
         course_id: courseId,
         course_price: coursePrice,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
       };
 
       return await this.createCheckoutSession(checkoutData);
@@ -162,9 +165,9 @@ class PayPalService {
   }
 
   // Helper method to handle course purchase flow
-  async purchaseCourse(courseId: number, coursePrice: number): Promise<void> {
+  async purchaseCourse(courseId: number, coursePrice: number, couponCode?: string): Promise<void> {
     try {
-      const checkoutResponse = await this.createCourseCheckout(courseId, coursePrice);
+      const checkoutResponse = await this.createCourseCheckout(courseId, coursePrice, couponCode);
       this.redirectToPayPal(checkoutResponse.approvalUrl);
     } catch (error) {
       console.error('Error initiating PayPal course purchase:', error);
