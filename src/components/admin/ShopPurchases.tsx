@@ -48,7 +48,11 @@ const ShopPurchases: React.FC = () => {
 				// knowledge base, and videos/audio have no text to turn into a PDF
 				setResources(allResources.filter((r) => r.type === 'manual' || r.type === 'blog'))
 			)
-			.catch(() => showToast('Failed to load shop purchases', 'error'))
+			.catch((error) => {
+				// An expired login is handled by sending you to sign in
+				if ((error as { response?: { status?: number } })?.response?.status === 401) return;
+				showToast('Failed to load shop purchases', 'error');
+			})
 			.finally(() => setLoading(false));
 	}, []);
 

@@ -40,6 +40,9 @@ const publicEndpoints = [
 	'/user/security-questions'
 ];
 
+// The expired token we've already sent the user to sign in for
+let expiredTokenReported: string | null = null;
+
 // Add request interceptor to include auth token
 api.interceptors.request.use(
 	(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
@@ -49,6 +52,22 @@ api.interceptors.request.use(
 		);
 		
 		if (token && !isPublicEndpoint) {
+			if (isTokenExpired(token)) {
+				// Public pages work without a login: send the request anonymously
+				if (!window.location.pathname.startsWith('/app')) return config;
+				// In the app every request would be refused. Send the user to
+				// sign in (once; many requests start together) instead.
+				if (expiredTokenReported !== token) {
+					expiredTokenReported = token;
+					dispatchAuthError();
+				}
+				return Promise.reject(
+					Object.assign(new Error('Your login has expired'), {
+						loginExpired: true,
+						response: { status: 401, data: { error: 'Your login has expired' } },
+					}),
+				) as never;
+			}
 			config.headers.Authorization = `Bearer ${token}`;
 		}
 		return config;
@@ -60,6 +79,23 @@ api.interceptors.request.use(
 
 // Create a custom event for auth errors
 export const AUTH_ERROR_EVENT = 'auth_error';
+
+/**
+ * Whether a login token has expired (or will within `skewSeconds`), read
+ * from its own exp claim. Logins last 24 hours, so a saved one is often
+ * stale when someone comes back the next day. Unreadable tokens count as
+ * expired.
+ */
+export const isTokenExpired = (token: string | null, skewSeconds = 30): boolean => {
+	if (!token) return true;
+	try {
+		const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+		const { exp } = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+		return typeof exp === 'number' && exp * 1000 <= Date.now() + skewSeconds * 1000;
+	} catch {
+		return true;
+	}
+};
 
 // Create a custom event dispatcher
 export const dispatchAuthError = (): void => {
@@ -74,12 +110,13 @@ api.interceptors.response.use(
 	},
 	(error: AxiosError): Promise<AxiosError> => {
 
+		// Only a refused login ends the session; a timed-out or interrupted
+		// request (e.g. clicking away while a page loads) must not log out
+		// (Requests stopped above for an expired login were already handled)
 		if (
-			error.response?.status === 401 ||
-			error.code === 'ECONNABORTED' ||
-			error.message === 'Request aborted'
+			error.response?.status === 401 &&
+			!(error as AxiosError & { loginExpired?: boolean }).loginExpired
 		) {
-			// Handle unauthorized errors and connection issues
 			dispatchAuthError();
 			// Clear auth data
 			localStorage.removeItem('authToken');

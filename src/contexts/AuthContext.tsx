@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { userService } from '../services/userService';
-import { AUTH_ERROR_EVENT } from '../services/api';
+import { AUTH_ERROR_EVENT, isTokenExpired } from '../services/api';
 import passwordResetService from '../services/passwordResetService';
 import { termsOfServiceService } from '../services/termsOfServiceService';
 
@@ -82,6 +82,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		const userId = localStorage.getItem('userId');
 		const savedUser = localStorage.getItem('userData');
 
+		// An expired login: drop it now, before any page fires requests that
+		// would all be refused (and show error pop-ups) on the way to sign-in
+		if (token && isTokenExpired(token)) {
+			localStorage.removeItem('authToken');
+			localStorage.removeItem('userId');
+			return null;
+		}
+
 		// If we have both token and saved user data, restore the user
 		if (token && userId && savedUser) {
 			try {
@@ -123,9 +131,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			// Clear user state
 			setUser(null);
 
-			// Only redirect if we're in app routes
-			if (isAppRoute) {
-				navigate('/app/login', { replace: true });
+			// Only redirect if we're in app routes; after signing in again the
+			// login page returns here
+			if (isAppRoute && !window.location.pathname.startsWith('/app/login')) {
+				navigate('/app/login', {
+					replace: true,
+					state: { from: window.location.pathname + window.location.search },
+				});
 			}
 		};
 
