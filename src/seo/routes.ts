@@ -15,6 +15,7 @@ import {
 } from './site';
 import { htmlToText } from './content';
 import { publicationPath, publicationSearchTitle } from './publications';
+import { coursePath } from './courses';
 
 export interface SeoData {
 	title: string;
@@ -487,7 +488,7 @@ export interface CourseLike {
 export const isPublicCourse = (c: CourseLike) => Boolean(c.is_published) && !c.is_series;
 
 export const courseSeo = (c: CourseLike): SeoData => {
-	const path = `/courses/${c.id}`;
+	const path = coursePath(c);
 	const subject = c.category?.trim();
 	const title = withSiteName(`${c.title}, Online ${subject ? `${subject} ` : ''}Course`);
 	const description = clip(

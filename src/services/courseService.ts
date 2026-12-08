@@ -8,6 +8,7 @@ import {
 	SelectedFeature,
 } from '../types';
 import { userService } from './userService';
+import { findCourseByParam } from '../seo/courses';
 
 // Cache for admin avatar to avoid repeated API calls
 let adminAvatarCache: string | null = null;
@@ -326,9 +327,18 @@ export const courseService = {
 	// One published course for its public page, with the raw record for its
 	// search metadata; null when it isn't on offer
 	getPublicCourse: async (
-		id: string
+		param: string
 	): Promise<{ course: Course; record: ApiCourse } | null> => {
-		const response = await api.get<ApiCourse>(`/courses/${id}`);
+		// The address is the course's title slug, or its number
+		const list = await api.get<ApiCourse[]>('/courses');
+		const match = findCourseByParam(
+			(Array.isArray(list.data) ? list.data : []).filter(
+				(c) => c.is_published && !c.is_series
+			),
+			param
+		);
+		if (!match) return null;
+		const response = await api.get<ApiCourse>(`/courses/${match.id}`);
 		const course = transformApiCourseToFrontend(response.data);
 		return course.isPublished && !course.isSeries
 			? { course, record: response.data }

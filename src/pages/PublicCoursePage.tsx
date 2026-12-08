@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	ArrowLeft,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { courseSeo, notFoundSeo } from '../seo/routes';
+import { coursePath } from '../seo/courses';
 import courseService from '../services/courseService';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCoursePrice } from '../components/courses/CourseCard';
@@ -79,6 +80,7 @@ const DescriptionFrame: React.FC<{ html: string; title: string }> = ({
 const PublicCoursePage: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const { isAuthenticated } = useAuth();
 	const [data, setData] = useState<{
 		course: Course;
@@ -91,7 +93,16 @@ const PublicCoursePage: React.FC = () => {
 		setLoading(true);
 		courseService
 			.getPublicCourse(id || '')
-			.then((result) => !cancelled && setData(result))
+			.then((result) => {
+				if (cancelled) return;
+				// Numbered address: move to the course's readable one
+				const path = result && coursePath(result.course);
+				if (path && path !== `/courses/${id}`) {
+					navigate(path + location.search, { replace: true });
+					return;
+				}
+				setData(result);
+			})
 			.catch((err) => {
 				console.error('Failed to load course:', err);
 				if (!cancelled) setData(null);
@@ -100,7 +111,7 @@ const PublicCoursePage: React.FC = () => {
 		return () => {
 			cancelled = true;
 		};
-	}, [id]);
+	}, [id, navigate, location.search]);
 
 	if (loading) {
 		return (

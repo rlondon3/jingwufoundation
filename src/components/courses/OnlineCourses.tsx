@@ -6,6 +6,7 @@ import type { Course } from '../../types';
 import courseService from '../../services/courseService';
 import ratingService from '../../services/ratingService';
 import CourseCard from './CourseCard';
+import { coursePath } from '../../seo/courses';
 
 const container = {
 	hidden: { opacity: 0 },
@@ -109,7 +110,7 @@ const OnlineCourses: React.FC = () => {
 					{courses.map((course) => (
 						<Link
 							key={course.id}
-							to={`/courses/${course.id}`}
+							to={coursePath(course)}
 							className='block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
 						>
 							<CourseCard

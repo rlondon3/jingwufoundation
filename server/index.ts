@@ -35,6 +35,7 @@ import {
 } from '../src/seo/routes';
 import { SITE_URL } from '../src/seo/site';
 import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
+import { coursePath, findCourseByParam } from '../src/seo/courses';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = resolve(process.env.DIST_DIR || 'dist');
@@ -127,6 +128,8 @@ const listCourses = async () => ((await apiGet<CourseApi[]>('/courses')) ?? []).
 interface Resolved {
 	status: number;
 	seo: SeoData;
+	/** Permanent redirect to this path instead (e.g. a course's numbered address) */
+	redirect?: string;
 }
 
 const resolveRoute = async (path: string): Promise<Resolved> => {
@@ -151,10 +154,11 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: shopResourceSeo(r) };
 	}
 
-	const course = /^\/courses\/(\d+)$/.exec(path);
+	const course = /^\/courses\/([^/]+)$/.exec(path);
 	if (course) {
-		const c = await apiGet<CourseApi>(`/courses/${course[1]}`);
-		if (!c || !isPublicCourse(c)) return { status: 404, seo: notFoundSeo() };
+		const c = findCourseByParam(await listCourses(), course[1]);
+		if (!c) return { status: 404, seo: notFoundSeo() };
+		if (coursePath(c) !== path) return { status: 301, seo: notFoundSeo(), redirect: coursePath(c) };
 		return { status: 200, seo: courseSeo(c) };
 	}
 
@@ -333,6 +337,11 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 		// page with the wrong metadata. Browsers still get the working app shell.
 		console.error('route metadata:', (err as Error).message);
 		return send(req, res, 503, MIME['.html'], template, { 'cache-control': 'no-store', 'retry-after': '120' });
+	}
+
+	if (resolved.redirect) {
+		res.writeHead(301, { location: resolved.redirect + reqUrl.search, 'cache-control': 'public, max-age=3600' });
+		return res.end();
 	}
 
 	const headers: Record<string, string> = { 'cache-control': 'no-cache' };
