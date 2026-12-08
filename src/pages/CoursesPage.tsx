@@ -12,7 +12,7 @@ import stripeService from '../services/stripeService';
 import paypalService from '../services/paypalService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
-import CourseCard from '../components/courses/CourseCard';
+import CourseCard, { ComingSoonBadge } from '../components/courses/CourseCard';
 import CouponInput from '../components/payment/CouponInput';
 import type { CouponData } from '../services/stripeService';
 import couponService from '../services/couponService';
@@ -53,8 +53,12 @@ const CoursesPage = () => {
 
 			const coursesData = await courseService.getAllCourses();
 			// Filter to show only courses (isSeries = false or undefined)
+			// Students see published courses and Coming soon ones; admins see
+			// drafts too
 			const filteredCourses = coursesData.filter(
-				(course) => course.isSeries !== true
+				(course) =>
+					course.isSeries !== true &&
+					(isAdmin || course.isPublished || course.comingSoon)
 			);
 
 			setCourses(filteredCourses);
@@ -109,7 +113,12 @@ const CoursesPage = () => {
 	useEffect(() => {
 		if (enrollCourseId && courses.length > 0 && !showCourseModal && !selectedCourse) {
 			const course = courses.find(c => c.id === enrollCourseId);
-			if (course && !isEnrolled(course.id) && !isAdmin) {
+			if (
+				course &&
+				!isEnrolled(course.id) &&
+				!isAdmin &&
+				!isComingSoon(course)
+			) {
 				setSelectedCourse(course);
 				// Remove the enroll parameter from URL to prevent re-triggering
 				const newSearchParams = new URLSearchParams(searchParams);
@@ -143,7 +152,13 @@ const CoursesPage = () => {
 		return user?.completedCourses?.includes(courseId);
 	};
 
+	const isComingSoon = (course: Course) =>
+		!course.isPublished && course.comingSoon;
+
 	const handleCourseClick = (course: Course) => {
+		// Not open yet: nothing to view or buy
+		if (isComingSoon(course) && !isAdmin) return;
+
 		if (isAdmin) {
 			// Admin users navigate directly to course page
 			navigate(`/app/course/${course.id}`);
@@ -394,13 +409,19 @@ const CoursesPage = () => {
 										averageRating={ratingSummaries[course.id]?.average_rating}
 										highlighted={highlightedCourseId === course.id}
 										onClick={() => handleCourseClick(course)}
+										clickable={isAdmin || !isComingSoon(course)}
+										showRating={!isComingSoon(course)}
 										priceLabel={
 											isEnrolled(course.id) || isCompleted(course.id)
 												? 'Purchased'
-												: undefined
+												: isComingSoon(course)
+													? 'Coming soon'
+													: undefined
 										}
 										badge={
-											isAdmin ? (
+											isComingSoon(course) ? (
+												<ComingSoonBadge />
+											) : isAdmin ? (
 												<div className='bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs font-medium'>
 													Admin
 												</div>

@@ -151,6 +151,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 		isPublished:
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
+		comingSoon: apiCourse.coming_soon || false,
 		category: apiCourse.category,
 		language: apiCourse.language,
 		lastUpdated: new Date(apiCourse.updated_at).toISOString().split('T')[0],
@@ -198,6 +199,7 @@ const transformFrontendCourseToApi = (course: Course): any => {
 		learning_objectives: learningObjectives,
 		is_published: course.isPublished,
 		is_series: course.isSeries,
+		coming_soon: course.comingSoon || false,
 		features: featureIds, // Send feature IDs as a simple array
 	};
 
@@ -315,13 +317,19 @@ export const courseService = {
 		}
 	},
 
-	// Published courses for the public site. No login, so no enrollment
-	// counts or admin avatar; those endpoints need a token.
+	// Courses for the public site: published ones, then unpublished ones
+	// marked Coming soon. No login, so no enrollment counts or admin avatar;
+	// those endpoints need a token.
 	getPublicCourses: async (): Promise<Course[]> => {
 		const response = await api.get<any[]>('/courses');
-		return (Array.isArray(response.data) ? response.data : [])
-			.filter((course) => course.is_published && !course.is_series)
-			.map(transformApiCourseToFrontend);
+		const listed = (Array.isArray(response.data) ? response.data : []).filter(
+			(course) =>
+				!course.is_series && (course.is_published || course.coming_soon)
+		);
+		return [
+			...listed.filter((c) => c.is_published),
+			...listed.filter((c) => !c.is_published),
+		].map(transformApiCourseToFrontend);
 	},
 
 	// One published course for its public page, with the raw record for its

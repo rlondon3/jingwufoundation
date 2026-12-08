@@ -5,7 +5,8 @@ import { MonitorPlay } from 'lucide-react';
 import type { Course } from '../../types';
 import courseService from '../../services/courseService';
 import ratingService from '../../services/ratingService';
-import CourseCard from './CourseCard';
+import CourseCard, { ComingSoonBadge } from './CourseCard';
+import ComingSoonSignup from './ComingSoonSignup';
 import { coursePath } from '../../seo/courses';
 
 const container = {
@@ -41,12 +42,14 @@ const OnlineCourses: React.FC = () => {
 				if (cancelled) return;
 				setCourses(list);
 				const summaries = await Promise.all(
-					list.map((c) =>
-						ratingService
-							.getCourseRatingSummary(parseInt(c.id))
-							.then((s) => [c.id, s.average_rating] as const)
-							.catch(() => [c.id, 0] as const),
-					),
+					list
+						.filter((c) => c.isPublished)
+						.map((c) =>
+							ratingService
+								.getCourseRatingSummary(parseInt(c.id))
+								.then((s) => [c.id, s.average_rating] as const)
+								.catch(() => [c.id, 0] as const),
+						),
 				);
 				if (!cancelled) setRatings(Object.fromEntries(summaries));
 			} catch (err) {
@@ -60,6 +63,8 @@ const OnlineCourses: React.FC = () => {
 			cancelled = true;
 		};
 	}, []);
+
+	const available = courses.filter((c) => c.isPublished).length;
 
 	return (
 		<motion.section
@@ -75,8 +80,9 @@ const OnlineCourses: React.FC = () => {
 					<div className='flex items-center gap-2 text-sm text-gray-600'>
 						<MonitorPlay className='w-4 h-4' />
 						<span>
-							{courses.length} {courses.length === 1 ? 'course' : 'courses'}{' '}
-							available
+							{available} {available === 1 ? 'course' : 'courses'} available
+							{courses.length > available &&
+								` · ${courses.length - available} coming soon`}
 						</span>
 					</div>
 				)}
@@ -107,19 +113,36 @@ const OnlineCourses: React.FC = () => {
 					initial='hidden'
 					animate='show'
 				>
-					{courses.map((course) => (
-						<Link
-							key={course.id}
-							to={coursePath(course)}
-							className='block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
-						>
-							<CourseCard
-								course={course}
-								averageRating={ratings[course.id]}
-								showStudents={false}
-							/>
-						</Link>
-					))}
+					{courses.map((course) =>
+						course.isPublished ? (
+							<Link
+								key={course.id}
+								to={coursePath(course)}
+								className='block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
+							>
+								<CourseCard
+									course={course}
+									averageRating={ratings[course.id]}
+									showStudents={false}
+								/>
+							</Link>
+						) : (
+							// Coming soon: no page or purchase yet, just the pre-signup
+							<div key={course.id} className='flex flex-col gap-3'>
+								<CourseCard
+									course={course}
+									showStudents={false}
+									clickable={false}
+									showRating={false}
+									priceLabel='Coming soon'
+									badge={<ComingSoonBadge />}
+								/>
+								<div className='rounded-lg border border-secondary-200 bg-secondary-50 p-4'>
+									<ComingSoonSignup courseId={course.id} title={course.title} />
+								</div>
+							</div>
+						),
+					)}
 				</motion.div>
 			)}
 		</motion.section>

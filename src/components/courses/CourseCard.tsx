@@ -21,6 +21,12 @@ const truncateText = (text: string, maxLength: number = 100) => {
 	return text.substring(0, maxLength).trimEnd() + '...';
 };
 
+export const ComingSoonBadge = () => (
+	<div className='bg-secondary-500 text-white px-2 py-1 rounded-full text-xs font-medium'>
+		Coming soon
+	</div>
+);
+
 interface CourseCardProps {
 	course: Course;
 	averageRating?: number | string | null;
@@ -31,6 +37,10 @@ interface CourseCardProps {
 	highlighted?: boolean;
 	/** Hidden on the public site, where enrollment counts aren't available */
 	showStudents?: boolean;
+	/** False for Coming soon courses: no hover lift or pointer */
+	clickable?: boolean;
+	/** Coming soon courses have no reviews yet */
+	showRating?: boolean;
 	onClick?: () => void;
 }
 
@@ -44,6 +54,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
 	priceLabel,
 	highlighted = false,
 	showStudents = true,
+	clickable = true,
+	showRating = true,
 	onClick,
 }) => (
 	<motion.div
@@ -52,9 +64,11 @@ const CourseCard: React.FC<CourseCardProps> = ({
 			hidden: { opacity: 0, y: 20 },
 			show: { opacity: 1, y: 0 },
 		}}
-		whileHover={{ scale: 1.05 }}
+		whileHover={clickable ? { scale: 1.05 } : undefined}
 		onClick={onClick}
-		className={`h-full bg-white rounded-lg border overflow-hidden cursor-pointer group ${
+		className={`h-full bg-white rounded-lg border overflow-hidden group ${
+			clickable ? 'cursor-pointer' : ''
+		} ${
 			highlighted
 				? 'border-secondary-500 border-2 shadow-lg ring-2 ring-secondary-200 bg-secondary-50'
 				: 'border-gray-200 hover:shadow-lg'
@@ -67,14 +81,16 @@ const CourseCard: React.FC<CourseCardProps> = ({
 				alt={course.title}
 				className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-300'
 			/>
-			<div className='absolute top-2 right-2'>
-				<div className='flex items-center gap-1 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1'>
-					<Star className='w-3 h-3 text-yellow-400 fill-current' />
-					<span className='text-xs font-medium'>
-						{averageRating ? Number(averageRating).toFixed(1) : 'N/A'}
-					</span>
+			{showRating && (
+				<div className='absolute top-2 right-2'>
+					<div className='flex items-center gap-1 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1'>
+						<Star className='w-3 h-3 text-yellow-400 fill-current' />
+						<span className='text-xs font-medium'>
+							{averageRating ? Number(averageRating).toFixed(1) : 'N/A'}
+						</span>
+					</div>
 				</div>
-			</div>
+			)}
 			{badge && <div className='absolute top-2 left-2'>{badge}</div>}
 		</div>
 

@@ -88,6 +88,7 @@ const CourseEditor = ({
 			enrolledStudents: 0,
 			isPublished: true, // Default to published
 			isSeries: false, // Default to single course
+			comingSoon: false,
 			modules: [],
 			pricing: {
 				regular: 0,
@@ -323,6 +324,7 @@ const CourseEditor = ({
 			enrolledStudents: course.enrolledStudents || 0,
 			isPublished: course.isPublished !== undefined ? course.isPublished : true,
 			isSeries: course.isSeries || false,
+			comingSoon: course.comingSoon || false,
 			pricing: {
 				regular: course.pricing?.regular || 0,
 				currency: 'USD',
@@ -585,6 +587,31 @@ const CourseEditor = ({
 								This is a Series
 							</label>
 						</div>
+
+						{/* Only meaningful while unpublished; publishing replaces it */}
+						{!course.isPublished && (
+							<div className='flex items-center gap-2'>
+								<input
+									type='checkbox'
+									id='coming_soon'
+									checked={course.comingSoon || false}
+									onChange={(e) =>
+										setCourse({ ...course, comingSoon: e.target.checked })
+									}
+									className='rounded text-secondary-500 focus:ring-secondary-500'
+								/>
+								<label
+									htmlFor='coming_soon'
+									className='text-sm font-medium text-gray-700'
+								>
+									List as Coming Soon
+									<span className='block text-xs font-normal text-gray-500'>
+										Shown on the website and in the app, not purchasable,
+										with a newsletter sign-up
+									</span>
+								</label>
+							</div>
+						)}
 					</div>
 
 					<div className='grid grid-cols-1 md:grid-cols-1 gap-4'>

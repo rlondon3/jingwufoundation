@@ -204,7 +204,14 @@ const time = (t?: string | null) => {
 	return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
-export const classesBody = (classes: ClassBody[], courses: { id: number; title: string; description?: string | null; learning_objectives?: string | null; regular_price?: string | number | null }[]) =>
+interface ListedCourse {
+	id: number;
+	title: string;
+	learning_objectives?: string | null;
+	regular_price?: string | number | null;
+}
+
+export const classesBody = (classes: ClassBody[], courses: ListedCourse[], comingSoon: ListedCourse[] = []) =>
 	page(`<h1 class="text-3xl font-bold text-gray-900">Classes &amp; Courses</h1>
 <p>Train with us in person in Shasta Lake, CA, or online from anywhere.</p>
 <section><h2>In Person Classes</h2>
@@ -239,6 +246,14 @@ ${paragraphs(k.description)}
 <h3><a href="${coursePath(c)}">${esc(c.title)}</a></h3>
 ${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
 <p>${money(c.regular_price)} · <a href="${coursePath(c)}">Course details</a></p>
+</article></li>`
+		)
+		.join('')}${comingSoon
+		.map(
+			(c) => `<li><article>
+<h3>${esc(c.title)} (coming soon)</h3>
+${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
+<p>Coming soon. Join the newsletter on this page to hear when it opens.</p>
 </article></li>`
 		)
 		.join('')}</ul>
