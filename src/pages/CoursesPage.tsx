@@ -102,13 +102,15 @@ const CoursesPage = () => {
 		}
 	}, [highlightedCourseId, courses]);
 
-	// Auto-open enrollment modal when enroll parameter is present
+	// Auto-open enrollment when the enroll parameter is present. It comes from
+	// the public course page's Enroll button, where they've already read the
+	// details, so go straight to payment (the purchase modal shows whenever a
+	// course is selected and the details modal is closed).
 	useEffect(() => {
 		if (enrollCourseId && courses.length > 0 && !showCourseModal && !selectedCourse) {
 			const course = courses.find(c => c.id === enrollCourseId);
 			if (course && !isEnrolled(course.id) && !isAdmin) {
 				setSelectedCourse(course);
-				setShowCourseModal(true);
 				// Remove the enroll parameter from URL to prevent re-triggering
 				const newSearchParams = new URLSearchParams(searchParams);
 				newSearchParams.delete('enroll');
