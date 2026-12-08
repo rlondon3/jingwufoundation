@@ -96,11 +96,12 @@ const CourseCard: React.FC<CourseCardProps> = ({
 		</div>
 
 		<div className='p-4'>
-			<h3 className='font-semibold text-lg mb-2 line-clamp-2 group-hover:text-secondary-600 transition-colors'>
+			{/* Always two lines tall so every card's details line up */}
+			<h3 className='font-semibold text-lg leading-7 h-14 mb-2 line-clamp-2 group-hover:text-secondary-600 transition-colors'>
 				{course.title}
 			</h3>
 
-			<div className='text-sm text-gray-600 mb-3 line-clamp-2'>
+			<div className='text-sm leading-5 h-10 overflow-hidden text-gray-600 mb-3 line-clamp-2 [&_*]:!m-0 [&_*]:!leading-5'>
 				{course.description && course.description.length > 100 ? (
 					course.learningObjectives && course.learningObjectives.length > 0 ? (
 						<p>{course.learningObjectives[0]}</p>
