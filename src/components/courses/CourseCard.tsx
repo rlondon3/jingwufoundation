@@ -80,6 +80,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
 				src={course.thumbnail || logo}
 				alt={course.title}
 				className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-300'
+				style={{ objectPosition: course.thumbnailFocus || undefined }}
 			/>
 			{showRating && (
 				<div className='absolute top-2 right-2'>

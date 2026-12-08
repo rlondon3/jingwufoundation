@@ -134,11 +134,6 @@ interface CourseApi extends CourseLike {
 	created_at?: string | null;
 }
 const listCourses = async () => ((await apiGet<CourseApi[]>('/courses')) ?? []).filter(isPublicCourse);
-/** Unpublished courses listed as Coming soon (no page of their own yet) */
-const listComingSoon = async () =>
-	((await apiGet<(CourseApi & { coming_soon?: boolean })[]>('/courses')) ?? []).filter(
-		(c) => !c.is_published && !c.is_series && c.coming_soon
-	);
 
 // ---------------------------------------------------------------------------
 // Route -> metadata
@@ -167,12 +162,14 @@ const listingBody = async (path: string): Promise<string | undefined> => {
 		if (path === '/publications')
 			return inShell(publicationsBody((await listResources()).filter(isIndexableResource)));
 		if (path === '/classes') {
-			const [classes, courses, soon] = await Promise.all([
-				apiGet<ClassBody[]>('/classes'),
-				listCourses(),
-				listComingSoon(),
-			]);
-			return inShell(classesBody(classes ?? [], courses, soon));
+			const [classes, courses] = await Promise.all([apiGet<ClassBody[]>('/classes'), listCourses()]);
+			return inShell(
+				classesBody(
+					classes ?? [],
+					courses.filter((c) => c.is_published),
+					courses.filter((c) => !c.is_published)
+				)
+			);
 		}
 	} catch (err) {
 		console.error(`body ${path}:`, (err as Error).message);

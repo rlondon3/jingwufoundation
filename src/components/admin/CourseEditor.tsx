@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
+import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 
 // Component to handle both HTML and plain text content for description preview (admin)
 const DescriptionPreview = ({ content }: { content: string }) => {
@@ -325,6 +326,7 @@ const CourseEditor = ({
 			isPublished: course.isPublished !== undefined ? course.isPublished : true,
 			isSeries: course.isSeries || false,
 			comingSoon: course.comingSoon || false,
+			thumbnailFocus: course.thumbnailFocus,
 			pricing: {
 				regular: course.pricing?.regular || 0,
 				currency: 'USD',
@@ -478,6 +480,17 @@ const CourseEditor = ({
 									disabled={isUploadingImage}
 								/>
 							</div>
+							{course.thumbnail && !isUploadingImage && (
+								<div className='mt-3'>
+									<ThumbnailFocusPicker
+										src={course.thumbnail}
+										focus={course.thumbnailFocus}
+										onChange={(thumbnailFocus) =>
+											setCourse({ ...course, thumbnailFocus })
+										}
+									/>
+								</div>
+							)}
 						</div>
 
 						<div>

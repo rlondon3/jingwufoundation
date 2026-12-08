@@ -6,7 +6,6 @@ import type { Course } from '../../types';
 import courseService from '../../services/courseService';
 import ratingService from '../../services/ratingService';
 import CourseCard, { ComingSoonBadge } from './CourseCard';
-import ComingSoonSignup from './ComingSoonSignup';
 import { coursePath } from '../../seo/courses';
 
 const container = {
@@ -113,36 +112,30 @@ const OnlineCourses: React.FC = () => {
 					initial='hidden'
 					animate='show'
 				>
-					{courses.map((course) =>
-						course.isPublished ? (
-							<Link
-								key={course.id}
-								to={coursePath(course)}
-								className='block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
-							>
+					{courses.map((course) => (
+						<Link
+							key={course.id}
+							to={coursePath(course)}
+							className='block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
+						>
+							{course.isPublished ? (
 								<CourseCard
 									course={course}
 									averageRating={ratings[course.id]}
 									showStudents={false}
 								/>
-							</Link>
-						) : (
-							// Coming soon: no page or purchase yet, just the pre-signup
-							<div key={course.id} className='flex flex-col gap-3'>
+							) : (
+								// Coming soon: the course page has the notify-me sign-up
 								<CourseCard
 									course={course}
 									showStudents={false}
-									clickable={false}
 									showRating={false}
 									priceLabel='Coming soon'
 									badge={<ComingSoonBadge />}
 								/>
-								<div className='rounded-lg border border-secondary-200 bg-secondary-50 p-4'>
-									<ComingSoonSignup courseId={course.id} title={course.title} />
-								</div>
-							</div>
-						),
-					)}
+							)}
+						</Link>
+					))}
 				</motion.div>
 			)}
 		</motion.section>

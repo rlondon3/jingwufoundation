@@ -482,10 +482,15 @@ export interface CourseLike {
 	learning_objectives?: string | null;
 	is_published?: boolean | null;
 	is_series?: boolean | null;
+	coming_soon?: boolean | null;
 }
 
-/** Same rule as the Online Courses section: published single courses. */
-export const isPublicCourse = (c: CourseLike) => Boolean(c.is_published) && !c.is_series;
+/**
+ * Same rule as the Online Courses section: single courses that are published
+ * or listed as Coming soon. Both have a public page.
+ */
+export const isPublicCourse = (c: CourseLike) =>
+	!c.is_series && (Boolean(c.is_published) || Boolean(c.coming_soon));
 
 export const courseSeo = (c: CourseLike): SeoData => {
 	const path = coursePath(c);
@@ -521,7 +526,8 @@ export const courseSeo = (c: CourseLike): SeoData => {
 				inLanguage: c.language?.toLowerCase().startsWith('en') === false ? c.language : 'en',
 				...(c.skill_level ? { educationalLevel: c.skill_level } : {}),
 				...(subject ? { about: subject } : {}),
-				...(price
+				// Coming soon courses can't be bought yet, so no offer
+				...(price && c.is_published
 					? {
 							offers: {
 								'@type': 'Offer',

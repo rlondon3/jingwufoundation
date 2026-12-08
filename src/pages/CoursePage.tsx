@@ -649,7 +649,7 @@ const CoursePage = () => {
 	if (loading) {
 		return (
 			<div className='ml-0 pt-16 p-6'>
-				<div className='max-w-6xl mx-auto flex justify-center items-center h-64'>
+				<div className='max-w-screen-2xl mx-auto flex justify-center items-center h-64'>
 					<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500'></div>
 				</div>
 			</div>
@@ -659,7 +659,7 @@ const CoursePage = () => {
 	if (error || !course) {
 		return (
 			<div className='ml-0 pt-16 p-6'>
-				<div className='max-w-6xl mx-auto'>
+				<div className='max-w-screen-2xl mx-auto'>
 					<div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative'>
 						<span className='block sm:inline'>
 							{error || 'Course not found'}
@@ -699,13 +699,14 @@ const CoursePage = () => {
 
 	return (
 		<div className='ml-0 pt-16 p-6'>
-			<div className='max-w-6xl mx-auto'>
+			<div className='max-w-screen-2xl mx-auto'>
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 					<div className='h-64 relative'>
 						<img
 							src={course.thumbnail || logo}
 							alt={course.title}
 							className='w-full h-full object-cover'
+							style={{ objectPosition: course.thumbnailFocus || undefined }}
 						/>
 						<div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
 						<div className='absolute bottom-6 left-6 right-6 text-white'>

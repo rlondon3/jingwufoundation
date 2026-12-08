@@ -4,7 +4,7 @@
  * this; browsers that do never see it, because the app replaces it (see
  * SSR_STYLE). It mirrors the text of the React pages, not their look.
  */
-import { stripDocumentHead } from '../src/seo/content';
+import { htmlToText, stripDocumentHead } from '../src/seo/content';
 import { publicationPath, publicationSearchTitle } from '../src/seo/publications';
 import { coursePath } from '../src/seo/courses';
 
@@ -139,6 +139,7 @@ ${paragraphs(r.description)}
 export interface CourseBody {
 	id: number;
 	title: string;
+	is_published?: boolean | null;
 	description?: string | null;
 	category?: string | null;
 	instructor_name?: string | null;
@@ -170,8 +171,12 @@ export const courseBody = (c: CourseBody, feedback?: FeedbackBody | null) => {
 <p>Online course${c.category ? ` · ${esc(c.category)}` : ''}</p>
 <h1 class="text-3xl font-bold text-gray-900">${esc(c.title)}</h1>
 ${c.instructor_name ? `<p>Taught by ${esc(c.instructor_name)}</p>` : ''}
-<p><strong>${money(c.regular_price)}</strong>${c.skill_level ? ` · ${esc(c.skill_level)} level` : ''}${Number(c.estimated_hours) ? ` · ${Number(c.estimated_hours)} hours` : ''} · <a href="/app/courses?enroll=${c.id}">Enroll</a></p>
-<section>${contentHtml(c.description || '')}</section>
+<p><strong>${money(c.regular_price)}</strong>${c.skill_level ? ` · ${esc(c.skill_level)} level` : ''}${Number(c.estimated_hours) ? ` · ${Number(c.estimated_hours)} hours` : ''} · ${
+	c.is_published ? `<a href="/app/courses?enroll=${c.id}">Enroll</a>` : 'Coming soon'
+}</p>
+<section>${
+	htmlToText(c.description || '') ? contentHtml(c.description || '') : '<p>This course page is under construction.</p>'
+}</section>
 ${objectives.length ? `<section><h2>What you'll learn</h2><ul>${objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>` : ''}
 ${
 	modules.length
@@ -193,7 +198,7 @@ ${
 							.join('')}`
 				)
 				.join('')}</section>`
-		: ''
+		: '<section><h2>Student feedback</h2><p>No reviews yet.</p></section>'
 }
 ${needs.length ? `<section><h2>What you'll need</h2><ul>${needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></section>` : ''}
 </article>
@@ -268,9 +273,9 @@ ${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}<
 		.join('')}${comingSoon
 		.map(
 			(c) => `<li><article>
-<h3>${esc(c.title)} (coming soon)</h3>
+<h3><a href="${coursePath(c)}">${esc(c.title)}</a> (coming soon)</h3>
 ${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
-<p>Coming soon. Join the newsletter on this page to hear when it opens.</p>
+<p>Coming soon · <a href="${coursePath(c)}">Course details</a></p>
 </article></li>`
 		)
 		.join('')}</ul>

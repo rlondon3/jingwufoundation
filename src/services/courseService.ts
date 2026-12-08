@@ -152,6 +152,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
 		comingSoon: apiCourse.coming_soon || false,
+		thumbnailFocus: apiCourse.thumbnail_focus,
 		category: apiCourse.category,
 		language: apiCourse.language,
 		lastUpdated: new Date(apiCourse.updated_at).toISOString().split('T')[0],
@@ -200,6 +201,7 @@ const transformFrontendCourseToApi = (course: Course): any => {
 		is_published: course.isPublished,
 		is_series: course.isSeries,
 		coming_soon: course.comingSoon || false,
+		...(course.thumbnailFocus && { thumbnail_focus: course.thumbnailFocus }),
 		features: featureIds, // Send feature IDs as a simple array
 	};
 
@@ -341,14 +343,14 @@ export const courseService = {
 		const list = await api.get<ApiCourse[]>('/courses');
 		const match = findCourseByParam(
 			(Array.isArray(list.data) ? list.data : []).filter(
-				(c) => c.is_published && !c.is_series
+				(c) => !c.is_series && (c.is_published || c.coming_soon)
 			),
 			param
 		);
 		if (!match) return null;
 		const response = await api.get<ApiCourse>(`/courses/${match.id}`);
 		const course = transformApiCourseToFrontend(response.data);
-		return course.isPublished && !course.isSeries
+		return !course.isSeries && (course.isPublished || course.comingSoon)
 			? { course, record: response.data }
 			: null;
 	},

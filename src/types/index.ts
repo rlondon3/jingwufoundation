@@ -24,6 +24,8 @@ export interface ApiCourse {
 	is_published: boolean;
 	is_series: boolean;
 	coming_soon?: boolean;
+	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
+	thumbnail_focus?: string;
 	created_at: string;
 	updated_at: string;
 	features: CourseFeature[];
@@ -69,6 +71,8 @@ export interface Course {
 	isSeries?: boolean; // Added field to match backend's is_series
 	/** Unpublished but listed as "Coming soon" (not purchasable) */
 	comingSoon?: boolean;
+	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
+	thumbnailFocus?: string;
 	has_guided_feedback?: boolean; // Added field for guided feedback indicator
 	pricing: {
 		regular: number;

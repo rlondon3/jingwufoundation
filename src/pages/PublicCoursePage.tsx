@@ -6,6 +6,7 @@ import {
 	BookOpen,
 	Check,
 	Clock,
+	Construction,
 	PlayCircle,
 	Signal,
 } from 'lucide-react';
@@ -20,6 +21,8 @@ import guidedFeedbackService, {
 	type FeaturedFeedback,
 } from '../services/guidedFeedbackService';
 import FeaturedFeedbackSection from '../components/courses/FeaturedFeedback';
+import ComingSoonSignup from '../components/courses/ComingSoonSignup';
+import { htmlToText } from '../seo/content';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -92,6 +95,7 @@ const PublicCoursePage: React.FC = () => {
 	} | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [feedback, setFeedback] = useState<FeaturedFeedback | null>(null);
+	const [feedbackLoaded, setFeedbackLoaded] = useState(false);
 	const courseId = data?.course.id;
 
 	// Student quotes the admin featured for this course
@@ -101,7 +105,8 @@ const PublicCoursePage: React.FC = () => {
 		guidedFeedbackService
 			.getFeaturedFeedback(parseInt(courseId))
 			.then((f) => !cancelled && setFeedback(f))
-			.catch(() => !cancelled && setFeedback(null));
+			.catch(() => !cancelled && setFeedback(null))
+			.finally(() => !cancelled && setFeedbackLoaded(true));
 		return () => {
 			cancelled = true;
 		};
@@ -165,14 +170,17 @@ const PublicCoursePage: React.FC = () => {
 		}
 	};
 	const isFree = Number(course.pricing.regular) === 0;
+	// Coming soon: everything shows, but the notify-me sign-up replaces Enroll
+	const comingSoon = !course.isPublished;
+	const hasDescription = Boolean(htmlToText(course.description || '').trim());
 	const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0);
 
 	return (
-		<div className='min-h-screen bg-gray-50'>
+		<div className='min-h-screen bg-gray-50 pt-16'>
 			<Seo data={courseSeo(record)} />
 
 			<div className='bg-white border-b border-gray-200'>
-				<div className='max-w-6xl mx-auto px-4 py-4'>
+				<div className='max-w-screen-2xl mx-auto px-4 py-4'>
 					<Link
 						to='/classes#online-courses'
 						className='inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors'
@@ -183,7 +191,7 @@ const PublicCoursePage: React.FC = () => {
 				</div>
 			</div>
 
-			<div className='max-w-6xl mx-auto px-4 py-10'>
+			<div className='max-w-screen-2xl mx-auto px-4 py-10'>
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -220,20 +228,37 @@ const PublicCoursePage: React.FC = () => {
 									course.pricing.currency,
 								)}
 							</span>
-							<button
-								onClick={handleEnroll}
-								className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-							>
-								{isFree ? 'Enroll for Free' : 'Enroll Now'}
-							</button>
+							{!comingSoon && (
+								<button
+									onClick={handleEnroll}
+									className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+								>
+									{isFree ? 'Enroll for Free' : 'Enroll Now'}
+								</button>
+							)}
 						</div>
+						{comingSoon && (
+							<div className='lg:hidden bg-white rounded-xl shadow-sm border border-gray-200 p-4'>
+								<ComingSoonSignup courseId={course.id} title={course.title} />
+							</div>
+						)}
 
-						{course.description && (
+						{hasDescription ? (
 							<section className='bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden'>
 								<DescriptionFrame
 									html={course.description}
 									title={`About ${course.title}`}
 								/>
+							</section>
+						) : (
+							<section className='bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center'>
+								<Construction className='w-8 h-8 text-secondary-500 mx-auto mb-2' />
+								<h2 className='text-lg font-semibold text-gray-900'>
+									Under construction
+								</h2>
+								<p className='text-gray-600 mt-1'>
+									The full course description is on its way.
+								</p>
 							</section>
 						)}
 
@@ -286,10 +311,19 @@ const PublicCoursePage: React.FC = () => {
 							</section>
 						)}
 
-						{feedback && feedback.questions.length > 0 && (
+						{feedback && feedback.questions.length > 0 ? (
 							<section className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
 								<FeaturedFeedbackSection feedback={feedback} />
 							</section>
+						) : (
+							feedbackLoaded && (
+								<section className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+									<h2 className='text-xl font-semibold mb-2'>
+										Student feedback
+									</h2>
+									<p className='text-gray-600'>No reviews yet.</p>
+								</section>
+							)
 						)}
 
 						{course.prerequisites.length > 0 && (
@@ -322,12 +356,21 @@ const PublicCoursePage: React.FC = () => {
 								)}
 							</div>
 
-							<button
-								onClick={handleEnroll}
-								className='w-full px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-							>
-								{isFree ? 'Enroll for Free' : 'Enroll Now'}
-							</button>
+							{comingSoon ? (
+								<div className='rounded-lg border border-secondary-200 bg-secondary-50 p-4'>
+									<p className='font-semibold text-secondary-700 mb-1'>
+										Coming soon
+									</p>
+									<ComingSoonSignup courseId={course.id} title={course.title} />
+								</div>
+							) : (
+								<button
+									onClick={handleEnroll}
+									className='w-full px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+								>
+									{isFree ? 'Enroll for Free' : 'Enroll Now'}
+								</button>
+							)}
 
 							<ul className='space-y-3 text-sm text-gray-700'>
 								<li className='flex items-center gap-2'>
@@ -365,7 +408,7 @@ const PublicCoursePage: React.FC = () => {
 								</div>
 							)}
 
-							{!isAuthenticated && (
+							{!isAuthenticated && !comingSoon && (
 								<p className='text-xs text-gray-500 text-center'>
 									You'll sign in or create a free account to enroll.
 								</p>
