@@ -95,6 +95,14 @@ const PublicFooter = () => {
 							</li>
 							<li>
 								<Link
+									to='/media'
+									className='text-white/60 hover:text-white transition-colors'
+								>
+									Media
+								</Link>
+							</li>
+							<li>
+								<Link
 									to='/app'
 									className='text-white/60 hover:text-white transition-colors'
 								>

@@ -11,6 +11,7 @@ const NAV_LINKS = [
 	{ to: '/classes', label: 'Courses' },
 	{ to: '/publications', label: 'Publications' },
 	{ to: '/articles', label: 'Articles' },
+	{ to: '/media', label: 'Media' },
 	{ to: '/app', label: 'E-Learning' },
 ];
 

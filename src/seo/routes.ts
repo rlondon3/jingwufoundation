@@ -130,6 +130,10 @@ const BLOG_TITLE = 'Research & Articles on Chinese Internal Martial Arts | Jing 
 const BLOG_DESCRIPTION =
 	'Technical articles and research from the Jing Wu Foundation on Xingyiquan, Taijiquan, Neigong, classical texts, internal force and martial arts pedagogy.';
 
+const MEDIA_TITLE = 'Talks, Demonstrations & Teaching Videos | Jing Wu Foundation';
+const MEDIA_DESCRIPTION =
+	'Videos from the Jing Wu Foundation: talks on the internal arts, demonstrations of Song-style Xingyiquan and Chen-style Taijiquan, and teaching moments from class.';
+
 const LI_YUJIE_ID = `${SITE_URL}/lineage/li-yujie#person`;
 
 const RAPHAEL_PATH = '/lineage/raphael-smith';
@@ -306,6 +310,17 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
 				{ name: 'Publications', path: '/publications' },
+			]),
+		],
+	}),
+	'/media': page('/media', {
+		title: MEDIA_TITLE,
+		description: MEDIA_DESCRIPTION,
+		jsonLd: [
+			webPage('CollectionPage', '/media', MEDIA_TITLE, MEDIA_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Media', path: '/media' },
 			]),
 		],
 	}),

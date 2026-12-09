@@ -795,7 +795,7 @@ const LineagePage = () => {
 							{
 								step: '2',
 								title: 'Traditional Drills',
-								description: 'Techinical drills and their applications',
+								description: 'Technical drills and their applications',
 							},
 							{
 								step: '3',

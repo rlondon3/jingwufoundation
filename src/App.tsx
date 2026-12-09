@@ -30,6 +30,8 @@ import AboutPage from './pages/AboutPage';
 import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
+import AdminMediaPage from './pages/AdminMediaPage';
+import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
 import RaphaelSmithPage from './pages/RaphaelSmithPage';
@@ -236,6 +238,10 @@ function App() {
 									element={<BlogPage />}
 								/>
 								<Route
+									path='media'
+									element={<MediaPage />}
+								/>
+								<Route
 									path='articles/:slug'
 									element={<BlogPostPage />}
 								/>
@@ -347,6 +353,10 @@ function App() {
 									<Route
 										path='blog'
 										element={<AdminBlogPage />}
+									/>
+									<Route
+										path='media'
+										element={<AdminMediaPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>

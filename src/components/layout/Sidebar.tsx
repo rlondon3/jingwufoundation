@@ -11,6 +11,7 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
+	Clapperboard,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
@@ -140,6 +141,18 @@ const Sidebar = ({
 						active={
 							location.pathname === '/app/admin/blog' ||
 							location.pathname.startsWith('/app/admin/blog/')
+						}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					<NavItem
+						to='/app/admin/media'
+						icon={<Clapperboard />}
+						label='Media'
+						active={
+							location.pathname === '/app/admin/media' ||
+							location.pathname.startsWith('/app/admin/media/')
 						}
 						isCollapsed={isCollapsed}
 					/>

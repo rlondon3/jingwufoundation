@@ -227,26 +227,48 @@ const RECORD_PHOTOS: Record<string, Photo[]> = {
 	'Media and Publications': [PHOTOS.feiyue],
 };
 
-const TEACHER_PHOTOS = RAPHAEL_TEACHERS.map((t) => t.photo);
+// In the enlarged view each teacher's photo carries his story
+const TEACHER_PHOTOS: Photo[] = RAPHAEL_TEACHERS.map(({ name, art, text, photo }) => ({
+	...photo,
+	caption: `${name} (${art}): ${text}`,
+}));
 
+/**
+ * The teachers as one pile of overlapping prints. Pointing at the pile
+ * spreads it so every name shows; each print still opens full size with
+ * the story. The stories are also listed below, for reading straight through.
+ */
 const TeacherPrints = () => {
 	const open = useContext(LightboxContext);
 	return (
-		<ul className='my-10 grid gap-x-8 gap-y-12 sm:grid-cols-2'>
-			{RAPHAEL_TEACHERS.map(({ name, art, text, photo }, i) => (
-				<li key={name} className='flex flex-col items-center text-center'>
+		<>
+			<div className='group my-10 flex flex-wrap justify-center pl-8 sm:pl-16 pt-4 sm:pt-10'>
+				{RAPHAEL_TEACHERS.map(({ name, photo }, i) => (
 					<Print
+						key={name}
 						photo={photo}
-						tilt={TILTS[i % TILTS.length] * 0.7}
+						tilt={TILTS[i % TILTS.length] * 1.2}
+						nudge={NUDGES[i % NUDGES.length]}
 						onOpen={() => open(TEACHER_PHOTOS, i)}
-						className='w-60 sm:w-64'
+						className={
+							'w-36 sm:w-44 -ml-8 -mt-4 sm:-ml-16 sm:-mt-10 transition-[margin] duration-500 ease-out ' +
+							'sm:group-hover:-ml-2 sm:group-hover:mt-2 sm:group-focus-within:-ml-2 sm:group-focus-within:mt-2'
+						}
 						label={<span className='not-italic font-semibold text-gray-800'>{name}</span>}
 					/>
-					<p className='mt-5 text-sm uppercase tracking-wide text-secondary-600'>{art}</p>
-					<p className='mt-1 text-base'>{text}</p>
-				</li>
-			))}
-		</ul>
+				))}
+			</div>
+			<dl className='grid gap-x-8 gap-y-4 sm:grid-cols-2 text-base'>
+				{RAPHAEL_TEACHERS.map(({ name, art, text }) => (
+					<div key={name}>
+						<dt className='font-semibold text-gray-900'>
+							{name} <span className='font-normal text-sm text-secondary-600'>· {art}</span>
+						</dt>
+						<dd>{text}</dd>
+					</div>
+				))}
+			</dl>
+		</>
 	);
 };
 

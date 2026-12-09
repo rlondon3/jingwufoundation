@@ -39,6 +39,8 @@ import { coursePath, findCourseByParam } from '../src/seo/courses';
 import {
 	articleBody,
 	articlesBody,
+	mediaBody,
+	type VideoBody,
 	classesBody,
 	courseBody,
 	injectBody,
@@ -159,6 +161,7 @@ const inShell = (content: string) =>
 const listingBody = async (path: string): Promise<string | undefined> => {
 	try {
 		if (path === '/articles') return inShell(articlesBody(await listPosts()));
+		if (path === '/media') return inShell(mediaBody((await apiGet<VideoBody[]>('/media/videos')) ?? []));
 		if (path === '/publications')
 			return inShell(publicationsBody((await listResources()).filter(isIndexableResource)));
 		if (path === '/classes') {

@@ -19,6 +19,7 @@ const companionLink = (id: number) => {
 import { coursePath } from '../src/seo/courses';
 import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
+import { MEDIA_CATEGORIES, youtubeWatchUrl } from '../src/content/media';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -310,3 +311,26 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 		)
 		.join('')}</ul>
 </section>`);
+
+export interface VideoBody {
+	youtube_id: string;
+	title: string;
+	description?: string | null;
+	category: string;
+}
+
+/** /media: each category's videos as titles linking to YouTube */
+export const mediaBody = (videos: VideoBody[]) =>
+	page(`<h1>Media</h1>
+<p>Talks, demonstrations and teaching moments from the Jing Wu Foundation.</p>
+${MEDIA_CATEGORIES.map((c) => {
+	const list = videos.filter((v) => v.category === c.slug);
+	if (!list.length) return '';
+	return `<section><h2>${esc(c.label)}</h2><p>${esc(c.blurb)}</p>
+${list
+	.map(
+		(v) =>
+			`<article><h3><a href="${esc(youtubeWatchUrl(v.youtube_id))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
+	)
+	.join('\n')}</section>`;
+}).join('\n') || '<p>Videos are coming soon.</p>'}`);
