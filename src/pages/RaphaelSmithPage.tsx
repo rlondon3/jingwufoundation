@@ -222,6 +222,11 @@ const Lightbox = ({
 
 const Zh = ({ children }: { children: React.ReactNode }) => <span lang='zh'>{children}</span>;
 
+/** Photos shown under a heading of his record */
+const RECORD_PHOTOS: Record<string, Photo[]> = {
+	'Media and Publications': [PHOTOS.feiyue],
+};
+
 const TEACHER_PHOTOS = RAPHAEL_TEACHERS.map((t) => t.photo);
 
 const TeacherPrints = () => {
@@ -482,6 +487,7 @@ const RaphaelSmithPage = () => {
 								</li>
 							))}
 						</ul>
+						{RECORD_PHOTOS[heading] && <Photos photos={RECORD_PHOTOS[heading]} />}
 					</section>
 				))}
 
