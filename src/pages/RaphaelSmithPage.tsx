@@ -380,8 +380,8 @@ const RaphaelSmithPage = () => {
 
 				<H2>Teachers and Coaches</H2>
 				<P>
-					Alongside his Shifu, Raphael has trained with accomplished coaches and masters in
-					both internal arts and combat sports.
+					Alongside his Shifu, Raphael has trained with many accomplished coaches and masters
+					in both internal arts and combat sports. These are some of them.
 				</P>
 				<TeacherPrints />
 

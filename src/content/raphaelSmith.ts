@@ -149,20 +149,25 @@ export const PHOTOS = {
 		'Raphael Smith and Kru Da in a Muay Thai ring',
 		'Kru Da at Tiger Muay Thai, Phuket, 2013'
 	),
+	liuZugang: photo(
+		'LiuZugangShuaijiao', 1440, 1440,
+		'Raphael Smith and Liu Zugang in Shuaijiao jackets',
+		'Liu Zugang, Beijing-style Shuaijiao'
+	),
 	liBaoru: photo(
 		'WithLiBaoRuShuaijiao', 960, 720,
 		'Raphael Smith standing beside Li Baoru, seated on a park bench',
-		'Li Baoru after a Shuaijiao session'
+		'Li Baoru after a Shuaijiao session, 2019'
 	),
 	renZhongxin: photo(
 		'withRenZhongXin', 568, 320,
 		'Ren Zhongxin demonstrating with Raphael Smith in his home',
-		'Ren Zhongxin at his home'
+		'Ren Zhongxin at his home, 2018–2019'
 	),
-	fanDezhen: photo(
+	fanDechen: photo(
 		'WithFanDeChen', 2048, 1152,
-		'Raphael Smith with Fan Dezhen and Jeong Won-il in a courtyard',
-		'Fan Dezhen (centre) with Jeong Won-il (left)'
+		'Raphael Smith with Fan Dechen and Jeong Won-il in a courtyard',
+		'Fan Dechen (centre) with Jeong Won-il (left), 2018–2019'
 	),
 	naga: photo(
 		'NagaBJJ', 800, 600,
@@ -214,7 +219,7 @@ export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo:
 	{
 		name: 'Wang Deming',
 		art: 'Xingyiquan',
-		text: 'His Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
+		text: 'Known from Crouching Tiger, Hidden Dragon, he was his Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
 		photo: PHOTOS.wangDeming,
 	},
 	{
@@ -224,21 +229,27 @@ export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo:
 		photo: PHOTOS.kruDa,
 	},
 	{
+		name: 'Liu Zugang',
+		art: 'Beijing-style Shuaijiao',
+		text: 'Trained him in Beijing-style Shuaijiao.',
+		photo: PHOTOS.liuZugang,
+	},
+	{
 		name: 'Li Baoru',
 		art: 'Shuaijiao',
-		text: 'Gave him tips and pointers on Chinese wrestling after a Shuaijiao training session.',
+		text: 'Gave him tips and pointers on Chinese wrestling after a Shuaijiao training session in 2019.',
 		photo: PHOTOS.liBaoru,
 	},
 	{
 		name: 'Ren Zhongxin',
 		art: 'Xingyiquan neigong',
-		text: 'Introduced him to Xingyi neigong over several visits to his home, and helped him establish the universality of internal power training.',
+		text: 'Introduced him to Xingyi neigong over several visits to his home in 2018 and 2019, and helped him establish the universality of internal power training.',
 		photo: PHOTOS.renZhongxin,
 	},
 	{
-		name: 'Fan Dezhen',
+		name: 'Fan Dechen',
 		art: 'Neigong',
-		text: 'On a second visit, a year after the first to his home, demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
-		photo: PHOTOS.fanDezhen,
+		text: 'Visited several times in 2018 and 2019. On the second visit, a year after the first at his home, he demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
+		photo: PHOTOS.fanDechen,
 	},
 ];
