@@ -32,6 +32,7 @@ import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
+import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import ShopPage from './pages/ShopPage';
 import ShopResourcePage from './pages/ShopResourcePage';
 import PublicLayout from './components/layout/PublicLayout';
@@ -182,6 +183,10 @@ function App() {
 								<Route
 									path='lineage/li-yujie'
 									element={<LiYujiePage />}
+								/>
+								<Route
+									path='lineage/raphael-smith'
+									element={<RaphaelSmithPage />}
 								/>
 								<Route
 									path='classes'

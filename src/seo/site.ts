@@ -10,7 +10,7 @@ export const LOGO_URL = `${SITE_URL}/images/logo.png`;
 
 export const ORG_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
-export const FOUNDER_ID = `${SITE_URL}/about#raphael-smith`;
+export const FOUNDER_ID = `${SITE_URL}/lineage/raphael-smith#person`;
 
 /** Every name the organisation is known by: one entity, several names. */
 export const ORG_ALTERNATE_NAMES = [

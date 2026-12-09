@@ -10,6 +10,7 @@ import {
 	ChevronUp,
 	HelpCircle,
 	Layers,
+	ArrowRight,
 	Ruler,
 } from 'lucide-react';
 const lineage =
@@ -24,77 +25,12 @@ const kungfu2010 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753074747/course-thumbnails/vu7pkqh53pvjcpeyed2m.webp';
 import podcastsData from '../data/podcasts.json';
 import Seo from '../components/seo/Seo';
-
-/** Key credentials, shown on Raphael's card */
-const RAPHAEL_CREDENTIALS = [
-	'5th Duan, Chinese Wushu Association (中国武术协会), 2012',
-	'Fifth-generation inheritor of Song-style Xingyiquan (宋氏形意拳)',
-	'Third disciple (老三) of Master Li Yujie (李雨洁), accepted 2011',
-	"Granted permission to open his own door and accept disciples (开门收徒), 2019: the only one of Master Li's disciples to extend the lineage to the sixth generation",
-	'Multiple international, provincial and city wushu championship medals (full record in his biography)',
-];
-
-interface RecordEntry {
-	year?: string;
-	text: string;
-}
-
-/** Full record, shown with Raphael's full biography */
-const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
-	{
-		heading: 'Competition record',
-		entries: [
-			{ year: '2018', text: 'Beijing City Shuaijiao Championship: 4th place' },
-			{ year: '2014', text: 'NAGA (Brazilian Jiu-Jitsu): Gold' },
-			{ year: '2012', text: 'Beijing International Wushu Cup: Gold, Xingyiquan empty hand; Gold, Xingyiquan weapons' },
-			{ year: '2011', text: 'Hong Kong International Wushu Championship: Silver, Xingyiquan empty hand' },
-			{ year: '2010', text: 'Cangzhou International Wushu Championship (Team USA): Silver, Chen-style Taijiquan' },
-			{ year: '2010', text: 'Beijing All-City Xingyiquan Cup (team qualifier): 4th, empty hand; 5th, weapons' },
-			{ year: '2009', text: 'Shenyang Provincial Wushu Championship: Gold, Chen-style 56 form; Gold, Combined 42 form' },
-			{ year: '2009', text: 'Dalian City Wushu Festival: Gold, Chen-style 56 form; Gold, Chen-style Da Dao' },
-			{ year: '2007', text: 'Dalian City Wushu Festival: Gold, Combined 42 Taijiquan; Gold, Combined 42 Taiji Jian' },
-			{ year: '2006', text: 'Dalian City Wushu Festival: Gold, Mizong Quan; Gold, Mizong Quan weapons' },
-		],
-	},
-	{
-		heading: 'Rank and honors',
-		entries: [
-			{ year: '2013', text: "Invited to give a master's demonstration at the founding of the Tianjin Xingyiquan Research Association" },
-			{ year: '2012', text: '5th Duan, awarded by the Chinese Wushu Association (中国武术协会)' },
-			{ year: '2010', text: 'Honorary member, Malaysian Wushu Association' },
-		],
-	},
-	{
-		heading: 'Media and publications',
-		entries: [
-			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
-			{ year: '2007–2012', text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
-			{ year: '2010', text: "Focus Dalian magazine: featured as the city's wushu champion" },
-			{ year: '2010', text: 'CCTV (Dalian): feature on his life and teaching wushu in China' },
-			{ year: '2010', text: 'Global Wushu magazine (Beijing): feature' },
-			{ year: '2007', text: 'Dalian newspaper: feature on his life and wushu training in Dalian' },
-			{ year: '2006', text: 'Dalian newspaper: presenting an award to city officials on Taiji Day' },
-		],
-	},
-];
-
-const FullRecord = () => (
-	<div className='mt-6 space-y-5'>
-		{RAPHAEL_RECORD.map(({ heading, entries }) => (
-			<section key={heading}>
-				<h5 className='font-semibold text-gray-900 text-sm mb-2'>{heading}</h5>
-				<ul className='space-y-1 text-sm text-gray-700 leading-relaxed'>
-					{entries.map(({ year, text }) => (
-						<li key={text} className='flex gap-3'>
-							<span className='w-20 shrink-0 text-gray-500 tabular-nums'>{year ?? ''}</span>
-							<span>{text}</span>
-						</li>
-					))}
-				</ul>
-			</section>
-		))}
-	</div>
-);
+import {
+	RAPHAEL_CREDENTIALS,
+	RAPHAEL_PATH,
+	TRAINING_SINCE,
+	YEARS_TRAINING,
+} from '../content/raphaelSmith';
 
 interface Leader {
 	name: string;
@@ -104,18 +40,10 @@ interface Leader {
 
 /** Full biography, in the page (not a pop-up) so it has a place to go and
  * works without JavaScript. */
-const Biography = ({
-	leader,
-	id,
-	children,
-}: {
-	leader: Leader;
-	id: string;
-	children?: React.ReactNode;
-}) => (
+const Biography = ({ leader, id }: { leader: Leader; id: string }) => (
 	<details id={id} className='group'>
 		<summary className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden'>
-			<span className='group-open:hidden'>Read full biography{children ? ' and record' : ''}</span>
+			<span className='group-open:hidden'>Read full biography</span>
 			<span className='hidden group-open:inline'>Hide biography</span>
 			<ChevronDown aria-hidden='true' className='w-4 h-4 group-open:rotate-180 transition-transform' />
 		</summary>
@@ -133,7 +61,6 @@ const Biography = ({
 						{paragraph}
 					</p>
 				))}
-			{children}
 		</div>
 	</details>
 );
@@ -150,30 +77,7 @@ const AboutPage: React.FC = () => {
 			title: 'Director & Head Instructor',
 			image: raphael,
 			shortDescription:
-				'Raphael Smith is a dedicated martial arts scholar and practitioner with over two decades of experience in Chinese internal martial arts. As the founder and director of the Jing Wu Foundation, he has devoted his career to preserving and transmitting authentic traditional knowledge through rigorous research and practical application.',
-			fullDescription: `Raphael Smith, known in Chinese as 史乐飞 (Shǐ Lèfēi), is a lifelong martial artist. Raphael's martial path spans more than two decades across China, Korea, and the United States. He began his formal training in 1999, and professional training in 2005 in Dalian, China, where he immersed himself in traditional martial systems including:
-
-• Chen-style Taijiquan (陈氏太极拳)
-• Dongbei Mizong Quan (东北秘踪拳)
-• Xingyiquan (形意拳)
-
-In 2011, after years of committed training, he was formally accepted as the third disciple (老三) of Li Yujie (李雨洁) in Song-style Xingyiquan (宋氏形意拳), based in Beijing. This direct transmission placed him within an unbroken lineage of one of the most refined internal martial arts systems in China.
-
-From 2011 to 2015, Raphael expanded his training into the world of combat sports, studying submission wrestling, Brazilian Jiu-Jitsu, Muay Thai, and boxing. In 2013, after attending a Muay Thai camp in Thailand, he briefly joined China Top Team, China's premier MMA organization. While unique hurdles prevented his pursuit in  amateur or professional competition, this phase significantly sharpened his understanding of applied martial strategy and body mechanics.
-
-In 2014, Raphael relocated to Jeju Island, South Korea, where he recommitted himself to internal practice. He frequently traveled to Seoul and trained directly under Jeong Won-il (정원일 / 郑远一) in the Chen Style Taijiquan Practical Method (实用拳法) for over four years, setting aside combat sports to pursue deeper internal development.
-
-From 2018 to 2021, he returned to China to continue his studies with his Song-style teacher, diving deep into Song-style Xingyiquan's internal system—Pan Gen (盘根)—and weapon training in the Big Spear (大枪) and Deerhorn Sabers (麟角刀). During this time, he began visiting prominent masters of Xingyiquan (形意拳) and Taijiquan (太极拳) with the goal of understanding the oral traditions and handed-down curricula as they related to lineages that preserved practical neigong (内功)—the internal training methods that teach the body to stay connected under pressure and to receive and redirect an opponent's force.
-
-In the years that followed, Raphael formally accepted his first disciples in Beijing; extending the Song-style Xingyiquan lineage under Li Yujie into the 6th generation.
-
-He currently teaches through the Jing Wu Foundation, offering instruction in:
-• Song-style Xingyiquan (宋氏形意拳)
-• Chen-style Practical Method Taijiquan (实用拳法)
-• Neigong and traditional weapons
-• Chinese wrestling and internal striking methods
-
-Classes are available both in-person in Shasta County and Sacramento, California.`,
+				`Raphael Smith is a martial arts scholar and practitioner who has trained in Chinese martial arts for ${YEARS_TRAINING} years, since ${TRAINING_SINCE}. As the founder and director of the Jing Wu Foundation, he has devoted his career to preserving and transmitting authentic traditional knowledge through rigorous research and practical application.`,
 		},
 		chang: {
 			name: 'Chang Linglin',
@@ -504,9 +408,13 @@ Classes are available both in-person in Shasta County and Sacramento, California
 														<li key={item}>{item}</li>
 													))}
 												</ul>
-												<Biography leader={leadershipData.raphael} id='bio-raphael'>
-													<FullRecord />
-												</Biography>
+												<Link
+													to={RAPHAEL_PATH}
+													className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm'
+												>
+													Read full biography
+													<ArrowRight aria-hidden='true' className='w-4 h-4' />
+												</Link>
 											</div>
 										</motion.div>
 

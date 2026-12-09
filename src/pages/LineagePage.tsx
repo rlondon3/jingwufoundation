@@ -571,7 +571,7 @@ const LineagePage = () => {
 												</li>
 												<li>• Shier Xing (十二形) – Twelve Animal Forms</li>
 												<li>• Da Qiang (大枪) – 3.5-meter Long Spear</li>
-												<li>• Linjiao Dao (麟角刀) – Deerhorn Sabers</li>
+												<li>• Linjiao Dao (麟角刀) – Lin-horn Sabers</li>
 											</ul>
 											<p>
 												Song-style Xingyiquan (宋氏形意拳) is one of the most

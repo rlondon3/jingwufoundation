@@ -59,6 +59,7 @@ const ANCESTORS: Ancestor[] = [
 		generation: '5th Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg',
+		href: '/lineage/raphael-smith',
 	},
 ];
 

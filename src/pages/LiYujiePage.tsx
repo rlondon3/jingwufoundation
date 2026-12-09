@@ -373,7 +373,7 @@ const LiYujiePage = () => {
 					Relationship to Jing Wu Pai <span lang='zh'>(京武派)</span>
 				</H2>
 				<P>
-					<Link to='/about' className='text-secondary-600 hover:underline'>
+					<Link to='/lineage/raphael-smith' className='text-secondary-600 hover:underline'>
 						Raphael Smith (史乐飞)
 					</Link>
 					, founder of Jing Wu Pai (京武派) and a fifth-generation inheritor of Song-style

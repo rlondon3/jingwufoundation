@@ -132,17 +132,30 @@ const BLOG_DESCRIPTION =
 
 const LI_YUJIE_ID = `${SITE_URL}/lineage/li-yujie#person`;
 
+const RAPHAEL_PATH = '/lineage/raphael-smith';
+const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song-style Xingyiquan Inheritor | Jing Wu Foundation';
+const RAPHAEL_DESCRIPTION =
+	'Raphael Smith (史乐飞), founder of Jing Wu Pai and fifth-generation inheritor of Song-style Xingyiquan: training, lineage, competition record and teaching.';
+const RAPHAEL_IMAGE =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
+
 const founderPerson = (): JsonLd => ({
 	'@context': 'https://schema.org',
 	'@type': 'Person',
 	'@id': FOUNDER_ID,
 	name: 'Raphael Smith',
+	alternateName: ['史乐飞', 'Shi Lefei'],
 	jobTitle: 'Founder and Director',
 	description:
 		'Founder and director of the Jing Wu Foundation and a fifth-generation inheritor of Song-style Xingyiquan.',
+	image: RAPHAEL_IMAGE,
 	worksFor: { '@id': ORG_ID },
-	knowsAbout: ['Song-style Xingyiquan', 'Taijiquan', 'Neigong', 'Chinese internal martial arts'],
-	url: `${SITE_URL}/about`,
+	knowsAbout: ['Song-style Xingyiquan', 'Chen-style Taijiquan Practical Method', 'Neigong', 'Chinese internal martial arts'],
+	hasCredential: [
+		'5th Duan, Chinese Wushu Association',
+		'Fifth-generation inheritor of Song-style Xingyiquan',
+	].map((name) => ({ '@type': 'EducationalOccupationalCredential', name })),
+	url: `${SITE_URL}${RAPHAEL_PATH}`,
 });
 
 export const STATIC_ROUTES: Record<string, SeoData> = {
@@ -234,6 +247,26 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 				{ name: 'Home', path: '/' },
 				{ name: 'Lineage', path: '/lineage' },
 				{ name: 'Master Li Yujie', path: LI_YUJIE_PATH },
+			]),
+		],
+	}),
+	[RAPHAEL_PATH]: page(RAPHAEL_PATH, {
+		title: RAPHAEL_TITLE,
+		description: RAPHAEL_DESCRIPTION,
+		ogType: 'profile',
+		image: RAPHAEL_IMAGE,
+		imageAlt: 'Raphael Smith (史乐飞)',
+		keywords:
+			'Raphael Smith, 史乐飞, Song-style Xingyiquan, 宋氏形意拳, Li Yujie, Chen-style Taijiquan Practical Method, Jing Wu Pai, 京武派',
+		jsonLd: [
+			webPage('ProfilePage', RAPHAEL_PATH, RAPHAEL_TITLE, RAPHAEL_DESCRIPTION, {
+				mainEntity: { '@id': FOUNDER_ID },
+			}),
+			founderPerson(),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Lineage', path: '/lineage' },
+				{ name: 'Raphael Smith', path: RAPHAEL_PATH },
 			]),
 		],
 	}),
