@@ -219,7 +219,7 @@ export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo:
 	{
 		name: 'Wang Deming',
 		art: 'Xingyiquan',
-		text: 'Known from Crouching Tiger, Hidden Dragon, he was his Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
+		text: 'Played Tsai in Crouching Tiger, Hidden Dragon (2000). He was his Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
 		photo: PHOTOS.wangDeming,
 	},
 	{
