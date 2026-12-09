@@ -670,7 +670,7 @@ const LandingPage = () => {
 										className='bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
 										onClick={() => trackEvent('book_session_click', { location: 'vision_section' })}
 									>
-										Workshops & Lessons
+										Workshops
 									</Link>
 								</motion.div>
 							</div>
