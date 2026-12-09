@@ -113,8 +113,13 @@ api.interceptors.response.use(
 		// Only a refused login ends the session; a timed-out or interrupted
 		// request (e.g. clicking away while a page loads) must not log out
 		// (Requests stopped above for an expired login were already handled)
+		// (A refused sign-in, e.g. a wrong password, isn't a session ending)
+		const isPublicEndpoint = publicEndpoints.some((endpoint) =>
+			error.config?.url?.includes(endpoint),
+		);
 		if (
 			error.response?.status === 401 &&
+			!isPublicEndpoint &&
 			!(error as AxiosError & { loginExpired?: boolean }).loginExpired
 		) {
 			dispatchAuthError();

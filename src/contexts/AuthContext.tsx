@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { userService } from '../services/userService';
-import { AUTH_ERROR_EVENT, isTokenExpired } from '../services/api';
+import { AUTH_ERROR_EVENT, dispatchAuthError, isTokenExpired } from '../services/api';
 import passwordResetService from '../services/passwordResetService';
 import { termsOfServiceService } from '../services/termsOfServiceService';
 
@@ -345,6 +345,31 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		// Redirect to landing page
 		navigate('/');
 	};
+
+	// The login is shared by every tab. If it ends elsewhere (signed out, or
+	// another tab dropped it as expired) or expires while this tab sits idle,
+	// end this tab's session too, before its pages send requests without one.
+	useEffect(() => {
+		if (!user) return;
+		const loginGone = () => {
+			const token = localStorage.getItem('authToken');
+			return !token || isTokenExpired(token);
+		};
+		const onStorage = (e: StorageEvent) => {
+			if ((e.key === 'authToken' || e.key === null) && loginGone()) dispatchAuthError();
+		};
+		const onReturn = () => {
+			if (document.visibilityState === 'visible' && loginGone()) dispatchAuthError();
+		};
+		window.addEventListener('storage', onStorage);
+		document.addEventListener('visibilitychange', onReturn);
+		window.addEventListener('focus', onReturn);
+		return () => {
+			window.removeEventListener('storage', onStorage);
+			document.removeEventListener('visibilitychange', onReturn);
+			window.removeEventListener('focus', onReturn);
+		};
+	}, [user]);
 
 	const validateToken = async (): Promise<boolean> => {
 		// Check if we have a token in localStorage
