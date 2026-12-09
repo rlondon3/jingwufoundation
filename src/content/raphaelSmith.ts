@@ -184,6 +184,11 @@ export const PHOTOS = {
 		'Raphael Smith being introduced on stage at the Tianjin Xingyiquan Research Association',
 		'Introduced as a distinguished guest, Tianjin, 2013'
 	),
+	feiyue: photo(
+		'FeiyueModel', 1080, 1080,
+		'A Feiyue shoes advertisement featuring Raphael Smith, beside an issue of Kung Fu Tai Chi magazine',
+		'Modelling for Feiyue shoes, in Kung Fu Tai Chi magazine'
+	),
 	tianjinGroup: photo(
 		'TianJinGroup', 2048, 740,
 		'Group photo of everyone at the founding of the Tianjin Xingyiquan Research Association',
