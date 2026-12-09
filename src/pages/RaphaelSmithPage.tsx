@@ -1,15 +1,18 @@
-import React, { useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import {
 	DISCIPLE_COUNT,
 	DISCIPLE_COUNT_AS_OF,
+	PHOTOS,
+	type Photo,
 	RAPHAEL_CREDENTIALS,
 	RAPHAEL_PATH,
 	RAPHAEL_PORTRAIT,
 	RAPHAEL_RECORD,
+	RAPHAEL_TEACHERS,
 	TRAINING_SINCE,
 	YEARS_TRAINING,
 } from '../content/raphaelSmith';
@@ -30,7 +33,217 @@ const List = ({ items }: { items: React.ReactNode[] }) => (
 		))}
 	</ul>
 );
+/* Photos: prints scattered on a table; click one to see it full size */
+
+type OpenPhoto = (photos: Photo[], index: number) => void;
+const LightboxContext = createContext<OpenPhoto>(() => {});
+
+// Fixed tilts and nudges, so every print sits a little differently but
+// the server and browser render the same page.
+const TILTS = [-4, 3, -2, 5, -3, 2, -5, 4];
+const NUDGES = [0, 14, -6, 10, -10, 4, 12, -4];
+
+const printWidth = (photo: Photo) =>
+	photo.width > photo.height * 2
+		? 'w-full max-w-2xl'
+		: photo.width < photo.height
+			? 'w-40 sm:w-52'
+			: 'w-56 sm:w-72';
+
+const Print = ({
+	photo,
+	tilt,
+	nudge = 0,
+	onOpen,
+	className = '',
+	label,
+}: {
+	photo: Photo;
+	tilt: number;
+	nudge?: number;
+	onOpen: () => void;
+	className?: string;
+	label?: React.ReactNode;
+}) => (
+	<motion.button
+		type='button'
+		onClick={onOpen}
+		aria-label={`Enlarge photo: ${photo.caption}`}
+		style={{ rotate: tilt, y: nudge }}
+		whileHover={{ rotate: 0, scale: 1.06, zIndex: 20 }}
+		whileFocus={{ rotate: 0, scale: 1.06, zIndex: 20 }}
+		transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+		className={`relative block bg-white p-2 pb-3 sm:p-3 sm:pb-4 rounded-sm shadow-[0_6px_18px_rgba(0,0,0,0.25)] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 ${className}`}
+	>
+		<img
+			src={photo.src}
+			width={photo.width}
+			height={photo.height}
+			alt={photo.alt}
+			loading='lazy'
+			decoding='async'
+			className='block w-full h-auto bg-gray-200'
+		/>
+		<span className='block mt-2 text-xs sm:text-sm italic text-gray-600 leading-snug text-center'>
+			{label ?? photo.caption}
+		</span>
+	</motion.button>
+);
+
+/** A small pile of prints, overlapping a little, each tilted its own way */
+const Photos = ({ photos }: { photos: Photo[] }) => {
+	const open = useContext(LightboxContext);
+	return (
+		<div className='my-10 flex flex-wrap justify-center items-start gap-x-3 gap-y-8 px-2'>
+			{photos.map((photo, i) => (
+				<Print
+					key={photo.src}
+					photo={photo}
+					tilt={TILTS[i % TILTS.length] * (photos.length === 1 ? 0.5 : 1)}
+					nudge={photos.length === 1 ? 0 : NUDGES[i % NUDGES.length]}
+					onOpen={() => open(photos, i)}
+					className={`${printWidth(photo)} ${i > 0 ? 'sm:-ml-3' : ''}`}
+				/>
+			))}
+		</div>
+	);
+};
+
+const Lightbox = ({
+	photos,
+	index,
+	onIndex,
+	onClose,
+}: {
+	photos: Photo[];
+	index: number;
+	onIndex: (i: number) => void;
+	onClose: () => void;
+}) => {
+	const closeRef = useRef<HTMLButtonElement>(null);
+	const photo = photos[index];
+	const many = photos.length > 1;
+	const step = useCallback(
+		(d: number) => onIndex((index + d + photos.length) % photos.length),
+		[index, onIndex, photos.length]
+	);
+
+	useEffect(() => {
+		closeRef.current?.focus();
+		const prev = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') onClose();
+			else if (many && e.key === 'ArrowRight') step(1);
+			else if (many && e.key === 'ArrowLeft') step(-1);
+		};
+		window.addEventListener('keydown', onKey);
+		return () => {
+			document.body.style.overflow = prev;
+			window.removeEventListener('keydown', onKey);
+		};
+	}, [many, onClose, step]);
+
+	return (
+		<motion.div
+			role='dialog'
+			aria-modal='true'
+			aria-label={photo.caption}
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			exit={{ opacity: 0 }}
+			className='fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4'
+			onClick={onClose}
+		>
+			<motion.figure
+				key={photo.src}
+				initial={{ scale: 0.9, rotate: -3, opacity: 0 }}
+				animate={{ scale: 1, rotate: 0, opacity: 1 }}
+				transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+				className='bg-white p-3 pb-4 sm:p-4 sm:pb-5 rounded-sm shadow-2xl'
+				onClick={(e) => e.stopPropagation()}
+			>
+				<img
+					src={photo.src.replace('w_900', 'w_1800')}
+					width={photo.width}
+					height={photo.height}
+					alt={photo.alt}
+					className='block w-auto h-auto max-h-[75vh] max-w-[calc(100vw-5rem)] sm:max-w-[80vw] mx-auto'
+				/>
+				<figcaption className='mt-3 text-sm sm:text-base italic text-gray-700 text-center'>
+					{photo.caption}
+					{many && (
+						<span className='not-italic text-gray-400'>
+							{' '}
+							· {index + 1} / {photos.length}
+						</span>
+					)}
+				</figcaption>
+			</motion.figure>
+
+			<button
+				ref={closeRef}
+				type='button'
+				onClick={onClose}
+				aria-label='Close photo'
+				className='absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/25'
+			>
+				<X className='w-6 h-6' />
+			</button>
+			{many && (
+				<>
+					<button
+						type='button'
+						onClick={(e) => {
+							e.stopPropagation();
+							step(-1);
+						}}
+						aria-label='Previous photo'
+						className='absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 text-white hover:bg-white/25'
+					>
+						<ChevronLeft className='w-7 h-7' />
+					</button>
+					<button
+						type='button'
+						onClick={(e) => {
+							e.stopPropagation();
+							step(1);
+						}}
+						aria-label='Next photo'
+						className='absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 text-white hover:bg-white/25'
+					>
+						<ChevronRight className='w-7 h-7' />
+					</button>
+				</>
+			)}
+		</motion.div>
+	);
+};
+
 const Zh = ({ children }: { children: React.ReactNode }) => <span lang='zh'>{children}</span>;
+
+const TEACHER_PHOTOS = RAPHAEL_TEACHERS.map((t) => t.photo);
+
+const TeacherPrints = () => {
+	const open = useContext(LightboxContext);
+	return (
+		<ul className='my-10 grid gap-x-8 gap-y-12 sm:grid-cols-2'>
+			{RAPHAEL_TEACHERS.map(({ name, art, text, photo }, i) => (
+				<li key={name} className='flex flex-col items-center text-center'>
+					<Print
+						photo={photo}
+						tilt={TILTS[i % TILTS.length] * 0.7}
+						onOpen={() => open(TEACHER_PHOTOS, i)}
+						className='w-60 sm:w-64'
+						label={<span className='not-italic font-semibold text-gray-800'>{name}</span>}
+					/>
+					<p className='mt-5 text-sm uppercase tracking-wide text-secondary-600'>{art}</p>
+					<p className='mt-1 text-base'>{text}</p>
+				</li>
+			))}
+		</ul>
+	);
+};
 
 const RaphaelSmithPage = () => {
 	// Opened from deep in /lineage or /about: start at the top.
@@ -39,7 +252,16 @@ const RaphaelSmithPage = () => {
 		window.scrollTo(0, 0);
 	}, []);
 
+	const [lightbox, setLightbox] = useState<{ photos: Photo[]; index: number } | null>(null);
+	const openPhoto = useCallback<OpenPhoto>((photos, index) => setLightbox({ photos, index }), []);
+	const closePhoto = useCallback(() => setLightbox(null), []);
+	const setIndex = useCallback(
+		(index: number) => setLightbox((lb) => (lb ? { ...lb, index } : lb)),
+		[]
+	);
+
 	return (
+		<LightboxContext.Provider value={openPhoto}>
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route={RAPHAEL_PATH} />
 
@@ -121,8 +343,19 @@ const RaphaelSmithPage = () => {
 				<P>
 					From 2006 to 2009 he took gold medals at the Dalian City Wushu Festival in Mizong
 					Quan, Taijiquan and Taiji weapons, and in 2009 at the Shenyang Provincial Wushu
-					Championship. His full record is listed below.
+					Championship. In 2010 he competed for Team USA at the Cangzhou International Wushu
+					Festival, taking silver in Chen-style Taijiquan. His full record is listed below.
 				</P>
+				<Photos photos={[PHOTOS.dalian2009, PHOTOS.cangzhou]} />
+
+				<H2>The Beijing Xingyiquan Team</H2>
+				<P>
+					In 2010 he qualified for the Beijing Xingyiquan team at the Beijing All-City
+					Xingyiquan Cup. Competing with the team, he took silver at the Hong Kong
+					International Wushu Championship in 2011 and two golds at the Beijing International
+					Wushu Cup in 2012.
+				</P>
+				<Photos photos={[PHOTOS.allCity, PHOTOS.beijingMedals, PHOTOS.bjTeam]} />
 
 				<H2>Discipleship under Master Li Yujie</H2>
 				<P>
@@ -135,16 +368,44 @@ const RaphaelSmithPage = () => {
 					within an unbroken lineage of one of the most refined internal martial arts systems
 					in China.
 				</P>
+				<Photos photos={[PHOTOS.baishi]} />
+
+				<H2>Teaching at China Agricultural University</H2>
+				<P>
+					From 2011 to 2013 he taught Chen-style Taijiquan and Mizong Quan at China
+					Agricultural University in Beijing, preparing students to compete in wushu
+					tournaments and point karate tournaments.
+				</P>
+				<Photos photos={[PHOTOS.agUni]} />
+
+				<H2>Teachers and Coaches</H2>
+				<P>
+					Alongside his Shifu, Raphael has trained with accomplished coaches and masters in
+					both internal arts and combat sports.
+				</P>
+				<TeacherPrints />
 
 				<H2>Combat Sports</H2>
 				<P>
 					From 2011 to 2015, Raphael expanded his training into combat sports, studying
-					submission wrestling, Brazilian Jiu-Jitsu, Muay Thai and boxing. In 2013, after
-					attending a Muay Thai camp in Thailand, he briefly joined China Top Team, China's
+					submission wrestling, Brazilian Jiu-Jitsu, Muay Thai and boxing. In 2013, after a
+					six-week Muay Thai camp at Tiger Muay Thai in Phuket, Thailand, he briefly joined China Top Team, China's
 					premier MMA organization. Although circumstances kept him from competing in
 					MMA, this phase sharpened his understanding of applied
 					martial strategy and body mechanics.
 				</P>
+				<Photos photos={[PHOTOS.naga]} />
+
+				<H2>Tianjin Xingyiquan Research Association</H2>
+				<P>
+					In 2013 Raphael was invited as a distinguished guest to the founding of the Tianjin
+					Xingyiquan Research Association. Its members, impressed by his gold and silver
+					medals with the Beijing Xingyiquan team, introduced him to the new association and
+					asked him to give a demonstration. He was afterwards interviewed by a Tianjin
+					newspaper.
+				</P>
+				<Photos photos={[PHOTOS.tianjinPresented, PHOTOS.tianjinInterview]} />
+				<Photos photos={[PHOTOS.tianjinGroup]} />
 
 				<H2>Chen-style Taijiquan Practical Method in Korea</H2>
 				<P>
@@ -236,7 +497,18 @@ const RaphaelSmithPage = () => {
 					</Link>
 				</div>
 			</article>
+			<AnimatePresence>
+				{lightbox && (
+					<Lightbox
+						photos={lightbox.photos}
+						index={lightbox.index}
+						onIndex={setIndex}
+						onClose={closePhoto}
+					/>
+				)}
+			</AnimatePresence>
 		</div>
+		</LightboxContext.Provider>
 	);
 };
 

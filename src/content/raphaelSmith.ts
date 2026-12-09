@@ -50,7 +50,7 @@ export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 	{
 		heading: 'Rank and Honors',
 		entries: [
-			{ year: '2013', text: "Invited to give a master's demonstration at the founding of the Tianjin Xingyiquan Research Association" },
+			{ year: '2013', text: 'Distinguished guest at the founding of the Tianjin Xingyiquan Research Association, invited to give a demonstration' },
 			{ year: '2012', text: '5th Duan, awarded by the Chinese Wushu Association (中国武术协会)' },
 			{ year: '2010', text: 'Honorary member, Malaysian Wushu Association' },
 		],
@@ -60,11 +60,185 @@ export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 		entries: [
 			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
 			{ year: '2007–2012', text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
+			{ year: '2013', text: 'Tianjin newspaper: interview after the founding of the Tianjin Xingyiquan Research Association' },
 			{ year: '2010', text: "Focus Dalian magazine: featured as the city's wushu champion" },
 			{ year: '2010', text: 'CCTV (Dalian): feature on his life and teaching wushu in China' },
 			{ year: '2010', text: 'Global Wushu magazine (Beijing): feature' },
 			{ year: '2007', text: 'Dalian newspaper: feature on his life and wushu training in Dalian' },
 			{ year: '2006', text: 'Dalian newspaper: presenting an award to city officials on Taiji Day' },
 		],
+	},
+];
+
+/** Photo in the raphael-smith folder on Cloudinary, resized and served as webp/avif */
+export interface Photo {
+	src: string;
+	width: number;
+	height: number;
+	alt: string;
+	caption: string;
+}
+
+const photo = (
+	id: string,
+	width: number,
+	height: number,
+	alt: string,
+	caption: string
+): Photo => ({
+	src: `https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,c_limit,w_900/raphael-smith/${id}.jpg`,
+	width,
+	height,
+	alt,
+	caption,
+});
+
+export const PHOTOS = {
+	dalian2009: photo(
+		'After2009DalianCityChampionship', 453, 604,
+		'Raphael Smith wearing his medals in Dalian',
+		'After the 2009 Dalian City Wushu Festival'
+	),
+	allCity: photo(
+		'BeijingAllCityWithTeamNewMates', 720, 480,
+		'Raphael Smith and two teammates holding their qualification certificates',
+		'With new teammates after qualifying for the Beijing Xingyiquan team at the All-City Cup, 2010'
+	),
+	bjTeam: photo(
+		'BJXingyiTeam', 960, 640,
+		'The Beijing Xingyiquan team posing in front of a red gate',
+		'The Beijing Xingyiquan team'
+	),
+	cangzhou: photo(
+		'Cangzhou', 640, 480,
+		'Award ceremony on stage at the 8th China Cangzhou International Wushu Festival',
+		'Award ceremony, Cangzhou International Wushu Festival, 2010'
+	),
+	beijingMedals: photo(
+		'2012BeijingMedals', 720, 960,
+		'Two gold medals on the programme of the 2012 Beijing International Wushu Cup',
+		'Two golds at the Beijing International Wushu Cup, 2012'
+	),
+	baishi: photo(
+		'MyBaishi', 551, 551,
+		"Raphael Smith holding his discipleship certificate beside Master Li Yujie at her disciple ceremony",
+		"Accepted as Master Li Yujie's disciple (拜师), 2011"
+	),
+	xuShixi: photo(
+		'XuShiXi', 320, 500,
+		'Raphael Smith training a Chen-style Taijiquan technique with Xu Shixi',
+		'Xu Shixi, 2009'
+	),
+	hanFeixing: photo(
+		'HanFeiXingZhaKa', 525, 525,
+		'Raphael Smith and Han Feixing in boxing stance outdoors',
+		'Han Feixing (Zha Ka), 2011'
+	),
+	ruyMendes: photo(
+		'RuyMendesChinaTopTeam', 960, 720,
+		'Raphael Smith and Ruy Mendes in jiu-jitsu gis at China Top Team',
+		'Ruy Mendes at China Top Team, 2012'
+	),
+	wangDeming: photo(
+		'WangDeMingCrouchingTiger', 960, 720,
+		'Raphael Smith with Wang Deming at the 2012 Chinese Wushu Duan examination',
+		'Wang Deming at the Duan examination, 2012'
+	),
+	kruDa: photo(
+		'Thailand', 520, 805,
+		'Raphael Smith and Kru Da in a Muay Thai ring',
+		'Kru Da at Tiger Muay Thai, Phuket, 2013'
+	),
+	liBaoru: photo(
+		'WithLiBaoRuShuaijiao', 960, 720,
+		'Raphael Smith standing beside Li Baoru, seated on a park bench',
+		'Li Baoru after a Shuaijiao session'
+	),
+	renZhongxin: photo(
+		'withRenZhongXin', 568, 320,
+		'Ren Zhongxin demonstrating with Raphael Smith in his home',
+		'Ren Zhongxin at his home'
+	),
+	fanDezhen: photo(
+		'WithFanDeChen', 2048, 1152,
+		'Raphael Smith with Fan Dezhen and Jeong Won-il in a courtyard',
+		'Fan Dezhen (centre) with Jeong Won-il (left)'
+	),
+	naga: photo(
+		'NagaBJJ', 800, 600,
+		'Raphael Smith on the top step of the NAGA podium',
+		'Gold at NAGA, 2014'
+	),
+	agUni: photo(
+		'KungFuClubChinaAgriculturalUni', 960, 640,
+		'Raphael Smith with members of the China Agricultural University kung fu club',
+		'The kung fu club at China Agricultural University'
+	),
+	tianjinPresented: photo(
+		'TianJinPresented', 800, 533,
+		'Raphael Smith being introduced on stage at the Tianjin Xingyiquan Research Association',
+		'Introduced as a distinguished guest, Tianjin, 2013'
+	),
+	tianjinGroup: photo(
+		'TianJinGroup', 2048, 740,
+		'Group photo of everyone at the founding of the Tianjin Xingyiquan Research Association',
+		'The founding of the Tianjin Xingyiquan Research Association, 2013'
+	),
+	tianjinInterview: photo(
+		'InterviewedByReporter', 580, 386,
+		'Raphael Smith being interviewed by a newspaper reporter',
+		'Interviewed by a Tianjin newspaper, 2013'
+	),
+};
+
+/** Coaches and masters he trained with besides his Shifu, in order */
+export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo: Photo }[] = [
+	{
+		name: 'Xu Shixi',
+		art: 'Chen-style Taijiquan',
+		text: 'Introduced him to the combative side of Chen-style Taijiquan during a two-week stay in 2009.',
+		photo: PHOTOS.xuShixi,
+	},
+	{
+		name: 'Han Feixing (Zha Ka)',
+		art: 'Boxing',
+		text: 'Introduced him to the art of boxing in 2011.',
+		photo: PHOTOS.hanFeixing,
+	},
+	{
+		name: 'Ruy Mendes',
+		art: 'Brazilian Jiu-Jitsu',
+		text: 'His first Brazilian Jiu-Jitsu coach, in 2012.',
+		photo: PHOTOS.ruyMendes,
+	},
+	{
+		name: 'Wang Deming',
+		art: 'Xingyiquan',
+		text: 'His Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
+		photo: PHOTOS.wangDeming,
+	},
+	{
+		name: 'Kru Da',
+		art: 'Muay Thai',
+		text: 'Introduced him to Muay Thai during a six-week camp at Tiger Muay Thai in Phuket, Thailand, in 2013.',
+		photo: PHOTOS.kruDa,
+	},
+	{
+		name: 'Li Baoru',
+		art: 'Shuaijiao',
+		text: 'Gave him tips and pointers on Chinese wrestling after a Shuaijiao training session.',
+		photo: PHOTOS.liBaoru,
+	},
+	{
+		name: 'Ren Zhongxin',
+		art: 'Xingyiquan neigong',
+		text: 'Introduced him to Xingyi neigong over several visits to his home, and helped him establish the universality of internal power training.',
+		photo: PHOTOS.renZhongxin,
+	},
+	{
+		name: 'Fan Dezhen',
+		art: 'Neigong',
+		text: 'On a second visit, a year after the first to his home, demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
+		photo: PHOTOS.fanDezhen,
 	},
 ];
