@@ -58,8 +58,9 @@ export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 	{
 		heading: 'Media and Publications',
 		entries: [
+			{ year: '2007–2019', text: 'Model for Feiyue martial arts shoes' },
 			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
-			{ year: '2007–2012', text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
+			{ year: '2007–2012', text: 'Model for Tiger Claw martial arts apparel' },
 			{ year: '2013', text: 'Tianjin newspaper: interview after the founding of the Tianjin Xingyiquan Research Association' },
 			{ year: '2010', text: "Focus Dalian magazine: featured as the city's wushu champion" },
 			{ year: '2010', text: 'CCTV (Dalian): feature on his life and teaching wushu in China' },
