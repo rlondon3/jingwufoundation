@@ -53,28 +53,28 @@ const NewsletterSignup = ({ variant }: Props) => {
 	}
 
 	const honeypot = (
+		// No label text: text-only readers would show it as a stray word
 		<div aria-hidden='true' className='absolute -left-[10000px] w-px h-px overflow-hidden'>
-			<label>
-				Website
-				<input
-					type='text'
-					name='website'
-					tabIndex={-1}
-					autoComplete='off'
-					value={website}
-					onChange={(e) => setWebsite(e.target.value)}
-				/>
-			</label>
+			<input
+				type='text'
+				name='website'
+				tabIndex={-1}
+				autoComplete='off'
+				value={website}
+				onChange={(e) => setWebsite(e.target.value)}
+			/>
 		</div>
 	);
 
+	const inputId = `newsletter-email-${variant}`;
 	const input = (
 		<input
+			id={inputId}
 			type='email'
+			name='email'
 			required
 			autoComplete='email'
 			placeholder='Your email address'
-			aria-label='Email address'
 			value={email}
 			onChange={(e) => setEmail(e.target.value)}
 			className={
@@ -83,6 +83,13 @@ const NewsletterSignup = ({ variant }: Props) => {
 					: 'w-full px-3 py-2 rounded-md bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-secondary-500'
 			}
 		/>
+	);
+
+	// A real label, so the field shows up in text-only and screen-reader views
+	const label = (
+		<label htmlFor={inputId} className='sr-only'>
+			Email address
+		</label>
 	);
 
 	const button = (
@@ -112,6 +119,7 @@ const NewsletterSignup = ({ variant }: Props) => {
 						? 'Subscribe to our newsletter and receive a free ebook of your choice.'
 						: 'Subscribe to our newsletter for research, new publications and news.'}
 				</p>
+				{label}
 				<div className='flex flex-col sm:flex-row gap-2'>
 					{input}
 					{button}
@@ -128,6 +136,7 @@ const NewsletterSignup = ({ variant }: Props) => {
 				Research, new publications and news.
 				{offer && ' Subscribe and receive a free ebook of your choice.'}
 			</p>
+			{label}
 			<div className='space-y-2'>
 				{input}
 				{button}

@@ -139,7 +139,7 @@ const founderPerson = (): JsonLd => ({
 	name: 'Raphael Smith',
 	jobTitle: 'Founder and Director',
 	description:
-		'Founder and director of the Jing Wu Foundation and a 5th generation lineage holder of Song-style Xingyiquan.',
+		'Founder and director of the Jing Wu Foundation and a fifth-generation inheritor of Song-style Xingyiquan.',
 	worksFor: { '@id': ORG_ID },
 	knowsAbout: ['Song-style Xingyiquan', 'Taijiquan', 'Neigong', 'Chinese internal martial arts'],
 	url: `${SITE_URL}/about`,

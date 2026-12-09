@@ -8,6 +8,7 @@ import {
 	Users,
 	Brain,
 	ArrowRight,
+	Info,
 } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import PublicNavigation from '../components/layout/PublicNavigation';
@@ -241,9 +242,9 @@ const LandingPage = () => {
 							transition={{ duration: 0.8, delay: 0.3 }}
 							className='mb-8 text-center max-w-3xl mx-auto'
 						>
-							<h2 className='text-2xl font-bold text-white mb-3'>
+							<p className='text-2xl font-bold text-white mb-3'>
 								Study with Us
-							</h2>
+							</p>
 						</motion.div>
 
 						<div className='flex justify-center gap-4 mb-8'>
@@ -307,20 +308,15 @@ const LandingPage = () => {
 						className='prose prose-lg prose-invert mx-auto mb-16'
 					>
 						<p className='text-white/80 text-center'>
-							What are Chinese Internal Arts? These are traditional practices
-							that focus on developing internal power through mind-body
-							integration. Unlike external martial arts that emphasize physical
-							strength and technique, internal arts cultivate qi (vital energy)
-							and develop extraordinary abilities through dedicated practice.
-							These time-honored methods include Xingyiquan, Taijiquan, and
-							Baguazhang, each offering unique approaches to discovering human
-							potential. Through careful study and authentic training,
-							practitioners learn to harmonize mind and body, accessing natural
-							abilities that may seem extraordinary but represent our true
-							capabilities. Whether you're seeking health benefits, martial
-							skills, or personal development, these profound arts offer
-							transformative experiences that have quietly changed lives for
-							generations.
+							Chinese internal martial arts are traditional fighting arts that
+							train the whole body to move as one, guided by intention, rather
+							than relying on muscular strength alone. They include Xingyiquan,
+							Taijiquan and Baguazhang, each with its own methods, forms and
+							theory. Our work is to practise them as they were handed down,
+							study their history and classical texts, and examine their methods
+							through careful research. Students come to us for the martial
+							skill, the discipline of regular practice and the cultural
+							tradition behind it.
 						</p>
 					</motion.div>
 
@@ -343,12 +339,14 @@ const LandingPage = () => {
 								{
 									name: 'Song Style Xingyiquan',
 									title: 'The Art of Form and Intent',
+									description:
+										'Form and Intention Boxing is an internal fighting strategy that looks for the straight line of force an opponent presents, breaks that line, and continuously issues force through the opponent until his root is severed, his force conquered, and his spirit broken.',
 									backgroundImage: xingyi,
 									credentials: [
 										'Based on the movements of twelve animals',
-										'Emphasizes explosive power and direct linear techniques',
-										'Develops internal strength through five elements theory',
-										'Cultivates mind-body unity through form and intention',
+										'Emphasizes short, direct, linear techniques',
+										'Built on five fundamental fists linked to the five elements',
+										'Trains the coordination of form (xing) and intent (yi)',
 									],
 								},
 								{
@@ -356,9 +354,9 @@ const LandingPage = () => {
 									title: 'The Art of Poles',
 									backgroundImage: taijiquan,
 									credentials: [
-										'Ancient art emphasizing the interplay of softness and hardness',
-										'Combines martial application with health cultivation',
-										'Develops internal energy through yin/yang theory',
+										'A traditional art built on the interplay of softness and hardness',
+										'Teaches every movement through its martial application',
+										'Organized around yin and yang as complementary opposites',
 										'Cultivates one\'s natural ability to be "according to" the nature of things',
 									],
 								},
@@ -403,7 +401,7 @@ const LandingPage = () => {
 												{/* Tap indicator for all devices */}
 												<div className='absolute top-4 right-4'>
 													<div className='w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm'>
-														<span className='text-white text-xs'>ⓘ</span>
+														<Info aria-hidden='true' className='w-4 h-4 text-white' />
 													</div>
 												</div>
 											</motion.div>
@@ -411,11 +409,12 @@ const LandingPage = () => {
 
 										{/* Card State - On Click */}
 										<motion.div
-											className={`absolute inset-0 rounded-lg p-6 ${
+											// In the flow while open, so the card grows to fit its text
+											className={`rounded-lg p-6 ${
 												isExpanded
-													? 'opacity-100'
-													: 'opacity-0 pointer-events-none'
-											} ${isExpanded ? 'h-auto min-h-96' : ''}`}
+													? 'relative min-h-96 opacity-100'
+													: 'absolute inset-0 opacity-0 pointer-events-none'
+											}`}
 											style={{
 												backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.85), rgba(0,0,0,0.95)), url(${person.backgroundImage})`,
 												backgroundSize: 'cover',
@@ -464,12 +463,18 @@ const LandingPage = () => {
 														<span className='text-white text-lg'>×</span>
 													</button>
 												)}
-												<h4 className='text-xl font-bold text-white mb-2'>
+												{/* Not a heading: the circle above already gives this art its heading */}
+												<p aria-hidden='true' className='text-xl font-bold text-white mb-2'>
 													{person.name}
-												</h4>
+												</p>
 												<p className='text-secondary-500 mb-4'>
 													{person.title}
 												</p>
+												{'description' in person && (
+													<p className='text-white/90 text-sm leading-relaxed mb-4'>
+														{person.description}
+													</p>
+												)}
 												<ul className='text-white/80 space-y-2 pb-4'>
 													{person.credentials.map((credential, credIndex) => (
 														<li
@@ -509,7 +514,7 @@ const LandingPage = () => {
 						whileTap={{ scale: 0.95 }}
 					>
 						<Link
-							to="/lineage"
+							to="/classes"
 							className="inline-block bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-all duration-300 text-lg font-semibold"
 							onClick={() => trackEvent('study_with_us_click', { location: 'about_section' })}
 						>
@@ -610,12 +615,20 @@ const LandingPage = () => {
 								experienced practitioner.
 							</p>
 							<motion.p
-								className='text-2xl font-chinese text-secondary-400'
+								className='border-l-2 border-secondary-500 pl-4'
 								initial={{ opacity: 0, scale: 0.8 }}
 								whileInView={{ opacity: 1, scale: 1 }}
 								transition={{ delay: 0.5, duration: 0.8 }}
 							>
-								劲功之道- The Path of Internal Power Training
+								<span lang='zh' className='block font-chinese text-secondary-400'>
+									劲功之道
+								</span>
+								<span className='block text-sm text-white/60 mt-1'>
+									<span lang='zh-Latn-pinyin' className='italic'>
+										jìn gōng zhī dào
+									</span>
+									{' '}— The Path of Internal Power Training
+								</span>
 							</motion.p>
 						</motion.div>
 
@@ -657,7 +670,7 @@ const LandingPage = () => {
 										className='bg-white/10 backdrop-blur-sm text-white px-8 py-4 rounded-lg hover:bg-white/20 transition-colors inline-flex items-center justify-center gap-2 text-lg w-60'
 										onClick={() => trackEvent('book_session_click', { location: 'vision_section' })}
 									>
-										Book Session
+										Workshops & Lessons
 									</Link>
 								</motion.div>
 							</div>

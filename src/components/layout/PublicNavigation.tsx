@@ -1,8 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+
+const NAV_LINKS = [
+	{ to: '/', label: 'Home' },
+	{ to: '/about', label: 'About' },
+	{ to: '/lineage', label: 'Lineage' },
+	{ to: '/classes', label: 'Courses' },
+	{ to: '/publications', label: 'Publications' },
+	{ to: '/articles', label: 'Articles' },
+	{ to: '/app', label: 'E-Learning' },
+];
 
 const PublicNavigation = () => {
 	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -68,6 +78,7 @@ const PublicNavigation = () => {
 
 	return (
 		<motion.nav
+			aria-label='Main'
 			className='bg-black/20 backdrop-blur-sm z-50'
 			initial={{ opacity: 0, y: -50 }}
 			animate={{
@@ -95,7 +106,7 @@ const PublicNavigation = () => {
 						>
 							<motion.img
 								src={logo}
-								alt='Jing Wu Foundation Logo'
+								alt=''
 								className='h-10 w-10 object-contain'
 								style={{ filter: 'none', boxShadow: 'none' }}
 								whileHover={{ rotate: 360 }}
@@ -111,171 +122,70 @@ const PublicNavigation = () => {
 
 					{/* Desktop Navigation */}
 					<div className='hidden md:flex items-center gap-6'>
-						<Link
-							to='/'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							Home
-						</Link>
-						<Link
-							to='/about'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							About
-						</Link>
-						<Link
-							to='/lineage'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							Lineage
-						</Link>
-						<Link
-							to='/classes'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							Courses
-						</Link>
-						<Link
-							to='/publications'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							Publications
-						</Link>
-						<Link
-							to='/articles'
-							className='text-white/80 hover:text-white transition-colors'
-						>
-							Articles
-						</Link>
-						<motion.div
-							whileHover={{ scale: 1.05 }}
-							whileTap={{ scale: 0.95 }}
-						>
+						{NAV_LINKS.map(({ to, label }) => (
 							<Link
-								to='/app'
+								key={to}
+								to={to}
 								className='text-white/80 hover:text-white transition-colors'
 							>
-								E-Learning
+								{label}
 							</Link>
-						</motion.div>
+						))}
 					</div>
 
 					{/* Mobile Menu Button */}
 					<div className='md:hidden'>
 						<motion.button
+							type='button'
 							onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+							aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+							aria-expanded={isMobileMenuOpen}
+							aria-controls='mobile-menu'
 							className='text-white/80 hover:text-white transition-colors p-2'
 							whileTap={{ scale: 0.95 }}
 						>
 							{isMobileMenuOpen ? (
-								<X className='w-6 h-6' />
+								<X aria-hidden='true' className='w-6 h-6' />
 							) : (
-								<Menu className='w-6 h-6' />
+								<Menu aria-hidden='true' className='w-6 h-6' />
 							)}
 						</motion.button>
 					</div>
 				</div>
 			</div>
 
-			{/* Mobile Navigation Menu */}
-			<motion.div
-				className={`md:hidden overflow-hidden ${
-					isMobileMenuOpen ? 'max-h-96' : 'max-h-0'
-				}`}
-				initial={false}
-				animate={{
-					height: isMobileMenuOpen ? 'auto' : 0,
-					opacity: isMobileMenuOpen ? 1 : 0,
-				}}
-				transition={{ duration: 0.3, ease: 'easeInOut' }}
-			>
-				<div className='pt-2 pb-3 space-y-1 bg-black/40 backdrop-blur-sm border-t border-white/10'>
+			{/* Mobile Navigation Menu: only in the page while open, so the links
+			    appear once to screen readers and crawlers */}
+			<AnimatePresence initial={false}>
+				{isMobileMenuOpen && (
 					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
+						id='mobile-menu'
+						className='md:hidden overflow-hidden'
+						initial={{ height: 0, opacity: 0 }}
+						animate={{ height: 'auto', opacity: 1 }}
+						exit={{ height: 0, opacity: 0 }}
+						transition={{ duration: 0.3, ease: 'easeInOut' }}
 					>
-						<Link
-							to='/'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							Home
-						</Link>
+						<div className='pt-2 pb-3 space-y-1 bg-black/40 backdrop-blur-sm border-t border-white/10'>
+							{NAV_LINKS.map(({ to, label }) => (
+								<motion.div
+									key={to}
+									whileHover={{ x: 10 }}
+									transition={{ duration: 0.2 }}
+								>
+									<Link
+										to={to}
+										className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
+										onClick={() => setIsMobileMenuOpen(false)}
+									>
+										{label}
+									</Link>
+								</motion.div>
+							))}
+						</div>
 					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/about'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							About
-						</Link>
-					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/lineage'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							Lineage
-						</Link>
-					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/classes'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							Courses
-						</Link>
-					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/publications'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							Publications
-						</Link>
-					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/articles'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							Articles
-						</Link>
-					</motion.div>
-					<motion.div
-						whileHover={{ x: 10 }}
-						transition={{ duration: 0.2 }}
-					>
-						<Link
-							to='/app'
-							className='block px-3 py-2 text-white/80 hover:text-white transition-colors text-center'
-							onClick={() => setIsMobileMenuOpen(false)}
-						>
-							E-Learning
-						</Link>
-					</motion.div>
-				</div>
-			</motion.div>
+				)}
+			</AnimatePresence>
 		</motion.nav>
 	);
 };

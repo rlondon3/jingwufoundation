@@ -52,7 +52,7 @@ const PublicFooter = () => {
 							>
 								<img
 									src={logo}
-									alt="Jing Wu Foundation Logo"
+									alt=''
 									className='w-12 h-12'
 								/>
 							</motion.div>
@@ -82,7 +82,7 @@ const PublicFooter = () => {
 									to='/workshops'
 									className='text-white/60 hover:text-white transition-colors'
 								>
-									Book Session
+									Workshops & Lessons
 								</Link>
 							</li>
 							<li>

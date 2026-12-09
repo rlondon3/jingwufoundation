@@ -29,10 +29,8 @@ export const metaTags = (seo: SeoData): MetaTag[] => {
 	if (seo.imageAlt) tags.push({ key: 'property', name: 'og:image:alt', content: seo.imageAlt });
 	if (seo.canonical) tags.push({ key: 'property', name: 'og:url', content: seo.canonical });
 	tags.push(
-		{ key: 'name', name: 'twitter:card', content: 'summary_large_image' },
-		{ key: 'name', name: 'twitter:title', content: seo.title },
-		{ key: 'name', name: 'twitter:description', content: seo.description },
-		{ key: 'name', name: 'twitter:image', content: seo.image }
+		// X reads title, description and image from og:* when twitter:* is absent
+		{ key: 'name', name: 'twitter:card', content: 'summary_large_image' }
 	);
 	if (seo.imageAlt) tags.push({ key: 'name', name: 'twitter:image:alt', content: seo.imageAlt });
 	return tags.concat(seo.extraMeta ?? []);

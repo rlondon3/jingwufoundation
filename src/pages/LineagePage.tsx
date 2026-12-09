@@ -450,7 +450,7 @@ const LineagePage = () => {
 								title: 'Song Style Xingyiquan',
 								subtitle: 'The Art of Form and Intent',
 								description:
-									'Raphael Smith is a 5th generation lineage holder of Song Style Xingyiquan, a refined and complete system of internal martial arts.',
+									'Raphael Smith is a fifth-generation inheritor of Song-style Xingyiquan, a refined and complete system of internal martial arts.',
 								icon: <Trophy className='w-8 h-8 text-secondary-500' />,
 								features: [
 									'Animal Forms',
@@ -541,7 +541,7 @@ const LineagePage = () => {
 													Li Yujie - 李雨洁
 												</p>
 												<p className='text-xs text-gray-600'>
-													(1973 - ) 4th Generation Lineage Holder
+													(1973 – ) Fourth-Generation Inheritor
 												</p>
 												<p className='text-xs text-secondary-600 mt-1 group-hover:underline'>
 													Read biography

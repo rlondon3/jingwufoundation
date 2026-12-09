@@ -8,12 +8,12 @@ import {
 	Play,
 	ChevronDown,
 	ChevronUp,
-	X,
+	HelpCircle,
+	Layers,
+	Ruler,
 } from 'lucide-react';
 const lineage =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240645/lineage_mkdizr.jpg';
-const logo =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const raphael =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
 const lily =
@@ -25,11 +25,124 @@ const kungfu2010 =
 import podcastsData from '../data/podcasts.json';
 import Seo from '../components/seo/Seo';
 
+/** Key credentials, shown on Raphael's card */
+const RAPHAEL_CREDENTIALS = [
+	'5th Duan, Chinese Wushu Association (中国武术协会), 2012',
+	'Fifth-generation inheritor of Song-style Xingyiquan (宋氏形意拳)',
+	'Third disciple (老三) of Master Li Yujie (李雨洁), accepted 2011',
+	"Granted permission to open his own door and accept disciples (开门收徒), 2019: the only one of Master Li's disciples to extend the lineage to the sixth generation",
+	'Gold medals in Xingyiquan empty hand and weapons, Beijing International Wushu Cup, 2012',
+	'Chen-style Taijiquan Practical Method under Jeong Won-il (정원일), 2014–2018',
+];
+
+interface RecordEntry {
+	year?: string;
+	text: string;
+}
+
+/** Full record, shown with Raphael's full biography */
+const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
+	{
+		heading: 'Competition record',
+		entries: [
+			{ year: '2018', text: 'Beijing City Shuaijiao Championship: 4th place' },
+			{ year: '2014', text: 'NAGA (Brazilian Jiu-Jitsu): Gold' },
+			{ year: '2012', text: 'Beijing International Wushu Cup: Gold, Xingyiquan empty hand; Gold, Xingyiquan weapons' },
+			{ year: '2011', text: 'Hong Kong International Wushu Championship: Silver, Xingyiquan empty hand' },
+			{ year: '2010', text: 'Cangzhou International Wushu Championship (Team USA): Silver, Chen-style Taijiquan' },
+			{ year: '2010', text: 'Beijing All-City Xingyiquan Cup (team qualifier): 4th, empty hand; 5th, weapons' },
+			{ year: '2009', text: 'Shenyang Provincial Wushu Championship: Gold, Chen-style 56 form; Gold, Combined 42 form' },
+			{ year: '2009', text: 'Dalian City Wushu Festival: Gold, Chen-style 56 form; Gold, Chen-style Da Dao' },
+			{ year: '2007', text: 'Dalian City Wushu Festival: Gold, Combined 42 Taijiquan; Gold, Combined 42 Taiji Jian' },
+			{ year: '2006', text: 'Dalian City Wushu Festival: Gold, Mizong Quan; Gold, Mizong Quan weapons' },
+		],
+	},
+	{
+		heading: 'Rank and honors',
+		entries: [
+			{ year: '2013', text: "Invited to give a master's demonstration at the founding of the Tianjin Xingyiquan Research Association" },
+			{ year: '2012', text: '5th Duan, awarded by the Chinese Wushu Association (中国武术协会)' },
+			{ year: '2010', text: 'Honorary member, Malaysian Wushu Association' },
+		],
+	},
+	{
+		heading: 'Media and publications',
+		entries: [
+			{ year: '2010', text: "Focus Dalian magazine: featured as the city's wushu champion" },
+			{ year: '2010', text: 'CCTV (Dalian): feature on his life and teaching wushu in China' },
+			{ year: '2010', text: 'Global Wushu magazine (Beijing): feature' },
+			{ year: '2007', text: 'Dalian newspaper: feature on his life and wushu training in Dalian' },
+			{ year: '2006', text: 'Dalian newspaper: presenting an award to city officials on Taiji Day' },
+			{ text: 'Published writer for Kung Fu Tai Chi magazine' },
+			{ text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
+		],
+	},
+];
+
+const FullRecord = () => (
+	<div className='mt-6 space-y-5'>
+		{RAPHAEL_RECORD.map(({ heading, entries }) => (
+			<section key={heading}>
+				<h5 className='font-semibold text-gray-900 text-sm mb-2'>{heading}</h5>
+				<ul className='space-y-1 text-sm text-gray-700 leading-relaxed'>
+					{entries.map(({ year, text }) => (
+						<li key={text} className='flex gap-3'>
+							<span className='w-10 shrink-0 text-gray-500 tabular-nums'>{year ?? ''}</span>
+							<span>{text}</span>
+						</li>
+					))}
+				</ul>
+			</section>
+		))}
+	</div>
+);
+
+interface Leader {
+	name: string;
+	chineseName?: string;
+	fullDescription: string;
+}
+
+/** Full biography, in the page (not a pop-up) so it has a place to go and
+ * works without JavaScript. */
+const Biography = ({
+	leader,
+	id,
+	children,
+}: {
+	leader: Leader;
+	id: string;
+	children?: React.ReactNode;
+}) => (
+	<details id={id} className='group'>
+		<summary className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden'>
+			<span className='group-open:hidden'>Read full biography{children ? ' and record' : ''}</span>
+			<span className='hidden group-open:inline'>Hide biography</span>
+			<ChevronDown aria-hidden='true' className='w-4 h-4 group-open:rotate-180 transition-transform' />
+		</summary>
+		<div className='mt-4'>
+			{leader.chineseName && (
+				<p lang='zh' className='text-gray-600 mb-3'>
+					{leader.chineseName}
+				</p>
+			)}
+			{leader.fullDescription
+				.split('\n')
+				.filter((line) => line.trim())
+				.map((paragraph, index) => (
+					<p key={index} className='mb-3 text-gray-700 text-sm leading-relaxed whitespace-pre-line'>
+						{paragraph}
+					</p>
+				))}
+			{children}
+		</div>
+	</details>
+);
+
 const AboutPage: React.FC = () => {
 	const [expandedPodcasts, setExpandedPodcasts] = useState<Set<number>>(
 		new Set()
 	);
-	const [selectedLeader, setSelectedLeader] = useState<string | null>(null);
 
 	const leadershipData = {
 		raphael: {
@@ -51,7 +164,7 @@ From 2011 to 2015, Raphael expanded his training into the world of combat sports
 
 In 2014, Raphael relocated to Jeju Island, South Korea, where he recommitted himself to internal practice. He frequently traveled to Seoul and trained directly under Jeong Won-il (정원일 / 郑远一) in the Chen Style Taijiquan Practical Method (实用拳法) for over four years, setting aside combat sports to pursue deeper internal development.
 
-From 2018 to 2021, he returned to China to continue his studies with his Song-style teacher, diving deep into Song-style Xingyiquan's internal system—Pan Gen (盘根)—and weapon training in the Big Spear (大枪) and Deerhorn Sabers (麟角刀). During this time, he began visiting prominent masters of Xingyiquan (形意拳) and Taijiquan (太极拳) with the goal of understanding the oral traditions and handed-down curricula as they related to lineages that preserved practical neigong (内功)—internal skill systems focused on developing internal energy (气, qi) that conquers external force and strengthens the body’s ability to withstand and neutralize incoming energy.
+From 2018 to 2021, he returned to China to continue his studies with his Song-style teacher, diving deep into Song-style Xingyiquan's internal system—Pan Gen (盘根)—and weapon training in the Big Spear (大枪) and Deerhorn Sabers (麟角刀). During this time, he began visiting prominent masters of Xingyiquan (形意拳) and Taijiquan (太极拳) with the goal of understanding the oral traditions and handed-down curricula as they related to lineages that preserved practical neigong (内功)—the internal training methods that teach the body to stay connected under pressure and to receive and redirect an opponent's force.
 
 In the years that followed, Raphael formally accepted his first disciples in Beijing; extending the Song-style Xingyiquan lineage under Li Yujie into the 6th generation.
 
@@ -199,10 +312,6 @@ Classes are available both in-person in Shasta County and Sacramento, California
 		return text.length > maxLength;
 	};
 
-	const getTruncatedPodcastText = (text: string, maxLength: number = 120) => {
-		if (text.length <= maxLength) return text;
-		return text.substr(0, maxLength).trim() + '...';
-	};
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
@@ -310,11 +419,7 @@ Classes are available both in-person in Shasta County and Sacramento, California
 										</h3>
 										<div className='space-y-4'>
 											<div className='flex items-start gap-3'>
-												<img
-													src={logo}
-													alt='Questioning'
-													className='w-8 h-8 object-contain mt-1'
-												/>
+												<HelpCircle aria-hidden='true' className='w-8 h-8 shrink-0 text-secondary-500 mt-1' />
 												<div>
 													<h4 className='font-medium text-gray-900'>
 														Questioning
@@ -326,11 +431,7 @@ Classes are available both in-person in Shasta County and Sacramento, California
 												</div>
 											</div>
 											<div className='flex items-start gap-3'>
-												<img
-													src={logo}
-													alt='Scaffolding'
-													className='w-8 h-8 object-contain mt-1'
-												/>
+												<Layers aria-hidden='true' className='w-8 h-8 shrink-0 text-secondary-500 mt-1' />
 												<div>
 													<h4 className='font-medium text-gray-900'>
 														Scaffolding
@@ -342,11 +443,7 @@ Classes are available both in-person in Shasta County and Sacramento, California
 												</div>
 											</div>
 											<div className='flex items-start gap-3'>
-												<img
-													src={logo}
-													alt='Standardizing'
-													className='w-8 h-8 object-contain mt-1'
-												/>
+												<Ruler aria-hidden='true' className='w-8 h-8 shrink-0 text-secondary-500 mt-1' />
 												<div>
 													<h4 className='font-medium text-gray-900'>
 														Standardizing
@@ -400,13 +497,23 @@ Classes are available both in-person in Shasta County and Sacramento, California
 												<p className='text-gray-700 text-sm leading-relaxed mb-4'>
 													{leadershipData.raphael.shortDescription}
 												</p>
-												<button
-													onClick={() => setSelectedLeader('raphael')}
-													className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm'
-												>
-													Learn More
-													<ChevronDown className='w-4 h-4' />
-												</button>
+												<h5 className='font-semibold text-gray-900 text-sm mb-2'>
+													Credentials
+												</h5>
+												<ul className='text-gray-700 text-sm leading-relaxed space-y-1 mb-4 list-disc pl-5'>
+													{RAPHAEL_CREDENTIALS.map((item) => (
+														<li key={item}>{item}</li>
+													))}
+													<li>
+														Lineage and teaching permission documented on{' '}
+														<Link to='/lineage/li-yujie' className='text-secondary-600 hover:underline'>
+															Master Li Yujie's page
+														</Link>
+													</li>
+												</ul>
+												<Biography leader={leadershipData.raphael} id='bio-raphael'>
+													<FullRecord />
+												</Biography>
 											</div>
 										</motion.div>
 
@@ -437,13 +544,7 @@ Classes are available both in-person in Shasta County and Sacramento, California
 												<p className='text-gray-700 text-sm leading-relaxed mb-4'>
 													{leadershipData.chang.shortDescription}
 												</p>
-												<button
-													onClick={() => setSelectedLeader('chang')}
-													className='inline-flex items-center gap-2 text-primary-600 hover:text-primary-700 font-medium transition-colors text-sm'
-												>
-													Learn More
-													<ChevronDown className='w-4 h-4' />
-												</button>
+												<Biography leader={leadershipData.chang} id='bio-chang' />
 											</div>
 										</motion.div>
 									</div>
@@ -511,16 +612,22 @@ Classes are available both in-person in Shasta County and Sacramento, California
 													</div>
 
 													<div className='flex-1 mb-4'>
-														<p className='text-gray-600 text-sm leading-relaxed'>
-															{expandedPodcasts.has(index)
-																? podcast.description
-																: shouldTruncatePodcast(podcast.description)
-																? getTruncatedPodcastText(podcast.description)
-																: podcast.description}
+														{/* Whole text is always in the page; long ones are cut short
+														    on screen only, so nothing reads as stopping mid-sentence */}
+														<p
+															id={`podcast-${index}`}
+															className={`text-gray-600 text-sm leading-relaxed ${
+																expandedPodcasts.has(index) ? '' : 'line-clamp-3'
+															}`}
+														>
+															{podcast.description}
 														</p>
 
 														{shouldTruncatePodcast(podcast.description) && (
 															<button
+																type='button'
+																aria-expanded={expandedPodcasts.has(index)}
+																aria-controls={`podcast-${index}`}
 																onClick={() => togglePodcastExpanded(index)}
 																className='flex items-center gap-1 text-secondary-600 hover:text-secondary-800 text-sm font-medium transition-colors mt-2'
 															>
@@ -800,83 +907,6 @@ Classes are available both in-person in Shasta County and Sacramento, California
 				</div>
 			</div>
 
-			{/* Leadership Modal */}
-			{selectedLeader && (
-				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
-					<motion.div
-						initial={{ opacity: 0, scale: 0.8 }}
-						animate={{ opacity: 1, scale: 1 }}
-						exit={{ opacity: 0, scale: 0.8 }}
-						className='bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto relative'
-					>
-						<button
-							onClick={() => setSelectedLeader(null)}
-							className='absolute top-4 right-4 z-10 p-2 bg-black/10 hover:bg-black/20 rounded-full transition-colors'
-						>
-							<X className='w-5 h-5' />
-						</button>
-
-						<div className='p-6'>
-							{/* Large Avatar */}
-							<div className='text-center mb-6'>
-								<img
-									src={
-										leadershipData[
-											selectedLeader as keyof typeof leadershipData
-										].image
-									}
-									alt={
-										leadershipData[
-											selectedLeader as keyof typeof leadershipData
-										].name
-									}
-									className='w-48 h-48 rounded-full object-cover mx-auto mb-4 border-4 border-gray-200'
-								/>
-								<h2 className='text-2xl font-bold text-gray-900 mb-1'>
-									{
-										leadershipData[
-											selectedLeader as keyof typeof leadershipData
-										].name
-									}
-								</h2>
-								{leadershipData[selectedLeader as keyof typeof leadershipData]
-									.chineseName && (
-									<p className='text-lg text-gray-600 font-chinese mb-1'>
-										{
-											leadershipData[
-												selectedLeader as keyof typeof leadershipData
-											].chineseName
-										}
-									</p>
-								)}
-								<p className='text-secondary-600 font-medium'>
-									{
-										leadershipData[
-											selectedLeader as keyof typeof leadershipData
-										].title
-									}
-								</p>
-							</div>
-
-							{/* Full Description */}
-							<div className='prose prose-gray max-w-none'>
-								{leadershipData[
-									selectedLeader as keyof typeof leadershipData
-								].fullDescription
-									.split('\n')
-									.map((paragraph, index) => (
-										<p
-											key={index}
-											className='mb-4 text-gray-700 leading-relaxed'
-										>
-											{paragraph}
-										</p>
-									))}
-							</div>
-						</div>
-					</motion.div>
-				</div>
-			)}
 		</div>
 	);
 };
