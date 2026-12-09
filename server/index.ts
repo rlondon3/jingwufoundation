@@ -186,7 +186,14 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	const blog = /^\/articles\/([^/]+)$/.exec(path);
 	if (blog) {
 		const post = await apiGet<BlogPostApi>(`/blog/post/${encodeURIComponent(blog[1])}`);
-		if (!post || (post.status && post.status !== 'published')) return { status: 404, seo: notFoundSeo() };
+		if (!post || (post.status && post.status !== 'published')) {
+			// An old address (title changed, slug fixed) moves to the current one
+			const moved = post ? null : await apiGet<{ slug: string }>(`/blog/redirect/${encodeURIComponent(blog[1])}`);
+			if (moved?.slug && moved.slug !== blog[1]) {
+				return { status: 301, seo: notFoundSeo(), redirect: `/articles/${encodeURIComponent(moved.slug)}` };
+			}
+			return { status: 404, seo: notFoundSeo() };
+		}
 		return { status: 200, seo: blogPostSeo(post), body: inShell(articleBody(post)) };
 	}
 

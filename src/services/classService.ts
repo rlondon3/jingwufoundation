@@ -1,3 +1,4 @@
+import type { BillingPeriod } from '../utils/classes';
 import api from './api';
 
 export interface ClassSession {
@@ -22,6 +23,8 @@ export interface Class {
   class_duration: number; // minutes (15-300)
   max_capacity: number; // 1-100
   price: number;
+  /** What the price pays for; 'month' when not set */
+  billing_period?: BillingPeriod;
   age_restrictions?: string;
   requires_membership: boolean;
   waitlist_enabled: boolean;
@@ -49,6 +52,7 @@ export interface CreateClassData {
   class_duration: number;
   max_capacity: number;
   price: number;
+  billing_period?: BillingPeriod;
   age_restrictions?: string;
   requires_membership?: boolean;
   waitlist_enabled?: boolean;

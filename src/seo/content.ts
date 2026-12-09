@@ -15,6 +15,7 @@ export const stripDocumentHead = (html: string): string =>
 export const htmlToText = (html: string): string =>
 	html
 		.replace(/<(head|style|script|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+		.replace(/<!--[\s\S]*?-->/g, ' ')
 		.replace(/<[^>]+>/g, ' ')
 		.replace(/&nbsp;/g, ' ')
 		.replace(/&amp;/g, '&')

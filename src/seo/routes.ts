@@ -99,9 +99,9 @@ const page = (
 
 const HOME_TITLE = 'Jing Wu Foundation | Chinese Internal Martial Arts Education & Research';
 
-const CLASSES_TITLE = 'Internal Martial Arts Classes in Shasta Lake, CA & Online | Jing Wu Foundation';
+const CLASSES_TITLE = 'Internal Martial Arts Classes in Shasta Lake & Sacramento, CA and Online | Jing Wu Foundation';
 const CLASSES_DESCRIPTION =
-	'Authentic internal martial arts classes in Shasta Lake, CA and online courses. Jing Wu Foundation teaches traditional Xingyiquan, Taijiquan, Qigong, and Chinese wrestling. Call first: (916) 707-4373.';
+	'Song-style Xingyiquan and Chen-style Taijiquan Practical Method classes in Shasta Lake and Sacramento, CA, plus online courses. Call first: (916) 707-4373.';
 
 const ABOUT_TITLE = 'About the Jing Wu Foundation (京武派) | Mission & Leadership';
 const ABOUT_DESCRIPTION =
@@ -124,7 +124,7 @@ const WORKSHOPS_DESCRIPTION =
 
 const SHOP_TITLE = 'Publications & Training Manuals | Jing Wu Foundation';
 const SHOP_DESCRIPTION =
-	'Original educational and research publications from the Jing Wu Foundation, including The Jing Wu Method, The Jīng Wǔ Internal Canon and The Neigong Manual.';
+	'Books by Raphael Smith: The Jing Wu Method, The Jīng Wǔ Internal Canon (Vol. 1), The Classic of Dissolving Force (Vol. 2) and The Neigong Manual.';
 
 const BLOG_TITLE = 'Research & Articles on Chinese Internal Martial Arts | Jing Wu Foundation';
 const BLOG_DESCRIPTION =
@@ -241,7 +241,7 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 		title: CLASSES_TITLE,
 		description: CLASSES_DESCRIPTION,
 		keywords:
-			'internal martial arts classes, xingyiquan, taijiquan, qigong, chinese wrestling, Shasta Lake CA, Redding CA, virtual martial arts training',
+			'internal martial arts classes, xingyiquan, taijiquan, chen style practical method, Shasta Lake CA, Sacramento CA, online martial arts courses',
 		extraMeta: [
 			{ key: 'name', name: 'geo.region', content: 'US-CA' },
 			{ key: 'name', name: 'geo.placename', content: 'Shasta Lake, California' },

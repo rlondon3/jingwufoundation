@@ -31,8 +31,7 @@ const RAPHAEL_CREDENTIALS = [
 	'Fifth-generation inheritor of Song-style Xingyiquan (宋氏形意拳)',
 	'Third disciple (老三) of Master Li Yujie (李雨洁), accepted 2011',
 	"Granted permission to open his own door and accept disciples (开门收徒), 2019: the only one of Master Li's disciples to extend the lineage to the sixth generation",
-	'Gold medals in Xingyiquan empty hand and weapons, Beijing International Wushu Cup, 2012',
-	'Chen-style Taijiquan Practical Method under Jeong Won-il (정원일), 2014–2018',
+	'Multiple international, provincial and city wushu championship medals (full record in his biography)',
 ];
 
 interface RecordEntry {
@@ -68,13 +67,13 @@ const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 	{
 		heading: 'Media and publications',
 		entries: [
+			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
+			{ year: '2007–2012', text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
 			{ year: '2010', text: "Focus Dalian magazine: featured as the city's wushu champion" },
 			{ year: '2010', text: 'CCTV (Dalian): feature on his life and teaching wushu in China' },
 			{ year: '2010', text: 'Global Wushu magazine (Beijing): feature' },
 			{ year: '2007', text: 'Dalian newspaper: feature on his life and wushu training in Dalian' },
 			{ year: '2006', text: 'Dalian newspaper: presenting an award to city officials on Taiji Day' },
-			{ text: 'Published writer for Kung Fu Tai Chi magazine' },
-			{ text: 'Model for Feiyue martial arts shoes and Tiger Claw martial arts apparel' },
 		],
 	},
 ];
@@ -87,7 +86,7 @@ const FullRecord = () => (
 				<ul className='space-y-1 text-sm text-gray-700 leading-relaxed'>
 					{entries.map(({ year, text }) => (
 						<li key={text} className='flex gap-3'>
-							<span className='w-10 shrink-0 text-gray-500 tabular-nums'>{year ?? ''}</span>
+							<span className='w-20 shrink-0 text-gray-500 tabular-nums'>{year ?? ''}</span>
 							<span>{text}</span>
 						</li>
 					))}
@@ -504,12 +503,6 @@ Classes are available both in-person in Shasta County and Sacramento, California
 													{RAPHAEL_CREDENTIALS.map((item) => (
 														<li key={item}>{item}</li>
 													))}
-													<li>
-														Lineage and teaching permission documented on{' '}
-														<Link to='/lineage/li-yujie' className='text-secondary-600 hover:underline'>
-															Master Li Yujie's page
-														</Link>
-													</li>
 												</ul>
 												<Biography leader={leadershipData.raphael} id='bio-raphael'>
 													<FullRecord />

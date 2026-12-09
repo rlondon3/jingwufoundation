@@ -15,6 +15,7 @@ import {
 	Heart,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { BILLING_PERIOD_LABELS, type BillingPeriod } from '../../utils/classes';
 import classService, {
 	Class,
 	CreateClassData,
@@ -66,6 +67,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 		class_duration: 60,
 		max_capacity: 12,
 		price: 0,
+		billing_period: 'month',
 		age_restrictions: 'All ages',
 		requires_membership: false,
 		waitlist_enabled: true,
@@ -126,6 +128,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			class_duration: 60,
 			max_capacity: 12,
 			price: 0,
+			billing_period: 'month',
 			age_restrictions: 'All ages',
 			requires_membership: false,
 			waitlist_enabled: true,
@@ -206,6 +209,7 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			class_duration: classItem.class_duration,
 			max_capacity: classItem.max_capacity,
 			price: classItem.price,
+			billing_period: classItem.billing_period || 'month',
 			age_restrictions: classItem.age_restrictions || 'All ages',
 			requires_membership: classItem.requires_membership,
 			waitlist_enabled: classItem.waitlist_enabled,
@@ -1031,6 +1035,27 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 															className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
 															required
 														/>
+													</div>
+													<div>
+														<label className='block text-sm font-medium text-gray-700 mb-1'>
+															Billed
+														</label>
+														<select
+															value={formData.billing_period || 'month'}
+															onChange={(e) =>
+																setFormData((prev) => ({
+																	...prev,
+																	billing_period: e.target.value as BillingPeriod,
+																}))
+															}
+															className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
+														>
+															{(Object.keys(BILLING_PERIOD_LABELS) as BillingPeriod[]).map((period) => (
+																<option key={period} value={period}>
+																	{BILLING_PERIOD_LABELS[period]}
+																</option>
+															))}
+														</select>
 													</div>
 												</div>
 

@@ -10,6 +10,8 @@ import {
 	User,
 	Tag as TagIcon,
 	ExternalLink,
+	EyeOff,
+	Send,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -101,6 +103,29 @@ const AdminBlogPage = () => {
 	const handleEditPost = (post: BlogPost) => {
 		setEditingPost(post);
 		setShowEditor(true);
+	};
+
+	const [statusChanging, setStatusChanging] = useState<number | null>(null);
+
+	/** Take a post off the site (it stays as a draft) or put it back */
+	const togglePublished = async (post: BlogPost) => {
+		const next = post.status === 'published' ? 'draft' : 'published';
+		try {
+			setStatusChanging(post.id);
+			await blogService.setStatus(post.id, next);
+			showToast(
+				next === 'draft'
+					? `"${post.title}" unpublished. It is saved as a draft.`
+					: `"${post.title}" published.`,
+				'success'
+			);
+			await fetchData();
+		} catch (error) {
+			console.error('Error changing post status:', error);
+			showToast('Could not change the article status. Please try again.', 'error');
+		} finally {
+			setStatusChanging(null);
+		}
 	};
 
 	const handleDeletePost = (post: BlogPost) => {
@@ -466,6 +491,27 @@ const AdminBlogPage = () => {
 															<Eye className='w-4 h-4' />
 														</Link>
 													)}
+													<button
+														onClick={() => togglePublished(post)}
+														disabled={statusChanging === post.id}
+														className='text-gray-500 hover:text-amber-600 disabled:opacity-40'
+														title={
+															post.status === 'published'
+																? 'Unpublish (keeps it as a draft)'
+																: 'Publish'
+														}
+														aria-label={
+															post.status === 'published'
+																? `Unpublish ${post.title}`
+																: `Publish ${post.title}`
+														}
+													>
+														{post.status === 'published' ? (
+															<EyeOff className='w-4 h-4' />
+														) : (
+															<Send className='w-4 h-4' />
+														)}
+													</button>
 													<button
 														onClick={() => handleEditPost(post)}
 														className='text-gray-500 hover:text-secondary-500'

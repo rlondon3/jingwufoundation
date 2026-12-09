@@ -23,6 +23,9 @@ import Seo from '../components/seo/Seo';
 const bannerImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
+/** Weekdays open for booking (0 = Sunday), as in the Hours box */
+const OPEN_WEEKDAYS = [1, 2, 3, 4, 5];
+
 const WorkshopsPage = () => {
 	const { user } = useAuth();
 	const [currentDate, setCurrentDate] = useState(new Date());
@@ -406,6 +409,7 @@ const WorkshopsPage = () => {
 			const date = new Date(currentYear, currentMonth, day);
 			const isToday = date.toDateString() === today.toDateString();
 			const isPast = date < today;
+			const isOpen = !isPast && OPEN_WEEKDAYS.includes(date.getDay());
 			const { bookings: dayBookings, classes: dayClasses } =
 				getAllEventsForDate(day);
 			const totalEvents = dayBookings.length + dayClasses.length;
@@ -417,8 +421,13 @@ const WorkshopsPage = () => {
 					className={`h-16 border border-gray-200 rounded-lg cursor-pointer relative p-1 transition-all ${
 						isPast
 							? 'bg-gray-100 cursor-not-allowed'
+							: isOpen
+							? 'bg-green-50 border-green-200 hover:bg-primary-50 hover:border-primary-300'
 							: 'bg-white hover:bg-primary-50 hover:border-primary-300'
 					} ${isToday ? 'ring-2 ring-primary-500' : ''}`}
+					aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${
+						isPast ? ', past' : isOpen ? ', open for booking' : ', closed'
+					}`}
 					onClick={() => !isPast && handleDateClick(day)}
 				>
 					<div
@@ -428,6 +437,16 @@ const WorkshopsPage = () => {
 					>
 						{day}
 					</div>
+					{!isPast && totalEvents === 0 && (
+						<div
+							aria-hidden='true'
+							className={`absolute bottom-1 left-1 text-[10px] ${
+								isOpen ? 'text-green-700' : 'text-gray-400'
+							}`}
+						>
+							{isOpen ? 'Open' : 'Closed'}
+						</div>
+					)}
 					{totalEvents > 0 && (
 						<div className='absolute bottom-1 left-1 right-1'>
 							<div className='flex gap-1 flex-wrap'>
@@ -579,6 +598,10 @@ const WorkshopsPage = () => {
 							{/* Legend */}
 							<div className='mt-6 flex flex-wrap gap-4'>
 								<div className='flex items-center gap-2'>
+									<div className='w-3 h-3 rounded bg-green-50 border border-green-200'></div>
+									<span className='text-sm text-gray-600'>Open for booking</span>
+								</div>
+								<div className='flex items-center gap-2'>
 									<div className='w-3 h-3 rounded-full bg-green-500'></div>
 									<span className='text-sm text-gray-600'>
 										Workshop Booking
@@ -593,12 +616,18 @@ const WorkshopsPage = () => {
 								<div className='flex items-center gap-2'>
 									<div className='w-3 h-3 rounded-full bg-red-500'></div>
 									<span className='text-sm text-gray-600'>
-										Live Consultation
+										Live Consultation{' '}
+										<span className='text-gray-400'>
+											(one-on-one video Q&amp;A for E-Learning students)
+										</span>
 									</span>
 								</div>
 								<div className='flex items-center gap-2'>
 									<div className='w-3 h-3 rounded-full bg-primary-500'></div>
-									<span className='text-sm text-gray-600'>Recurring Class</span>
+									<span className='text-sm text-gray-600'>
+										Recurring Class{' '}
+										<span className='text-gray-400'>(our weekly in-person classes)</span>
+									</span>
 								</div>
 							</div>
 						</motion.div>
@@ -618,9 +647,10 @@ const WorkshopsPage = () => {
 
 							<div className='mb-4 p-3 bg-primary-50 rounded-lg'>
 								<p className='text-sm text-primary-800'>
-									<strong>Tip:</strong> Click any date to view existing bookings
-									or create a new one. Use the date picker in the booking form
-									for dates outside the current view.
+									<strong>How to book:</strong> pick a day marked Open, then choose
+									a time. In the booking form you can change the date or book
+									several days in a row. Use the arrows above the calendar to see
+									other months. All times are Pacific Time.
 								</p>
 							</div>
 
@@ -659,6 +689,7 @@ const WorkshopsPage = () => {
 										<div>Monday - Friday: 12PM - 8PM</div>
 										<div>Saturday: Closed</div>
 										<div>Sunday: Closed</div>
+										<div className='text-gray-500'>All times Pacific Time</div>
 									</div>
 								</div>
 							</div>
@@ -849,7 +880,7 @@ const WorkshopsPage = () => {
 									<div>
 										<label className='block text-sm font-medium text-gray-700 mb-2'>
 											<Clock className='w-4 h-4 inline mr-1' />
-											Time Slot
+											Time Slot (Pacific Time)
 										</label>
 										<select
 											value={selectedTimeSlot}

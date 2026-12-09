@@ -19,7 +19,7 @@ import GiftClaim from '../components/newsletter/GiftClaim';
 import { useToast } from '../contexts/ToastContext';
 import Seo from '../components/seo/Seo';
 import { notFoundSeo, shopResourceSeo } from '../seo/routes';
-import { publicationIdFromParam, publicationPath } from '../seo/publications';
+import { publicationCompanion, publicationIdFromParam, publicationPath } from '../seo/publications';
 
 const ShopResourcePage: React.FC = () => {
 	const { id: param } = useParams<{ id: string }>();
@@ -240,6 +240,19 @@ const ShopResourcePage: React.FC = () => {
 									No description available for this resource.
 								</p>
 							</div>
+						)}
+
+						{publicationCompanion(resource.id) && (
+							<p className='text-gray-700'>
+								Companion to the{' '}
+								<Link
+									to={publicationCompanion(resource.id)!.path}
+									className='text-secondary-600 hover:underline font-medium'
+								>
+									{publicationCompanion(resource.id)!.label}
+								</Link>
+								.
+							</p>
 						)}
 
 						{/* Purchase and Share Section */}

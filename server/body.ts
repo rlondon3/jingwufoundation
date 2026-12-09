@@ -5,8 +5,20 @@
  * SSR_STYLE). It mirrors the text of the React pages, not their look.
  */
 import { htmlToText, stripDocumentHead } from '../src/seo/content';
-import { publicationPath, publicationSearchTitle } from '../src/seo/publications';
+import {
+	PUBLICATION_FORMAT,
+	publicationCompanion,
+	publicationPath,
+	publicationSearchTitle,
+} from '../src/seo/publications';
+
+const companionLink = (id: number) => {
+	const c = publicationCompanion(id);
+	return c ? `<p>Companion to the <a href="${esc(c.path)}">${esc(c.label)}</a>.</p>` : '';
+};
 import { coursePath } from '../src/seo/courses';
+import { clip } from '../src/seo/routes';
+import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -113,7 +125,8 @@ ${publicationSearchTitle(r.id) ? `<p>${esc(publicationSearchTitle(r.id))}</p>` :
 ${r.author ? `<p>by ${esc(r.author)}</p>` : ''}
 ${r.thumbnail ? `<img src="${esc(r.thumbnail)}" alt="${esc(r.title)}">` : ''}
 ${paragraphs(r.description)}
-<p><strong>${money(r.price)}</strong>, PDF download, emailed after purchase.</p>
+${companionLink(r.id)}
+<p><strong>${money(r.price)}</strong>, ${PUBLICATION_FORMAT} download, emailed after purchase.</p>
 </article>
 <p><a href="/publications">All publications</a></p>`);
 
@@ -127,7 +140,8 @@ export const publicationsBody = (resources: PublicationBody[]) =>
 <h3><a href="${publicationPath(r.id)}">${esc(r.title)}</a></h3>
 ${r.author ? `<p>by ${esc(r.author)}</p>` : ''}
 ${paragraphs(r.description)}
-<p>${money(r.price)} · <a href="${publicationPath(r.id)}">Read more</a></p>
+${companionLink(r.id)}
+<p>${money(r.price)} · ${PUBLICATION_FORMAT} · <a href="${publicationPath(r.id)}">Buy</a> · <a href="${publicationPath(r.id)}">Read more</a></p>
 </article></li>`
 		)
 		.join('')}</ul>`);
@@ -216,8 +230,20 @@ export interface ClassBody {
 	day_of_week?: string | null;
 	start_time?: string | null;
 	end_time?: string | null;
+	sessions?: { day_of_week?: string | null; start_time?: string | null; end_time?: string | null }[] | null;
 	price?: string | number | null;
+	billing_period?: string | null;
 }
+
+const dayName = (d: string) => d[0].toUpperCase() + d.slice(1).toLowerCase() + 's';
+
+/** "Tuesdays 7:00 PM–8:30 PM", one per session (or the legacy single day) */
+const schedule = (k: ClassBody): string[] => {
+	const sessions = sortedSessions(k.sessions?.length ? k.sessions : [k]);
+	return sessions.map(
+		(s) => `${dayName(String(s.day_of_week))} ${time(s.start_time)}–${time(s.end_time)}`
+	);
+};
 
 const time = (t?: string | null) => {
 	const m = /^(\d{1,2}):(\d{2})/.exec(t ?? '');
@@ -229,13 +255,18 @@ const time = (t?: string | null) => {
 interface ListedCourse {
 	id: number;
 	title: string;
+	description?: string | null;
 	learning_objectives?: string | null;
 	regular_price?: string | number | null;
 }
 
+/** A course's opening lines for listings: its description, else its first objective */
+const courseSummary = (c: ListedCourse) =>
+	clip(htmlToText(c.description ?? ''), 220) || lines(c.learning_objectives)[0] || '';
+
 export const classesBody = (classes: ClassBody[], courses: ListedCourse[], comingSoon: ListedCourse[] = []) =>
 	page(`<h1 class="text-3xl font-bold text-gray-900">Classes &amp; Courses</h1>
-<p>Train with us in person in Shasta Lake, CA, or online from anywhere.</p>
+<p>Train with us in person in ${esc(IN_PERSON_AREAS)}, or online from anywhere.</p>
 <section><h2>In Person Classes</h2>
 ${
 	classes.length
@@ -245,12 +276,11 @@ ${
 <h3>${esc(k.class_name)}</h3>
 ${k.skill_focus ? `<p>${esc(k.skill_focus)}</p>` : ''}
 ${paragraphs(k.description)}
+${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
 <p>${[
-						k.day_of_week ? esc(k.day_of_week[0].toUpperCase() + k.day_of_week.slice(1)) + 's' : '',
-						k.start_time ? `${time(k.start_time)}${k.end_time ? `–${time(k.end_time)}` : ''}` : '',
 						esc(k.location),
 						k.instructor_name ? `with ${esc(k.instructor_name)}` : '',
-						k.price != null ? `$${esc(k.price)}` : '',
+						k.price != null ? esc(classPriceLabel(k.price, k.billing_period)) : '',
 					]
 						.filter(Boolean)
 						.join(' · ')}</p>
@@ -259,14 +289,14 @@ ${paragraphs(k.description)}
 				.join('')}</ul>`
 		: '<p>No classes are scheduled right now. Check back soon.</p>'
 }
-<p>Call first: (916) 707-4373 · admin@jingwupai.org · Shasta Lake, CA</p>
+<p>Call first: (916) 707-4373 · admin@jingwupai.org</p>
 </section>
 <section id="online-courses"><h2>Online Courses</h2>
 <ul>${courses
 		.map(
 			(c) => `<li><article>
 <h3><a href="${coursePath(c)}">${esc(c.title)}</a></h3>
-${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
+${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 <p>${money(c.regular_price)} · <a href="${coursePath(c)}">Course details</a></p>
 </article></li>`
 		)
@@ -274,7 +304,7 @@ ${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}<
 		.map(
 			(c) => `<li><article>
 <h3><a href="${coursePath(c)}">${esc(c.title)}</a> (coming soon)</h3>
-${lines(c.learning_objectives)[0] ? `<p>${esc(lines(c.learning_objectives)[0])}</p>` : ''}
+${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 <p>Coming soon · <a href="${coursePath(c)}">Course details</a></p>
 </article></li>`
 		)

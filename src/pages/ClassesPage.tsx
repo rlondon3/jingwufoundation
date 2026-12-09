@@ -11,6 +11,7 @@ import {
 	Play,
 } from 'lucide-react';
 import classService, { Class } from '../services/classService';
+import { IN_PERSON_AREAS, classPriceLabel } from '../utils/classes';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import PayFeeModal from '../components/classes/PayFeeModal';
@@ -204,7 +205,7 @@ const ClassesPage: React.FC = () => {
 							Classes & Courses
 						</h1>
 						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Train with us in person in Shasta Lake, CA, or online from anywhere
+							Train with us in person in {IN_PERSON_AREAS}, or online from anywhere
 						</p>
 					</motion.div>
 				</div>
@@ -290,7 +291,7 @@ const ClassesPage: React.FC = () => {
 																		{classItem.class_type.replace('_', ' ')}
 																	</span>
 																	<span className='text-xl font-bold'>
-																		${classItem.price}
+																		{classPriceLabel(classItem.price, classItem.billing_period)}
 																	</span>
 																</div>
 																<h3 className='text-lg font-bold mb-1'>
@@ -375,6 +376,10 @@ const ClassesPage: React.FC = () => {
 																			)}
 																		</div>
 																	</div>
+
+																	<p className='text-xs text-gray-500 -mt-2 pl-7'>
+																		All times Pacific
+																	</p>
 
 																	{/* Location */}
 																	<div className='flex items-center space-x-3'>
@@ -693,7 +698,7 @@ const ClassesPage: React.FC = () => {
 											Phone: (916) 707-4373
 										</li>
 										<li className='text-sm text-gray-600 '>
-											Location: Shasta Lake, CA
+											Locations: {IN_PERSON_AREAS}
 										</li>
 									</ul>
 								</div>

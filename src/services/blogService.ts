@@ -132,6 +132,12 @@ export const blogService = {
 		return response.data;
 	},
 
+	/** Publish, or unpublish back to a draft (content and date are kept) */
+	setStatus: async (id: number, status: 'draft' | 'published'): Promise<any> => {
+		const response = await api.put(`/admin/blog/post/${id}/status`, { status });
+		return response.data;
+	},
+
 	deletePost: async (id: number): Promise<any> => {
 		const response = await api.delete(`/admin/blog/post/${id}`);
 		return response.data;

@@ -5,15 +5,22 @@
  * description for those who only know the subject. Books not listed keep
  * /publications/<id> and their shop title.
  */
-const PUBLICATIONS: Record<number, { slug: string; title: string }> = {
+interface Companion {
+	label: string;
+	path: string;
+}
+
+const PUBLICATIONS: Record<number, { slug: string; title: string; companion?: Companion }> = {
 	5: {
 		slug: 'neigong-manual',
 		title: 'The Neigong Manual: Seated Neigong for Internal Body Development',
+		// The manual is written as the course's companion text
+		companion: { label: 'Energetic Seated Meditation course', path: '/courses/energetic-seated-meditation' },
 	},
 	35: {
 		slug: 'jing-wu-internal-canon',
 		title:
-			'The Jīng Wǔ Internal Canon: Xing, Jin, Qi, Yi and Shen in Internal Martial Arts',
+			'The Jīng Wǔ Internal Canon (Vol. 1): Xing, Jin, Qi, Yi and Shen in Internal Martial Arts',
 	},
 	36: {
 		slug: 'hua-li-jing',
@@ -27,6 +34,13 @@ const PUBLICATIONS: Record<number, { slug: string; title: string }> = {
 
 export const publicationPath = (id: number | string) =>
 	`/publications/${PUBLICATIONS[Number(id)]?.slug ?? id}`;
+
+/** A course or page the book goes with, linked wherever the book is listed */
+export const publicationCompanion = (id: number | string): Companion | undefined =>
+	PUBLICATIONS[Number(id)]?.companion;
+
+/** All publications are sold as PDFs, emailed after purchase */
+export const PUBLICATION_FORMAT = 'PDF';
 
 export const publicationSearchTitle = (
 	id: number | string,

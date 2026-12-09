@@ -16,7 +16,7 @@ import {
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
 import Seo from '../components/seo/Seo';
-import { publicationPath } from '../seo/publications';
+import { PUBLICATION_FORMAT, publicationCompanion, publicationPath } from '../seo/publications';
 import GiftClaim, { useStoredGift } from '../components/newsletter/GiftClaim';
 import newsletterService, { apiError } from '../services/newsletterService';
 
@@ -275,6 +275,19 @@ const ShopPage: React.FC = () => {
 											</div>
 										)}
 
+										{publicationCompanion(resource.id) && (
+											<p className='text-sm text-white/80 mb-4'>
+												Companion to the{' '}
+												<Link
+													to={publicationCompanion(resource.id)!.path}
+													onClick={(e) => e.stopPropagation()}
+													className='underline hover:text-white'
+												>
+													{publicationCompanion(resource.id)!.label}
+												</Link>
+											</p>
+										)}
+
 										{/* Price and Action */}
 										<div className='pt-4 border-t border-white/20 mt-auto'>
 											<GiftClaim
@@ -286,6 +299,7 @@ const ShopPage: React.FC = () => {
 												<span className='text-2xl font-bold text-white'>
 													${resource.price}
 												</span>
+												<span className='ml-2 text-sm text-white/70'>{PUBLICATION_FORMAT}</span>
 											</div>
 
 											<div className='grid grid-cols-2 gap-2'>
