@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FocusImage from '../components/common/FocusImage';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock, Users, Star, CheckCircle, Play, ExternalLink } from 'lucide-react';
 import courseService from '../services/courseService';
@@ -702,11 +703,11 @@ const CoursePage = () => {
 			<div className='max-w-screen-2xl mx-auto'>
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 					<div className='h-64 relative'>
-						<img
+						<FocusImage
 							src={course.thumbnail || logo}
 							alt={course.title}
 							className='w-full h-full object-cover'
-							style={{ objectPosition: course.thumbnailFocus || undefined }}
+							focus={course.thumbnailFocus}
 						/>
 						<div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
 						<div className='absolute bottom-6 left-6 right-6 text-white'>

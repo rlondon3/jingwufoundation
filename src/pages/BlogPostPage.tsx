@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import FocusImage from '../components/common/FocusImage';
 import { useParams, Link } from 'react-router-dom';
 import { Calendar, Tag, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -300,11 +301,11 @@ const BlogPostPage = () => {
 							{/* Featured Image */}
 							{post.banner_image && (
 								<div className='aspect-video md:aspect-[2/1] overflow-hidden rounded-lg mb-8'>
-									<img
+									<FocusImage
 										src={post.banner_image}
 										alt={post.title}
 										className='w-full h-full object-cover'
-										style={{ objectPosition: post.banner_focus || undefined }}
+										focus={post.banner_focus}
 									/>
 								</div>
 							)}

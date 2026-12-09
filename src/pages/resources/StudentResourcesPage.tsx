@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FocusImage, { CoverFocus } from '../../components/common/FocusImage';
 import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
@@ -467,11 +468,11 @@ const StudentResourcesPage = () => {
         return (
           <div>
             <div className="aspect-video bg-gray-100 rounded mb-2 overflow-hidden relative">
-              <img
+              <FocusImage
                 src={resource.thumbnail || logo}
                 alt={resource.title}
                 className="w-full h-full object-cover"
-                style={{ objectPosition: resource.thumbnail_focus || undefined }}
+                focus={resource.thumbnail_focus}
               />
               <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20">
                 <Video className="w-8 h-8 text-white" />
@@ -578,15 +579,21 @@ const StudentResourcesPage = () => {
           >
             <AnimatePresence>
               {currentResources.map((resource, index) => (
-                <motion.div
+                <CoverFocus<HTMLDivElement>
                   key={resource.id}
+                  src={resource.thumbnail || logo}
+                  focus={resource.thumbnail_focus}
+                >
+                {(focusRef, focusPosition) => (
+                <motion.div
+                  ref={focusRef}
                   variants={item}
                   className="rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden cursor-pointer flex flex-col relative"
                   style={{
                     height: expandedDescription === resource.id ? '500px' : '400px',
                     backgroundImage: `url(${resource.thumbnail || logo})`,
                     backgroundSize: 'cover',
-                    backgroundPosition: resource.thumbnail_focus || 'center',
+                    backgroundPosition: focusPosition || 'center',
                     backgroundRepeat: 'no-repeat',
                     transition: 'height 0.3s ease-in-out'
                   }}
@@ -756,6 +763,8 @@ const StudentResourcesPage = () => {
                     </div>
                   </div>
                 </motion.div>
+                )}
+                </CoverFocus>
               ))}
             </AnimatePresence>
           </motion.div>

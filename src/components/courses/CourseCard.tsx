@@ -1,4 +1,5 @@
 import React from 'react';
+import FocusImage from '../common/FocusImage';
 import { Clock, Users, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Course } from '../../types';
@@ -76,11 +77,11 @@ const CourseCard: React.FC<CourseCardProps> = ({
 	>
 		{/* Thumbnail section */}
 		<div className='h-40 overflow-hidden relative'>
-			<img
+			<FocusImage
 				src={course.thumbnail || logo}
 				alt={course.title}
 				className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-300'
-				style={{ objectPosition: course.thumbnailFocus || undefined }}
+				focus={course.thumbnailFocus}
 			/>
 			{showRating && (
 				<div className='absolute top-2 right-2'>

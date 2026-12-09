@@ -1,5 +1,6 @@
 import React from 'react';
 import { Crosshair } from 'lucide-react';
+import FocusImage from '../common/FocusImage';
 
 /** Default focus: the centre of the image */
 export const DEFAULT_THUMBNAIL_FOCUS = '50% 50%';
@@ -58,7 +59,7 @@ const ThumbnailFocusPicker: React.FC<{
 		<div className='space-y-3'>
 			<p className='text-sm text-gray-600 flex items-center gap-1'>
 				<Crosshair className='w-4 h-4' />
-				Click the part of the image to keep in view (for example, faces).
+				Click the part of the image to centre in view (for example, a face).
 			</p>
 			<div className='flex flex-wrap gap-4 items-start'>
 				{/* Whole image; the point marks the focus */}
@@ -105,11 +106,11 @@ const ThumbnailFocusPicker: React.FC<{
 					{previews.map((preview) => (
 						<div key={preview.label}>
 							<p className='text-xs text-gray-500 mb-1'>{preview.label}</p>
-							<img
+							<FocusImage
 								src={src}
 								alt=''
 								className={`${preview.className} object-cover rounded border border-gray-200`}
-								style={{ objectPosition: position }}
+								focus={position}
 							/>
 						</div>
 					))}

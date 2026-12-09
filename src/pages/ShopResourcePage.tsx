@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FocusImage from '../components/common/FocusImage';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -186,9 +187,9 @@ const ShopResourcePage: React.FC = () => {
 						<div className='flex items-start gap-6'>
 							{/* Resource Avatar Image */}
 							{resource.thumbnail && resource.thumbnail.trim() !== '' ? (
-								<img
+								<FocusImage
 									src={resource.thumbnail}
-									style={{ objectPosition: resource.thumbnail_focus || undefined }}
+									focus={resource.thumbnail_focus}
 									alt={resource.title}
 									className='w-24 h-24 object-cover rounded-xl shadow-lg bg-white flex-shrink-0'
 									onError={(e) => {

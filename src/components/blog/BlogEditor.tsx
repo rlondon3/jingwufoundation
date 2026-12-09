@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FocusImage from '../common/FocusImage';
 import ThumbnailFocusPicker, { ARTICLE_PREVIEWS } from '../admin/ThumbnailFocusPicker';
 import {
 	Save,
@@ -483,11 +484,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 
 							{formData.banner_image ? (
 								<div className='relative'>
-									<img
+									<FocusImage
 										src={formData.banner_image}
 										alt='Banner preview'
 										className='w-full h-48 object-cover rounded-lg'
-										style={{ objectPosition: formData.banner_focus || undefined }}
+										focus={formData.banner_focus}
 									/>
 									<button
 										onClick={() => {
@@ -716,11 +717,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 						<h2 className='text-2xl font-bold text-gray-900 mb-4'>Preview</h2>
 
 						{formData.banner_image && (
-							<img
+							<FocusImage
 								src={formData.banner_image}
 								alt='Banner'
 								className='w-full h-64 object-cover rounded-lg mb-6'
-								style={{ objectPosition: formData.banner_focus || undefined }}
+								focus={formData.banner_focus}
 							/>
 						)}
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FocusImage from '../components/common/FocusImage';
 import {
 	Search,
 	Filter,
@@ -271,11 +272,11 @@ const BlogPage = () => {
 										{/* Featured Image */}
 										{(
 											<div className='aspect-video overflow-hidden'>
-												<img
+												<FocusImage
 													src={post.banner_image || logo}
 													alt={post.title}
 													className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
-													style={{ objectPosition: post.banner_focus || undefined }}
+													focus={post.banner_focus}
 												/>
 											</div>
 										)}
