@@ -391,9 +391,10 @@ const RaphaelSmithPage = () => {
 					<Link to='/lineage/li-yujie' className='text-secondary-600 hover:underline'>
 						Master Li Yujie (<Zh>李雨洁</Zh>)
 					</Link>{' '}
-					in Song-style Xingyiquan, based in Beijing. This direct transmission placed him
-					within an unbroken lineage of one of the most refined internal martial arts systems
-					in China.
+					in Beijing. This direct transmission placed him in the unbroken lineage of Song-style
+					Xingyiquan (<Zh>宋氏形意拳</Zh> Sòngshì Xíngyìquán), founded by Song Shirong (
+					<Zh>宋世荣</Zh> Sòng Shìróng, 1849–1927) in Taigu (<Zh>太谷</Zh> Tàigǔ), Shanxi, and
+					known for pairing its boxing with the Four Classics of Internal Work.
 				</P>
 				<Photos photos={[PHOTOS.baishi]} />
 
@@ -504,8 +505,13 @@ const RaphaelSmithPage = () => {
 						<ul className='mb-4 space-y-2'>
 							{entries.map(({ year, text }) => (
 								<li key={text} className='flex gap-4'>
-									<span className='w-24 shrink-0 text-gray-500 tabular-nums'>{year ?? ''}</span>
-									<span>{text}</span>
+									{/* The hidden ": " and trailing space keep text-only readers
+									    from running the year into the entry ("20125th Duan") */}
+									<span className='w-24 shrink-0 text-gray-500 tabular-nums'>
+										{year ?? ''}
+										{year && <span className='sr-only'>: </span>}
+									</span>
+									<span>{text}</span>{' '}
 								</li>
 							))}
 						</ul>

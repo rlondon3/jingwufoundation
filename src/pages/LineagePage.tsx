@@ -450,7 +450,7 @@ const LineagePage = () => {
 								title: 'Song Style Xingyiquan',
 								subtitle: 'The Art of Form and Intent',
 								description:
-									'Raphael Smith is a fifth-generation inheritor of Song-style Xingyiquan, a refined and complete system of internal martial arts.',
+									'Raphael Smith is a fifth-generation inheritor of Song-style Xingyiquan, founded by Song Shirong (1849–1927) in Taigu, Shanxi, and known for pairing its boxing with the Four Classics of Internal Work.',
 								icon: <Trophy className='w-8 h-8 text-secondary-500' />,
 								features: [
 									'Animal Forms',

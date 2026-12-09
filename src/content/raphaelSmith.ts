@@ -21,7 +21,7 @@ export const RAPHAEL_CREDENTIALS = [
 	'5th Duan, Chinese Wushu Association (中国武术协会), 2012',
 	'Fifth-generation inheritor of Song-style Xingyiquan (宋氏形意拳)',
 	'Third disciple (老三) of Master Li Yujie (李雨洁), accepted 2011',
-	"Granted permission to open his own door and accept disciples (开门收徒), 2019: the only one of Master Li's disciples to extend the lineage to the sixth generation",
+	"Granted permission to open his own door and accept disciples (开门收徒), 2019: so far the only one of Master Li's disciples to extend the lineage to the sixth generation",
 	'Multiple international, provincial and city wushu championship medals',
 ];
 
