@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import {
 	DISCIPLE_COUNT,
@@ -13,6 +13,7 @@ import {
 	RAPHAEL_PORTRAIT,
 	RAPHAEL_RECORD,
 	RAPHAEL_TEACHERS,
+	type TeacherLink,
 	TRAINING_SINCE,
 	YEARS_TRAINING,
 } from '../content/raphaelSmith';
@@ -243,12 +244,32 @@ const TEACHER_PHOTOS: Photo[] = RAPHAEL_TEACHERS.map(({ name, art, text, photo }
 	caption: `${name} (${art}): ${text}`,
 }));
 
-/** The teachers, each photo with his name, art and story underneath */
+/** A teacher's source: on-site paths stay in the app, others open in a new tab */
+const TeacherLinkTo = ({
+	link,
+	className,
+	children,
+}: {
+	link: TeacherLink;
+	className?: string;
+	children: React.ReactNode;
+}) =>
+	link.href.startsWith('/') ? (
+		<Link to={link.href} className={className}>
+			{children}
+		</Link>
+	) : (
+		<a href={link.href} target='_blank' rel='noopener noreferrer' className={className}>
+			{children}
+		</a>
+	);
+
+/** The teachers: name (linked to a source), art, who they are, and the story */
 const TeacherPrints = () => {
 	const open = useContext(LightboxContext);
 	return (
 		<div className='my-10 grid gap-x-10 gap-y-12 sm:grid-cols-2'>
-			{RAPHAEL_TEACHERS.map(({ name, art, text, photo }, i) => (
+			{RAPHAEL_TEACHERS.map(({ name, art, known, text, photo, links }, i) => (
 				<Print
 					key={name}
 					photo={photo}
@@ -258,12 +279,40 @@ const TeacherPrints = () => {
 					crop
 					caption={
 						<span className='block text-left'>
-							<span className='block font-bold text-gray-900 text-xl leading-tight'>{name}</span>
+							<span className='block font-bold text-gray-900 text-xl leading-tight'>
+								{links?.[0] ? (
+									<TeacherLinkTo link={links[0]} className='hover:text-secondary-600 hover:underline'>
+										{name}
+									</TeacherLinkTo>
+								) : (
+									name
+								)}
+							</span>
 							{/* The art as a badge, so it reads at a glance */}
 							<span className='inline-block mt-2 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
 								{art}
 							</span>
-							<span className='block mt-2.5 text-gray-700 text-base'>{text}</span>
+							{/* Who they are: their standing in their art */}
+							{known && (
+								<span className='block mt-2.5 text-gray-900 text-sm font-medium leading-snug'>
+									{known}
+								</span>
+							)}
+							<span className='block mt-2 text-gray-700 text-base'>{text}</span>
+							{links && links.length > 0 && (
+								<span className='flex flex-wrap gap-x-4 gap-y-1 mt-2'>
+									{links.map((link) => (
+										<TeacherLinkTo
+											key={link.href}
+											link={link}
+											className='inline-flex items-center gap-1 text-sm font-medium text-secondary-600 hover:text-secondary-700 hover:underline'
+										>
+											{link.label}
+											{!link.href.startsWith('/') && <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />}
+										</TeacherLinkTo>
+									))}
+								</span>
+							)}
 						</span>
 					}
 				/>

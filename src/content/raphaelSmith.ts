@@ -207,48 +207,86 @@ export const PHOTOS = {
 };
 
 /** Coaches and masters he trained with besides his Shifu, in order */
-export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo: Photo }[] = [
+/** A source about a teacher; internal paths (starting with /) stay on the site */
+export interface TeacherLink {
+	label: string;
+	href: string;
+}
+
+export const RAPHAEL_TEACHERS: {
+	name: string;
+	art: string;
+	/** Who they are, in one line: their standing in their art */
+	known?: string;
+	text: string;
+	photo: Photo;
+	/** The first link is also the name's link */
+	links?: TeacherLink[];
+}[] = [
 	{
 		name: 'Xu Shixi',
 		art: 'Chen-style Taijiquan',
+		known:
+			'Master of Yin-style Baguazhang and Chen-style Taijiquan who studied Chen style under Tian Xiuchen and teaches at the Temple of Heaven in Beijing.',
 		text: 'Introduced him to the combative side of Chen-style Taijiquan during a two-week stay in 2009.',
 		photo: PHOTOS.xuShixi,
 	},
 	{
 		name: 'Han Feixing (Zha Ka)',
 		art: 'Boxing',
+		known:
+			'Actor and professional boxing coach, and a WBO referee. His films include Man of Tai Chi, Police Story: Lockdown and Flying Swords of Dragon Gate.',
 		text: 'Introduced him to the art of boxing in 2011.',
 		photo: PHOTOS.hanFeixing,
+		links: [{ label: 'Filmography and biography (TMDB)', href: 'https://www.themoviedb.org/person/2110461-zha-ka' }],
 	},
 	{
 		name: 'Ruy Menezes',
 		art: 'Brazilian Jiu-Jitsu',
+		known:
+			'Carlson Gracie black belt who led China Top Team in Beijing and coached UFC fighter Zhang Tiequan.',
 		text: 'His first Brazilian Jiu-Jitsu coach, in 2012.',
 		photo: PHOTOS.ruyMendes,
+		links: [{ label: 'China Top Team (GRACIEMAG)', href: 'https://www.graciemag.com/?p=7362' }],
 	},
 	{
 		name: 'Wang Deming',
 		art: 'Xingyiquan',
-		text: 'Played Tsai in Crouching Tiger, Hidden Dragon (2000). He was his Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
+		known:
+			'Actor, action choreographer and stuntman: Tsai in Crouching Tiger, Hidden Dragon (2000), and stunt work on The Grandmaster (2013).',
+		text: 'He was his Xingyiquan coach in preparing for the 5th Duan examination in 2012.',
 		photo: PHOTOS.wangDeming,
+		links: [{ label: 'Film credits (IMDb)', href: 'https://www.imdb.com/name/nm0910879/' }],
 	},
 	{
 		name: 'Kru Da',
 		art: 'Muay Thai',
+		known:
+			'Rajadamnern Stadium, Omnoi Stadium and South Thailand champion, and a veteran trainer at Tiger Muay Thai.',
 		text: 'Introduced him to Muay Thai during a six-week camp at Tiger Muay Thai in Phuket, Thailand, in 2013.',
 		photo: PHOTOS.kruDa,
+		links: [{ label: 'Profile (Muay Thai World)', href: 'https://muaythai-world.com/?p=1604' }],
 	},
 	{
 		name: 'Liu Zugang',
 		art: 'Beijing-style Shuaijiao',
+		known: 'Former Beijing Shuaijiao champion and a student of Li Baoru.',
 		text: 'Trained him in Beijing-style Shuaijiao.',
 		photo: PHOTOS.liuZugang,
 	},
 	{
 		name: 'Li Baoru',
 		art: 'Shuaijiao',
+		known:
+			'Renowned Beijing-style Shuaijiao master, born in 1934, who began wrestling at 14. At 85 he was still training and teaching every morning at the Temple of Heaven.',
 		text: 'Gave him tips and pointers on Chinese wrestling after a Shuaijiao training session in 2019.',
 		photo: PHOTOS.liBaoru,
+		links: [
+			{
+				label: 'CGTN feature',
+				href: 'https://news.cgtn.com/news/3d3d514f7941444f78457a6333566d54/index.html',
+			},
+		],
 	},
 	{
 		name: 'Ren Zhongxin',
@@ -259,7 +297,10 @@ export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo:
 	{
 		name: 'Fan Dechen',
 		art: 'Neigong',
+		known:
+			"Disciple of Hong Junsheng in the Chen-style Taijiquan Practical Method, and part of the Jing Wu Foundation's Chen Taijiquan lineage.",
 		text: 'Visited several times in 2018 and 2019. On the second visit, a year after the first at his home, he demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
 		photo: PHOTOS.fanDechen,
+		links: [{ label: 'Our lineage', href: '/lineage' }],
 	},
 ];
