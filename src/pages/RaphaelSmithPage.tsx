@@ -33,22 +33,27 @@ const List = ({ items }: { items: React.ReactNode[] }) => (
 		))}
 	</ul>
 );
-/* Photos: prints scattered on a table; click one to see it full size */
+/* Photos: phone photos laid out a little askew, each with its caption
+   underneath; click one to see it full size */
 
 type OpenPhoto = (photos: Photo[], index: number) => void;
 const LightboxContext = createContext<OpenPhoto>(() => {});
 
-// Fixed tilts and nudges, so every print sits a little differently but
+// Fixed tilts and nudges, so every photo sits a little differently but
 // the server and browser render the same page.
-const TILTS = [-4, 3, -2, 5, -3, 2, -5, 4];
-const NUDGES = [0, 14, -6, 10, -10, 4, 12, -4];
+const TILTS = [-3, 2, -1.5, 3, -2, 1.5, -3, 2.5];
+const NUDGES = [0, 10, -4, 8, -8, 4, 10, -2];
 
-const printWidth = (photo: Photo) =>
+const photoWidth = (photo: Photo) =>
 	photo.width > photo.height * 2
 		? 'w-full max-w-2xl'
 		: photo.width < photo.height
-			? 'w-40 sm:w-52'
-			: 'w-56 sm:w-72';
+			? 'w-44 sm:w-52'
+			: 'w-64 sm:w-72';
+
+/** Rounded corners and a soft shadow, like a photo on a phone screen */
+const PHONE_PHOTO =
+	'rounded-[10px] shadow-[0_1px_2px_rgba(16,24,40,0.05),0_10px_30px_rgba(16,24,40,0.12)]';
 
 const Print = ({
 	photo,
@@ -56,45 +61,50 @@ const Print = ({
 	nudge = 0,
 	onOpen,
 	className = '',
-	label,
+	caption,
+	crop = false,
 }: {
 	photo: Photo;
 	tilt: number;
 	nudge?: number;
 	onOpen: () => void;
 	className?: string;
-	label?: React.ReactNode;
+	caption?: React.ReactNode;
+	/** Fill a 4:3 frame (top kept in view), so a row of photos lines up */
+	crop?: boolean;
 }) => (
-	<motion.button
-		type='button'
-		onClick={onOpen}
-		aria-label={`Enlarge photo: ${photo.caption}`}
-		style={{ rotate: tilt, y: nudge }}
-		whileHover={{ rotate: 0, scale: 1.06, zIndex: 20 }}
-		whileFocus={{ rotate: 0, scale: 1.06, zIndex: 20 }}
-		transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-		className={`relative block bg-white p-2 pb-3 sm:p-3 sm:pb-4 rounded-sm shadow-[0_6px_18px_rgba(0,0,0,0.25)] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 ${className}`}
-	>
-		<img
-			src={photo.src}
-			width={photo.width}
-			height={photo.height}
-			alt={photo.alt}
-			loading='lazy'
-			decoding='async'
-			className='block w-full h-auto bg-gray-200'
-		/>
-		<span className='block mt-2 text-xs sm:text-sm italic text-gray-600 leading-snug text-center'>
-			{label ?? photo.caption}
-		</span>
-	</motion.button>
+	<figure className={`m-0 ${className}`} style={{ transform: `translateY(${nudge}px)` }}>
+		<motion.button
+			type='button'
+			onClick={onOpen}
+			aria-label={`Enlarge photo: ${photo.caption}`}
+			style={{ rotate: tilt }}
+			whileHover={{ rotate: 0, scale: 1.04, zIndex: 20 }}
+			whileFocus={{ rotate: 0, scale: 1.04, zIndex: 20 }}
+			transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+			className={`relative block w-full overflow-hidden bg-gray-200 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 focus-visible:ring-offset-2 ${PHONE_PHOTO}`}
+		>
+			<img
+				src={photo.src}
+				width={photo.width}
+				height={photo.height}
+				alt={photo.alt}
+				loading='lazy'
+				decoding='async'
+				className={crop ? 'block w-full aspect-[4/3] object-cover object-top' : 'block w-full h-auto'}
+			/>
+		</motion.button>
+		<figcaption className='mt-3 text-sm text-gray-500 text-center leading-snug'>
+			{caption ?? photo.caption}
+		</figcaption>
+	</figure>
 );
 
-/** A small pile of prints, overlapping a little, each tilted its own way */
+/** A few photos side by side, each tilted its own way, captions clear */
 const Photos = ({ photos }: { photos: Photo[] }) => {
 	const open = useContext(LightboxContext);
 	return (
-		<div className='my-10 flex flex-wrap justify-center items-start gap-x-3 gap-y-8 px-2'>
+		<div className='my-10 flex flex-wrap justify-center items-start gap-x-8 gap-y-10 px-2'>
 			{photos.map((photo, i) => (
 				<Print
 					key={photo.src}
@@ -102,7 +112,7 @@ const Photos = ({ photos }: { photos: Photo[] }) => {
 					tilt={TILTS[i % TILTS.length] * (photos.length === 1 ? 0.5 : 1)}
 					nudge={photos.length === 1 ? 0 : NUDGES[i % NUDGES.length]}
 					onOpen={() => open(photos, i)}
-					className={`${printWidth(photo)} ${i > 0 ? 'sm:-ml-3' : ''}`}
+					className={photoWidth(photo)}
 				/>
 			))}
 		</div>
@@ -160,7 +170,7 @@ const Lightbox = ({
 				initial={{ scale: 0.9, rotate: -3, opacity: 0 }}
 				animate={{ scale: 1, rotate: 0, opacity: 1 }}
 				transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-				className='bg-white p-3 pb-4 sm:p-4 sm:pb-5 rounded-sm shadow-2xl'
+				className='flex flex-col items-center'
 				onClick={(e) => e.stopPropagation()}
 			>
 				<img
@@ -168,12 +178,12 @@ const Lightbox = ({
 					width={photo.width}
 					height={photo.height}
 					alt={photo.alt}
-					className='block w-auto h-auto max-h-[75vh] max-w-[calc(100vw-5rem)] sm:max-w-[80vw] mx-auto'
+					className='block w-auto h-auto max-h-[75vh] max-w-[calc(100vw-5rem)] sm:max-w-[80vw] mx-auto rounded-[12px] shadow-2xl'
 				/>
-				<figcaption className='mt-3 text-sm sm:text-base italic text-gray-700 text-center'>
+				<figcaption className='mt-4 max-w-2xl text-sm sm:text-base text-white/90 text-center'>
 					{photo.caption}
 					{many && (
-						<span className='not-italic text-gray-400'>
+						<span className='text-white/50'>
 							{' '}
 							· {index + 1} / {photos.length}
 						</span>
@@ -233,42 +243,31 @@ const TEACHER_PHOTOS: Photo[] = RAPHAEL_TEACHERS.map(({ name, art, text, photo }
 	caption: `${name} (${art}): ${text}`,
 }));
 
-/**
- * The teachers as one pile of overlapping prints. Pointing at the pile
- * spreads it so every name shows; each print still opens full size with
- * the story. The stories are also listed below, for reading straight through.
- */
+/** The teachers, each photo with his name, art and story underneath */
 const TeacherPrints = () => {
 	const open = useContext(LightboxContext);
 	return (
-		<>
-			<div className='group my-10 flex flex-wrap justify-center pl-8 sm:pl-16 pt-4 sm:pt-10'>
-				{RAPHAEL_TEACHERS.map(({ name, photo }, i) => (
-					<Print
-						key={name}
-						photo={photo}
-						tilt={TILTS[i % TILTS.length] * 1.2}
-						nudge={NUDGES[i % NUDGES.length]}
-						onOpen={() => open(TEACHER_PHOTOS, i)}
-						className={
-							'w-36 sm:w-44 -ml-8 -mt-4 sm:-ml-16 sm:-mt-10 transition-[margin] duration-500 ease-out ' +
-							'sm:group-hover:-ml-2 sm:group-hover:mt-2 sm:group-focus-within:-ml-2 sm:group-focus-within:mt-2'
-						}
-						label={<span className='not-italic font-semibold text-gray-800'>{name}</span>}
-					/>
-				))}
-			</div>
-			<dl className='grid gap-x-8 gap-y-4 sm:grid-cols-2 text-base'>
-				{RAPHAEL_TEACHERS.map(({ name, art, text }) => (
-					<div key={name}>
-						<dt className='font-semibold text-gray-900'>
-							{name} <span className='font-normal text-sm text-secondary-600'>· {art}</span>
-						</dt>
-						<dd>{text}</dd>
-					</div>
-				))}
-			</dl>
-		</>
+		<div className='my-10 grid gap-x-10 gap-y-12 sm:grid-cols-2'>
+			{RAPHAEL_TEACHERS.map(({ name, art, text, photo }, i) => (
+				<Print
+					key={name}
+					photo={photo}
+					tilt={TILTS[i % TILTS.length] * 0.6}
+					onOpen={() => open(TEACHER_PHOTOS, i)}
+					className='w-full max-w-xs mx-auto'
+					crop
+					caption={
+						<span className='block text-left'>
+							<span className='block font-semibold text-gray-900 text-base'>{name}</span>
+							<span className='block text-xs uppercase tracking-wide text-secondary-600 mt-0.5'>
+								{art}
+							</span>
+							<span className='block mt-1.5 text-gray-700 text-base'>{text}</span>
+						</span>
+					}
+				/>
+			))}
+		</div>
 	);
 };
 
