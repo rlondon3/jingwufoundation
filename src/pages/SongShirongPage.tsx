@@ -80,7 +80,7 @@ const SongShirongPage = () => {
 					<img
 						src={SONG_SHIRONG_IMAGE}
 						alt='Song Shirong (宋世荣)'
-						className='w-40 h-40 md:w-56 md:h-56 rounded-full object-cover object-top border-4 border-white/80 shadow-xl shrink-0'
+						className='w-40 h-40 md:w-56 md:h-56 rounded-full object-cover object-[50%_45%] border-4 border-white/80 shadow-xl shrink-0'
 					/>
 					<div className='text-center md:text-left'>
 						<h1 className='text-4xl md:text-5xl font-bold mb-2'>
