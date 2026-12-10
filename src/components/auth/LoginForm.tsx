@@ -11,7 +11,10 @@ import passwordResetService, {
 } from '../../services/passwordResetService';
 
 const LoginForm: React.FC = () => {
-	const [isLogin, setIsLogin] = useState(true);
+	// /app/login?signup opens on the sign-up form (links from the newsletter cards)
+	const [isLogin, setIsLogin] = useState(
+		() => !new URLSearchParams(window.location.search).has('signup'),
+	);
 	const [formData, setFormData] = useState({
 		email: '',
 		username: '',
@@ -41,6 +44,13 @@ const LoginForm: React.FC = () => {
 
 	const backgroundImages = [bannerImg];
 	const [backgroundLoaded, setBackgroundLoaded] = useState(false);
+
+	// Links from mid-page (e.g. the newsletter cards) keep the old scroll
+	// position; start at the top. Braces matter: newer Chrome returns a Promise
+	// from scrollTo, and an effect returning anything but a function crashes.
+	useEffect(() => {
+		window.scrollTo(0, 0);
+	}, []);
 
 	// Redirect if already authenticated
 	useEffect(() => {

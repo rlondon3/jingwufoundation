@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import NewsletterSignup from '../components/newsletter/NewsletterSignup';
+import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link } from 'react-router-dom';
 import { Calendar, Tag, Share2 } from 'lucide-react';
@@ -12,23 +12,6 @@ import { blogPostSeo, notFoundSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
-
-/**
- * Newsletter sign-up card shown with every article. Articles carry their own
- * <style> with bare h2/p rules that apply page-wide, so the card sets its own
- * look explicitly on each element.
- */
-const NewsletterCard = ({ source }: { source: string }) => (
-	<div className='rounded-lg bg-white border border-gray-200 shadow-sm p-6 font-sans'>
-		<p className='m-0 mb-2 p-0 indent-0 text-left text-xs font-semibold uppercase tracking-wider text-secondary-600'>
-			Newsletter
-		</p>
-		<h2 className='m-0 mb-2 p-0 border-0 bg-none bg-transparent text-left text-xl leading-snug font-bold tracking-normal text-gray-900 font-sans before:content-none after:content-none'>
-			Get new articles by email
-		</h2>
-		<NewsletterSignup variant='card' source={source} />
-	</div>
-);
 
 const BlogPostPage = () => {
 	const { slug } = useParams<{ slug: string }>();

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import NewsletterCard from '../components/newsletter/NewsletterCard';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
@@ -280,7 +281,9 @@ const MediaPage = () => {
 				</div>
 			</div>
 
-			<div className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
+			{/* Videos, with the newsletter card in a sticky sidebar on wide screens */}
+			<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'>
+			<div className='min-w-0'>
 				<nav aria-label='Video categories' className='flex flex-wrap justify-center gap-2 mb-10'>
 					{tabs.map(({ slug, label }) => {
 						const active = category === slug;
@@ -343,6 +346,18 @@ const MediaPage = () => {
 						)}
 					</div>
 				)}
+
+				{/* After the videos on phones and tablets */}
+				<div className='lg:hidden mt-14'>
+					<NewsletterCard source='media' heading='Get new videos and articles by email' />
+				</div>
+			</div>
+
+			<aside aria-label='Newsletter' className='hidden lg:block'>
+				<div className='sticky top-24'>
+					<NewsletterCard source='media' heading='Get new videos and articles by email' />
+				</div>
+			</aside>
 			</div>
 			<AnimatePresence>
 				{player && (
