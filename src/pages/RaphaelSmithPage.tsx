@@ -264,10 +264,151 @@ const TeacherLinkTo = ({
 		</a>
 	);
 
-/** The teachers: name (linked to a source), art, who they are, and the story */
+type Teacher = (typeof RAPHAEL_TEACHERS)[number];
+
+/** A teacher's source links, external ones marked */
+const TeacherLinks = ({ links, className = '' }: { links: TeacherLink[]; className?: string }) => (
+	<span className={`flex flex-wrap gap-x-4 gap-y-1 ${className}`}>
+		{links.map((link) => (
+			<TeacherLinkTo
+				key={link.href}
+				link={link}
+				className='inline-flex items-center gap-1 text-sm font-medium text-secondary-600 hover:text-secondary-700 hover:underline'
+			>
+				{link.label}
+				{!link.href.startsWith('/') && <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />}
+			</TeacherLinkTo>
+		))}
+	</span>
+);
+
+/** A teacher's card in a modal: photo, art, who they are, story, sources */
+const TeacherModal = ({
+	index,
+	onIndex,
+	onClose,
+}: {
+	index: number;
+	onIndex: (i: number) => void;
+	onClose: () => void;
+}) => {
+	const closeRef = useRef<HTMLButtonElement>(null);
+	const { name, art, known, text, photo, links }: Teacher = RAPHAEL_TEACHERS[index];
+	const count = RAPHAEL_TEACHERS.length;
+	const step = useCallback((d: number) => onIndex((index + d + count) % count), [index, onIndex, count]);
+	const titleId = `teacher-modal-${index}`;
+
+	useEffect(() => {
+		closeRef.current?.focus();
+	}, [index]);
+
+	useEffect(() => {
+		const prev = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') onClose();
+			else if (e.key === 'ArrowRight') step(1);
+			else if (e.key === 'ArrowLeft') step(-1);
+		};
+		window.addEventListener('keydown', onKey);
+		return () => {
+			document.body.style.overflow = prev;
+			window.removeEventListener('keydown', onKey);
+		};
+	}, [onClose, step]);
+
+	return (
+		<motion.div
+			role='dialog'
+			aria-modal='true'
+			aria-labelledby={titleId}
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			exit={{ opacity: 0 }}
+			className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4'
+			onClick={onClose}
+		>
+			<motion.div
+				key={name}
+				initial={{ scale: 0.95, opacity: 0 }}
+				animate={{ scale: 1, opacity: 1 }}
+				transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+				className='relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl'
+				onClick={(e) => e.stopPropagation()}
+			>
+				<button
+					ref={closeRef}
+					type='button'
+					onClick={onClose}
+					aria-label='Close'
+					className='absolute top-3 right-3 z-10 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 md:bg-black/5 md:text-gray-700 md:hover:bg-black/10'
+				>
+					<X className='w-5 h-5' />
+				</button>
+				<div className='md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'>
+					<img
+						src={photo.src}
+						width={photo.width}
+						height={photo.height}
+						alt={photo.alt}
+						className='block w-full h-64 md:h-full md:min-h-[24rem] object-cover object-top bg-gray-200'
+					/>
+					<div className='p-6 md:p-8'>
+						<h3 id={titleId} className='m-0 pr-10 text-2xl md:text-3xl font-bold text-gray-900 leading-tight'>
+							{name}
+						</h3>
+						<span className='inline-block mt-3 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
+							{art}
+						</span>
+						{known && (
+							<p className='mt-4 mb-0 text-gray-900 font-medium leading-relaxed'>{known}</p>
+						)}
+						<p className='mt-3 mb-0 text-gray-700 leading-relaxed'>{text}</p>
+						{links && links.length > 0 && (
+							<div className='mt-5 pt-4 border-t border-gray-100'>
+								<p className='m-0 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500'>
+									Learn more
+								</p>
+								<TeacherLinks links={links} />
+							</div>
+						)}
+						<div className='mt-6 flex items-center justify-between text-sm text-gray-500'>
+							<button
+								type='button'
+								onClick={() => step(-1)}
+								className='inline-flex items-center gap-1 px-2 py-1 -ml-2 rounded hover:text-gray-900 hover:bg-gray-100'
+							>
+								<ChevronLeft className='w-4 h-4' aria-hidden='true' />
+								{RAPHAEL_TEACHERS[(index - 1 + count) % count].name}
+							</button>
+							<button
+								type='button'
+								onClick={() => step(1)}
+								className='inline-flex items-center gap-1 px-2 py-1 -mr-2 rounded hover:text-gray-900 hover:bg-gray-100 text-right'
+							>
+								{RAPHAEL_TEACHERS[(index + 1) % count].name}
+								<ChevronRight className='w-4 h-4' aria-hidden='true' />
+							</button>
+						</div>
+					</div>
+				</div>
+			</motion.div>
+		</motion.div>
+	);
+};
+
+/** The teachers: name (opens their card), art, who they are, the story and sources */
 const TeacherPrints = () => {
 	const open = useContext(LightboxContext);
+	const [card, setCard] = useState<number | null>(null);
+	// Back to the name that opened the card when it closes
+	const opener = useRef<HTMLElement | null>(null);
+	const closeCard = useCallback(() => {
+		setCard(null);
+		opener.current?.focus();
+	}, []);
 	return (
+		<>
 		<div className='my-10 grid gap-x-10 gap-y-12 sm:grid-cols-2'>
 			{RAPHAEL_TEACHERS.map(({ name, art, known, text, photo, links }, i) => (
 				<Print
@@ -280,13 +421,17 @@ const TeacherPrints = () => {
 					caption={
 						<span className='block text-left'>
 							<span className='block font-bold text-gray-900 text-xl leading-tight'>
-								{links?.[0] ? (
-									<TeacherLinkTo link={links[0]} className='hover:text-secondary-600 hover:underline'>
-										{name}
-									</TeacherLinkTo>
-								) : (
-									name
-								)}
+								<button
+									type='button'
+									onClick={(e) => {
+										opener.current = e.currentTarget;
+										setCard(i);
+									}}
+									aria-haspopup='dialog'
+									className='p-0 m-0 bg-transparent border-0 font-bold text-left text-inherit underline decoration-secondary-300 decoration-2 underline-offset-4 hover:text-secondary-600 hover:decoration-secondary-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 rounded-sm cursor-pointer'
+								>
+									{name}
+								</button>
 							</span>
 							{/* The art as a badge, so it reads at a glance */}
 							<span className='inline-block mt-2 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
@@ -299,25 +444,16 @@ const TeacherPrints = () => {
 								</span>
 							)}
 							<span className='block mt-2 text-gray-700 text-base'>{text}</span>
-							{links && links.length > 0 && (
-								<span className='flex flex-wrap gap-x-4 gap-y-1 mt-2'>
-									{links.map((link) => (
-										<TeacherLinkTo
-											key={link.href}
-											link={link}
-											className='inline-flex items-center gap-1 text-sm font-medium text-secondary-600 hover:text-secondary-700 hover:underline'
-										>
-											{link.label}
-											{!link.href.startsWith('/') && <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />}
-										</TeacherLinkTo>
-									))}
-								</span>
-							)}
+							{links && links.length > 0 && <TeacherLinks links={links} className='mt-2' />}
 						</span>
 					}
 				/>
 			))}
 		</div>
+		<AnimatePresence>
+			{card !== null && <TeacherModal index={card} onIndex={setCard} onClose={closeCard} />}
+		</AnimatePresence>
+		</>
 	);
 };
 
