@@ -141,8 +141,8 @@ export const PHOTOS = {
 	),
 	ruyMendes: photo(
 		'RuyMendesChinaTopTeam', 960, 720,
-		'Raphael Smith and Ruy Mendes in jiu-jitsu gis at China Top Team',
-		'Ruy Mendes at China Top Team, 2012'
+		'Raphael Smith and Ruy Menezes in jiu-jitsu gis at China Top Team',
+		'Ruy Menezes at China Top Team, 2012'
 	),
 	wangDeming: photo(
 		'WangDeMingCrouchingTiger', 960, 720,
@@ -221,7 +221,7 @@ export const RAPHAEL_TEACHERS: { name: string; art: string; text: string; photo:
 		photo: PHOTOS.hanFeixing,
 	},
 	{
-		name: 'Ruy Mendes',
+		name: 'Ruy Menezes',
 		art: 'Brazilian Jiu-Jitsu',
 		text: 'His first Brazilian Jiu-Jitsu coach, in 2012.',
 		photo: PHOTOS.ruyMendes,
