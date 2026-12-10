@@ -227,9 +227,10 @@ export const RAPHAEL_TEACHERS: {
 }[] = [
 	{
 		name: 'Xu Shixi',
+		chineseName: '徐世熙',
 		art: 'Chen-style Taijiquan',
 		known:
-			'Inheritor of the Li Baosen line of Yin-style Baguazhang, known for his fighting skill and his teaching. He learned Chen-style Taijiquan from Tian Xiuchen and Feng Zhiqiang.',
+			'Beijing master known for his fighting skill. He inherited the Li Baosen line of Yin-style Baguazhang from his teacher Zhang Qinglian, and learned Chen-style Taijiquan from Chen Zhaokui, Tian Xiuchen and Feng Zhiqiang.',
 		text: 'Introduced him to the combative side of Chen-style Taijiquan during a two-week stay in 2009.',
 		photo: PHOTOS.xuShixi,
 		links: [
@@ -237,6 +238,7 @@ export const RAPHAEL_TEACHERS: {
 				label: 'Yin-style Baguazhang (Wikipedia)',
 				href: 'https://en.wikipedia.org/wiki/Yin-style_baguazhang#Xu_Shi_Xi',
 			},
+			{ label: 'Biography (Chinese)', href: 'https://www.taoistkungfu.org/old/Chinese/report.html' },
 		],
 	},
 	{
@@ -280,9 +282,11 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Liu Zuguang',
 		art: 'Beijing-style Shuaijiao',
-		known: 'Former Beijing Shuaijiao champion and a student of Li Baoru.',
+		known:
+			'Founder of Guang Wu Shuai Jiao in Beijing. He trained under Li Baoru from the age of 12 and won the Beijing city tournament several years in a row.',
 		text: 'Trained him in Beijing-style Shuaijiao.',
 		photo: PHOTOS.liuZugang,
+		links: [{ label: 'Guang Wu Shuai Jiao', href: 'https://www.guangwushuaijiao.org/about-guangwu.html' }],
 	},
 	{
 		name: 'Li Baoru',
@@ -320,5 +324,6 @@ export const RAPHAEL_TEACHERS: {
 			'Disciple of Hong Junsheng in the Chen-style Taijiquan Practical Method.',
 		text: 'Visited several times in 2018 and 2019. On the second visit, a year after the first at his home, he demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
 		photo: PHOTOS.fanDechen,
+		links: [{ label: 'Chen-style Practical Method', href: '/lineage' }],
 	},
 ];
