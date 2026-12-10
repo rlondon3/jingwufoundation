@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import SongShirongBio from '../content/songShirong';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -37,14 +36,6 @@ const LineagePage = () => {
 	const [showChenLineage, setShowChenLineage] = useState(true);
 
 	const imageData = [
-		{
-			id: 7,
-			name: 'Song Shirong',
-			chineseName: '宋世荣',
-			years: '1849–1927',
-			// Long biography with headings, a quote and a table: see SongShirongBio
-			description: '',
-		},
 		{
 			id: 1,
 			name: 'Song Huchen',
@@ -519,12 +510,9 @@ const LineagePage = () => {
 									<div className='space-y-6'>
 										{/* Avatar Images */}
 										<div className='flex justify-center space-x-8'>
-											<button
-												type='button'
-												onClick={(e) => {
-													e.stopPropagation();
-													setSelectedImage(7);
-												}}
+											<Link
+												to='/lineage/song-shirong'
+												onClick={(e) => e.stopPropagation()}
 												className='group block text-center'
 											>
 												<div className='w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden mb-3 mx-auto ring-2 ring-transparent group-hover:ring-secondary-500 transition'>
@@ -540,7 +528,7 @@ const LineagePage = () => {
 												<p className='text-xs text-gray-600'>
 													(1849–1927) founder
 												</p>
-											</button>
+											</Link>
 											<Link
 												to='/lineage/li-yujie'
 												onClick={(e) => e.stopPropagation()}
@@ -916,9 +904,8 @@ const LineagePage = () => {
 										</p>
 										<p className='text-gray-500'>{image.years}</p>
 									</div>
-									{image.id === 7 && <SongShirongBio />}
 									<div className='prose prose-lg max-w-none'>
-										{image.description.split('\n').filter(Boolean).map((paragraph, index) => (
+										{image.description.split('\n').map((paragraph, index) => (
 											<p
 												key={index}
 												className='mb-4 text-gray-700 leading-relaxed'

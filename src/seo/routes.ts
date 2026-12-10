@@ -136,6 +136,14 @@ const MEDIA_DESCRIPTION =
 
 const LI_YUJIE_ID = `${SITE_URL}/lineage/li-yujie#person`;
 
+export const SONG_SHIRONG_PATH = '/lineage/song-shirong';
+const SONG_SHIRONG_TITLE = 'Song Shirong (宋世荣), Founder of Song-style Xingyiquan | Jing Wu Foundation';
+const SONG_SHIRONG_DESCRIPTION =
+	'Song Shirong (宋世荣, 1849–1927), founder of Song-style Xingyiquan: his famed softness, his internal training and the Four Classics of Internal Training.';
+export const SONG_SHIRONG_IMAGE =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/songshirong_pyl41q.jpg';
+const SONG_SHIRONG_ID = `${SITE_URL}${SONG_SHIRONG_PATH}#person`;
+
 const RAPHAEL_PATH = '/lineage/raphael-smith';
 const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song-style Xingyiquan Inheritor | Jing Wu Foundation';
 const RAPHAEL_DESCRIPTION =
@@ -200,6 +208,46 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
 				{ name: 'Lineage', path: '/lineage' },
+			]),
+		],
+	}),
+	[SONG_SHIRONG_PATH]: page(SONG_SHIRONG_PATH, {
+		title: SONG_SHIRONG_TITLE,
+		description: SONG_SHIRONG_DESCRIPTION,
+		ogType: 'profile',
+		image: SONG_SHIRONG_IMAGE,
+		imageAlt: 'Song Shirong (宋世荣)',
+		keywords:
+			'Song Shirong, 宋世荣, Song-style Xingyiquan, 宋氏形意拳, Xingyiquan, Li Luoneng, 李洛能, Neigong Sijing, 内功四经, Four Classics of Internal Training, Sun Lutang, Quanyi Shuzhen, Jing Wu Pai, 京武派',
+		jsonLd: [
+			webPage('ProfilePage', SONG_SHIRONG_PATH, SONG_SHIRONG_TITLE, SONG_SHIRONG_DESCRIPTION, {
+				mainEntity: { '@id': SONG_SHIRONG_ID },
+			}),
+			{
+				'@context': 'https://schema.org',
+				'@type': 'Person',
+				'@id': SONG_SHIRONG_ID,
+				name: 'Song Shirong',
+				alternateName: ['宋世荣', 'Sòng Shìróng'],
+				birthDate: '1849',
+				deathDate: '1927',
+				nationality: { '@type': 'Country', name: 'China' },
+				image: SONG_SHIRONG_IMAGE,
+				url: `${SITE_URL}${SONG_SHIRONG_PATH}`,
+				description:
+					'Master of Xingyiquan, disciple of Li Luoneng and founding figure of Song-style Xingyiquan, known for his softness and his integration of the Four Classics of Internal Training.',
+				jobTitle: 'Xingyiquan master',
+				knowsAbout: [
+					'Xingyiquan',
+					'Song-style Xingyiquan',
+					'Neigong',
+					'Four Classics of Internal Training (内功四经)',
+				],
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Lineage', path: '/lineage' },
+				{ name: 'Song Shirong', path: SONG_SHIRONG_PATH },
 			]),
 		],
 	}),

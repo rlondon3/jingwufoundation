@@ -34,6 +34,7 @@ import AdminMediaPage from './pages/AdminMediaPage';
 import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
+import SongShirongPage from './pages/SongShirongPage';
 import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import ShopPage from './pages/ShopPage';
 import ShopResourcePage from './pages/ShopResourcePage';
@@ -185,6 +186,10 @@ function App() {
 								<Route
 									path='lineage/li-yujie'
 									element={<LiYujiePage />}
+								/>
+								<Route
+									path='lineage/song-shirong'
+									element={<SongShirongPage />}
 								/>
 								<Route
 									path='lineage/raphael-smith'
