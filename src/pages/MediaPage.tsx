@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Play } from 'lucide-react';
@@ -179,23 +179,28 @@ const MediaPage = () => {
 						The videos could not be loaded. Please try again in a moment.
 					</p>
 				) : (
-					<div className='space-y-16'>
-						{shown.map((c) =>
-							c.videos.length > 0 ? (
-								<section key={c.slug} aria-labelledby={`media-${c.slug}`}>
-									<div className='mb-6'>
-										<h2 id={`media-${c.slug}`} className='text-2xl md:text-3xl font-bold text-gray-900'>
-											{c.label}
-										</h2>
-										<p className='text-gray-600 mt-1'>{c.blurb}</p>
-									</div>
-									<VideoGrid videos={c.videos} />
-								</section>
-							) : category ? (
-								<p key={c.slug} className='text-center text-gray-600 py-16'>
-									No {c.label.toLowerCase()} yet. Check back soon.
-								</p>
-							) : null
+					<div>
+						{shown
+							.filter((c) => c.videos.length > 0)
+							.map((c, i) => (
+								<React.Fragment key={c.slug}>
+									{/* An orange rule between Talks, Demonstrations and Teaching Moments */}
+									{i > 0 && <hr className='my-14 border-0 h-0.5 bg-secondary-500' />}
+									<section aria-labelledby={`media-${c.slug}`}>
+										<div className='mb-6'>
+											<h2 id={`media-${c.slug}`} className='text-2xl md:text-3xl font-bold text-gray-900'>
+												{c.label}
+											</h2>
+											<p className='text-gray-600 mt-1'>{c.blurb}</p>
+										</div>
+										<VideoGrid videos={c.videos} />
+									</section>
+								</React.Fragment>
+							))}
+						{category && shown[0]?.videos.length === 0 && (
+							<p className='text-center text-gray-600 py-16'>
+								No {shown[0].label.toLowerCase()} yet. Check back soon.
+							</p>
 						)}
 						{!category && videos.length === 0 && (
 							<p className='text-center text-gray-600 py-16'>Videos are coming soon.</p>
