@@ -266,6 +266,13 @@ const TeacherLinkTo = ({
 
 type Teacher = (typeof RAPHAEL_TEACHERS)[number];
 
+/** A teacher's Chinese name in the site's Chinese font */
+const TeacherChineseName = ({ children, className = '' }: { children: string; className?: string }) => (
+	<span lang='zh' className={`font-chinese font-normal text-gray-700 whitespace-nowrap ${className}`}>
+		{children}
+	</span>
+);
+
 /** A teacher's source links, external ones marked */
 const TeacherLinks = ({ links, className = '' }: { links: TeacherLink[]; className?: string }) => (
 	<span className={`flex flex-wrap gap-x-4 gap-y-1 ${className}`}>
@@ -293,7 +300,7 @@ const TeacherModal = ({
 	onClose: () => void;
 }) => {
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const { name, art, known, text, photo, links }: Teacher = RAPHAEL_TEACHERS[index];
+	const { name, chineseName, art, known, text, photo, links }: Teacher = RAPHAEL_TEACHERS[index];
 	const count = RAPHAEL_TEACHERS.length;
 	const step = useCallback((d: number) => onIndex((index + d + count) % count), [index, onIndex, count]);
 	const titleId = `teacher-modal-${index}`;
@@ -356,6 +363,7 @@ const TeacherModal = ({
 					<div className='p-6 md:p-8'>
 						<h3 id={titleId} className='m-0 pr-10 text-2xl md:text-3xl font-bold text-gray-900 leading-tight'>
 							{name}
+							{chineseName && <TeacherChineseName className='ml-3 text-3xl md:text-4xl'>{chineseName}</TeacherChineseName>}
 						</h3>
 						<span className='inline-block mt-3 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
 							{art}
@@ -410,7 +418,7 @@ const TeacherPrints = () => {
 	return (
 		<>
 		<div className='my-10 grid gap-x-10 gap-y-12 sm:grid-cols-2'>
-			{RAPHAEL_TEACHERS.map(({ name, art, known, text, photo, links }, i) => (
+			{RAPHAEL_TEACHERS.map(({ name, chineseName, art, known, text, photo, links }, i) => (
 				<Print
 					key={name}
 					photo={photo}
@@ -432,6 +440,7 @@ const TeacherPrints = () => {
 								>
 									{name}
 								</button>
+								{chineseName && <TeacherChineseName className='ml-2 text-2xl'>{chineseName}</TeacherChineseName>}
 							</span>
 							{/* The art as a badge, so it reads at a glance */}
 							<span className='inline-block mt-2 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>

@@ -215,6 +215,8 @@ export interface TeacherLink {
 
 export const RAPHAEL_TEACHERS: {
 	name: string;
+	/** Their name in Chinese, shown in the site's Chinese font */
+	chineseName?: string;
 	art: string;
 	/** Who they are, in one line: their standing in their art */
 	known?: string;
@@ -239,6 +241,7 @@ export const RAPHAEL_TEACHERS: {
 	},
 	{
 		name: 'Han Feixing (Zha Ka)',
+		chineseName: '韩飞行',
 		art: 'Boxing',
 		known:
 			'Actor and professional boxing coach, and a WBO referee. His films include Man of Tai Chi, Police Story: Lockdown and Flying Swords of Dragon Gate.',
@@ -257,6 +260,7 @@ export const RAPHAEL_TEACHERS: {
 	},
 	{
 		name: 'Wang Deming',
+		chineseName: '王德明',
 		art: 'Xingyiquan',
 		known:
 			'Actor, action choreographer and stuntman: Tsai in Crouching Tiger, Hidden Dragon (2000), and stunt work on The Grandmaster (2013).',
@@ -282,6 +286,7 @@ export const RAPHAEL_TEACHERS: {
 	},
 	{
 		name: 'Li Baoru',
+		chineseName: '李宝如',
 		art: 'Shuaijiao',
 		known:
 			'Renowned Beijing-style Shuaijiao master, born in 1934, who began wrestling at the age of 14.',
@@ -295,7 +300,8 @@ export const RAPHAEL_TEACHERS: {
 		],
 	},
 	{
-		name: 'Ren Zhongxin (任忠信)',
+		name: 'Ren Zhongxin',
+		chineseName: '任忠信',
 		art: 'Xingyiquan neigong',
 		known:
 			'Tangshan martial arts master, known above all for his Xingyiquan. He learned Sun-style Xingyi, Taiji and Bagua from Zhang Yushu, studied under Li Jingwu and became a disciple of Feng Zhiqiang.',
@@ -308,11 +314,11 @@ export const RAPHAEL_TEACHERS: {
 	},
 	{
 		name: 'Fan Dechen',
+		chineseName: '范德臣',
 		art: 'Neigong',
 		known:
-			"Disciple of Hong Junsheng in the Chen-style Taijiquan Practical Method, and part of the Jing Wu Foundation's Chen Taijiquan lineage.",
+			'Disciple of Hong Junsheng in the Chen-style Taijiquan Practical Method.',
 		text: 'Visited several times in 2018 and 2019. On the second visit, a year after the first at his home, he demonstrated neigong at a level that seemed surreal and gave him high-level pointers on Chen-style Practical Method techniques, with his teacher Jeong Won-il present.',
 		photo: PHOTOS.fanDechen,
-		links: [{ label: 'Our lineage', href: '/lineage' }],
 	},
 ];
