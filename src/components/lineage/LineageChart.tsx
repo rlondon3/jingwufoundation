@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, MotionConfig } from 'framer-motion';
 
@@ -132,137 +132,158 @@ interface LineageChartProps {
 /**
  * Song Style Xingyiquan line of transmission, founder to 6th generation.
  */
-const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => (
-	<MotionConfig reducedMotion='user'>
-		<motion.div
-			className='max-w-7xl mx-auto mt-16'
-			initial='hidden'
-			whileInView='visible'
-			viewport={{ once: true, amount: 0.05 }}
-			variants={fadeInUp}
-		>
-			<div className='text-center mb-8'>
-				<h3 className='text-2xl md:text-3xl font-semibold text-gray-900'>
-					Lineage of Transmission
-				</h3>
-				<p className='text-secondary-600 text-sm mt-1'>Song Style Xingyiquan</p>
-				<div className='w-12 h-0.5 bg-secondary-500 mx-auto mt-3' />
-			</div>
+const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
+	// Index of the generation card being hovered or focused, if any
+	const [active, setActive] = useState<number | null>(null);
 
-			{/* Founder to 5th generation */}
-			<div className='max-w-xl mx-auto'>
-				{ANCESTORS.map((a, i) => {
-					const isCurrent = i === ANCESTORS.length - 1;
-					const content = (
-						<>
-							<img
-								src={a.photo}
-								alt={a.name}
-								loading='lazy'
-								className={`w-16 h-16 sm:w-24 sm:h-24 rounded-full object-cover shrink-0 border-2 ${
-									isCurrent ? 'border-secondary-500' : 'border-secondary-200'
-								}`}
-							/>
-							<div className='text-left min-w-0'>
-								<p className='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'>
-									{a.name}
-								</p>
-								<p className='font-chinese text-xl sm:text-2xl text-gray-700 leading-tight'>
-									{a.chineseName}
-								</p>
-								<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
-									{a.generation}
-								</p>
-							</div>
-						</>
-					);
-					const boxClass = `w-full flex items-center gap-4 sm:gap-6 p-3 sm:p-4 rounded-lg border bg-white ${
-						isCurrent
-							? 'border-secondary-500 shadow-md'
-							: 'border-gray-200 shadow-sm'
-					}`;
-					return (
-						<motion.div key={a.name} variants={generation} {...inView}>
-							{i > 0 && <Connector />}
-							{a.href ? (
-								<motion.div variants={appear}>
-									<Link
-										to={a.href}
-										className={`${boxClass} hover:border-secondary-500 hover:shadow-md transition-[border-color,box-shadow] duration-300`}
+	return (
+		<MotionConfig reducedMotion='user'>
+			<motion.div
+				className='max-w-7xl mx-auto mt-16'
+				initial='hidden'
+				whileInView='visible'
+				viewport={{ once: true, amount: 0.05 }}
+				variants={fadeInUp}
+			>
+				<div className='text-center mb-8'>
+					<h3 className='text-2xl md:text-3xl font-semibold text-gray-900'>
+						Lineage of Transmission
+					</h3>
+					<p className='text-secondary-600 text-sm mt-1'>
+						Song Style Xingyiquan
+					</p>
+					<div className='w-12 h-0.5 bg-secondary-500 mx-auto mt-3' />
+				</div>
+
+				{/* Founder to 5th generation */}
+				<div className='max-w-xl mx-auto'>
+					{ANCESTORS.map((a, i) => {
+						const isCurrent = i === ANCESTORS.length - 1;
+						// The current generation is outlined by default; the outline moves
+						// to whichever card is hovered or focused, and comes back after
+						const outlined = isCurrent && (active === null || active === i);
+						const content = (
+							<>
+								<img
+									src={a.photo}
+									alt={a.name}
+									loading='lazy'
+									className={`w-16 h-16 sm:w-24 sm:h-24 rounded-full object-cover shrink-0 border-2 ${
+										isCurrent ? 'border-secondary-500' : 'border-secondary-200'
+									}`}
+								/>
+								<div className='text-left min-w-0'>
+									<p className='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'>
+										{a.name}
+									</p>
+									<p className='font-chinese text-xl sm:text-2xl text-gray-700 leading-tight'>
+										{a.chineseName}
+									</p>
+									<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
+										{a.generation}
+									</p>
+								</div>
+							</>
+						);
+						const boxClass = `w-full flex items-center gap-4 sm:gap-6 p-3 sm:p-4 rounded-lg border bg-white transition-[border-color,box-shadow] duration-300 ${
+							outlined
+								? 'border-secondary-500 shadow-md'
+								: 'border-gray-200 shadow-sm'
+						}`;
+						return (
+							<motion.div
+								key={a.name}
+								variants={generation}
+								{...inView}
+								onMouseEnter={() => setActive(i)}
+								onMouseLeave={() =>
+									setActive((cur) => (cur === i ? null : cur))
+								}
+								onFocus={() => setActive(i)}
+								onBlur={() => setActive((cur) => (cur === i ? null : cur))}
+							>
+								{i > 0 && <Connector />}
+								{a.href ? (
+									<motion.div variants={appear}>
+										<Link
+											to={a.href}
+											className={`${boxClass} hover:border-secondary-500 hover:shadow-md focus-visible:border-secondary-500 focus-visible:shadow-md`}
+										>
+											{content}
+										</Link>
+									</motion.div>
+								) : a.detailId ? (
+									<motion.button
+										type='button'
+										variants={appear}
+										onClick={() => onSelect(a.detailId!)}
+										className={`${boxClass} hover:border-secondary-500 hover:shadow-md focus-visible:border-secondary-500 focus-visible:shadow-md`}
 									>
 										{content}
-									</Link>
-								</motion.div>
-							) : a.detailId ? (
-								<motion.button
-									type='button'
-									variants={appear}
-									onClick={() => onSelect(a.detailId!)}
-									className={`${boxClass} hover:border-secondary-500 hover:shadow-md transition-[border-color,box-shadow] duration-300`}
-								>
-									{content}
-								</motion.button>
-							) : (
-								<motion.div variants={appear} className={boxClass}>
-									{content}
-								</motion.div>
-							)}
-						</motion.div>
-					);
-				})}
-			</div>
-
-			{/* 6th generation */}
-			<motion.div
-				variants={generation}
-				{...inView}
-				viewport={{ once: true, amount: 0.3 }}
-			>
-				<div className='max-w-xl mx-auto'>
-					<Connector />
+									</motion.button>
+								) : (
+									<motion.div variants={appear} className={boxClass}>
+										{content}
+									</motion.div>
+								)}
+							</motion.div>
+						);
+					})}
 				</div>
+
+				{/* 6th generation */}
 				<motion.div
-					className='h-0.5 bg-secondary-300 origin-center'
-					variants={drawAcross}
-				/>
-				<motion.div
-					className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 pt-6'
-					variants={sixthGeneration}
+					variants={generation}
+					{...inView}
+					viewport={{ once: true, amount: 0.3 }}
 				>
-					{SIXTH_GENERATION.map((s, i) => (
-						<motion.div
-							key={s.name}
-							variants={appear}
-							// Center the odd one out when the names wrap two to a row
-							className={`${
-								i === SIXTH_GENERATION.length - 1 && SIXTH_GENERATION.length % 2
-									? 'col-span-2 sm:col-span-1 justify-self-center w-1/2 sm:w-auto'
-									: ''
-							} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-white shadow-sm min-h-[4.5rem]`}
-						>
-							<p className='text-sm font-medium text-gray-900 leading-snug'>
-								{s.name}
-							</p>
-							{s.chineseName && (
-								<p className='font-chinese text-sm text-gray-700'>
-									{s.chineseName}
+					<div className='max-w-xl mx-auto'>
+						<Connector />
+					</div>
+					<motion.div
+						className='h-0.5 bg-secondary-300 origin-center'
+						variants={drawAcross}
+					/>
+					<motion.div
+						className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 pt-6'
+						variants={sixthGeneration}
+					>
+						{SIXTH_GENERATION.map((s, i) => (
+							<motion.div
+								key={s.name}
+								variants={appear}
+								// Center the odd one out when the names wrap two to a row
+								className={`${
+									i === SIXTH_GENERATION.length - 1 &&
+									SIXTH_GENERATION.length % 2
+										? 'col-span-2 sm:col-span-1 justify-self-center w-1/2 sm:w-auto'
+										: ''
+								} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-white shadow-sm min-h-[4.5rem]`}
+							>
+								<p className='text-sm font-medium text-gray-900 leading-snug'>
+									{s.name}
 								</p>
-							)}
-							<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>
-								{s.focus}
-							</p>
-						</motion.div>
-					))}
+								{s.chineseName && (
+									<p className='font-chinese text-sm text-gray-700'>
+										{s.chineseName}
+									</p>
+								)}
+								<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>
+									{s.focus}
+								</p>
+							</motion.div>
+						))}
+					</motion.div>
+					<motion.p
+						variants={appear}
+						className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-4'
+					>
+						6th Generation
+					</motion.p>
 				</motion.div>
-				<motion.p
-					variants={appear}
-					className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-4'
-				>
-					6th Generation
-				</motion.p>
 			</motion.div>
-		</motion.div>
-	</MotionConfig>
-);
+		</MotionConfig>
+	);
+};
 
 export default LineageChart;
