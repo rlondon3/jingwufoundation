@@ -58,6 +58,10 @@ export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 	{
 		heading: 'Media and Publications',
 		entries: [
+			{
+				year: '2023',
+				text: 'Reviewed and endorsed Dragon Body, Tiger Spirit: A Translation and Explanation of the Classic Texts of Xingyi Quan by Byron Jacobs (2023) for its treatment of Xingyiquan (形意拳 Xíngyìquán) history, classical texts and biographies.',
+			},
 			{ year: '2007–2019', text: 'Model for Feiyue martial arts shoes' },
 			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
 			{ year: '2007–2012', text: 'Model for Tiger Claw martial arts apparel' },
