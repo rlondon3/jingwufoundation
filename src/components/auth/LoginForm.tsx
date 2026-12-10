@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
+// Cloudinary picks the format and quality and caps the width (~118 KB instead of ~458 KB)
+const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,w_1920/v1753240644/bannerImg_evpbgm.jpg';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordResetModal from './PasswordResetModal';
 import TermsOfServiceModal from './TermsOfServiceModal';
@@ -39,6 +40,7 @@ const LoginForm: React.FC = () => {
 	} = useAuth();
 
 	const backgroundImages = [bannerImg];
+	const [backgroundLoaded, setBackgroundLoaded] = useState(false);
 
 	// Redirect if already authenticated
 	useEffect(() => {
@@ -147,7 +149,8 @@ const LoginForm: React.FC = () => {
 	};
 
 	return (
-		<div className='min-h-screen relative flex items-center justify-center overflow-hidden'>
+		// Dark base, so the page never shows a flat grey screen while the photo loads
+		<div className='min-h-screen relative flex items-center justify-center overflow-hidden bg-stone-950'>
 			{/* Background image carousel */}
 			<div className='absolute inset-0 transition-opacity duration-1000'>
 				{backgroundImages.map((img, index) => (
@@ -160,8 +163,12 @@ const LoginForm: React.FC = () => {
 						<div className='absolute inset-0 bg-black/50' />
 						<img
 							src={img}
-							alt='Background'
-							className='w-full h-full object-cover'
+							alt=''
+							fetchPriority='high'
+							onLoad={() => setBackgroundLoaded(true)}
+							className={`w-full h-full object-cover transition-opacity duration-500 ${
+								backgroundLoaded ? 'opacity-100' : 'opacity-0'
+							}`}
 						/>
 					</div>
 				))}

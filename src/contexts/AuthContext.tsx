@@ -113,7 +113,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 	useEffect(() => {
 		const initialize = async () => {
 			if (isAppRoute) {
-				setLoading(true);
+				// Only block the screen when we don't know who this is yet. A
+				// signed-in user coming from a public page goes straight in while
+				// the login is re-checked in the background (a refused login
+				// still signs them out).
+				if (!user) setLoading(true);
 				await validateToken();
 				setLoading(false);
 			} else {

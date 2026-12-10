@@ -169,13 +169,44 @@ const ClassesPage: React.FC = () => {
 		}
 	};
 
+	// Shown straight away, so the page opens on its dark header photo
+	// (not a blank light screen) while the content below loads
+	const hero = (
+		<div className='relative h-96 overflow-hidden'>
+			<div
+				className='absolute inset-0 bg-cover bg-center bg-no-repeat'
+				style={{
+					backgroundImage: `url(${visionImg})`,
+				}}
+			/>
+			<div className='absolute inset-0 bg-black/60' />
+
+			<div className='relative h-full flex items-center justify-center'>
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.8 }}
+					className='text-center text-white'
+				>
+					<h1 className='text-4xl md:text-5xl font-bold mb-4'>
+						Classes & Courses
+					</h1>
+					<p className='text-xl text-white/90 max-w-2xl mx-auto'>
+						Train with us in person in {IN_PERSON_AREAS}, or online from anywhere
+					</p>
+				</motion.div>
+			</div>
+		</div>
+	);
+
 	if (loading) {
 		return (
-			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+			<div className='min-h-screen bg-gray-50'>
 				<Seo route='/classes' />
-				<div className='text-center'>
-					<div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4'></div>
-					<p className='text-gray-600'>Loading classes...</p>
+				{hero}
+				<div className='flex flex-col items-center justify-center py-24'>
+					<div className='animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600'></div>
+					<p className='mt-4 text-gray-600'>Loading classes...</p>
 				</div>
 			</div>
 		);
@@ -184,32 +215,7 @@ const ClassesPage: React.FC = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route='/classes' />
-			{/* Hero Section */}
-			<div className='relative h-96 overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
-					style={{
-						backgroundImage: `url(${visionImg})`,
-					}}
-				/>
-				<div className='absolute inset-0 bg-black/60' />
-
-				<div className='relative h-full flex items-center justify-center'>
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
-						className='text-center text-white'
-					>
-						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
-							Classes & Courses
-						</h1>
-						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Train with us in person in {IN_PERSON_AREAS}, or online from anywhere
-						</p>
-					</motion.div>
-				</div>
-			</div>
+			{hero}
 
 			{/* Main Content */}
 			<div className='max-w-7xl mx-auto px-4 py-12'>

@@ -116,12 +116,42 @@ const BlogPage = () => {
 		setCurrentPage(1);
 	}, [posts]);
 
+	// Shown straight away, so the page opens on its dark header photo
+	// (not a blank light screen) while the content below loads
+	const hero = (
+		<div className='relative h-96 overflow-hidden'>
+			<div
+				className='absolute inset-0 bg-cover bg-center bg-no-repeat'
+				style={{
+					backgroundImage: `url(${xingyi2})`,
+					backgroundPosition: 'center 30%',
+				}}
+			/>
+			<div className='absolute inset-0 bg-black/75' />
+
+			<div className='relative h-full flex items-center justify-center'>
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.8 }}
+					className='text-center text-white'
+				>
+					<h1 className='text-4xl md:text-5xl font-bold mb-4'>Articles</h1>
+					<p className='text-xl text-white/90 max-w-2xl mx-auto'>
+						Research, essays and technical writing on the internal arts
+					</p>
+				</motion.div>
+			</div>
+		</div>
+	);
+
 	if (loading) {
 		return (
-			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+			<div className='min-h-screen bg-gray-50'>
 				<Seo route='/articles' />
-				<div className='text-center'>
-					<div className='animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600 mx-auto'></div>
+				{hero}
+				<div className='flex flex-col items-center justify-center py-24'>
+					<div className='animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600'></div>
 					<p className='mt-4 text-gray-600'>Loading articles...</p>
 				</div>
 			</div>
@@ -131,31 +161,7 @@ const BlogPage = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route='/articles' />
-			{/* Hero Section */}
-			<div className='relative h-96 overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
-					style={{
-						backgroundImage: `url(${xingyi2})`,
-						backgroundPosition: 'center 30%',
-					}}
-				/>
-				<div className='absolute inset-0 bg-black/75' />
-
-				<div className='relative h-full flex items-center justify-center'>
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
-						className='text-center text-white'
-					>
-						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Articles</h1>
-						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Research, essays and technical writing on the internal arts
-						</p>
-					</motion.div>
-				</div>
-			</div>
+			{hero}
 
 			{/* Main Content */}
 			<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>

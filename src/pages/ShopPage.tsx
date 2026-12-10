@@ -105,11 +105,47 @@ const ShopPage: React.FC = () => {
 		}
 	};
 
+	// Shown straight away, so the page opens on its dark header photo
+	// (not a blank light screen) while the content below loads
+	const hero = (
+		<div className='relative h-96 overflow-hidden'>
+			<div
+				className='absolute inset-0 bg-cover bg-no-repeat'
+				style={{
+					backgroundImage: `url(${shopBanner})`,
+					backgroundPosition: 'center 15%',
+				}}
+			/>
+			<div className='absolute inset-0 bg-black/75' />
+
+			<div className='relative h-full flex items-center justify-center'>
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.8 }}
+					className='text-center text-white'
+				>
+					<h1 className='text-4xl md:text-5xl font-bold mb-4'>
+						Publications
+					</h1>
+					<p className='text-xl text-white/90 max-w-3xl mx-auto'>
+						Original books and manuals by the Jing Wu Foundation on the
+						theory, method and transmission of Chinese internal martial arts.
+					</p>
+				</motion.div>
+			</div>
+		</div>
+	);
+
 	if (loading) {
 		return (
-			<div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+			<div className='min-h-screen bg-gray-50'>
 				<Seo route='/publications' />
-				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600'></div>
+				{hero}
+				<div className='flex flex-col items-center justify-center py-24'>
+					<div className='animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600'></div>
+					<p className='mt-4 text-gray-600'>Loading publications...</p>
+				</div>
 			</div>
 		);
 	}
@@ -134,34 +170,7 @@ const ShopPage: React.FC = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route='/publications' />
-			{/* Hero Section */}
-			<div className='relative h-96 overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{
-						backgroundImage: `url(${shopBanner})`,
-						backgroundPosition: 'center 15%',
-					}}
-				/>
-				<div className='absolute inset-0 bg-black/75' />
-
-				<div className='relative h-full flex items-center justify-center'>
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
-						className='text-center text-white'
-					>
-						<h1 className='text-4xl md:text-5xl font-bold mb-4'>
-							Publications
-						</h1>
-						<p className='text-xl text-white/90 max-w-3xl mx-auto'>
-							Original books and manuals by the Jing Wu Foundation on the
-							theory, method and transmission of Chinese internal martial arts.
-						</p>
-					</motion.div>
-				</div>
-			</div>
+			{hero}
 
 			{/* Main Content */}
 			<div className='max-w-screen-2xl mx-auto px-4 py-12'>
