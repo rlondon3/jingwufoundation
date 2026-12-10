@@ -227,9 +227,15 @@ export const RAPHAEL_TEACHERS: {
 		name: 'Xu Shixi',
 		art: 'Chen-style Taijiquan',
 		known:
-			'Master of Yin-style Baguazhang and Chen-style Taijiquan who studied Chen style under Tian Xiuchen and teaches at the Temple of Heaven in Beijing.',
+			'Inheritor of the Li Baosen line of Yin-style Baguazhang, known for his fighting skill and his teaching. He learned Chen-style Taijiquan from Tian Xiuchen and Feng Zhiqiang.',
 		text: 'Introduced him to the combative side of Chen-style Taijiquan during a two-week stay in 2009.',
 		photo: PHOTOS.xuShixi,
+		links: [
+			{
+				label: 'Yin-style Baguazhang (Wikipedia)',
+				href: 'https://en.wikipedia.org/wiki/Yin-style_baguazhang#Xu_Shi_Xi',
+			},
+		],
 	},
 	{
 		name: 'Han Feixing (Zha Ka)',
@@ -278,7 +284,7 @@ export const RAPHAEL_TEACHERS: {
 		name: 'Li Baoru',
 		art: 'Shuaijiao',
 		known:
-			'Renowned Beijing-style Shuaijiao master, born in 1934, who began wrestling at 14. At 85 he was still training and teaching every morning at the Temple of Heaven.',
+			'Renowned Beijing-style Shuaijiao master, born in 1934, who began wrestling at the age of 14.',
 		text: 'Gave him tips and pointers on Chinese wrestling after a Shuaijiao training session in 2019.',
 		photo: PHOTOS.liBaoru,
 		links: [
@@ -289,8 +295,14 @@ export const RAPHAEL_TEACHERS: {
 		],
 	},
 	{
-		name: 'Ren Zhongxin',
+		name: 'Ren Zhongxin (任忠信)',
 		art: 'Xingyiquan neigong',
+		known:
+			'Tangshan martial arts master, known above all for his Xingyiquan. He learned Sun-style Xingyi, Taiji and Bagua from Zhang Yushu, studied under Li Jingwu and became a disciple of Feng Zhiqiang.',
+		links: [
+			{ label: 'Profile (Sina, Chinese)', href: 'https://www.sina.cn/news/detail/5056354848866635.html' },
+			{ label: 'Teaching Xingyi (Bilibili)', href: 'https://www.bilibili.com/video/BV1g44y1W7Dh/' },
+		],
 		text: 'Introduced him to Xingyi neigong over several visits to his home in 2018 and 2019, and helped him establish the universality of internal power training.',
 		photo: PHOTOS.renZhongxin,
 	},
