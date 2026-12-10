@@ -3,7 +3,10 @@ import type { MediaCategory } from '../content/media';
 
 export interface MediaVideo {
 	id: number;
-	youtube_id: string;
+	/** youtube: plays from YouTube; cloudinary: a file uploaded to Cloudinary */
+	source: 'youtube' | 'cloudinary';
+	youtube_id: string | null;
+	video_url: string | null;
 	title: string;
 	description?: string | null;
 	category: MediaCategory;
@@ -21,7 +24,9 @@ export interface VideoLookup {
 
 export interface NewVideo {
 	/** A YouTube link, an <iframe> embed code, or the bare video id */
-	link: string;
+	link?: string;
+	/** Or: the address of a video uploaded to Cloudinary */
+	video_url?: string;
 	title?: string;
 	description?: string;
 	category: MediaCategory;

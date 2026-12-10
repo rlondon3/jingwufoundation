@@ -8,8 +8,11 @@ import {
 	MEDIA_CATEGORIES,
 	isMediaCategory,
 	mediaCategoryLabel,
+	cloudinaryPlayback,
+	cloudinaryPoster,
+	isUploadedVideo,
+	videoThumbnail,
 	youtubeEmbedUrl,
-	youtubeThumbnail,
 } from '../content/media';
 
 const heroImage =
@@ -31,7 +34,7 @@ const VideoCard = ({ video, onOpen }: { video: MediaVideo; onOpen: () => void })
 			className='relative block aspect-video bg-black overflow-hidden focus:outline-none focus-visible:ring-4 focus-visible:ring-secondary-500'
 		>
 			<img
-				src={youtubeThumbnail(video.youtube_id)}
+				src={videoThumbnail(video)}
 				alt=''
 				width={480}
 				height={360}
@@ -132,14 +135,28 @@ const VideoModal = ({
 			>
 				{/* As wide as fits, but never taller than the screen leaves room for */}
 				<div className='relative w-full aspect-video max-h-[75vh] mx-auto bg-black rounded-lg overflow-hidden shadow-2xl' style={{ maxWidth: 'calc(75vh * 16 / 9)' }}>
-					<iframe
-						src={youtubeEmbedUrl(video.youtube_id)}
-						title={video.title}
-						className='absolute inset-0 w-full h-full'
-						allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
-						referrerPolicy='strict-origin-when-cross-origin'
-						allowFullScreen
-					/>
+					{isUploadedVideo(video) ? (
+						<video
+							key={video.id}
+							src={cloudinaryPlayback(video.video_url!)}
+							poster={cloudinaryPoster(video.video_url!)}
+							title={video.title}
+							controls
+							autoPlay
+							playsInline
+							preload='metadata'
+							className='absolute inset-0 w-full h-full bg-black object-contain'
+						/>
+					) : (
+						<iframe
+							src={youtubeEmbedUrl(video.youtube_id ?? '')}
+							title={video.title}
+							className='absolute inset-0 w-full h-full'
+							allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+							referrerPolicy='strict-origin-when-cross-origin'
+							allowFullScreen
+						/>
+					)}
 				</div>
 				<div className='mt-4 text-white text-center mx-auto max-w-3xl'>
 					<p className='text-xs uppercase tracking-wide text-secondary-400'>

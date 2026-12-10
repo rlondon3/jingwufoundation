@@ -19,7 +19,7 @@ const companionLink = (id: number) => {
 import { coursePath } from '../src/seo/courses';
 import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
-import { MEDIA_CATEGORIES, youtubeWatchUrl } from '../src/content/media';
+import { MEDIA_CATEGORIES, videoWatchUrl } from '../src/content/media';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -313,7 +313,9 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 </section>`);
 
 export interface VideoBody {
-	youtube_id: string;
+	source?: 'youtube' | 'cloudinary';
+	youtube_id?: string | null;
+	video_url?: string | null;
 	title: string;
 	description?: string | null;
 	category: string;
@@ -330,7 +332,7 @@ ${MEDIA_CATEGORIES.map((c) => {
 ${list
 	.map(
 		(v) =>
-			`<article><h3><a href="${esc(youtubeWatchUrl(v.youtube_id))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
+			`<article><h3><a href="${esc(videoWatchUrl(v))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
 	)
 	.join('\n')}</section>`;
 }).join('\n') || '<p>Videos are coming soon.</p>'}`);

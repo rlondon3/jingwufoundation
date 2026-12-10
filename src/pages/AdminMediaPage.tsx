@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, EyeOff, Loader2, Pencil, Send, Trash2, Youtube } from 'lucide-react';
+import { ExternalLink, EyeOff, Film, Loader2, Pencil, Send, Trash2, Upload, Youtube } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { mediaError, mediaService, MediaVideo, VideoLookup } from '../services/mediaService';
 import {
 	MEDIA_CATEGORIES,
 	MediaCategory,
+	cloudinaryPlayback,
+	cloudinaryPoster,
+	isUploadedVideo,
 	mediaCategoryLabel,
+	videoThumbnail,
+	videoWatchUrl,
 	youtubeThumbnail,
-	youtubeWatchUrl,
 } from '../content/media';
 
 const inputClass =
@@ -50,19 +54,49 @@ const CategoryPicker = ({
 	</fieldset>
 );
 
-/** Paste a link or embed code, pick a category, publish */
+// The Cloudinary upload widget (the same one the lesson editor uses)
+declare global {
+	interface Window {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		cloudinary?: any;
+	}
+}
+const WIDGET_SRC = 'https://upload-widget.cloudinary.com/global/all.js';
+const loadUploadWidget = () => {
+	if (!document.querySelector(`script[src="${WIDGET_SRC}"]`)) {
+		const script = document.createElement('script');
+		script.src = WIDGET_SRC;
+		script.async = true;
+		document.head.appendChild(script);
+	}
+};
+
+/** "full_form-take2" -> "Full form take2": a starting title from the file name */
+const titleFromFilename = (name: string) => {
+	const words = name.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+	return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+type Mode = 'youtube' | 'upload';
+
+/** Paste a YouTube link or upload a video, pick a category, publish */
 const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 	const { showToast } = useToast();
+	const [mode, setMode] = useState<Mode>('youtube');
 	const [link, setLink] = useState('');
 	const [found, setFound] = useState<VideoLookup | null>(null);
 	const [lookupError, setLookupError] = useState('');
 	const [looking, setLooking] = useState(false);
+	const [uploaded, setUploaded] = useState<{ url: string; name: string } | null>(null);
+	const [uploading, setUploading] = useState(false);
 	const [title, setTitle] = useState('');
 	const [titleTouched, setTitleTouched] = useState(false);
 	const [description, setDescription] = useState('');
 	const [category, setCategory] = useState<MediaCategory | ''>('');
 	const [saving, setSaving] = useState(false);
 	const lookupSeq = useRef(0);
+
+	useEffect(loadUploadWidget, []);
 
 	// Read the pasted link a moment after typing stops
 	useEffect(() => {
@@ -91,26 +125,79 @@ const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 		return () => clearTimeout(timer);
 	}, [link, titleTouched]);
 
+	const upload = () => {
+		if (!window.cloudinary) {
+			showToast('The uploader is still loading. Please try again in a moment.', 'error');
+			return;
+		}
+		setUploading(true);
+		window.cloudinary
+			.createUploadWidget(
+				{
+					cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
+					uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+					folder: 'media',
+					sources: ['local'],
+					multiple: false,
+					resourceType: 'video',
+					clientAllowedFormats: ['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv'],
+					maxFileSize: 2000000000, // 2 GB; the Cloudinary plan may allow less
+				},
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(error: any, result: any) => {
+					if (error) {
+						setUploading(false);
+						showToast(error.statusText || error.message || 'The upload failed.', 'error');
+					} else if (result?.event === 'success') {
+						setUploading(false);
+						const name = result.info.original_filename || '';
+						setUploaded({ url: result.info.secure_url, name });
+						if (!titleTouched && name) setTitle(titleFromFilename(name));
+					} else if (result?.event === 'close') {
+						setUploading(false);
+					}
+				}
+			)
+			.open();
+	};
+
 	const reset = () => {
 		setLink('');
 		setFound(null);
+		setUploaded(null);
 		setTitle('');
 		setTitleTouched(false);
 		setDescription('');
 		setCategory('');
 	};
 
+	const switchMode = (next: Mode) => {
+		if (next === mode) return;
+		setMode(next);
+		reset();
+	};
+
 	const save = async (status: 'draft' | 'published') => {
-		if (!found || !category) return;
+		if (!category) return;
 		setSaving(true);
 		try {
-			const video = await mediaService.create({
-				link: found.youtube_id,
-				title: title.trim() || undefined,
-				description: description.trim() || undefined,
-				category,
-				status,
-			});
+			const video = await mediaService.create(
+				mode === 'upload'
+					? {
+							video_url: uploaded!.url,
+							title: title.trim(),
+							description: description.trim() || undefined,
+							category,
+							status,
+						}
+					: {
+							link: found!.youtube_id,
+							title: title.trim() || undefined,
+							description: description.trim() || undefined,
+							category,
+							status,
+						}
+			);
 			onAdded(video);
 			reset();
 			showToast(status === 'published' ? 'Video published to /media' : 'Video saved as a draft', 'success');
@@ -121,30 +208,94 @@ const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 		}
 	};
 
-	const missing = !found ? 'Paste a YouTube link first' : !category ? 'Choose a category' : '';
+	const missing =
+		mode === 'youtube'
+			? !found
+				? 'Paste a YouTube link first'
+				: !category
+					? 'Choose a category'
+					: ''
+			: uploading
+				? 'Uploading…'
+				: !uploaded
+					? 'Upload a video first'
+					: !title.trim()
+						? 'Give it a title'
+						: !category
+							? 'Choose a category'
+							: '';
+
+	const modeTab = (m: Mode, label: string, Icon: typeof Youtube) => (
+		<button
+			type='button'
+			onClick={() => switchMode(m)}
+			aria-pressed={mode === m}
+			className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+				mode === m ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+			}`}
+		>
+			<Icon className='w-4 h-4' /> {label}
+		</button>
+	);
 
 	return (
 		<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
-			<h2 className='text-lg font-semibold text-gray-900 mb-4'>Add a video</h2>
+			<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
+				<h2 className='text-lg font-semibold text-gray-900'>Add a video</h2>
+				<div className='flex gap-2'>
+					{modeTab('youtube', 'YouTube link', Youtube)}
+					{modeTab('upload', 'Upload a video', Upload)}
+				</div>
+			</div>
 			<div className='grid gap-6 md:grid-cols-[1fr_280px]'>
 				<div className='space-y-4'>
-					<div>
-						<label htmlFor='video-link' className='block text-sm font-medium text-gray-700 mb-1'>
-							YouTube link or embed code
-						</label>
-						<textarea
-							id='video-link'
-							rows={2}
-							value={link}
-							onChange={(e) => setLink(e.target.value)}
-							placeholder='https://www.youtube.com/watch?v=…  or  <iframe src="https://www.youtube.com/embed/…">'
-							className={`${inputClass} font-mono text-sm`}
-						/>
-						{lookupError && <p className='mt-1 text-sm text-red-600'>{lookupError}</p>}
-					</div>
+					{mode === 'youtube' ? (
+						<div>
+							<label htmlFor='video-link' className='block text-sm font-medium text-gray-700 mb-1'>
+								YouTube link or embed code
+							</label>
+							<textarea
+								id='video-link'
+								rows={2}
+								value={link}
+								onChange={(e) => setLink(e.target.value)}
+								placeholder='https://www.youtube.com/watch?v=…  or  <iframe src="https://www.youtube.com/embed/…">'
+								className={`${inputClass} font-mono text-sm`}
+							/>
+							{lookupError && <p className='mt-1 text-sm text-red-600'>{lookupError}</p>}
+						</div>
+					) : (
+						<div>
+							<p className='block text-sm font-medium text-gray-700 mb-1'>Video file</p>
+							<div className='flex flex-wrap items-center gap-3'>
+								<button
+									type='button'
+									onClick={upload}
+									disabled={uploading}
+									className='flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 disabled:opacity-50'
+								>
+									{uploading ? <Loader2 className='w-4 h-4 animate-spin' /> : <Upload className='w-4 h-4' />}
+									{uploaded ? 'Replace video' : 'Choose a video to upload'}
+								</button>
+								{uploaded && (
+									<span className='text-sm text-gray-600 truncate max-w-xs'>
+										Uploaded: {uploaded.name || 'video'}
+									</span>
+								)}
+							</div>
+							<p className='mt-1 text-xs text-gray-500'>
+								MP4, MOV, WebM and other common formats. It plays on the website only, not on YouTube.
+							</p>
+						</div>
+					)}
 					<div>
 						<label htmlFor='video-title' className='block text-sm font-medium text-gray-700 mb-1'>
-							Title <span className='font-normal text-gray-500'>(filled in from YouTube; change it if you like)</span>
+							Title{' '}
+							<span className='font-normal text-gray-500'>
+								{mode === 'youtube'
+									? '(filled in from YouTube; change it if you like)'
+									: '(started from the file name; change it if you like)'}
+							</span>
 						</label>
 						<input
 							id='video-title'
@@ -191,13 +342,22 @@ const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 				</div>
 
 				<div className='rounded-lg border border-dashed border-gray-300 bg-gray-50 aspect-video md:aspect-auto md:h-44 flex items-center justify-center overflow-hidden'>
-					{looking ? (
+					{looking || uploading ? (
 						<Loader2 className='w-6 h-6 animate-spin text-gray-400' />
-					) : found ? (
+					) : mode === 'youtube' && found ? (
 						<img src={youtubeThumbnail(found.youtube_id)} alt='' className='w-full h-full object-cover' />
+					) : mode === 'upload' && uploaded ? (
+						<video
+							src={cloudinaryPlayback(uploaded.url)}
+							poster={cloudinaryPoster(uploaded.url)}
+							controls
+							playsInline
+							preload='metadata'
+							className='w-full h-full object-contain bg-black'
+						/>
 					) : (
 						<div className='text-center text-gray-400 text-sm px-4'>
-							<Youtube className='w-8 h-8 mx-auto mb-1' />
+							{mode === 'youtube' ? <Youtube className='w-8 h-8 mx-auto mb-1' /> : <Film className='w-8 h-8 mx-auto mb-1' />}
 							The video preview appears here
 						</div>
 					)}
@@ -254,12 +414,12 @@ const VideoRow = ({
 	return (
 		<li className='p-4 flex flex-col sm:flex-row gap-4'>
 			<a
-				href={youtubeWatchUrl(video.youtube_id)}
+				href={videoWatchUrl(video)}
 				target='_blank'
 				rel='noopener noreferrer'
 				className='shrink-0 sm:w-48'
 			>
-				<img src={youtubeThumbnail(video.youtube_id)} alt='' className='w-full aspect-video object-cover rounded' />
+				<img src={videoThumbnail(video)} alt='' className='w-full aspect-video object-cover rounded bg-gray-200' />
 			</a>
 			<div className='flex-1 min-w-0'>
 				{editing ? (
@@ -302,6 +462,9 @@ const VideoRow = ({
 						<div className='flex flex-wrap items-center gap-2 mb-1'>
 							<span className='text-xs uppercase tracking-wide text-primary-600'>
 								{mediaCategoryLabel(video.category)}
+							</span>
+							<span className='text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600'>
+								{isUploadedVideo(video) ? 'Uploaded' : 'YouTube'}
 							</span>
 							<span
 								className={`text-xs px-2 py-0.5 rounded-full ${
@@ -385,7 +548,7 @@ const AdminMediaPage = () => {
 				<div className='bg-white rounded-lg shadow-sm p-6 mb-6 flex flex-wrap items-center justify-between gap-4'>
 					<div>
 						<h1 className='text-2xl font-bold text-gray-900'>Media</h1>
-						<p className='text-gray-600'>YouTube videos on the public media page</p>
+						<p className='text-gray-600'>Videos on the public media page: YouTube links and uploads</p>
 					</div>
 					<Link
 						to='/media'

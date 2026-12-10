@@ -34,3 +34,32 @@ export const youtubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=
 /** The privacy-enhanced player: no YouTube cookies until the visitor presses play */
 export const youtubeEmbedUrl = (id: string) =>
 	`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`;
+
+/*
+ * Uploaded videos (Cloudinary). The stored address is the original upload;
+ * Cloudinary makes the versions below from it on first request:
+ * - a poster: a still from 10% into the video, as a JPEG
+ * - playback: MP4 at automatic quality, so .mov and other formats play in
+ *   every browser
+ */
+const withTransform = (url: string, transform: string, ext: string) =>
+	url.replace('/video/upload/', `/video/upload/${transform}/`).replace(/\.[a-z0-9]+$/i, `.${ext}`);
+
+export const cloudinaryPoster = (url: string) => withTransform(url, 'so_10p,w_640,c_limit,q_auto', 'jpg');
+export const cloudinaryPlayback = (url: string) => withTransform(url, 'q_auto', 'mp4');
+
+interface VideoLike {
+	source?: 'youtube' | 'cloudinary';
+	youtube_id?: string | null;
+	video_url?: string | null;
+}
+
+export const isUploadedVideo = (v: VideoLike) => v.source === 'cloudinary' && !!v.video_url;
+
+/** The card's still: YouTube's thumbnail, or a frame from an upload */
+export const videoThumbnail = (v: VideoLike) =>
+	isUploadedVideo(v) ? cloudinaryPoster(v.video_url!) : youtubeThumbnail(v.youtube_id ?? '');
+
+/** Where the video can be watched outside the media page */
+export const videoWatchUrl = (v: VideoLike) =>
+	isUploadedVideo(v) ? cloudinaryPlayback(v.video_url!) : youtubeWatchUrl(v.youtube_id ?? '');
