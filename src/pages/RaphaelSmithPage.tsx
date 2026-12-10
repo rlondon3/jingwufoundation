@@ -258,11 +258,12 @@ const TeacherPrints = () => {
 					crop
 					caption={
 						<span className='block text-left'>
-							<span className='block font-semibold text-gray-900 text-base'>{name}</span>
-							<span className='block text-xs uppercase tracking-wide text-secondary-600 mt-0.5'>
+							<span className='block font-bold text-gray-900 text-xl leading-tight'>{name}</span>
+							{/* The art as a badge, so it reads at a glance */}
+							<span className='inline-block mt-2 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
 								{art}
 							</span>
-							<span className='block mt-1.5 text-gray-700 text-base'>{text}</span>
+							<span className='block mt-2.5 text-gray-700 text-base'>{text}</span>
 						</span>
 					}
 				/>
