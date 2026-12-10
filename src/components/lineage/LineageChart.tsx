@@ -20,6 +20,7 @@ const ANCESTORS: Ancestor[] = [
 		generation: 'Founder',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/songshirong_pyl41q.jpg',
+		detailId: 7,
 	},
 	{
 		name: 'Song Huchen',
