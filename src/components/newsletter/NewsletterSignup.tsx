@@ -1,24 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import newsletterService, { apiError } from '../../services/newsletterService';
 import { trackEvent } from '../../utils/analytics';
 
 interface Props {
-	/** hero: on the homepage photo; footer: the footer column */
-	variant: 'hero' | 'footer';
+	/**
+	 * hero: on the homepage photo; footer: the footer column; card: the light
+	 * widget beside (or, on phones, after) each article
+	 */
+	variant: 'hero' | 'footer' | 'card';
+	/** Recorded with the subscriber, e.g. 'article-22' (defaults by variant) */
+	source?: string;
 }
 
 /**
  * Newsletter sign-up. New subscribers get a welcome email with a single-use
  * code for one free ebook.
  */
-const NewsletterSignup = ({ variant }: Props) => {
+const NewsletterSignup = ({ variant, source }: Props) => {
+	// Unique per form: a page can show the same variant twice (sidebar + phone)
+	const inputId = `newsletter-email-${variant}-${useId().replace(/:/g, '')}`;
 	const [email, setEmail] = useState('');
 	// Honeypot: hidden from people, filled in by bots
 	const [website, setWebsite] = useState('');
-	const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+	const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>(
+		'idle',
+	);
 	const [message, setMessage] = useState('');
 	const hero = variant === 'hero';
+	const card = variant === 'card';
 	// Mention the free ebook only while the offer is running
 	const [offer, setOffer] = useState(false);
 	useEffect(() => {
@@ -29,7 +39,11 @@ const NewsletterSignup = ({ variant }: Props) => {
 		e.preventDefault();
 		setStatus('sending');
 		try {
-			await newsletterService.subscribe(email.trim(), variant === 'hero' ? 'home' : 'footer', website);
+			await newsletterService.subscribe(
+				email.trim(),
+				source || (variant === 'hero' ? 'home' : variant),
+				website,
+			);
 			setStatus('done');
 			trackEvent('newsletter_signup', { location: variant });
 		} catch (error) {
@@ -38,6 +52,20 @@ const NewsletterSignup = ({ variant }: Props) => {
 		}
 	};
 
+	if (status === 'done' && card) {
+		return (
+			<div
+				role='status'
+				className='flex items-start gap-2 text-gray-700 font-sans'
+			>
+				<CheckCircle className='w-5 h-5 shrink-0 mt-0.5 text-secondary-500' />
+				<p className='m-0 p-0 indent-0 text-left text-sm leading-relaxed'>
+					Thank you for subscribing. Check your inbox for your welcome email.
+				</p>
+			</div>
+		);
+	}
+
 	if (status === 'done') {
 		return (
 			<div
@@ -45,7 +73,9 @@ const NewsletterSignup = ({ variant }: Props) => {
 				className={`flex items-start gap-2 ${hero ? 'justify-center text-white' : 'text-white/80'}`}
 			>
 				<CheckCircle className='w-5 h-5 shrink-0 mt-0.5 text-secondary-500' />
-				<p className={hero ? 'text-base' : 'text-sm'}>
+				<p
+					className={`m-0 indent-0 leading-relaxed font-sans ${hero ? 'text-base text-left' : 'text-sm'}`}
+				>
 					Thank you for subscribing. Check your inbox for your welcome email.
 				</p>
 			</div>
@@ -54,7 +84,10 @@ const NewsletterSignup = ({ variant }: Props) => {
 
 	const honeypot = (
 		// No label text: text-only readers would show it as a stray word
-		<div aria-hidden='true' className='absolute -left-[10000px] w-px h-px overflow-hidden'>
+		<div
+			aria-hidden='true'
+			className='absolute -left-[10000px] w-px h-px overflow-hidden'
+		>
 			<input
 				type='text'
 				name='website'
@@ -66,7 +99,6 @@ const NewsletterSignup = ({ variant }: Props) => {
 		</div>
 	);
 
-	const inputId = `newsletter-email-${variant}`;
 	const input = (
 		<input
 			id={inputId}
@@ -78,9 +110,11 @@ const NewsletterSignup = ({ variant }: Props) => {
 			value={email}
 			onChange={(e) => setEmail(e.target.value)}
 			className={
-				hero
-					? 'flex-1 min-w-0 px-4 py-3 rounded-lg bg-white/10 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-secondary-500'
-					: 'w-full px-3 py-2 rounded-md bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-secondary-500'
+				card
+					? 'w-full m-0 px-3 py-2 rounded-md bg-white border border-gray-300 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-secondary-500 font-sans'
+					: hero
+						? 'flex-1 min-w-0 px-4 py-3 rounded-lg bg-white/10 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-secondary-500'
+						: 'w-full px-3 py-2 rounded-md bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-secondary-500'
 			}
 		/>
 	);
@@ -97,7 +131,9 @@ const NewsletterSignup = ({ variant }: Props) => {
 			type='submit'
 			disabled={status === 'sending'}
 			className={`inline-flex items-center justify-center gap-2 bg-secondary-500 text-white font-medium hover:bg-secondary-600 disabled:opacity-60 transition-colors ${
-				hero ? 'px-6 py-3 rounded-lg' : 'w-full px-4 py-2 rounded-md'
+				hero
+					? 'px-6 py-3 rounded-lg'
+					: 'w-full m-0 px-4 py-2 rounded-md font-sans'
 			}`}
 		>
 			{status === 'sending' && <Loader2 className='w-4 h-4 animate-spin' />}
@@ -106,7 +142,10 @@ const NewsletterSignup = ({ variant }: Props) => {
 	);
 
 	const error = status === 'error' && (
-		<p role='alert' className={`text-sm mt-2 ${hero ? 'text-red-300' : 'text-red-400'}`}>
+		<p
+			role='alert'
+			className={`m-0 mt-2 indent-0 text-left text-sm ${card ? 'text-red-600' : hero ? 'text-red-300' : 'text-red-400'}`}
+		>
 			{message}
 		</p>
 	);
@@ -114,13 +153,32 @@ const NewsletterSignup = ({ variant }: Props) => {
 	if (hero) {
 		return (
 			<form onSubmit={submit} className='relative max-w-md mx-auto'>
-				<p className='text-white/90 mb-3'>
+				<p className='m-0 mb-3 p-0 indent-0 text-center text-base leading-relaxed text-white/90 font-sans'>
 					{offer
 						? 'Subscribe to our newsletter and receive a free ebook of your choice.'
 						: 'Subscribe to our newsletter for research, new publications and news.'}
 				</p>
 				{label}
 				<div className='flex flex-col sm:flex-row gap-2'>
+					{input}
+					{button}
+				</div>
+				{error}
+				{honeypot}
+			</form>
+		);
+	}
+
+	if (card) {
+		return (
+			<form onSubmit={submit} className='relative font-sans'>
+				<p className='m-0 mb-4 p-0 indent-0 text-left text-sm leading-relaxed text-gray-600'>
+					{offer
+						? 'Research, new publications and news. Subscribe and receive a free ebook of your choice.'
+						: 'Research, new publications and news, by email.'}
+				</p>
+				{label}
+				<div className='space-y-2'>
 					{input}
 					{button}
 				</div>

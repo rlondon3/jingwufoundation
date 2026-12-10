@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link } from 'react-router-dom';
 import { Calendar, Tag, Share2 } from 'lucide-react';
@@ -11,6 +12,23 @@ import { blogPostSeo, notFoundSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+
+/**
+ * Newsletter sign-up card shown with every article. Articles carry their own
+ * <style> with bare h2/p rules that apply page-wide, so the card sets its own
+ * look explicitly on each element.
+ */
+const NewsletterCard = ({ source }: { source: string }) => (
+	<div className='rounded-lg bg-white border border-gray-200 shadow-sm p-6 font-sans'>
+		<p className='m-0 mb-2 p-0 indent-0 text-left text-xs font-semibold uppercase tracking-wider text-secondary-600'>
+			Newsletter
+		</p>
+		<h2 className='m-0 mb-2 p-0 border-0 bg-none bg-transparent text-left text-xl leading-snug font-bold tracking-normal text-gray-900 font-sans before:content-none after:content-none'>
+			Get new articles by email
+		</h2>
+		<NewsletterSignup variant='card' source={source} />
+	</div>
+);
 
 const BlogPostPage = () => {
 	const { slug } = useParams<{ slug: string }>();
@@ -246,8 +264,9 @@ const BlogPostPage = () => {
 			<Seo data={blogPostSeo(post)} />
 			
 			<div className='min-h-screen bg-gray-50'>
-				{/* Article */}
-				<article className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12' ref={contentRef}>
+				{/* Article, with the newsletter card in a sticky sidebar on wide screens */}
+				<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'>
+				<article className='min-w-0' ref={contentRef}>
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -330,6 +349,12 @@ const BlogPostPage = () => {
 							{renderMedia()}
 						</div>
 
+						{/* Newsletter card after the article on phones and tablets; on wide
+						    screens it sits in the sticky sidebar instead */}
+						<div className='lg:hidden mt-10'>
+							<NewsletterCard source={`article-${post.id}`} />
+						</div>
+
 						{/* Footer */}
 						<footer className='mt-12 pt-8 border-t border-gray-200'>
 							<div className='flex items-center justify-between'>
@@ -356,6 +381,13 @@ const BlogPostPage = () => {
 						</footer>
 					</motion.div>
 				</article>
+
+				<aside aria-label='Newsletter' className='hidden lg:block'>
+					<div className='sticky top-24'>
+						<NewsletterCard source={`article-${post.id}`} />
+					</div>
+				</aside>
+				</div>
 			</div>
 		</>
 	);
