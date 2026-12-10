@@ -156,8 +156,8 @@ export const PHOTOS = {
 	),
 	liuZugang: photo(
 		'LiuZugangShuaijiao', 1440, 1440,
-		'Raphael Smith and Liu Zugang in Shuaijiao jackets',
-		'Liu Zugang, Beijing-style Shuaijiao'
+		'Raphael Smith and Liu Zuguang in Shuaijiao jackets',
+		'Liu Zuguang, Beijing-style Shuaijiao'
 	),
 	liBaoru: photo(
 		'WithLiBaoRuShuaijiao', 960, 720,
@@ -274,7 +274,7 @@ export const RAPHAEL_TEACHERS: {
 		links: [{ label: 'Profile (Muay Thai World)', href: 'https://muaythai-world.com/?p=1604' }],
 	},
 	{
-		name: 'Liu Zugang',
+		name: 'Liu Zuguang',
 		art: 'Beijing-style Shuaijiao',
 		known: 'Former Beijing Shuaijiao champion and a student of Li Baoru.',
 		text: 'Trained him in Beijing-style Shuaijiao.',
