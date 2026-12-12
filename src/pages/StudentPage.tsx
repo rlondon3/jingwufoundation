@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import CourseCard from '../components/dashboard/CourseCard';
-import PlaylistShowcase from '../components/playlists/PlaylistShowcase';
+import { FeaturedPlaylistVideo, PlaylistsCard, usePlaylists } from '../components/playlists/DashboardPlaylists';
 import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
@@ -53,6 +53,10 @@ const getVideoType = (url: string): 'youtube' | 'direct' | 'link' => {
 	return 'link';
 };
 
+/** When a news item went out: its publish date, or when it was written */
+const newsDate = (n: NewsItem) => n.publish_at || n.created_at;
+const newsTime = (n: NewsItem) => new Date(newsDate(n)).getTime() || 0;
+
 const StudentPage = () => {
 	const { user } = useAuth(); // Get user from AuthContext
 	const navigate = useNavigate();
@@ -61,6 +65,8 @@ const StudentPage = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
+
+	const playlists = usePlaylists();
 
 	// Announcements state
 	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
@@ -209,7 +215,8 @@ const StudentPage = () => {
 					newsService.getAllNews(),
 				]);
 				setCourses(coursesData);
-				setNewsData(news);
+				// Newest first, by the date each item shows
+				setNewsData([...news].sort((a, b) => newsTime(b) - newsTime(a)));
 				setCurrentNewsPage(0); // Reset to first page when news data updates
 				setError(null);
 			} catch (err) {
@@ -340,7 +347,6 @@ const StudentPage = () => {
 				</div>
 
 				<ConfirmEmailBanner />
-				<PlaylistShowcase />
 
 				<div className='border-2 border-primary-200 rounded-lg p-8 mb-8'>
 					<div className='max-w-3xl'>
@@ -544,9 +550,13 @@ const StudentPage = () => {
 								)
 							)}
 						</div>
+
+						<FeaturedPlaylistVideo state={playlists} />
 					</div>
 
 					<div>
+						<PlaylistsCard state={playlists} />
+
 						{/* Announcements Section */}
 						<div className='mb-8'>
 							<div className='flex items-center justify-between mb-6'>
@@ -641,7 +651,7 @@ const StudentPage = () => {
 									>
 										<div className='flex items-center gap-2 mb-2'>
 											<span className='text-sm text-gray-500'>
-												{new Date(update.created_at).toLocaleDateString()}
+												{new Date(newsDate(update)).toLocaleDateString()}
 											</span>
 											{update.is_important && (
 												<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>
@@ -700,7 +710,7 @@ const StudentPage = () => {
 								<div>
 									<div className='flex items-center gap-2 mb-1'>
 										<span className='text-sm text-gray-500'>
-											{new Date(selectedNews.created_at).toLocaleDateString()}
+											{new Date(newsDate(selectedNews)).toLocaleDateString()}
 										</span>
 										{selectedNews.is_important && (
 											<span className='px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full'>

@@ -8,7 +8,11 @@ export interface PlaylistVideo {
 	source: 'youtube' | 'cloudinary';
 	/** Null when the video is locked for this student */
 	youtube_id: string | null;
-	video_url: string | null;
+	/** Students, uploaded videos: an expiring link to the private copy (null when locked) */
+	play_url?: string | null;
+	poster_url?: string | null;
+	/** Admin only: the Cloudinary address the video was added from */
+	video_url?: string | null;
 	thumbnail_url: string;
 	locked?: boolean;
 	is_featured?: boolean;
@@ -44,6 +48,8 @@ export interface NewPlaylistVideo {
 	link?: string;
 	/** Or: the address of a video uploaded to Cloudinary */
 	video_url?: string;
+	/** True when video_url was uploaded just for this playlist: it's moved to private storage, not copied */
+	uploaded?: boolean;
 	title: string;
 	description?: string;
 }
@@ -56,8 +62,15 @@ export interface InviteStatus {
 
 export const playlistService = {
 	// Students
-	getForStudent: async (): Promise<{ playlists: StudentPlaylist[]; featured_video_id: number | null }> =>
-		(await api.get('/playlists')).data,
+	getForStudent: async (): Promise<{ playlists: StudentPlaylist[]; featured_video_id: number | null }> => {
+		const data = (await api.get('/playlists')).data;
+		// Locked YouTube stills come from the API itself, as a path
+		const base = (api.defaults.baseURL || '').replace(/\/$/, '');
+		for (const p of data.playlists) {
+			for (const v of p.videos) if (v.thumbnail_url.startsWith('/')) v.thumbnail_url = base + v.thumbnail_url;
+		}
+		return data;
+	},
 	getInvite: async (playlistId: number): Promise<{ code: string; url: string }> =>
 		(await api.post(`/playlists/${playlistId}/invite`)).data,
 	inviteInfo: async (code: string): Promise<{ playlist_title: string; inviter_first_name: string }> =>

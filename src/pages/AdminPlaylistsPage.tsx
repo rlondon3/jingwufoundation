@@ -114,7 +114,7 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 		setSaving(true);
 		try {
 			const video = await playlistService.addVideo(playlistId, {
-				...(mode === 'youtube' ? { link: link.trim() } : { video_url: link.trim() }),
+				...(mode === 'youtube' ? { link: link.trim() } : { video_url: link.trim(), uploaded: mode === 'upload' }),
 				title: title.trim(),
 				description: description.trim() || undefined,
 			});
@@ -211,8 +211,14 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 				className='mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50'
 			>
 				{saving ? <Loader2 className='w-4 h-4 animate-spin' /> : <Plus className='w-4 h-4' />}
-				Add to playlist
+				{saving && mode !== 'youtube' ? 'Saving a private copy…' : 'Add to playlist'}
 			</button>
+			{mode !== 'youtube' && (
+				<p className='mt-2 mb-0 text-xs text-gray-500'>
+					Students play a private copy through links that expire, so the video can't be opened outside the
+					dashboard. {mode === 'upload' ? 'An upload is moved into private storage.' : 'The address you paste stays as it is (for example in an article).'}
+				</p>
+			)}
 		</form>
 	);
 };
@@ -281,7 +287,7 @@ const PlaylistEditor = ({
 	};
 
 	const remove = async () => {
-		if (!window.confirm(`Delete "${playlist.title}" and its ${playlist.videos.length} videos? Unlocks are deleted too.`)) return;
+		if (!window.confirm(`Delete "${playlist.title}" and its ${playlist.videos.length} videos? Their private copies and unlocks are deleted too.`)) return;
 		try {
 			await playlistService.remove(playlist.id);
 			onDeleted();
@@ -306,7 +312,8 @@ const PlaylistEditor = ({
 	};
 
 	const removeVideo = async (v: PlaylistVideo) => {
-		if (!window.confirm(`Remove "${v.title}" from this playlist?`)) return;
+		const note = v.source === 'cloudinary' ? ' Its private copy is deleted too.' : '';
+		if (!window.confirm(`Remove "${v.title}" from this playlist?${note}`)) return;
 		try {
 			await playlistService.removeVideo(v.id);
 			onChange({ ...playlist, videos: playlist.videos.filter((x) => x.id !== v.id) });
