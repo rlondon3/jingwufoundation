@@ -701,7 +701,7 @@ const LineagePage = () => {
 								<p>
 									Outside of China, the Song style Xingyiquan (<Zh>宋氏形意拳</Zh> Sòngshì Xíngyìquán) of Li
 									Yujie (<Zh>李雨洁</Zh> Lǐ Yǔjié) is taught only in Shasta Lake, California, by Raphael
-									Smith (<Zh>史乐飞</Zh> Shǐ Lèfēi). He extends her lineage to the sixth generation, with
+									Smith (<Zh>史乐飞</Zh> Shǐ Lèfēi), fifth generation and lineage holder. He extends her lineage to the sixth generation, with
 									disciples in both Beijing and the United States.
 								</p>
 								<p>

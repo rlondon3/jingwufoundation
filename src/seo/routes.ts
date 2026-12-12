@@ -145,9 +145,9 @@ export const SONG_SHIRONG_IMAGE =
 const SONG_SHIRONG_ID = `${SITE_URL}${SONG_SHIRONG_PATH}#person`;
 
 const RAPHAEL_PATH = '/lineage/raphael-smith';
-const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song-style Xingyiquan Inheritor | Jing Wu Foundation';
+const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song-style Xingyiquan Lineage Holder | Jing Wu Foundation';
 const RAPHAEL_DESCRIPTION =
-	'Raphael Smith (史乐飞), founder of Jing Wu Pai and fifth-generation inheritor of Song-style Xingyiquan: training, lineage, competition record and teaching.';
+	'Raphael Smith (史乐飞), founder of Jing Wu Pai and fifth-generation inheritor and lineage holder of Song-style Xingyiquan: training, lineage, competition record and teaching.';
 const RAPHAEL_IMAGE =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
 
@@ -159,13 +159,13 @@ const founderPerson = (): JsonLd => ({
 	alternateName: ['史乐飞', 'Shi Lefei'],
 	jobTitle: 'Founder and Director',
 	description:
-		'Founder and director of the Jing Wu Foundation and a fifth-generation inheritor of Song-style Xingyiquan.',
+		'Founder and director of the Jing Wu Foundation and a fifth-generation inheritor and lineage holder of Song-style Xingyiquan.',
 	image: RAPHAEL_IMAGE,
 	worksFor: { '@id': ORG_ID },
 	knowsAbout: ['Song-style Xingyiquan', 'Chen-style Taijiquan Practical Method', 'Neigong', 'Chinese internal martial arts'],
 	hasCredential: [
 		'5th Duan, Chinese Wushu Association',
-		'Fifth-generation inheritor of Song-style Xingyiquan',
+		'Fifth-generation inheritor and lineage holder of Song-style Xingyiquan',
 	].map((name) => ({ '@type': 'EducationalOccupationalCredential', name })),
 	url: `${SITE_URL}${RAPHAEL_PATH}`,
 });
