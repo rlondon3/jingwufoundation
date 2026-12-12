@@ -37,7 +37,9 @@ const publicEndpoints = [
 	'/user/authenticate', 
 	'/create/user',
 	'/user/request-reset',
-	'/user/security-questions'
+	'/user/security-questions',
+	'/user/verify-email',
+	'/invites/'
 ];
 
 // The expired token we've already sent the user to sign in for

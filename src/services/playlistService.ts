@@ -1,0 +1,99 @@
+import api from './api';
+
+export interface PlaylistVideo {
+	id: number;
+	playlist_id: number;
+	title: string;
+	description?: string | null;
+	source: 'youtube' | 'cloudinary';
+	/** Null when the video is locked for this student */
+	youtube_id: string | null;
+	video_url: string | null;
+	thumbnail_url: string;
+	locked?: boolean;
+	is_featured?: boolean;
+	position?: number;
+	created_at?: string;
+}
+
+export interface StudentPlaylist {
+	id: number;
+	title: string;
+	description?: string | null;
+	free_count: number;
+	unlocked: boolean;
+	locked_count: number;
+	/** Friends who signed up through this student's link but haven't confirmed yet */
+	pending_invites: number;
+	videos: PlaylistVideo[];
+}
+
+export interface AdminPlaylist {
+	id: number;
+	title: string;
+	description?: string | null;
+	free_count: number;
+	status: 'draft' | 'published';
+	unlock_count: number;
+	videos: PlaylistVideo[];
+	created_at?: string;
+}
+
+export interface NewPlaylistVideo {
+	/** A YouTube link or embed code */
+	link?: string;
+	/** Or: the address of a video uploaded to Cloudinary */
+	video_url?: string;
+	title: string;
+	description?: string;
+}
+
+export interface InviteStatus {
+	needs_confirmation: boolean;
+	email: string;
+	playlist_title: string | null;
+}
+
+export const playlistService = {
+	// Students
+	getForStudent: async (): Promise<{ playlists: StudentPlaylist[]; featured_video_id: number | null }> =>
+		(await api.get('/playlists')).data,
+	getInvite: async (playlistId: number): Promise<{ code: string; url: string }> =>
+		(await api.post(`/playlists/${playlistId}/invite`)).data,
+	inviteInfo: async (code: string): Promise<{ playlist_title: string; inviter_first_name: string }> =>
+		(await api.get(`/invites/${encodeURIComponent(code)}`)).data,
+	verifyEmail: async (token: string): Promise<{ verified: boolean; unlocked_playlist: string | null }> =>
+		(await api.post('/user/verify-email', { token })).data,
+	inviteStatus: async (): Promise<InviteStatus> => (await api.get('/user/invite-status')).data,
+	resendConfirmation: async (): Promise<{ sent: boolean; verified?: boolean }> =>
+		(await api.post('/user/resend-confirmation')).data,
+
+	// Admin
+	getAll: async (): Promise<AdminPlaylist[]> => (await api.get('/admin/playlists')).data,
+	create: async (p: { title: string; description?: string; free_count?: number }): Promise<AdminPlaylist> =>
+		(await api.post('/admin/playlists', p)).data,
+	update: async (
+		id: number,
+		changes: Partial<Pick<AdminPlaylist, 'title' | 'description' | 'free_count' | 'status'>>
+	): Promise<AdminPlaylist> => (await api.put(`/admin/playlists/${id}`, changes)).data,
+	remove: async (id: number): Promise<void> => {
+		await api.delete(`/admin/playlists/${id}`);
+	},
+	addVideo: async (playlistId: number, video: NewPlaylistVideo): Promise<PlaylistVideo> =>
+		(await api.post(`/admin/playlists/${playlistId}/videos`, video)).data,
+	updateVideo: async (id: number, changes: { title?: string; description?: string }): Promise<PlaylistVideo> =>
+		(await api.put(`/admin/playlist-videos/${id}`, changes)).data,
+	removeVideo: async (id: number): Promise<void> => {
+		await api.delete(`/admin/playlist-videos/${id}`);
+	},
+	reorder: async (playlistId: number, order: number[]): Promise<void> => {
+		await api.put(`/admin/playlists/${playlistId}/order`, { order });
+	},
+	setFeatured: async (videoId: number | null): Promise<void> => {
+		await api.put('/admin/playlist-featured', { video_id: videoId });
+	},
+};
+
+/** The server's message for a failed request, or a fallback */
+export const playlistError = (err: unknown, fallback: string): string =>
+	(err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;

@@ -9,6 +9,7 @@ import TermsOfServiceModal from './TermsOfServiceModal';
 import passwordResetService, {
 	ResetRequestResult,
 } from '../../services/passwordResetService';
+import { playlistService } from '../../services/playlistService';
 
 const LoginForm: React.FC = () => {
 	// /app/login?signup opens on the sign-up form (links from the newsletter cards)
@@ -24,6 +25,16 @@ const LoginForm: React.FC = () => {
 		country: '',
 		martial_art: '',
 	});
+	// /app/login?signup&invite=CODE: a friend's invite to unlock a video series
+	const [inviteCode] = useState(() => new URLSearchParams(window.location.search).get('invite'));
+	const [invite, setInvite] = useState<{ playlist_title: string; inviter_first_name: string } | null>(null);
+	useEffect(() => {
+		if (!inviteCode) return;
+		playlistService
+			.inviteInfo(inviteCode)
+			.then(setInvite)
+			.catch(() => setInvite(null));
+	}, [inviteCode]);
 	const [currentImageIndex] = useState(0);
 	const [showPasswordReset, setShowPasswordReset] = useState(false);
 	const [termsAccepted, setTermsAccepted] = useState(false);
@@ -120,6 +131,7 @@ const LoginForm: React.FC = () => {
 						courses: 'public',
 					},
 					terms_accepted: true,
+					...(invite && inviteCode ? { invite_code: inviteCode } : {}),
 				};
 
 				await register(registrationData);
@@ -203,6 +215,21 @@ const LoginForm: React.FC = () => {
 						</div>
 					</div>
 				</div>
+
+				{invite && !isLogin && (
+					<div className='mb-4 rounded-xl bg-secondary-500/90 px-5 py-4 text-white shadow-lg'>
+						<p className='m-0 font-semibold'>
+							{invite.inviter_first_name
+								? `${invite.inviter_first_name.charAt(0).toUpperCase()}${invite.inviter_first_name.slice(1)} invited you`
+								: 'You were invited'}{' '}
+							to Jing Wu Pai E-Learning
+						</p>
+						<p className='mt-1 mb-0 text-sm text-white/90'>
+							Create your free account and confirm your email to unlock the full {invite.playlist_title} series
+							for you both.
+						</p>
+					</div>
+				)}
 
 				<div className='bg-white/10 backdrop-blur-lg rounded-xl p-8 shadow-2xl'>
 					<form

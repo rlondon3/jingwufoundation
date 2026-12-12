@@ -19,6 +19,7 @@ import { AI_SIFU_ENABLED } from './constants/features';
 import SupportPage from './pages/SupportPage';
 import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
@@ -31,6 +32,7 @@ import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import AdminMediaPage from './pages/AdminMediaPage';
+import AdminPlaylistsPage from './pages/AdminPlaylistsPage';
 import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
@@ -271,6 +273,10 @@ function App() {
 								path='/app/login'
 								element={<LoginPage />}
 							/>
+							<Route
+								path='/app/verify-email'
+								element={<VerifyEmailPage />}
+							/>
 
 							{/* Payment routes - no shared layout */}
 							<Route
@@ -362,6 +368,10 @@ function App() {
 									<Route
 										path='media'
 										element={<AdminMediaPage />}
+									/>
+									<Route
+										path='playlists'
+										element={<AdminPlaylistsPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>

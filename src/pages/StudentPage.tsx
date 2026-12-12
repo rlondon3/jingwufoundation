@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import CourseCard from '../components/dashboard/CourseCard';
+import PlaylistShowcase from '../components/playlists/PlaylistShowcase';
+import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
 import type { Course } from '../types';
@@ -336,6 +338,9 @@ const StudentPage = () => {
 					<h1 className='text-3xl font-bold mb-2'>Welcome, {user?.name}</h1>
 					<p className='text-gray-600'>Logged in at {formatDate(loginTime)}</p>
 				</div>
+
+				<ConfirmEmailBanner />
+				<PlaylistShowcase />
 
 				<div className='border-2 border-primary-200 rounded-lg p-8 mb-8'>
 					<div className='max-w-3xl'>
