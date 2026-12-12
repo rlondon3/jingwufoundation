@@ -314,7 +314,10 @@ export const FeaturedPlaylistVideo = ({ state }: { state: PlaylistsState }) => {
 					Video {index + 1} of {playlist.videos.length}
 				</p>
 				<h3 className='m-0 text-lg font-semibold text-gray-900'>{video.title}</h3>
-				{video.description && <p className='mt-1 mb-0 text-gray-600 whitespace-pre-line'>{video.description}</p>}
+				{playlist.description && (
+					<p className='mt-1 mb-0 text-gray-700 whitespace-pre-line'>{playlist.description}</p>
+				)}
+				{video.description && <p className='mt-2 mb-0 text-gray-600 whitespace-pre-line'>{video.description}</p>}
 			</div>
 
 			{!playlist.unlocked && playlist.locked_count > 0 && (

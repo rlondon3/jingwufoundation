@@ -13,6 +13,11 @@ export interface PlaylistVideo {
 	poster_url?: string | null;
 	/** Admin only: the Cloudinary address the video was added from */
 	video_url?: string | null;
+	/** Admin only, uploads: seconds into the video the thumbnail is taken from (2 = the title card) */
+	thumb_offset?: number | string;
+	duration?: number | string | null;
+	/** Admin only, uploads: frames to pick the thumbnail from */
+	still_choices?: { at: number; url: string }[];
 	thumbnail_url: string;
 	locked?: boolean;
 	is_featured?: boolean;
@@ -94,7 +99,10 @@ export const playlistService = {
 	},
 	addVideo: async (playlistId: number, video: NewPlaylistVideo): Promise<PlaylistVideo> =>
 		(await api.post(`/admin/playlists/${playlistId}/videos`, video)).data,
-	updateVideo: async (id: number, changes: { title?: string; description?: string }): Promise<PlaylistVideo> =>
+	updateVideo: async (
+		id: number,
+		changes: { title?: string; description?: string; thumb_offset?: number }
+	): Promise<PlaylistVideo> =>
 		(await api.put(`/admin/playlist-videos/${id}`, changes)).data,
 	removeVideo: async (id: number): Promise<void> => {
 		await api.delete(`/admin/playlist-videos/${id}`);

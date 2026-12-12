@@ -557,29 +557,6 @@ const StudentPage = () => {
 					<div>
 						<PlaylistsCard state={playlists} />
 
-						{/* Announcements Section */}
-						<div className='mb-8'>
-							<div className='flex items-center justify-between mb-6'>
-								<h2 className='text-xl font-semibold'>Announcements</h2>
-							</div>
-							<AnimatePresence mode='wait'>
-								<motion.div
-									key={currentAnnouncementIndex}
-									initial={{ opacity: 0, y: 20 }}
-									animate={{ opacity: 1, y: 0 }}
-									exit={{ opacity: 0, y: -20 }}
-									transition={{ duration: 0.5 }}
-									className='bg-white border border-primary-300 rounded-lg p-4 shadow-sm'
-								>
-									<div className='flex items-center justify-center'>
-										<p className='text-center text-gray-900 font-medium'>
-											{announcements[currentAnnouncementIndex]}
-										</p>
-									</div>
-								</motion.div>
-							</AnimatePresence>
-						</div>
-
 						<div className='flex items-center justify-between mb-6'>
 							<h2 className='text-xl font-semibold'>News & Updates</h2>
 							{newsData.length > newsPerPage && (
@@ -683,6 +660,29 @@ const StudentPage = () => {
 								))}
 							</div>
 						)}
+
+						{/* Announcements Section */}
+						<div className='mt-8 mb-8'>
+							<div className='flex items-center justify-between mb-6'>
+								<h2 className='text-xl font-semibold'>Announcements</h2>
+							</div>
+							<AnimatePresence mode='wait'>
+								<motion.div
+									key={currentAnnouncementIndex}
+									initial={{ opacity: 0, y: 20 }}
+									animate={{ opacity: 1, y: 0 }}
+									exit={{ opacity: 0, y: -20 }}
+									transition={{ duration: 0.5 }}
+									className='bg-white border border-primary-300 rounded-lg p-4 shadow-sm'
+								>
+									<div className='flex items-center justify-center'>
+										<p className='text-center text-gray-900 font-medium'>
+											{announcements[currentAnnouncementIndex]}
+										</p>
+									</div>
+								</motion.div>
+							</AnimatePresence>
+						</div>
 					</div>
 				</div>
 			</div>

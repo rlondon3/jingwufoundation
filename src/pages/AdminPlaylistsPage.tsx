@@ -6,6 +6,7 @@ import {
 	ChevronRight,
 	Eye,
 	EyeOff,
+	ImageIcon,
 	Link2,
 	ListVideo,
 	Loader2,
@@ -223,6 +224,87 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 	);
 };
 
+/** "75" -> "1:15" */
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+/** Pick the moment of an uploaded video its thumbnail (and the player's still) comes from */
+const ThumbnailPicker = ({ video, onSaved }: { video: PlaylistVideo; onSaved: (v: PlaylistVideo) => void }) => {
+	const { showToast } = useToast();
+	const current = Number(video.thumb_offset ?? 2);
+	const [custom, setCustom] = useState(String(current));
+	const [saving, setSaving] = useState<number | null>(null);
+
+	const choose = async (at: number) => {
+		if (!Number.isFinite(at) || at < 0) {
+			showToast('Enter the number of seconds into the video, for example 2.', 'error');
+			return;
+		}
+		setSaving(at);
+		try {
+			onSaved(await playlistService.updateVideo(video.id, { thumb_offset: at }));
+			setCustom(String(at));
+			showToast('Thumbnail changed', 'success');
+		} catch (err) {
+			showToast(playlistError(err, 'Could not change the thumbnail.'), 'error');
+		} finally {
+			setSaving(null);
+		}
+	};
+
+	return (
+		<div className='basis-full min-w-0 w-full mt-1 rounded-lg bg-gray-50 border border-gray-200 p-3'>
+			<p className='m-0 mb-2 text-sm text-gray-700'>
+				Pick the frame students see before the video plays. 0:02 is usually your title card.
+			</p>
+			<div className='flex gap-2 overflow-x-auto pb-1'>
+				{(video.still_choices ?? []).map((c) => {
+					const selected = c.at === current;
+					return (
+						<button
+							key={c.at}
+							type='button'
+							onClick={() => choose(c.at)}
+							disabled={saving !== null}
+							aria-pressed={selected}
+							className={`shrink-0 w-32 text-left rounded-md overflow-hidden border-2 bg-white ${
+								selected ? 'border-primary-600' : 'border-transparent hover:border-gray-300'
+							}`}
+						>
+							<img src={c.url} alt='' loading='lazy' className='w-full aspect-video object-cover bg-gray-200' />
+							<span className='flex items-center justify-between px-1.5 py-0.5 text-xs text-gray-700'>
+								{clock(c.at)}
+								{saving === c.at ? <Loader2 className='w-3 h-3 animate-spin' /> : selected && <Star className='w-3 h-3 text-primary-600' fill='currentColor' />}
+							</span>
+						</button>
+					);
+				})}
+			</div>
+			<div className='mt-2 flex flex-wrap items-center gap-2 text-sm'>
+				<label htmlFor={`thumb-${video.id}`} className='text-gray-700'>
+					Or seconds into the video:
+				</label>
+				<input
+					id={`thumb-${video.id}`}
+					type='number'
+					min={0}
+					step={0.5}
+					value={custom}
+					onChange={(e) => setCustom(e.target.value)}
+					className='w-24 px-2 py-1 border border-gray-300 rounded-md'
+				/>
+				<button
+					type='button'
+					onClick={() => choose(Number(custom))}
+					disabled={saving !== null || custom === '' || Number(custom) === current}
+					className='px-3 py-1 rounded-md bg-primary-600 text-white disabled:opacity-40'
+				>
+					Use this moment
+				</button>
+			</div>
+		</div>
+	);
+};
+
 /** One playlist: its settings, its videos in order, and adding more */
 const PlaylistEditor = ({
 	playlist,
@@ -241,6 +323,7 @@ const PlaylistEditor = ({
 	const [description, setDescription] = useState(playlist.description ?? '');
 	const [freeCount, setFreeCount] = useState(String(playlist.free_count));
 	const [editingVideo, setEditingVideo] = useState<number | null>(null);
+	const [pickingThumb, setPickingThumb] = useState<number | null>(null);
 	const [videoTitle, setVideoTitle] = useState('');
 	const [busy, setBusy] = useState(false);
 
@@ -415,7 +498,7 @@ const PlaylistEditor = ({
 						{playlist.videos.map((v, i) => {
 							const free = i < playlist.free_count;
 							return (
-								<li key={v.id} className='flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 p-2'>
+								<li key={v.id} className='flex flex-wrap items-center gap-3 min-w-0 rounded-lg border border-gray-200 p-2'>
 									<span className='w-6 text-center text-sm font-semibold text-gray-500'>{i + 1}</span>
 									<img src={v.thumbnail_url} alt='' className='w-28 aspect-video object-cover rounded bg-gray-200' />
 									<div className='flex-1 min-w-[10rem]'>
@@ -488,6 +571,18 @@ const PlaylistEditor = ({
 										>
 											<ArrowDown className='w-4 h-4' />
 										</button>
+										{v.source === 'cloudinary' && (
+											<button
+												type='button'
+												onClick={() => setPickingThumb(pickingThumb === v.id ? null : v.id)}
+												aria-label='Change thumbnail'
+												aria-expanded={pickingThumb === v.id}
+												title='Change thumbnail'
+												className={`p-2 rounded hover:bg-gray-100 ${pickingThumb === v.id ? 'text-primary-700 bg-primary-50' : 'text-gray-600'}`}
+											>
+												<ImageIcon className='w-4 h-4' />
+											</button>
+										)}
 										<button
 											type='button'
 											onClick={() => {
@@ -508,6 +603,14 @@ const PlaylistEditor = ({
 											<Trash2 className='w-4 h-4' />
 										</button>
 									</div>
+									{pickingThumb === v.id && (
+										<ThumbnailPicker
+											video={v}
+											onSaved={(updated) =>
+												onChange({ ...playlist, videos: playlist.videos.map((x) => (x.id === v.id ? { ...x, ...updated } : x)) })
+											}
+										/>
+									)}
 								</li>
 							);
 						})}
