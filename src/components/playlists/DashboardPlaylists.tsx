@@ -378,7 +378,13 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 					Playlists
 				</h2>
 			</div>
-			<div className='bg-white border border-primary-300 rounded-lg shadow-sm divide-y divide-gray-100 overflow-hidden'>
+			{/* A fixed height: more playlists scroll inside the card instead of lengthening the page */}
+			<div
+				tabIndex={0}
+				role='region'
+				aria-label='Playlists'
+				className='bg-white border border-primary-300 rounded-lg shadow-sm divide-y divide-gray-100 max-h-[32rem] overflow-y-auto overscroll-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
+			>
 				{playlists.map((p) => {
 					const isOpen = open === p.id;
 					const lockedCount = p.videos.filter((v) => v.locked).length;
@@ -389,7 +395,7 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 								onClick={() => setOpen(isOpen ? null : p.id)}
 								aria-expanded={isOpen}
 								aria-controls={`playlist-${p.id}-videos`}
-								className='w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50'
+								className='sticky top-0 z-10 w-full flex items-center gap-3 px-4 py-3 text-left bg-white hover:bg-gray-50 border-b border-gray-100'
 							>
 								<span className='flex-1 min-w-0'>
 									<span className='block font-medium text-gray-900'>{p.title}</span>
