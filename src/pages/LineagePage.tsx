@@ -30,6 +30,13 @@ const SifuRalph3 =
 const raphael =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
 
+/** Chinese in running text, in the site's Chinese font */
+const Zh = ({ children }: { children: string }) => (
+	<span lang='zh' className='font-chinese text-[1.15em] leading-none whitespace-nowrap'>
+		{children}
+	</span>
+);
+
 const LineagePage = () => {
 	const [selectedImage, setSelectedImage] = useState<number | null>(null);
 	const [showSongLineage, setShowSongLineage] = useState(true);
@@ -687,21 +694,19 @@ const LineagePage = () => {
 							</h2>
 							<div className='space-y-6 text-gray-600'>
 								<p className='text-lg'>
-									Our lineage traces back through generations of masters who
-									preserved these arts through turbulent times in Chinese
-									history.
+									Jing Wu Pai's lineage in Song style Xingyiquan (<Zh>宋氏形意拳</Zh> Sòngshì Xíngyìquán) runs
+									unbroken from its founder, Song Shirong (<Zh>宋世荣</Zh> Sòng Shìróng), to Li Yujie (
+									<Zh>李雨洁</Zh> Lǐ Yǔjié) of Beijing, fourth generation and lineage holder.
 								</p>
 								<p>
-									The internal arts we study represent centuries of refinement,
-									with each generation adding to the understanding while
-									maintaining the essential principles that make these practices
-									so profound.
+									Outside of China, the Song style Xingyiquan (<Zh>宋氏形意拳</Zh> Sòngshì Xíngyìquán) of Li
+									Yujie (<Zh>李雨洁</Zh> Lǐ Yǔjié) is taught only in Shasta Lake, California, by Raphael
+									Smith (<Zh>史乐飞</Zh> Shǐ Lèfēi). He extends her lineage to the sixth generation, with
+									disciples in both Beijing and the United States.
 								</p>
 								<p>
-									Through careful study of historical texts, practical
-									application, and direct transmission from qualified teachers,
-									we ensure that these traditions remain alive and relevant for
-									modern practitioners.
+									Each generation has received the art from the one before it: the training methods, the
+									skills, and the strategy that set Song style apart from other schools of Xingyiquan.
 								</p>
 							</div>
 						</motion.div>
