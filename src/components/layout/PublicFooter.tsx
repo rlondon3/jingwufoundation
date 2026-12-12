@@ -111,7 +111,7 @@ const PublicFooter = () => {
 							</li>
 						</ul>
 					</motion.div>
-					<motion.div variants={fadeInUp}>
+					<motion.div variants={fadeInUp} id='newsletter' className='scroll-mt-24'>
 						<h3 className='font-semibold mb-4 text-white'>Newsletter</h3>
 						<NewsletterSignup variant='footer' />
 					</motion.div>
