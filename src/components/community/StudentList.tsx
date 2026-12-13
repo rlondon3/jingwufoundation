@@ -17,6 +17,7 @@ import {
 	MailMinus,
 	Mail,
 	Gift,
+	Unlock,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
@@ -58,6 +59,8 @@ interface Student {
 	is_active?: boolean;
 	deletion_requested?: boolean;
 	newsletter_unsubscribed_at?: string | null;
+	/** Admin only: playlists this person unlocked (by inviting a friend, or as that friend) */
+	unlocked_playlists?: { id: number; title: string; unlocked_at: string }[];
 	created_at?: string;
 	signup_date?: string;
 }
@@ -546,6 +549,23 @@ const StudentList = ({
 							>
 								<UserX className="w-3 h-3" />
 								<span>Not Enrolled</span>
+							</motion.div>
+						)}
+						{/* Unlocked a playlist - Only visible to admins */}
+						{isAdminView && student.unlocked_playlists && student.unlocked_playlists.length > 0 && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium"
+								title={`Unlocked: ${student.unlocked_playlists
+									.map((p) => `${p.title} (${new Date(p.unlocked_at).toLocaleDateString()})`)
+									.join(', ')}`}
+								whileHover={{ scale: 1.05 }}
+							>
+								<Unlock className="w-3 h-3" />
+								<span>
+									{student.unlocked_playlists.length === 1
+										? `Unlocked: ${student.unlocked_playlists[0].title}`
+										: `Unlocked ${student.unlocked_playlists.length} playlists`}
+								</span>
 							</motion.div>
 						)}
 						{/* Unsubscribed from news emails - Only visible to admins */}
