@@ -5,6 +5,9 @@ export interface PlaylistVideo {
 	playlist_id: number;
 	title: string;
 	description?: string | null;
+	/** A link shown with the video, e.g. to its article; link_label is the button text */
+	link_url?: string | null;
+	link_label?: string | null;
 	source: 'youtube' | 'cloudinary';
 	/** Null when the video is locked for this student */
 	youtube_id: string | null;
@@ -57,6 +60,8 @@ export interface NewPlaylistVideo {
 	uploaded?: boolean;
 	title: string;
 	description?: string;
+	link_url?: string;
+	link_label?: string;
 }
 
 export interface InviteStatus {
@@ -101,7 +106,7 @@ export const playlistService = {
 		(await api.post(`/admin/playlists/${playlistId}/videos`, video)).data,
 	updateVideo: async (
 		id: number,
-		changes: { title?: string; description?: string; thumb_offset?: number; playlist_id?: number } & Partial<Omit<NewPlaylistVideo, 'title' | 'description'>>
+		changes: { thumb_offset?: number; playlist_id?: number } & Partial<NewPlaylistVideo>
 	): Promise<PlaylistVideo> =>
 		(await api.put(`/admin/playlist-videos/${id}`, changes)).data,
 	removeVideo: async (id: number): Promise<void> => {

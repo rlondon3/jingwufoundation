@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronDown, Copy, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import {
 	playlistError,
@@ -9,6 +9,31 @@ import {
 	StudentPlaylist,
 } from '../../services/playlistService';
 import { youtubeEmbedUrl } from '../../content/media';
+
+/** Links on our own site open in the same tab; others in a new one */
+const linkProps = (href: string) => {
+	try {
+		if (new URL(href, window.location.href).hostname.replace(/^www\./, '') === window.location.hostname.replace(/^www\./, '')) return {};
+	} catch {
+		/* not a full address: treat as external */
+	}
+	return { target: '_blank', rel: 'noopener noreferrer' };
+};
+
+/** Text with any web addresses in it made clickable */
+const Linked = ({ text }: { text: string }) => (
+	<>
+		{text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g).map((part, i) =>
+			i % 2 ? (
+				<a key={i} href={part} {...linkProps(part)} className='text-primary-700 underline break-all'>
+					{part}
+				</a>
+			) : (
+				part
+			)
+		)}
+	</>
+);
 
 /** The video in the big player: an upload plays in place; YouTube loads when pressed */
 const Player = ({ video }: { video: PlaylistVideo }) => {
@@ -315,9 +340,25 @@ export const FeaturedPlaylistVideo = ({ state }: { state: PlaylistsState }) => {
 				</p>
 				<h3 className='m-0 text-lg font-semibold text-gray-900'>{video.title}</h3>
 				{playlist.description && (
-					<p className='mt-1 mb-0 text-gray-700 whitespace-pre-line'>{playlist.description}</p>
+					<p className='mt-1 mb-0 text-gray-700 whitespace-pre-line'>
+						<Linked text={playlist.description} />
+					</p>
 				)}
-				{video.description && <p className='mt-2 mb-0 text-gray-600 whitespace-pre-line'>{video.description}</p>}
+				{video.description && (
+					<p className='mt-2 mb-0 text-gray-600 whitespace-pre-line'>
+						<Linked text={video.description} />
+					</p>
+				)}
+				{video.link_url && (
+					<a
+						href={video.link_url}
+						{...linkProps(video.link_url)}
+						className='mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'
+					>
+						{video.link_label || 'Read more'}
+						<ArrowRight className='w-4 h-4' />
+					</a>
+				)}
 			</div>
 
 			{!playlist.unlocked && playlist.locked_count > 0 && (

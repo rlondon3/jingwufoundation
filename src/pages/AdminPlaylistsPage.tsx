@@ -176,6 +176,40 @@ const VideoSourceInput = ({
 	);
 };
 
+/** A link students see as a button under the video, e.g. to the article it goes with */
+const LinkFields = ({
+	url,
+	setUrl,
+	label,
+	setLabel,
+}: {
+	url: string;
+	setUrl: (v: string) => void;
+	label: string;
+	setLabel: (v: string) => void;
+}) => (
+	<div className='grid gap-3 sm:grid-cols-[2fr_1fr]'>
+		<input
+			type='url'
+			value={url}
+			onChange={(e) => setUrl(e.target.value)}
+			placeholder='Link (optional), e.g. https://www.jingwufoundation.com/articles/…'
+			aria-label='Link'
+			className={inputClass}
+		/>
+		<input
+			value={label}
+			onChange={(e) => setLabel(e.target.value)}
+			placeholder='Button text: Read more'
+			aria-label='Link button text'
+			maxLength={80}
+			className={inputClass}
+		/>
+	</div>
+);
+
+const validLink = (url: string) => !url.trim() || /^https?:\/\/[^\s/]+\S*$/i.test(url.trim());
+
 /** Add a video to the end of a playlist */
 const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: PlaylistVideo) => void }) => {
 	const { showToast } = useToast();
@@ -184,19 +218,29 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 	const [title, setTitle] = useState('');
 	const [titleTouched, setTitleTouched] = useState(false);
 	const [description, setDescription] = useState('');
+	const [linkUrl, setLinkUrl] = useState('');
+	const [linkLabel, setLinkLabel] = useState('');
 	const [saving, setSaving] = useState(false);
 
 	const save = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!link.trim() || !title.trim()) return;
+		if (!validLink(linkUrl)) {
+			showToast('The link must be a full web address starting with https://', 'error');
+			return;
+		}
 		setSaving(true);
 		try {
 			const video = await playlistService.addVideo(playlistId, {
 				...sourceFields(mode, link),
 				title: title.trim(),
 				description: description.trim() || undefined,
+				link_url: linkUrl.trim() || undefined,
+				link_label: linkLabel.trim() || undefined,
 			});
 			onAdded(video);
+			setLinkUrl('');
+			setLinkLabel('');
 			setLink('');
 			setTitle('');
 			setTitleTouched(false);
@@ -238,6 +282,9 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 					aria-label='Video description'
 					className={inputClass}
 				/>
+			</div>
+			<div className='mt-3'>
+				<LinkFields url={linkUrl} setUrl={setLinkUrl} label={linkLabel} setLabel={setLinkLabel} />
 			</div>
 			<button
 				type='submit'
@@ -356,6 +403,8 @@ const VideoEditor = ({
 	const [title, setTitle] = useState(video.title);
 	const [description, setDescription] = useState(video.description ?? '');
 	const [playlistId, setPlaylistId] = useState(video.playlist_id);
+	const [linkUrl, setLinkUrl] = useState(video.link_url ?? '');
+	const [linkLabel, setLinkLabel] = useState(video.link_label ?? '');
 	const [replacing, setReplacing] = useState(false);
 	const [mode, setMode] = useState<Mode>(video.source === 'youtube' ? 'youtube' : 'cloudinary');
 	const [link, setLink] = useState('');
@@ -366,6 +415,8 @@ const VideoEditor = ({
 		title.trim() !== video.title ||
 		description.trim() !== (video.description ?? '') ||
 		playlistId !== video.playlist_id ||
+		linkUrl.trim() !== (video.link_url ?? '') ||
+		linkLabel.trim() !== (video.link_label ?? '') ||
 		newSource;
 
 	const save = async (e: React.FormEvent) => {
@@ -374,11 +425,17 @@ const VideoEditor = ({
 			showToast('Give the video a title.', 'error');
 			return;
 		}
+		if (!validLink(linkUrl)) {
+			showToast('The link must be a full web address starting with https://', 'error');
+			return;
+		}
 		setSaving(true);
 		try {
 			const updated = await playlistService.updateVideo(video.id, {
 				title: title.trim(),
 				description: description.trim(),
+				link_url: linkUrl.trim(),
+				link_label: linkLabel.trim(),
 				...(playlistId !== video.playlist_id ? { playlist_id: playlistId } : {}),
 				...(newSource ? sourceFields(mode, link) : {}),
 			});
@@ -431,6 +488,14 @@ const VideoEditor = ({
 						className={inputClass}
 					/>
 				</label>
+				<div>
+					<span className='block text-sm font-medium text-gray-700 mb-1'>Link</span>
+					<LinkFields url={linkUrl} setUrl={setLinkUrl} label={linkLabel} setLabel={setLinkLabel} />
+					<p className='mt-1 mb-0 text-xs text-gray-500'>
+						Shown as a button under the video, for example to the article it goes with. Addresses typed into the
+						description are clickable too.
+					</p>
+				</div>
 
 				<div>
 					<span className='block text-sm font-medium text-gray-700 mb-1'>Video</span>
