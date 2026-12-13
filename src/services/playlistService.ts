@@ -101,7 +101,7 @@ export const playlistService = {
 		(await api.post(`/admin/playlists/${playlistId}/videos`, video)).data,
 	updateVideo: async (
 		id: number,
-		changes: { title?: string; description?: string; thumb_offset?: number }
+		changes: { title?: string; description?: string; thumb_offset?: number; playlist_id?: number } & Partial<Omit<NewPlaylistVideo, 'title' | 'description'>>
 	): Promise<PlaylistVideo> =>
 		(await api.put(`/admin/playlist-videos/${id}`, changes)).data,
 	removeVideo: async (id: number): Promise<void> => {

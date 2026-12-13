@@ -6,7 +6,6 @@ import {
 	ChevronRight,
 	Eye,
 	EyeOff,
-	ImageIcon,
 	Link2,
 	ListVideo,
 	Loader2,
@@ -55,22 +54,39 @@ const titleFromUrl = (url: string) => {
 
 type Mode = 'youtube' | 'cloudinary' | 'upload';
 
-/** Add a video to the end of a playlist: a YouTube link, a Cloudinary address, or a new upload */
-const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: PlaylistVideo) => void }) => {
+const MODES: { key: Mode; label: string; icon: React.ReactNode }[] = [
+	{ key: 'cloudinary', label: 'Cloudinary link', icon: <Link2 className='w-4 h-4' /> },
+	{ key: 'upload', label: 'Upload a file', icon: <Upload className='w-4 h-4' /> },
+	{ key: 'youtube', label: 'YouTube link', icon: <Youtube className='w-4 h-4' /> },
+];
+
+/** What the API needs for a video's source */
+const sourceFields = (mode: Mode, link: string) =>
+	mode === 'youtube' ? { link: link.trim() } : { video_url: link.trim(), uploaded: mode === 'upload' };
+
+/** Where a video comes from: a YouTube link, a Cloudinary address, or a new upload */
+const VideoSourceInput = ({
+	mode,
+	setMode,
+	link,
+	setLink,
+	onTitleHint,
+}: {
+	mode: Mode;
+	setMode: (m: Mode) => void;
+	link: string;
+	setLink: (l: string) => void;
+	/** A title worked out from the file name, for the caller to use if the title is untouched */
+	onTitleHint: (title: string) => void;
+}) => {
 	const { showToast } = useToast();
-	const [mode, setMode] = useState<Mode>('cloudinary');
-	const [link, setLink] = useState('');
-	const [title, setTitle] = useState('');
-	const [titleTouched, setTitleTouched] = useState(false);
-	const [description, setDescription] = useState('');
 	const [uploading, setUploading] = useState(false);
-	const [saving, setSaving] = useState(false);
 
 	useEffect(loadUploadWidget, []);
 
 	const setSource = (value: string) => {
 		setLink(value);
-		if (!titleTouched && mode !== 'youtube' && value.includes('res.cloudinary.com')) setTitle(titleFromUrl(value.trim()));
+		if (mode !== 'youtube' && value.includes('res.cloudinary.com')) onTitleHint(titleFromUrl(value.trim()));
 	};
 
 	const upload = () => {
@@ -100,7 +116,7 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 						setUploading(false);
 						setLink(result.info.secure_url);
 						const name = result.info.original_filename || '';
-						if (!titleTouched && name) setTitle(titleFromFilename(name));
+						if (name) onTitleHint(titleFromFilename(name));
 					} else if (result?.event === 'close') {
 						setUploading(false);
 					}
@@ -109,40 +125,10 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 			.open();
 	};
 
-	const save = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (!link.trim() || !title.trim()) return;
-		setSaving(true);
-		try {
-			const video = await playlistService.addVideo(playlistId, {
-				...(mode === 'youtube' ? { link: link.trim() } : { video_url: link.trim(), uploaded: mode === 'upload' }),
-				title: title.trim(),
-				description: description.trim() || undefined,
-			});
-			onAdded(video);
-			setLink('');
-			setTitle('');
-			setTitleTouched(false);
-			setDescription('');
-			showToast('Video added', 'success');
-		} catch (err) {
-			showToast(playlistError(err, 'Could not add the video.'), 'error');
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	const modes: { key: Mode; label: string; icon: React.ReactNode }[] = [
-		{ key: 'cloudinary', label: 'Cloudinary link', icon: <Link2 className='w-4 h-4' /> },
-		{ key: 'upload', label: 'Upload a file', icon: <Upload className='w-4 h-4' /> },
-		{ key: 'youtube', label: 'YouTube link', icon: <Youtube className='w-4 h-4' /> },
-	];
-
 	return (
-		<form onSubmit={save} className='mt-4 rounded-lg border border-dashed border-gray-300 p-4 bg-gray-50'>
-			<p className='m-0 mb-3 font-medium text-gray-900'>Add a video</p>
+		<>
 			<div className='flex flex-wrap gap-2 mb-3'>
-				{modes.map((m) => (
+				{MODES.map((m) => (
 					<button
 						key={m.key}
 						type='button'
@@ -186,6 +172,53 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 					className={inputClass}
 				/>
 			)}
+		</>
+	);
+};
+
+/** Add a video to the end of a playlist */
+const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: PlaylistVideo) => void }) => {
+	const { showToast } = useToast();
+	const [mode, setMode] = useState<Mode>('cloudinary');
+	const [link, setLink] = useState('');
+	const [title, setTitle] = useState('');
+	const [titleTouched, setTitleTouched] = useState(false);
+	const [description, setDescription] = useState('');
+	const [saving, setSaving] = useState(false);
+
+	const save = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!link.trim() || !title.trim()) return;
+		setSaving(true);
+		try {
+			const video = await playlistService.addVideo(playlistId, {
+				...sourceFields(mode, link),
+				title: title.trim(),
+				description: description.trim() || undefined,
+			});
+			onAdded(video);
+			setLink('');
+			setTitle('');
+			setTitleTouched(false);
+			setDescription('');
+			showToast('Video added', 'success');
+		} catch (err) {
+			showToast(playlistError(err, 'Could not add the video.'), 'error');
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<form onSubmit={save} className='mt-4 rounded-lg border border-dashed border-gray-300 p-4 bg-gray-50'>
+			<p className='m-0 mb-3 font-medium text-gray-900'>Add a video</p>
+			<VideoSourceInput
+				mode={mode}
+				setMode={setMode}
+				link={link}
+				setLink={setLink}
+				onTitleHint={(t) => !titleTouched && setTitle(t)}
+			/>
 
 			<div className='grid gap-3 sm:grid-cols-2 mt-3'>
 				<input
@@ -214,15 +247,17 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 				{saving ? <Loader2 className='w-4 h-4 animate-spin' /> : <Plus className='w-4 h-4' />}
 				{saving && mode !== 'youtube' ? 'Saving a private copy…' : 'Add to playlist'}
 			</button>
-			{mode !== 'youtube' && (
-				<p className='mt-2 mb-0 text-xs text-gray-500'>
-					Students play a private copy through links that expire, so the video can't be opened outside the
-					dashboard. {mode === 'upload' ? 'An upload is moved into private storage.' : 'The address you paste stays as it is (for example in an article).'}
-				</p>
-			)}
+			{mode !== 'youtube' && <PrivacyNote mode={mode} />}
 		</form>
 	);
 };
+
+const PrivacyNote = ({ mode }: { mode: Mode }) => (
+	<p className='mt-2 mb-0 text-xs text-gray-500'>
+		Students play a private copy through links that expire, so the video can't be opened outside the dashboard.{' '}
+		{mode === 'upload' ? 'An upload is moved into private storage.' : 'The address you paste stays as it is (for example in an article).'}
+	</p>
+);
 
 /** "75" -> "1:15" */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -305,17 +340,169 @@ const ThumbnailPicker = ({ video, onSaved }: { video: PlaylistVideo; onSaved: (v
 	);
 };
 
+/** Edit everything about one video: title, description, the video itself, its playlist and its thumbnail */
+const VideoEditor = ({
+	video,
+	playlists,
+	onSaved,
+	onClose,
+}: {
+	video: PlaylistVideo;
+	playlists: { id: number; title: string }[];
+	onSaved: (v: PlaylistVideo) => void;
+	onClose: () => void;
+}) => {
+	const { showToast } = useToast();
+	const [title, setTitle] = useState(video.title);
+	const [description, setDescription] = useState(video.description ?? '');
+	const [playlistId, setPlaylistId] = useState(video.playlist_id);
+	const [replacing, setReplacing] = useState(false);
+	const [mode, setMode] = useState<Mode>(video.source === 'youtube' ? 'youtube' : 'cloudinary');
+	const [link, setLink] = useState('');
+	const [saving, setSaving] = useState(false);
+
+	const newSource = replacing && link.trim() !== '';
+	const dirty =
+		title.trim() !== video.title ||
+		description.trim() !== (video.description ?? '') ||
+		playlistId !== video.playlist_id ||
+		newSource;
+
+	const save = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!title.trim()) {
+			showToast('Give the video a title.', 'error');
+			return;
+		}
+		setSaving(true);
+		try {
+			const updated = await playlistService.updateVideo(video.id, {
+				title: title.trim(),
+				description: description.trim(),
+				...(playlistId !== video.playlist_id ? { playlist_id: playlistId } : {}),
+				...(newSource ? sourceFields(mode, link) : {}),
+			});
+			onSaved(updated);
+			const to = playlists.find((p) => p.id === updated.playlist_id);
+			showToast(updated.playlist_id !== video.playlist_id && to ? `Video moved to "${to.title}"` : 'Video saved', 'success');
+			onClose();
+		} catch (err) {
+			showToast(playlistError(err, 'Could not save the video.'), 'error');
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const current =
+		video.source === 'youtube'
+			? `YouTube: https://www.youtube.com/watch?v=${video.youtube_id}`
+			: `Uploaded: ${video.video_url?.split('/').pop() ?? 'private copy'}`;
+
+	return (
+		<div className='basis-full min-w-0 w-full mt-1 rounded-lg border border-primary-200 bg-primary-50/40 p-3 space-y-3'>
+			<form onSubmit={save} className='space-y-3'>
+				<div className='grid gap-3 md:grid-cols-2'>
+					<label className='block'>
+						<span className='block text-sm font-medium text-gray-700 mb-1'>Title</span>
+						<input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus className={inputClass} />
+					</label>
+					<label className='block'>
+						<span className='block text-sm font-medium text-gray-700 mb-1'>Playlist</span>
+						<select
+							value={playlistId}
+							onChange={(e) => setPlaylistId(Number(e.target.value))}
+							className={`${inputClass} bg-white`}
+						>
+							{playlists.map((p) => (
+								<option key={p.id} value={p.id}>
+									{p.title}
+								</option>
+							))}
+						</select>
+					</label>
+				</div>
+				<label className='block'>
+					<span className='block text-sm font-medium text-gray-700 mb-1'>Description</span>
+					<textarea
+						value={description}
+						onChange={(e) => setDescription(e.target.value)}
+						rows={3}
+						placeholder='Optional'
+						className={inputClass}
+					/>
+				</label>
+
+				<div>
+					<span className='block text-sm font-medium text-gray-700 mb-1'>Video</span>
+					<div className='flex flex-wrap items-center gap-2 text-sm text-gray-700 min-w-0'>
+						<span className='break-all'>{current}</span>
+						<button
+							type='button'
+							onClick={() => {
+								setReplacing(!replacing);
+								setLink('');
+							}}
+							className='px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-50'
+						>
+							{replacing ? 'Keep this video' : 'Replace the video'}
+						</button>
+					</div>
+					{replacing && (
+						<div className='mt-3 rounded-lg border border-dashed border-gray-300 bg-white p-3'>
+							<VideoSourceInput mode={mode} setMode={setMode} link={link} setLink={setLink} onTitleHint={() => {}} />
+							{mode !== 'youtube' && <PrivacyNote mode={mode} />}
+							<p className='mt-1 mb-0 text-xs text-gray-500'>
+								The old video's private copy is deleted once the new one is saved, and the thumbnail goes back to 0:02.
+							</p>
+						</div>
+					)}
+				</div>
+
+				<div className='flex flex-wrap gap-2'>
+					<button
+						type='submit'
+						disabled={!dirty || saving}
+						className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-40'
+					>
+						{saving && <Loader2 className='w-4 h-4 animate-spin' />}
+						{saving && newSource && mode !== 'youtube' ? 'Saving a private copy…' : 'Save changes'}
+					</button>
+					<button
+						type='button'
+						onClick={onClose}
+						className='px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+					>
+						{dirty ? 'Cancel' : 'Close'}
+					</button>
+				</div>
+			</form>
+
+			{video.source === 'cloudinary' && !newSource && (
+				<div>
+					<span className='block text-sm font-medium text-gray-700 mb-1'>Thumbnail (saves as soon as you pick)</span>
+					<ThumbnailPicker video={video} onSaved={onSaved} />
+				</div>
+			)}
+		</div>
+	);
+};
+
 /** One playlist: its settings, its videos in order, and adding more */
 const PlaylistEditor = ({
 	playlist,
 	onChange,
 	onDeleted,
 	onFeatured,
+	allPlaylists,
+	onVideoMoved,
 }: {
 	playlist: AdminPlaylist;
 	onChange: (p: AdminPlaylist) => void;
 	onDeleted: () => void;
 	onFeatured: (videoId: number | null) => void;
+	allPlaylists: { id: number; title: string }[];
+	/** A video was saved into another playlist */
+	onVideoMoved: (v: PlaylistVideo) => void;
 }) => {
 	const { showToast } = useToast();
 	const [open, setOpen] = useState(playlist.videos.length === 0);
@@ -323,8 +510,6 @@ const PlaylistEditor = ({
 	const [description, setDescription] = useState(playlist.description ?? '');
 	const [freeCount, setFreeCount] = useState(String(playlist.free_count));
 	const [editingVideo, setEditingVideo] = useState<number | null>(null);
-	const [pickingThumb, setPickingThumb] = useState<number | null>(null);
-	const [videoTitle, setVideoTitle] = useState('');
 	const [busy, setBusy] = useState(false);
 
 	const dirty =
@@ -405,15 +590,9 @@ const PlaylistEditor = ({
 		}
 	};
 
-	const saveVideoTitle = async (v: PlaylistVideo) => {
-		if (!videoTitle.trim()) return;
-		try {
-			const updated = await playlistService.updateVideo(v.id, { title: videoTitle.trim() });
-			onChange({ ...playlist, videos: playlist.videos.map((x) => (x.id === v.id ? { ...x, ...updated } : x)) });
-			setEditingVideo(null);
-		} catch (err) {
-			showToast(playlistError(err, 'Could not rename the video.'), 'error');
-		}
+	const videoSaved = (updated: PlaylistVideo) => {
+		if (updated.playlist_id !== playlist.id) onVideoMoved(updated);
+		else onChange({ ...playlist, videos: playlist.videos.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) });
 	};
 
 	const published = playlist.status === 'published';
@@ -502,30 +681,7 @@ const PlaylistEditor = ({
 									<span className='w-6 text-center text-sm font-semibold text-gray-500'>{i + 1}</span>
 									<img src={v.thumbnail_url} alt='' className='w-28 aspect-video object-cover rounded bg-gray-200' />
 									<div className='flex-1 min-w-[10rem]'>
-										{editingVideo === v.id ? (
-											<div className='flex gap-2'>
-												<input
-													value={videoTitle}
-													onChange={(e) => setVideoTitle(e.target.value)}
-													onKeyDown={(e) => {
-														if (e.key === 'Enter') saveVideoTitle(v);
-														if (e.key === 'Escape') setEditingVideo(null);
-													}}
-													autoFocus
-													aria-label='Video title'
-													className={inputClass}
-												/>
-												<button
-													type='button'
-													onClick={() => saveVideoTitle(v)}
-													className='px-3 py-1.5 rounded-lg bg-primary-600 text-white text-sm'
-												>
-													Save
-												</button>
-											</div>
-										) : (
-											<p className='m-0 font-medium text-gray-900'>{v.title}</p>
-										)}
+										<p className='m-0 font-medium text-gray-900'>{v.title}</p>
 										<p className='m-0 mt-0.5 text-xs text-gray-500 flex items-center gap-1'>
 											{free ? (
 												'Free'
@@ -571,26 +727,13 @@ const PlaylistEditor = ({
 										>
 											<ArrowDown className='w-4 h-4' />
 										</button>
-										{v.source === 'cloudinary' && (
-											<button
-												type='button'
-												onClick={() => setPickingThumb(pickingThumb === v.id ? null : v.id)}
-												aria-label='Change thumbnail'
-												aria-expanded={pickingThumb === v.id}
-												title='Change thumbnail'
-												className={`p-2 rounded hover:bg-gray-100 ${pickingThumb === v.id ? 'text-primary-700 bg-primary-50' : 'text-gray-600'}`}
-											>
-												<ImageIcon className='w-4 h-4' />
-											</button>
-										)}
 										<button
 											type='button'
-											onClick={() => {
-												setEditingVideo(v.id);
-												setVideoTitle(v.title);
-											}}
-											aria-label='Rename'
-											className='p-2 rounded text-gray-600 hover:bg-gray-100'
+											onClick={() => setEditingVideo(editingVideo === v.id ? null : v.id)}
+											aria-label='Edit video'
+											aria-expanded={editingVideo === v.id}
+											title='Edit title, description, video, playlist and thumbnail'
+											className={`p-2 rounded hover:bg-gray-100 ${editingVideo === v.id ? 'text-primary-700 bg-primary-50' : 'text-gray-600'}`}
 										>
 											<Pencil className='w-4 h-4' />
 										</button>
@@ -603,12 +746,12 @@ const PlaylistEditor = ({
 											<Trash2 className='w-4 h-4' />
 										</button>
 									</div>
-									{pickingThumb === v.id && (
-										<ThumbnailPicker
+									{editingVideo === v.id && (
+										<VideoEditor
 											video={v}
-											onSaved={(updated) =>
-												onChange({ ...playlist, videos: playlist.videos.map((x) => (x.id === v.id ? { ...x, ...updated } : x)) })
-											}
+											playlists={allPlaylists}
+											onSaved={videoSaved}
+											onClose={() => setEditingVideo(null)}
 										/>
 									)}
 								</li>
@@ -717,6 +860,18 @@ const AdminPlaylistsPage = () => {
 								onChange={(updated) => setPlaylists((list) => (list ?? []).map((x) => (x.id === p.id ? updated : x)))}
 								onDeleted={() => setPlaylists((list) => (list ?? []).filter((x) => x.id !== p.id))}
 								onFeatured={setFeatured}
+								allPlaylists={playlists}
+								onVideoMoved={(moved) =>
+									setPlaylists((list) =>
+										(list ?? []).map((x) =>
+											x.id === p.id
+												? { ...x, videos: x.videos.filter((v) => v.id !== moved.id) }
+												: x.id === moved.playlist_id
+													? { ...x, videos: [...x.videos, moved] }
+													: x
+										)
+									)
+								}
 							/>
 						))}
 					</div>
