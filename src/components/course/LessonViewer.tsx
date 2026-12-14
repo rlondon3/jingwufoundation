@@ -225,6 +225,10 @@ const LessonViewer = ({
 							<div className='aspect-video bg-black rounded-lg overflow-hidden'>
 								<video
 									controls
+									playsInline
+									preload='metadata'
+									controlsList='nodownload'
+									onContextMenu={(e) => e.preventDefault()}
 									className='w-full h-full'
 									src={lesson.content.videoUrl}
 								>
