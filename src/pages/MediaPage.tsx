@@ -267,13 +267,15 @@ const MediaPage = () => {
 				<div
 					role='img'
 					aria-label='Internal Power Training: Taijiquan, Xingyiquan, Baguazhang. By the Jing Wu Foundation'
-					className='w-full bg-cover bg-no-repeat'
+					className='relative w-full bg-cover bg-no-repeat'
 					style={{
 						backgroundImage: `url(${heroImage})`,
 						backgroundPosition: 'center 97%',
 						aspectRatio: '16 / 3.4',
 					}}
-				/>
+				>
+					<div className='absolute inset-0 bg-black/50' />
+				</div>
 			</div>
 			<motion.div
 				initial={{ opacity: 0, y: 20 }}
