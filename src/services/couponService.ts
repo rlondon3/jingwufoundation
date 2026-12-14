@@ -1,5 +1,23 @@
 import api from './api';
 
+/** Stripe's live view of a code (Stripe is the source of truth) */
+export interface StripeStatus {
+  /** false: Stripe has no such code */
+  found?: boolean;
+  valid?: boolean;
+  /** Why it can't be used: expired, used up, turned off in Stripe... */
+  reason?: string | null;
+  /** "50% off" / "$10 off" */
+  discount?: string | null;
+  redeem_by?: string | null;
+  max_redemptions?: number | null;
+  times_redeemed?: number;
+  /** Stripe's own coupon id */
+  coupon_id?: string;
+  /** Stripe couldn't be reached */
+  error?: string;
+}
+
 export interface Coupon {
   id: number;
   stripe_coupon_id: string;
@@ -13,6 +31,7 @@ export interface Coupon {
   redeem_by?: string;
   created_at: string;
   updated_at: string;
+  stripe?: StripeStatus;
 }
 
 export interface CouponValidationResult {
@@ -25,7 +44,8 @@ export interface CouponValidationResult {
 }
 
 export interface CreateCouponData {
-  stripe_coupon_id: string;
+  /** Not sent: the server creates the code in Stripe (or links it) */
+  stripe_coupon_id?: string;
   code: string;
   percent_off?: number;
   amount_off?: number;
@@ -58,10 +78,8 @@ export interface LaunchCode {
   send_to_platform: boolean;
   /** Inboxes it has been emailed to */
   sent_count: number;
-  /** From the coupon with the same code, when there is one (amount_off in cents) */
-  percent_off: number | null;
-  amount_off: number | null;
-  redeem_by: string | null;
+  /** Only emailed while Stripe says it's valid */
+  stripe: StripeStatus;
 }
 
 export interface LaunchCodes {

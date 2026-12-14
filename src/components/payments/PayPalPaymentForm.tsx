@@ -39,7 +39,8 @@ export const PayPalPaymentForm: React.FC<PayPalPaymentFormProps> = ({
 		if (coupon.percent_off) {
 			return price * (1 - coupon.percent_off / 100);
 		} else if (coupon.amount_off) {
-			return Math.max(0, price - coupon.amount_off);
+			// cents, as Stripe gives it
+			return Math.max(0, price - coupon.amount_off / 100);
 		}
 		return price;
 	};
@@ -266,7 +267,7 @@ export const PayPalPaymentForm: React.FC<PayPalPaymentFormProps> = ({
 										<span className="text-green-700">
 											{couponData.percent_off 
 												? `${couponData.percent_off}% off` 
-												: `$${couponData.amount_off!.toFixed(2)} off`
+												: `$${(couponData.amount_off! / 100).toFixed(2)} off`
 											}
 										</span>
 									</div>

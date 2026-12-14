@@ -7,7 +7,8 @@ import stripeService from '../../services/stripeService';
 interface CouponModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCouponCreated: () => void;
+  /** linked: Stripe already had the code, so its terms were used */
+  onCouponCreated: (linked?: boolean) => void;
   couponToEdit?: Coupon;
 }
 
@@ -94,18 +95,18 @@ const CouponModal: React.FC<CouponModalProps> = ({
         duration_in_months: formData.duration === 'repeating' ? formData.duration_in_months : undefined
       };
 
-      // Set the Stripe coupon ID to the code for tracking purposes
-      if (!couponToEdit) {
-        submitData.stripe_coupon_id = submitData.code;
-      }
+      // The server creates the code in Stripe, or links it if Stripe has it
+      delete submitData.stripe_coupon_id;
 
+      let linked = false;
       if (couponToEdit) {
         await couponService.updateCoupon(couponToEdit.id, submitData);
       } else {
-        await couponService.createCoupon(submitData);
+        const saved = (await couponService.createCoupon(submitData)) as Coupon & { linked?: boolean };
+        linked = Boolean(saved?.linked);
       }
 
-      onCouponCreated();
+      onCouponCreated(linked);
       onClose();
     } catch (error: any) {
       console.error('Error saving coupon:', error);
@@ -149,6 +150,12 @@ const CouponModal: React.FC<CouponModalProps> = ({
                 {error}
               </div>
             )}
+
+            <p className="text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-3">
+              Saving creates the code in Stripe, so it works at checkout straight away (card and
+              PayPal). If Stripe already has this code, it's linked instead, with Stripe's discount,
+              expiry and limits. Stripe doesn't allow changing a code later: delete it and create a new one.
+            </p>
 
             {/* Coupon Code */}
             <div>

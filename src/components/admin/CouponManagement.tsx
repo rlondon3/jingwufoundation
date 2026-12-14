@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Tag, Plus, Edit2, Trash2, Calendar, Users, Percent, DollarSign } from 'lucide-react';
+import { Tag, Plus, Trash2, Calendar, Users, Percent, DollarSign } from 'lucide-react';
 import { motion } from 'framer-motion';
 import couponService, { Coupon } from '../../services/couponService';
 import CouponModal from './CouponModal';
@@ -10,7 +10,6 @@ const CouponManagement: React.FC = () => {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCoupon, setEditingCoupon] = useState<Coupon | undefined>();
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -30,17 +29,11 @@ const CouponManagement: React.FC = () => {
   };
 
   const handleCreateCoupon = () => {
-    setEditingCoupon(undefined);
-    setIsModalOpen(true);
-  };
-
-  const handleEditCoupon = (coupon: Coupon) => {
-    setEditingCoupon(coupon);
     setIsModalOpen(true);
   };
 
   const handleDeleteCoupon = async (coupon: Coupon) => {
-    if (!confirm(`Are you sure you want to delete the coupon "${coupon.code}"?`)) {
+    if (!confirm(`Delete "${coupon.code}"? It's turned off in Stripe too, so it stops working at checkout.`)) {
       return;
     }
 
@@ -56,21 +49,35 @@ const CouponManagement: React.FC = () => {
 
   const handleModalClose = () => {
     setIsModalOpen(false);
-    setEditingCoupon(undefined);
   };
 
-  const handleCouponSaved = () => {
-    showToast(editingCoupon ? 'Coupon updated successfully' : 'Coupon created successfully', 'success');
+  const handleCouponSaved = (linked?: boolean) => {
+    showToast(
+      linked
+        ? "Stripe already had this code, so it's linked with Stripe's discount and limits"
+        : 'Coupon created in Stripe',
+      'success'
+    );
     fetchCoupons();
   };
 
+  // Stripe's own terms when it can be reached (amount_off is in cents)
   const formatDiscountValue = (coupon: Coupon) => {
+    if (coupon.stripe?.discount) return coupon.stripe.discount;
     if (coupon.percent_off) {
       return `${coupon.percent_off}% off`;
     } else if (coupon.amount_off) {
-      return `$${coupon.amount_off} off`;
+      return `$${(coupon.amount_off / 100).toFixed(2).replace(/\.00$/, '')} off`;
     }
     return 'No discount';
+  };
+
+  const stripeBadge = (coupon: Coupon) => {
+    const s = coupon.stripe;
+    if (!s || s.error) return { text: "Stripe unreachable", className: 'bg-gray-100 text-gray-600' };
+    if (s.found === false) return { text: 'Not in Stripe: won\'t work', className: 'bg-red-100 text-red-700' };
+    if (!s.valid) return { text: `Stripe: ${s.reason}`, className: 'bg-red-100 text-red-700' };
+    return { text: 'Live in Stripe', className: 'bg-green-100 text-green-800' };
   };
 
   const formatExpiryDate = (dateString?: string) => {
@@ -161,14 +168,19 @@ const CouponManagement: React.FC = () => {
                   <div className="flex items-center gap-4 text-sm text-gray-600">
                     <div className="flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
-                      {formatExpiryDate(coupon.redeem_by)}
+                      {formatExpiryDate(coupon.stripe?.found ? coupon.stripe.redeem_by ?? undefined : coupon.redeem_by)}
                     </div>
-                    {coupon.max_redemptions && (
-                      <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        Max {coupon.max_redemptions} uses
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1">
+                      <Users className="w-4 h-4" />
+                      {coupon.stripe?.found
+                        ? `Used ${coupon.stripe.times_redeemed ?? 0}${coupon.stripe.max_redemptions ? ` of ${coupon.stripe.max_redemptions}` : ''}`
+                        : coupon.max_redemptions
+                        ? `Max ${coupon.max_redemptions} uses`
+                        : 'Unlimited'}
+                    </div>
+                    <span className={`px-2 py-1 rounded text-xs font-medium ${stripeBadge(coupon).className}`}>
+                      {stripeBadge(coupon).text}
+                    </span>
                     <div className="px-2 py-1 bg-gray-100 rounded text-xs">
                       {coupon.duration}
                     </div>
@@ -176,13 +188,6 @@ const CouponManagement: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleEditCoupon(coupon)}
-                    className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                    title="Edit coupon"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
                   <button
                     onClick={() => handleDeleteCoupon(coupon)}
                     className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -199,7 +204,7 @@ const CouponManagement: React.FC = () => {
                   Created: {new Date(coupon.created_at).toLocaleDateString()}
                 </div>
                 <div>
-                  Stripe ID: {coupon.stripe_coupon_id}
+                  Stripe ID: {coupon.stripe?.coupon_id ?? coupon.stripe_coupon_id}
                 </div>
               </div>
             </motion.div>
@@ -212,7 +217,6 @@ const CouponManagement: React.FC = () => {
         isOpen={isModalOpen}
         onClose={handleModalClose}
         onCouponCreated={handleCouponSaved}
-        couponToEdit={editingCoupon}
       />
     </div>
   );

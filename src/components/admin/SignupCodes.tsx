@@ -4,8 +4,15 @@ import couponService, { LaunchCode, LaunchCodes } from '../../services/couponSer
 import { apiError } from '../../services/newsletterService';
 import { useToast } from '../../contexts/ToastContext';
 
-/** "50% off", or null (fixed-amount coupons aren't named: their stored unit is unreliable) */
-const discountLabel = (c: LaunchCode) => (c.percent_off ? `${c.percent_off}% off` : null);
+/** Why Stripe won't take the code (so it isn't emailed), or null if it's live */
+const notSentReason = (c: LaunchCode) =>
+	c.stripe.error
+		? "Couldn't reach Stripe to check it"
+		: c.stripe.found === false
+		? 'Not in Stripe: not sent'
+		: !c.stripe.valid
+		? `Stripe: ${c.stripe.reason}. Not sent`
+		: null;
 
 const Switch: React.FC<{
 	on: boolean;
@@ -78,8 +85,8 @@ const SignupCodes: React.FC = () => {
 			</div>
 			<p className='text-sm text-gray-600 mb-4'>
 				A course's launch code (set in the course editor) can be emailed to new newsletter
-				subscribers and to new platform accounts. Each inbox gets it once. Codes that have expired
-				in the coupon list aren't sent.
+				subscribers and to new platform accounts. Each inbox gets it once. Stripe is asked first:
+				a code it won't accept at checkout (expired, used up, turned off) isn't sent.
 				{giftOn && (
 					<>
 						{' '}
@@ -96,8 +103,8 @@ const SignupCodes: React.FC = () => {
 			) : (
 				<ul className='divide-y divide-gray-100'>
 					{data.codes.map((c) => {
-						const discount = discountLabel(c);
-						const expired = c.redeem_by ? new Date(c.redeem_by) < new Date() : false;
+						const discount = c.stripe.discount;
+						const problem = notSentReason(c);
 						const busy = saving === c.course_id;
 						const newsletterLocked = giftOn && !c.send_to_newsletter;
 						return (
@@ -108,13 +115,17 @@ const SignupCodes: React.FC = () => {
 											{c.code}
 										</span>
 										{discount && <span className='text-sm font-medium text-gray-700'>{discount}</span>}
-										{expired && (
+										{problem ? (
 											<span className='px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700'>
-												Expired: not sent
+												{problem}
 											</span>
-										)}
-										{!discount && !c.amount_off && (
-											<span className='text-xs text-gray-500'>Not in the coupon list below</span>
+										) : (
+											<span className='px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800'>
+												Live in Stripe
+												{c.stripe.max_redemptions
+													? `: used ${c.stripe.times_redeemed ?? 0} of ${c.stripe.max_redemptions}`
+													: ''}
+											</span>
 										)}
 									</div>
 									<p className='mt-1 text-sm text-gray-700'>
