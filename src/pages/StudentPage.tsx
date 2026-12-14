@@ -7,6 +7,7 @@ import { FeaturedPlaylistVideo, PlaylistsCard, usePlaylists } from '../component
 import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
+import MembershipPanel, { useMembership } from '../components/membership/MembershipPanel';
 import type { Course } from '../types';
 import newsService, { NewsItem } from '../services/newsService';
 import quotesData from '../data/quotes.json';
@@ -63,6 +64,7 @@ const StudentPage = () => {
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const membership = useMembership();
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
 
@@ -365,6 +367,13 @@ const StudentPage = () => {
 
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
 					<div className='lg:col-span-2'>
+						{/* Series membership (members only) */}
+						{membership.info?.membership?.has_access && (
+							<div className='mb-8'>
+								<MembershipPanel info={membership.info} onMembership={membership.setMembership} variant='dashboard' />
+							</div>
+						)}
+
 						{/* Active Subscriptions Section */}
 						{userSubscriptions.length > 0 && (
 							<div className='mb-8'>
@@ -551,7 +560,7 @@ const StudentPage = () => {
 							)}
 						</div>
 
-						<FeaturedPlaylistVideo state={playlists} />
+						<FeaturedPlaylistVideo state={playlists} membership={membership.info} />
 					</div>
 
 					<div>

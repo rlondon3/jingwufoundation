@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, ChevronDown, Copy, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Crown, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
+import { formatPrice, MembershipInfo } from '../../services/membershipService';
 import {
 	playlistError,
 	playlistService,
@@ -312,7 +314,14 @@ export const usePlaylists = () => {
 export type PlaylistsState = ReturnType<typeof usePlaylists>;
 
 /** Main column: the selected (at first, the featured) video, large */
-export const FeaturedPlaylistVideo = ({ state }: { state: PlaylistsState }) => {
+export const FeaturedPlaylistVideo = ({
+	state,
+	membership,
+}: {
+	state: PlaylistsState;
+	/** The Series membership offer, shown to students who aren't members */
+	membership?: MembershipInfo | null;
+}) => {
 	const { loaded, playlist, video, invite, inviting, closeInvite } = state;
 	if (!loaded || !playlist || !video) return null;
 	const index = playlist.videos.findIndex((v) => v.id === video.id);
@@ -379,6 +388,21 @@ export const FeaturedPlaylistVideo = ({ state }: { state: PlaylistsState }) => {
 						Invite a friend
 					</button>
 				</div>
+			)}
+
+			{membership?.available && !membership.membership?.has_access && (
+				<Link
+					to='/app/series'
+					className='mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900 no-underline hover:bg-primary-100'
+				>
+					<span>
+						<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+						Want to go deeper? Every Series is included in the membership, {formatPrice(membership.price_cents)} a month.
+					</span>
+					<span className='inline-flex items-center gap-1 font-semibold'>
+						See the Series <ArrowRight className='w-4 h-4' />
+					</span>
+				</Link>
 			)}
 
 			<AnimatePresence>{inviting && <InviteModal playlist={inviting} onClose={closeInvite} />}</AnimatePresence>

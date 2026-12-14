@@ -18,6 +18,7 @@ import {
 	Mail,
 	Gift,
 	Unlock,
+	Crown,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatWindow from './ChatWindow';
@@ -61,6 +62,8 @@ interface Student {
 	newsletter_unsubscribed_at?: string | null;
 	/** Admin only: playlists this person unlocked (by inviting a friend, or as that friend) */
 	unlocked_playlists?: { id: number; title: string; unlocked_at: string }[];
+	/** Admin only: has a Series membership giving access now */
+	is_member?: boolean;
 	created_at?: string;
 	signup_date?: string;
 }
@@ -549,6 +552,17 @@ const StudentList = ({
 							>
 								<UserX className="w-3 h-3" />
 								<span>Not Enrolled</span>
+							</motion.div>
+						)}
+						{/* Series member - Only visible to admins */}
+						{isAdminView && student.is_member && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-primary-100 text-primary-800 rounded-full text-xs font-medium"
+								title="Has a Series membership"
+								whileHover={{ scale: 1.05 }}
+							>
+								<Crown className="w-3 h-3" />
+								<span>Member</span>
 							</motion.div>
 						)}
 						{/* Unlocked a playlist - Only visible to admins */}

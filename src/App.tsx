@@ -7,6 +7,8 @@ import StudentPage from './pages/StudentPage';
 import CoursesPage from './pages/CoursesPage';
 import PublicCoursePage from './pages/PublicCoursePage';
 import SeriesPage from './pages/SeriesPage';
+import MembershipWelcomePage from './pages/MembershipWelcomePage';
+import AdminMembershipPage from './pages/AdminMembershipPage';
 import CoursePage from './pages/CoursePage';
 import AdminCommunityPage from './pages/community/AdminCommunityPage';
 import StudentCommunityPage from './pages/community/StudentCommunityPage';
@@ -315,6 +317,10 @@ function App() {
 										element={<SeriesPage />}
 									/>
 									<Route
+										path='membership/welcome'
+										element={<MembershipWelcomePage />}
+									/>
+									<Route
 										path='course/:courseId'
 										element={<CoursePage />}
 									/>
@@ -372,6 +378,10 @@ function App() {
 									<Route
 										path='playlists'
 										element={<AdminPlaylistsPage />}
+									/>
+									<Route
+										path='membership'
+										element={<AdminMembershipPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>

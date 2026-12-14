@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 const PaymentSuccessPage = () => {
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
-	const { refreshUserData, user } = useAuth();
+	const { refreshUserData } = useAuth();
 	const [countdown, setCountdown] = useState(5);
 	const [loading, setLoading] = useState(true);
 
@@ -108,14 +108,10 @@ const PaymentSuccessPage = () => {
 									method: 'POST',
 									headers: {
 										'Content-Type': 'application/json',
+										Authorization: `Bearer ${localStorage.getItem('authToken')}`,
 									},
-									body: JSON.stringify({
-										subscription_id: paypalSubscriptionId || paypalBaToken || 'fallback-sub-id',
-										user_id: user?.id || 3,
-										full_name: user?.name || 'User',
-										email: user?.email || 'user@example.com',
-										course_id: courseId || null
-									}),
+									// The server checks the subscription with PayPal
+									body: JSON.stringify({ subscription_id: paypalSubscriptionId }),
 								}
 							);
 							

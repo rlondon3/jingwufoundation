@@ -1,0 +1,68 @@
+import api from './api';
+
+/** The signed-in student's Series membership */
+export interface Membership {
+	status: string;
+	/** Can watch every Series right now (paying, or cancelled with paid time left) */
+	has_access: boolean;
+	provider: 'stripe' | 'paypal';
+	current_period_end: string;
+	/** Cancelled: no more renewals; access lasts until current_period_end */
+	cancel_at_period_end: boolean;
+	price_cents: number;
+}
+
+export interface MembershipInfo {
+	/** Open to new members (enabled, with a price) */
+	available: boolean;
+	price_cents: number;
+	membership: Membership | null;
+}
+
+export interface AdminMember {
+	user_id: number;
+	name: string;
+	email: string;
+	status: string;
+	provider: 'stripe' | 'paypal';
+	current_period_end: string;
+	cancel_at_period_end: boolean;
+	price_cents: number;
+	has_access: boolean;
+	created_at: string;
+}
+
+export interface AdminMembership {
+	enabled: boolean;
+	price_cents: number;
+	available: boolean;
+	members: AdminMember[];
+}
+
+/** "$29" or "$29.50" */
+export const formatPrice = (cents: number) =>
+	`$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
+
+export const formatDate = (iso: string) =>
+	new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+
+export const membershipError = (err: unknown, fallback: string) =>
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	(err as any)?.response?.data?.error || fallback;
+
+export const membershipService = {
+	get: async (): Promise<MembershipInfo> => (await api.get('/membership')).data,
+	/** Opens the provider's payment page */
+	checkout: async (provider: 'stripe' | 'paypal'): Promise<void> => {
+		const { url } = (await api.post('/membership/checkout', { provider })).data;
+		window.location.href = url;
+	},
+	confirm: async (params: { session_id?: string; subscription_id?: string }): Promise<Membership | null> =>
+		(await api.post('/membership/confirm', params)).data.membership,
+	cancel: async (): Promise<Membership | null> => (await api.post('/membership/cancel')).data.membership,
+	resume: async (): Promise<Membership | null> => (await api.post('/membership/resume')).data.membership,
+
+	adminGet: async (): Promise<AdminMembership> => (await api.get('/admin/membership')).data,
+	adminSave: async (changes: { enabled?: boolean; price_cents?: number }): Promise<AdminMembership> =>
+		(await api.put('/admin/membership', changes)).data,
+};
