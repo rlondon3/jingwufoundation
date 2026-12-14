@@ -67,8 +67,8 @@ const SongShirongPage = () => {
 			{/* Hero */}
 			<div className='relative overflow-hidden'>
 				<div
-					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
-					style={{ backgroundImage: `url(${lineage2})` }}
+					className='absolute inset-0 bg-cover bg-no-repeat'
+					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 12%' }}
 				/>
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div

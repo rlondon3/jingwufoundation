@@ -152,9 +152,10 @@ const LineagePage = () => {
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
 				<div
-					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
+					className='absolute inset-0 bg-cover bg-no-repeat'
 					style={{
 						backgroundImage: `url(${lineage2})`,
+						backgroundPosition: 'center 12%', // keep the faces in view
 					}}
 				/>
 				<div className='absolute inset-0 bg-black/60' />
