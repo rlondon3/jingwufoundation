@@ -17,7 +17,7 @@ import {
 } from '../content/media';
 
 const heroImage =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,w_1920/v1797121846/blog-banners/iaj7bi1vtpmnihlqnitu.png';
 
 type OpenVideo = (videos: MediaVideo[], index: number) => void;
 
@@ -262,8 +262,9 @@ const MediaPage = () => {
 
 			<div className='relative h-80 md:h-96 overflow-hidden'>
 				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${heroImage})`, backgroundPosition: 'center 33%' }}
+					// Phones zoom in so the banner's own lettering stays out from under the title
+					className='absolute inset-0 bg-[length:auto_175%] md:bg-cover bg-no-repeat'
+					style={{ backgroundImage: `url(${heroImage})`, backgroundPosition: 'center 12%' }}
 				/>
 				<div className='absolute inset-0 bg-black/75' />
 				<div className='relative h-full flex items-center justify-center px-4'>
