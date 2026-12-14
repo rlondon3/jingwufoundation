@@ -210,3 +210,10 @@
 		}
 	}
 }
+
+/* Password fields have our own show/hide eye (PasswordInput); hide the browser's
+   built-in one (Microsoft Edge) so there aren't two */
+input::-ms-reveal,
+input::-ms-clear {
+	display: none;
+}
