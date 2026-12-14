@@ -277,17 +277,8 @@ const MediaPage = () => {
 					<div className='absolute inset-0 bg-black/50' />
 				</div>
 			</div>
-			<motion.div
-				initial={{ opacity: 0, y: 20 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: 0.8 }}
-				className='text-center px-4 pt-10'
-			>
-				<h1 className='text-4xl md:text-5xl font-bold text-gray-900 mb-3'>Media</h1>
-				<p className='text-xl text-gray-600 max-w-2xl mx-auto m-0'>
-					Talks, demonstrations and teaching moments from the Jing Wu Foundation
-				</p>
-			</motion.div>
+			{/* The banner says what the page is; the main heading is for screen readers and search engines */}
+			<h1 className='sr-only'>Media: talks, demonstrations and teaching videos from the Jing Wu Foundation</h1>
 
 			{/* Videos, with the newsletter card in a sticky sidebar on wide screens */}
 			<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'>

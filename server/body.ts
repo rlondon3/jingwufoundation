@@ -323,7 +323,7 @@ export interface VideoBody {
 
 /** /media: each category's videos as titles linking to YouTube */
 export const mediaBody = (videos: VideoBody[]) =>
-	page(`<h1>Media</h1>
+	page(`<h1>Media: talks, demonstrations and teaching videos from the Jing Wu Foundation</h1>
 <p>Talks, demonstrations and teaching moments from the Jing Wu Foundation.</p>
 ${MEDIA_CATEGORIES.map((c) => {
 	const list = videos.filter((v) => v.category === c.slug);
