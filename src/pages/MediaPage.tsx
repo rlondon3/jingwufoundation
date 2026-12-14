@@ -262,8 +262,8 @@ const MediaPage = () => {
 
 			<div className='relative h-80 md:h-96 overflow-hidden'>
 				<div
-					className='absolute inset-0 bg-cover bg-center bg-no-repeat'
-					style={{ backgroundImage: `url(${heroImage})` }}
+					className='absolute inset-0 bg-cover bg-no-repeat'
+					style={{ backgroundImage: `url(${heroImage})`, backgroundPosition: 'center 33%' }}
 				/>
 				<div className='absolute inset-0 bg-black/75' />
 				<div className='relative h-full flex items-center justify-center px-4'>

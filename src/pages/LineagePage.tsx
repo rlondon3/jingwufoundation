@@ -155,7 +155,7 @@ const LineagePage = () => {
 					className='absolute inset-0 bg-cover bg-no-repeat'
 					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 33%' }}
 				/>
-				<div className='absolute inset-0 bg-black/60' />
+				<div className='absolute inset-0 bg-black/75' />
 
 				<div className='relative h-full flex items-center justify-center'>
 					<motion.div
