@@ -260,27 +260,31 @@ const MediaPage = () => {
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route='/media' />
 
-			<div className='relative h-80 md:h-96 overflow-hidden'>
+			{/* Banner: the whole Internal Power Training image (it carries its own lettering),
+			    centered on a dark, blurred copy of itself that fills the sides */}
+			<div className='relative overflow-hidden bg-black pt-16'>
 				<div
-					// Phones zoom in so the banner's own lettering stays out from under the title
-					className='absolute inset-0 bg-[length:auto_175%] md:bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${heroImage})`, backgroundPosition: 'center 12%' }}
+					aria-hidden
+					className='absolute inset-0 bg-cover bg-center scale-110 blur-xl opacity-60'
+					style={{ backgroundImage: `url(${heroImage})` }}
 				/>
-				<div className='absolute inset-0 bg-black/75' />
-				<div className='relative h-full flex items-center justify-center px-4'>
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8 }}
-						className='text-center text-white'
-					>
-						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Media</h1>
-						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							Talks, demonstrations and teaching moments from the Jing Wu Foundation
-						</p>
-					</motion.div>
-				</div>
+				<img
+					src={heroImage}
+					alt='Internal Power Training by the Jing Wu Foundation: Taijiquan, Xingyiquan, Baguazhang'
+					className='relative mx-auto block w-full max-w-4xl aspect-video object-contain'
+				/>
 			</div>
+			<motion.div
+				initial={{ opacity: 0, y: 20 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ duration: 0.8 }}
+				className='text-center px-4 pt-10'
+			>
+				<h1 className='text-4xl md:text-5xl font-bold text-gray-900 mb-3'>Media</h1>
+				<p className='text-xl text-gray-600 max-w-2xl mx-auto m-0'>
+					Talks, demonstrations and teaching moments from the Jing Wu Foundation
+				</p>
+			</motion.div>
 
 			{/* Videos, with the newsletter card in a sticky sidebar on wide screens */}
 			<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'>
