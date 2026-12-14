@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Camera } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import PasswordInput from '../common/PasswordInput';
 
 interface ProfileEditorProps {
 	user: any;
@@ -291,8 +292,7 @@ const ProfileEditor = ({
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
 							Password <span className='text-red-500'>*</span>
 						</label>
-						<input
-							type='password'
+						<PasswordInput
 							value={formData.password}
 							onChange={(e) =>
 								setFormData({

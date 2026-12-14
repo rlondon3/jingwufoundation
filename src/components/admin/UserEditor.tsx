@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Camera, UserPlus, UserX } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { userService } from '../../services/userService';
+import PasswordInput from '../common/PasswordInput';
 
 interface User {
 	id: string;
@@ -340,8 +341,7 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose, onUserStatusC
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
 							Password {initialUser ? '(Leave blank to keep current password)' : '(Required for new user)'}
 						</label>
-						<input
-							type='password'
+						<PasswordInput
 							value={password}
 							onChange={(e) => setPassword(e.target.value)}
 							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'

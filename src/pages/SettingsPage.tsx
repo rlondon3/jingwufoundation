@@ -17,6 +17,7 @@ import coursesData from '../data/courses.json';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { userService } from '../services/userService';
+import PasswordInput from '../components/common/PasswordInput';
 
 const SettingsPage = () => {
 	const { user, updateUserData, logout } = useAuth();
@@ -566,8 +567,7 @@ const SettingsPage = () => {
 													<label className='block text-sm font-medium text-gray-700 mb-1'>
 														Current Password
 													</label>
-													<input
-														type='password'
+													<PasswordInput
 														name='current-password'
 														autoComplete='current-password'
 														value={currentPassword}
@@ -579,8 +579,7 @@ const SettingsPage = () => {
 													<label className='block text-sm font-medium text-gray-700 mb-1'>
 														New Password
 													</label>
-													<input
-														type='password'
+													<PasswordInput
 														name='new-password'
 														autoComplete='new-password'
 														value={newPassword}
@@ -592,8 +591,7 @@ const SettingsPage = () => {
 													<label className='block text-sm font-medium text-gray-700 mb-1'>
 														Confirm New Password
 													</label>
-													<input
-														type='password'
+													<PasswordInput
 														name='confirm-password'
 														autoComplete='new-password'
 														value={confirmPassword}

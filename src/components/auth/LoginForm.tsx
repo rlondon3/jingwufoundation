@@ -10,6 +10,7 @@ import passwordResetService, {
 	ResetRequestResult,
 } from '../../services/passwordResetService';
 import { playlistService } from '../../services/playlistService';
+import PasswordInput from '../common/PasswordInput';
 
 const LoginForm: React.FC = () => {
 	// /app/login?signup opens on the sign-up form (links from the newsletter cards)
@@ -395,10 +396,9 @@ const LoginForm: React.FC = () => {
 							>
 								Password
 							</label>
-							<input
+							<PasswordInput
 								id='password'
 								name='password'
-								type='password'
 								autoComplete='current-password'
 								required
 								value={formData.password}
