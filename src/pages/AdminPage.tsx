@@ -77,6 +77,7 @@ import BookingManagement from '../components/admin/BookingManagement';
 import ClassManagement from '../components/admin/ClassManagement';
 import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
+import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1873,6 +1874,8 @@ const AdminPage = () => {
 							<BookingManagement />
 							<ClassManagement />
 						</div>
+
+						<SeriesPassSettings />
 
 						<NewsletterGiftSettings />
 

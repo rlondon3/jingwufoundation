@@ -22,7 +22,7 @@ const MembershipWelcomePage = () => {
 		const sessionId = params.get('session_id');
 		const subscriptionId = params.get('subscription_id');
 		if (!sessionId && !subscriptionId) {
-			setError('This page is reached from the membership payment page.');
+			setError('This page is reached from the Series Pass payment page.');
 			setState('error');
 			return;
 		}
@@ -44,7 +44,7 @@ const MembershipWelcomePage = () => {
 					setState('pending');
 				}
 			} catch (err) {
-				setError(membershipError(err, 'We could not confirm your membership.'));
+				setError(membershipError(err, 'We could not confirm your Series Pass.'));
 				setState('error');
 			}
 		};
@@ -58,7 +58,7 @@ const MembershipWelcomePage = () => {
 				{state === 'checking' && (
 					<>
 						<Loader2 className='w-10 h-10 mx-auto animate-spin text-primary-600' />
-						<h1 className='mt-4 text-2xl font-bold text-gray-900'>Confirming your membership…</h1>
+						<h1 className='mt-4 text-2xl font-bold text-gray-900'>Confirming your Series Pass…</h1>
 						<p className='text-gray-600'>This takes a few seconds.</p>
 					</>
 				)}
@@ -69,10 +69,10 @@ const MembershipWelcomePage = () => {
 						</div>
 						<h1 className='mt-4 text-2xl font-bold text-gray-900 flex items-center justify-center gap-2'>
 							<Crown className='w-6 h-6 text-secondary-600' />
-							Welcome, member
+							Your Series Pass is ready
 						</h1>
 						<p className='text-gray-700'>
-							Every Series is open to you now. Your membership renews on {formatDate(membership.current_period_end)};
+							Every Series is open to you now. Your pass renews on {formatDate(membership.current_period_end)};
 							you can cancel anytime from your dashboard.
 						</p>
 						<Link
@@ -101,7 +101,7 @@ const MembershipWelcomePage = () => {
 						<h1 className='text-2xl font-bold text-gray-900'>Something went wrong</h1>
 						<p className='text-gray-700'>{error}</p>
 						<p className='text-gray-600 text-sm'>
-							If you were charged, your membership will still start; contact us through Support if it doesn't.
+							If you were charged, your Series Pass will still start; contact us through Support if it doesn't.
 						</p>
 						<Link to='/app/series' className='mt-2 inline-block text-primary-700 underline'>
 							Back to the Series

@@ -397,7 +397,7 @@ export const FeaturedPlaylistVideo = ({
 				>
 					<span>
 						<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
-						Want to go deeper? Every Series is included in the membership, {formatPrice(membership.price_cents)} a month.
+						Want to go deeper? Get every Series with the Series Pass, {formatPrice(membership.price_cents)} a month.
 					</span>
 					<span className='inline-flex items-center gap-1 font-semibold'>
 						See the Series <ArrowRight className='w-4 h-4' />

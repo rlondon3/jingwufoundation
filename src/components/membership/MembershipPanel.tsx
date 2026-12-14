@@ -88,12 +88,12 @@ const MembershipPanel = ({
 			onMembership(updated);
 			showToast(
 				what === 'cancel'
-					? `Membership cancelled. You keep every Series until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
-					: 'Your membership will renew as usual.',
+					? `Series Pass cancelled. You keep every Series until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
+					: 'Your Series Pass will renew as usual.',
 				'success'
 			);
 		} catch (err) {
-			showToast(membershipError(err, `Could not ${what} the membership.`), 'error');
+			showToast(membershipError(err, `Could not ${what} the Series Pass.`), 'error');
 		} finally {
 			setBusy(null);
 			setConfirmCancel(false);
@@ -108,7 +108,7 @@ const MembershipPanel = ({
 					<div>
 						<p className='m-0 flex items-center gap-2 font-semibold text-primary-900'>
 							<Crown className='w-5 h-5 text-secondary-600' />
-							Series member
+							Series Pass
 						</p>
 						<p className='m-0 mt-1 text-gray-700'>Every Series is included{variant === 'dashboard' ? '' : ': open any of them below'}.</p>
 						<p className='m-0 mt-1 text-sm text-gray-600 flex items-center gap-1.5'>
@@ -134,7 +134,7 @@ const MembershipPanel = ({
 								className='inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-primary-300 bg-white text-primary-800 text-sm font-medium hover:bg-primary-50 disabled:opacity-60'
 							>
 								{busy === 'resume' ? <Loader2 className='w-4 h-4 animate-spin' /> : <Check className='w-4 h-4' />}
-								Keep my membership
+								Keep my Series Pass
 							</button>
 						) : (
 							!ending && (
@@ -144,7 +144,7 @@ const MembershipPanel = ({
 									disabled={busy !== null}
 									className='px-4 py-2 rounded-lg text-sm text-gray-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-60'
 								>
-									Cancel membership
+									Cancel Series Pass
 								</button>
 							)
 						)}
@@ -152,9 +152,9 @@ const MembershipPanel = ({
 				</div>
 				<ConfirmDialog
 					isOpen={confirmCancel}
-					title='Cancel your membership?'
+					title='Cancel your Series Pass?'
 					message={`It won't renew. You keep every Series until ${formatDate(m.current_period_end)}, and your progress is saved if you come back.`}
-					confirmText={busy === 'cancel' ? 'Cancelling…' : 'Cancel membership'}
+					confirmText={busy === 'cancel' ? 'Cancelling…' : 'Cancel Series Pass'}
 					cancelText='Keep it'
 					variant='danger'
 					onConfirm={() => act('cancel')}
@@ -170,7 +170,7 @@ const MembershipPanel = ({
 				<div className='max-w-xl'>
 					<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
 						<Crown className='w-4 h-4' />
-						Series membership
+						Series Pass
 					</p>
 					<h2 className='m-0 mt-1 text-2xl font-bold text-gray-900'>
 						Every Series, {formatPrice(info.price_cents)} a month

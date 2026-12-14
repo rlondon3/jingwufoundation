@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
 	Users,
 	Lock,
@@ -62,8 +63,13 @@ interface Student {
 	newsletter_unsubscribed_at?: string | null;
 	/** Admin only: playlists this person unlocked (by inviting a friend, or as that friend) */
 	unlocked_playlists?: { id: number; title: string; unlocked_at: string }[];
-	/** Admin only: has a Series membership giving access now */
-	is_member?: boolean;
+	/** Admin only: their Series Pass, if it gives access now */
+	series_pass?: {
+		state: 'active' | 'ending' | 'payment_failing';
+		until: string | null;
+		provider: 'stripe' | 'paypal';
+		price_cents: number | null;
+	} | null;
 	created_at?: string;
 	signup_date?: string;
 }
@@ -82,6 +88,20 @@ interface StudentListProps {
 	onDeleteRequest?: (user: Student) => void;
 	onCancelDeleteRequest?: (user: Student) => void;
 }
+
+
+const passDate = (d: string | null) =>
+	d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+/** Hover text for the Series Pass pill */
+const seriesPassTitle = (pass: NonNullable<Student['series_pass']>) => {
+	const paid = `${pass.provider === 'paypal' ? 'PayPal' : 'Card'}${
+		pass.price_cents ? `, $${(pass.price_cents / 100).toFixed(2)}/month` : ''
+	}`;
+	if (pass.state === 'payment_failing') return `Series Pass: last payment failed, retrying (${paid})`;
+	if (pass.state === 'ending') return `Series Pass: cancelled, access until ${passDate(pass.until)} (${paid})`;
+	return `Series Pass: renews ${passDate(pass.until)} (${paid})`;
+};
 
 const StudentList = ({
 	students,
@@ -104,7 +124,10 @@ const StudentList = ({
 	const [copyNoTOSSuccess, setCopyNoTOSSuccess] = useState(false);
 	const [copyNewsletterSuccess, setCopyNewsletterSuccess] = useState(false);
 	// Admin: show everyone, only students, or only newsletter sign-ups
-	const [audienceFilter, setAudienceFilter] = useState<'all' | 'students' | 'newsletter'>('all');
+	const [searchParams] = useSearchParams();
+	const [audienceFilter, setAudienceFilter] = useState<'all' | 'students' | 'series_pass' | 'newsletter'>(
+		searchParams.get('show') === 'series_pass' ? 'series_pass' : 'all'
+	);
 	const { showToast } = useToast();
 
 	// Fetch terms of service status for all students
@@ -299,6 +322,7 @@ const StudentList = ({
 	const regularStudents = students
 		.filter((student) => student.role !== 'admin')
 		.sort((a, b) => getSignupDate(b).getTime() - getSignupDate(a).getTime());
+	const passHolders = regularStudents.filter((student) => student.series_pass);
 
 	const container = {
 		hidden: { opacity: 0 },
@@ -554,15 +578,27 @@ const StudentList = ({
 								<span>Not Enrolled</span>
 							</motion.div>
 						)}
-						{/* Series member - Only visible to admins */}
-						{isAdminView && student.is_member && (
+						{/* Series Pass - Only visible to admins */}
+						{isAdminView && student.series_pass && (
 							<motion.div
-								className="flex items-center gap-1 px-2 py-1 bg-primary-100 text-primary-800 rounded-full text-xs font-medium"
-								title="Has a Series membership"
+								className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+									student.series_pass.state === 'payment_failing'
+										? 'bg-amber-100 text-amber-800'
+										: student.series_pass.state === 'ending'
+											? 'bg-gray-100 text-gray-700'
+											: 'bg-primary-100 text-primary-800'
+								}`}
+								title={seriesPassTitle(student.series_pass)}
 								whileHover={{ scale: 1.05 }}
 							>
 								<Crown className="w-3 h-3" />
-								<span>Member</span>
+								<span>
+									{student.series_pass.state === 'payment_failing'
+										? 'Series Pass · payment failing'
+										: student.series_pass.state === 'ending'
+											? 'Series Pass · ending'
+											: 'Series Pass'}
+								</span>
 							</motion.div>
 						)}
 						{/* Unlocked a playlist - Only visible to admins */}
@@ -1140,6 +1176,7 @@ const StudentList = ({
 						[
 							['all', 'All', regularStudents.length + newsletterSubscribers.length],
 							['students', 'Students', regularStudents.length],
+							['series_pass', 'Series Pass', passHolders.length],
 							['newsletter', 'Newsletter', newsletterSubscribers.length],
 						] as const
 					).map(([value, label, count]) => (
@@ -1161,7 +1198,7 @@ const StudentList = ({
 					))}
 				</div>
 			)}
-			{audienceFilter !== 'newsletter' &&
+			{(audienceFilter === 'all' || audienceFilter === 'students') &&
 				instructors.length > 0 &&
 				renderStudentList(instructors, 'Instructors')}
 			{audienceFilter === 'all' &&
@@ -1174,6 +1211,12 @@ const StudentList = ({
 			{audienceFilter === 'students' &&
 				regularStudents.length > 0 &&
 				renderStudentList(regularStudents, 'All Students')}
+			{audienceFilter === 'series_pass' &&
+				(passHolders.length > 0 ? (
+					renderStudentList(passHolders, 'Series Pass')
+				) : (
+					<p className='py-10 text-center text-gray-500'>No one has a Series Pass yet.</p>
+				))}
 			{audienceFilter === 'newsletter' &&
 				renderStudentList([], 'Newsletter Subscribers', newsletterSubscribers)}
 
