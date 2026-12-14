@@ -165,32 +165,6 @@ class ResourceService {
 		}
 	}
 
-	/**
-	 * Get user's purchased add-ons
-	 */
-	async getUserPurchasedAddOns(): Promise<Resource[]> {
-		try {
-			const response = await api.get('/user/add-ons');
-			return response.data;
-		} catch (error) {
-			console.error('Error fetching user add-ons:', error);
-			throw error;
-		}
-	}
-
-	/**
-	 * Get available add-ons
-	 */
-	async getAddOns(): Promise<Resource[]> {
-		try {
-			const response = await api.get('/resources/add-ons');
-			return response.data;
-		} catch (error) {
-			console.error('Error fetching add-ons:', error);
-			throw error;
-		}
-	}
-
 	// ========================
 	// ADMIN METHODS
 	// ========================
