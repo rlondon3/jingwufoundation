@@ -7,7 +7,7 @@ import Seo from '../components/seo/Seo';
 const portrait =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp';
 const lineage2 =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/lineage2_knxivv.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
 
 const H2 = ({ children }: { children: React.ReactNode }) => (
 	<h2 className='text-2xl md:text-3xl font-bold text-gray-900 mt-12 mb-4'>{children}</h2>

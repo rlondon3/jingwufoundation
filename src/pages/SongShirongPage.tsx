@@ -8,7 +8,7 @@ import { SONG_SHIRONG_IMAGE, SONG_SHIRONG_PATH } from '../seo/routes';
 /** Song Shirong's biography, at /lineage/song-shirong (also prerendered for crawlers). */
 
 const lineage2 =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/lineage2_knxivv.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
 
 const P = ({ children }: { children: React.ReactNode }) => (
 	<p className='mb-4'>{children}</p>

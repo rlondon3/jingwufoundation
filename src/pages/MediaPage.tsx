@@ -17,7 +17,7 @@ import {
 } from '../content/media';
 
 const heroImage =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/lineage2_knxivv.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
 
 type OpenVideo = (videos: MediaVideo[], index: number) => void;
 

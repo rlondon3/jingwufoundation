@@ -20,9 +20,9 @@ import Seo from '../components/seo/Seo';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const lineage2 =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/lineage2_knxivv.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
 const sifuRalph =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240649/sifuRalph_dkvguj.jpg';
+	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274546/sifuRalph_sqpeng.jpg';
 const SifuRalph2 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240649/SifuRalph2_lvsebv.jpg';
 const SifuRalph3 =
@@ -273,7 +273,7 @@ const LineagePage = () => {
 							onClick={() => setSelectedImage(4)}
 						>
 							<img
-								src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753240557/cfk_z6di3e.jpg'
+								src='https://res.cloudinary.com/dvao1isqe/image/upload/v1797273793/Chen_Fake_axanbm.png'
 								alt='Chen Fake'
 								className='w-full h-full object-cover'
 							/>
@@ -285,7 +285,7 @@ const LineagePage = () => {
 							onClick={() => setSelectedImage(5)}
 						>
 							<img
-								src='https://res.cloudinary.com/dvao1isqe/image/upload/v1753240455/hjs_xw5s5f.jpg'
+								src='https://res.cloudinary.com/dvao1isqe/image/upload/v1797273848/hong_eqlvx8.png'
 								alt='Hong Junsheng'
 								className='w-full h-full object-cover'
 							/>
@@ -384,12 +384,12 @@ const LineagePage = () => {
 									{[
 										{
 											id: 4,
-											src: 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240557/cfk_z6di3e.jpg',
+											src: 'https://res.cloudinary.com/dvao1isqe/image/upload/v1797273793/Chen_Fake_axanbm.png',
 											alt: 'Chen Fake',
 										},
 										{
 											id: 5,
-											src: 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240455/hjs_xw5s5f.jpg',
+											src: 'https://res.cloudinary.com/dvao1isqe/image/upload/v1797273848/hong_eqlvx8.png',
 											alt: 'Hong Junsheng',
 										},
 										{
@@ -717,8 +717,8 @@ const LineagePage = () => {
 						>
 							<div className='relative bg-white rounded-lg shadow-lg p-6 overflow-hidden h-44'>
 								<div
-									className='absolute inset-0 bg-cover bg-center bg-no-repeat opacity-20'
-									style={{ backgroundImage: `url(${sifuRalph})` }}
+									className='absolute inset-0 bg-cover bg-no-repeat opacity-20'
+									style={{ backgroundImage: `url(${sifuRalph})`, backgroundPosition: 'center 15%' }}
 								/>
 								<div className='relative z-10'>
 									<h3 className='text-xl font-semibold mb-3 text-secondary-600'>
