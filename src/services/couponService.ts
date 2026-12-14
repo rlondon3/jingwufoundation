@@ -47,6 +47,29 @@ export interface UpdateCouponData {
   redeem_by?: string;
 }
 
+/** A course's launch code and where it's emailed (Coupon Management) */
+export interface LaunchCode {
+  course_id: number;
+  title: string;
+  code: string;
+  coming_soon: boolean;
+  is_published: boolean;
+  send_to_newsletter: boolean;
+  send_to_platform: boolean;
+  /** Inboxes it has been emailed to */
+  sent_count: number;
+  /** From the coupon with the same code, when there is one (amount_off in cents) */
+  percent_off: number | null;
+  amount_off: number | null;
+  redeem_by: string | null;
+}
+
+export interface LaunchCodes {
+  codes: LaunchCode[];
+  /** The newsletter's free ebook; never on with a newsletter launch code */
+  newsletter_gift_enabled: boolean;
+}
+
 const couponService = {
   // Get active coupons for dashboard display
   getActiveCoupons: async (): Promise<Coupon[]> => {
@@ -115,6 +138,19 @@ const couponService = {
   },
 
   // Admin: Delete coupon
+  getLaunchCodes: async (): Promise<LaunchCodes> => {
+    const response = await api.get('/coupons/admin/launch-codes');
+    return response.data;
+  },
+
+  setLaunchCodeChannels: async (
+    courseId: number,
+    changes: { send_to_newsletter?: boolean; send_to_platform?: boolean }
+  ): Promise<LaunchCodes> => {
+    const response = await api.put(`/coupons/admin/launch-codes/${courseId}`, changes);
+    return response.data;
+  },
+
   deleteCoupon: async (id: number): Promise<void> => {
     try {
       await api.delete(`/coupons/admin/${id}`);

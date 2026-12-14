@@ -96,7 +96,8 @@ const NewsletterGiftSettings: React.FC = () => {
 				New newsletter subscribers get a single-use code for one free ebook. When it's off or the
 				limit is reached, sign-ups still work but no codes are sent, and codes already sent can't
 				be used. Members, throwaway email addresses and repeat sign-ups from the same connection
-				within 30 days don't get a code.
+				within 30 days don't get a code. It can't be on while a course launch code goes to newsletter
+				sign-ups (Coupon Management): new subscribers get either the ebook or a discount, never both.
 			</p>
 
 			<div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>

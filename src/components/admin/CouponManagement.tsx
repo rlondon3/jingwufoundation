@@ -3,6 +3,7 @@ import { Tag, Plus, Edit2, Trash2, Calendar, Users, Percent, DollarSign } from '
 import { motion } from 'framer-motion';
 import couponService, { Coupon } from '../../services/couponService';
 import CouponModal from './CouponModal';
+import SignupCodes from './SignupCodes';
 import { useToast } from '../../contexts/ToastContext';
 
 const CouponManagement: React.FC = () => {
@@ -116,6 +117,8 @@ const CouponManagement: React.FC = () => {
           Create Coupon
         </button>
       </div>
+
+      <SignupCodes />
 
       {/* Coupons List */}
       {coupons.length === 0 ? (
