@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import Seo from '../components/seo/Seo';
+import PhotoBackdrop from '../components/common/PhotoBackdrop';
 
 const portrait =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp';
@@ -75,10 +76,7 @@ const LiYujiePage = () => {
 
 			{/* Hero */}
 			<div className='relative overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 12%' }}
-				/>
+				<PhotoBackdrop src={lineage2} />
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}

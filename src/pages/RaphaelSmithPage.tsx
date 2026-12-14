@@ -17,6 +17,7 @@ import {
 	TRAINING_SINCE,
 	YEARS_TRAINING,
 } from '../content/raphaelSmith';
+import PhotoBackdrop from '../components/common/PhotoBackdrop';
 
 const lineage2 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
@@ -488,10 +489,7 @@ const RaphaelSmithPage = () => {
 
 			{/* Hero */}
 			<div className='relative overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 12%' }}
-				/>
+				<PhotoBackdrop src={lineage2} />
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}

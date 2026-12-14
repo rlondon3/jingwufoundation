@@ -17,6 +17,7 @@ import LineageChart from '../components/lineage/LineageChart';
 // A real link (crawlable, opens in a new tab) with the button's motion
 const MotionLink = motion.create(Link);
 import Seo from '../components/seo/Seo';
+import PhotoBackdrop from '../components/common/PhotoBackdrop';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const lineage2 =
@@ -151,13 +152,7 @@ const LineagePage = () => {
 			<Seo route='/lineage' />
 			{/* Hero Section */}
 			<div className='relative h-96 overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{
-						backgroundImage: `url(${lineage2})`,
-						backgroundPosition: 'center 12%', // keep the faces in view
-					}}
-				/>
+				<PhotoBackdrop src={lineage2} />
 				<div className='absolute inset-0 bg-black/60' />
 
 				<div className='relative h-full flex items-center justify-center'>

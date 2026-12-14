@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { SONG_SHIRONG_IMAGE, SONG_SHIRONG_PATH } from '../seo/routes';
+import PhotoBackdrop from '../components/common/PhotoBackdrop';
 
 /** Song Shirong's biography, at /lineage/song-shirong (also prerendered for crawlers). */
 
@@ -66,10 +67,7 @@ const SongShirongPage = () => {
 
 			{/* Hero */}
 			<div className='relative overflow-hidden'>
-				<div
-					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 12%' }}
-				/>
+				<PhotoBackdrop src={lineage2} />
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
