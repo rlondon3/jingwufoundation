@@ -260,18 +260,19 @@ const MediaPage = () => {
 		<div className='min-h-screen bg-gray-50'>
 			<Seo route='/media' />
 
-			{/* Banner: the whole Internal Power Training image (it carries its own lettering),
-			    centered on a dark, blurred copy of itself that fills the sides */}
-			<div className='relative overflow-hidden bg-black pt-16'>
+			{/* Banner: full width, showing only the lettering band of the Internal Power
+			    Training image (about 58-96% of its height); the strip's shape keeps it
+			    to that band at every screen width */}
+			<div className='bg-black pt-16'>
 				<div
-					aria-hidden
-					className='absolute inset-0 bg-cover bg-center scale-110 blur-xl opacity-60'
-					style={{ backgroundImage: `url(${heroImage})` }}
-				/>
-				<img
-					src={heroImage}
-					alt='Internal Power Training by the Jing Wu Foundation: Taijiquan, Xingyiquan, Baguazhang'
-					className='relative mx-auto block w-full max-w-4xl aspect-video object-contain'
+					role='img'
+					aria-label='Internal Power Training: Taijiquan, Xingyiquan, Baguazhang. By the Jing Wu Foundation'
+					className='w-full bg-cover bg-no-repeat'
+					style={{
+						backgroundImage: `url(${heroImage})`,
+						backgroundPosition: 'center 97%',
+						aspectRatio: '16 / 3.4',
+					}}
 				/>
 			</div>
 			<motion.div
