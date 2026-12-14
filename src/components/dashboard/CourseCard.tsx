@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Play, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Course } from '../../types';
+import InstructorAvatar from '../courses/InstructorAvatar';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 interface CourseCardProps {
@@ -99,19 +100,7 @@ const CourseCard = ({ course }: CourseCardProps) => {
 				</div>
 
 				<div className='flex items-center gap-2 mb-4'>
-					{course.instructorAvatar ? (
-						<img
-							src={course.instructorAvatar}
-							alt={course.instructor}
-							className='w-6 h-6 rounded-full object-cover'
-						/>
-					) : (
-						<div className='w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center'>
-							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-gray-600">
-								<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
-							</svg>
-						</div>
-					)}
+					<InstructorAvatar src={course.instructorAvatar} alt={course.instructor} className='w-6 h-6 shrink-0' />
 					<span className='text-sm text-gray-600'>{course.instructor}</span>
 				</div>
 

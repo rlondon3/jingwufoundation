@@ -21,10 +21,13 @@ const getAdminAvatar = async (): Promise<string | null> => {
 		return adminAvatarCache;
 	}
 
+	// The user list needs sign-in; visitors get the logo (see InstructorAvatar)
+	if (!localStorage.getItem('authToken')) return null;
+
 	try {
 		const usersResponse = await userService.getAllUsers();
 		const users = usersResponse.users || usersResponse || [];
-		const adminUser = users.find((user: any) => user.is_admin === true);
+		const adminUser = users.find((user: any) => user.is_admin === true && user.avatar);
 
 		if (adminUser?.avatar) {
 			adminAvatarCache = adminUser.avatar;
