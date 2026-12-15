@@ -12,6 +12,7 @@ import {
 	FileText,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { CLASS_DOCUMENTS, classDocumentPath } from '../utils/classDocuments';
 import classService, { Class } from '../services/classService';
 import { IN_PERSON_AREAS, classPriceLabel } from '../utils/classes';
 import InterestFormModal from '../components/classes/InterestFormModal';
@@ -417,17 +418,20 @@ const ClassesPage: React.FC = () => {
 																	</div>
 																</div>
 
-																{/* Syllabus link; classes without one keep the description dropdown */}
-																{classItem.has_syllabus ? (
-																	<div className='mt-4 pt-4 border-t border-gray-100'>
-																		<Link
-																			to={`/classes/${classItem.id}/syllabus`}
-																			onClick={(e) => e.stopPropagation()}
-																			className='inline-flex items-center gap-2 font-medium text-sm text-secondary-600 hover:text-secondary-700 underline underline-offset-2'
-																		>
-																			<FileText className='w-4 h-4' />
-																			View syllabus
-																		</Link>
+																{/* Syllabus / grading rubric links; a class with neither keeps the description dropdown */}
+																{CLASS_DOCUMENTS.some((d) => classItem[`has_${d.column}`]) ? (
+																	<div className='mt-4 pt-4 border-t border-gray-100 flex flex-wrap gap-x-6 gap-y-2'>
+																		{CLASS_DOCUMENTS.filter((d) => classItem[`has_${d.column}`]).map((d) => (
+																			<Link
+																				key={d.kind}
+																				to={classDocumentPath(classItem.id, d.kind)}
+																				onClick={(e) => e.stopPropagation()}
+																				className='inline-flex items-center gap-2 font-medium text-sm text-secondary-600 hover:text-secondary-700 underline underline-offset-2'
+																			>
+																				<FileText className='w-4 h-4' />
+																				{d.linkText}
+																			</Link>
+																		))}
 																	</div>
 																) : classItem.description && (
 																	<div className='mt-4 pt-4 border-t border-gray-100'>

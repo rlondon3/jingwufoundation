@@ -16,6 +16,7 @@ import {
 import { htmlToText } from './content';
 import { publicationPath, publicationSearchTitle } from './publications';
 import { coursePath } from './courses';
+import { classDocumentPath, type ClassDocumentDef } from '../utils/classDocuments';
 
 export interface SeoData {
 	title: string;
@@ -407,25 +408,22 @@ export const noindexSeo = (title = SITE_NAME): SeoData => ({
 
 export const notFoundSeo = (): SeoData => noindexSeo(`Page not found | ${SITE_NAME}`);
 
-/** An in-person class's syllabus page */
-export interface ClassSyllabusLike {
+/** An in-person class's syllabus or grading rubric page */
+export interface ClassDocumentLike {
 	id: number;
 	class_name: string;
-	syllabus?: string | null;
-	skill_focus?: string | null;
 	location?: string | null;
-	syllabus_updated_at?: string | null;
-	updated_at?: string | null;
+	syllabus?: string | null;
+	grading_rubric?: string | null;
 }
 
-export const classSyllabusPath = (k: { id: number }) => `/classes/${k.id}/syllabus`;
-
-export const classSyllabusSeo = (k: ClassSyllabusLike): SeoData => {
-	const path = classSyllabusPath(k);
-	const title = withSiteName(`${k.class_name} Syllabus`);
+export const classDocumentSeo = (k: ClassDocumentLike, doc: ClassDocumentDef): SeoData => {
+	const path = classDocumentPath(k.id, doc.kind);
+	const name = `${k.class_name} ${doc.label}`;
+	const title = withSiteName(name);
 	const description = clip(
-		htmlToText(k.syllabus || '') ||
-			`What's covered in ${k.class_name}${k.location ? `, an in-person class in ${k.location}` : ''}.`
+		htmlToText(k[doc.column] || '') ||
+			`The ${doc.name} for ${k.class_name}${k.location ? `, an in-person class in ${k.location}` : ''}.`
 	);
 	return page(path, {
 		title,
@@ -436,7 +434,7 @@ export const classSyllabusSeo = (k: ClassSyllabusLike): SeoData => {
 				'@type': 'WebPage',
 				'@id': `${url(path)}#webpage`,
 				url: url(path),
-				name: `${k.class_name} Syllabus`,
+				name,
 				description,
 				isPartOf: { '@id': WEBSITE_ID },
 				breadcrumb: {
@@ -444,7 +442,7 @@ export const classSyllabusSeo = (k: ClassSyllabusLike): SeoData => {
 					itemListElement: [
 						{ '@type': 'ListItem', position: 1, name: 'Home', item: url('/') },
 						{ '@type': 'ListItem', position: 2, name: 'Classes', item: url('/classes') },
-						{ '@type': 'ListItem', position: 3, name: `${k.class_name} Syllabus`, item: url(path) },
+						{ '@type': 'ListItem', position: 3, name, item: url(path) },
 					],
 				},
 			},

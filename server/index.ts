@@ -28,7 +28,7 @@ import {
 	noindexSeo,
 	notFoundSeo,
 	shopResourceSeo,
-	classSyllabusSeo,
+	classDocumentSeo,
 	type BlogPostLike,
 	type CourseLike,
 	type SeoData,
@@ -37,6 +37,7 @@ import {
 import { SITE_URL } from '../src/seo/site';
 import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
 import { coursePath, findCourseByParam } from '../src/seo/courses';
+import { CLASS_DOCUMENTS, classDocument, classDocumentPath } from '../src/utils/classDocuments';
 import {
 	articleBody,
 	articlesBody,
@@ -48,7 +49,7 @@ import {
 	publicationBody,
 	publicationsBody,
 	type ClassBody,
-	syllabusBody,
+	classDocumentBody,
 	type CourseBody,
 	type FeedbackBody,
 } from './body';
@@ -211,12 +212,13 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: shopResourceSeo(r), body: inShell(publicationBody(r)) };
 	}
 
-	const syllabus = /^\/classes\/(\d+)\/syllabus$/.exec(path);
-	if (syllabus) {
-		// The API hides unpublished classes; no syllabus means no page
-		const k = await apiGet<ClassBody & { syllabus_updated_at?: string | null }>(`/classes/${syllabus[1]}`);
-		if (!k || !k.syllabus) return { status: 404, seo: notFoundSeo() };
-		return { status: 200, seo: classSyllabusSeo(k), body: inShell(syllabusBody(k)) };
+	const classDoc = /^\/classes\/(\d+)\/(syllabus|grading-rubric)$/.exec(path);
+	const docDef = classDoc && classDocument(classDoc[2]);
+	if (classDoc && docDef) {
+		// The API hides unpublished classes; an empty document means no page
+		const k = await apiGet<ClassBody>(`/classes/${classDoc[1]}`);
+		if (!k || !k[docDef.column]) return { status: 404, seo: notFoundSeo() };
+		return { status: 200, seo: classDocumentSeo(k, docDef), body: inShell(classDocumentBody(k, docDef)) };
 	}
 
 	const course = /^\/courses\/([^/]+)$/.exec(path);
@@ -272,10 +274,12 @@ const buildSitemap = async (): Promise<string> => {
 	for (const c of courses) {
 		entries.push({ loc: courseSeo(c).canonical!, lastmod: day(c.updated_at || c.created_at) });
 	}
-	// Syllabus pages of published classes
+	// Syllabus and grading rubric pages of published classes
 	const classes = (await apiGet<ClassBody[]>('/classes').catch(() => null)) ?? [];
-	for (const k of classes.filter((x) => x.has_syllabus)) {
-		entries.push({ loc: `${SITE_URL}/classes/${k.id}/syllabus` });
+	for (const k of classes) {
+		for (const d of CLASS_DOCUMENTS.filter((x) => k[`has_${x.column}`])) {
+			entries.push({ loc: `${SITE_URL}${classDocumentPath(k.id, d.kind)}` });
+		}
 	}
 
 	return `<?xml version="1.0" encoding="UTF-8"?>

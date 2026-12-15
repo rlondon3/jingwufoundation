@@ -28,7 +28,7 @@ import DownloadSuccessPage from './pages/DownloadSuccessPage';
 import ClassPaymentSuccessPage from './pages/ClassPaymentSuccessPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
-import ClassSyllabusPage from './pages/ClassSyllabusPage';
+import ClassDocumentPage from './pages/ClassDocumentPage';
 import AboutPage from './pages/AboutPage';
 import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
@@ -205,7 +205,11 @@ function App() {
 								/>
 								<Route
 									path='classes/:id/syllabus'
-									element={<ClassSyllabusPage />}
+									element={<ClassDocumentPage key='syllabus' kind='syllabus' />}
+								/>
+								<Route
+									path='classes/:id/grading-rubric'
+									element={<ClassDocumentPage key='grading-rubric' kind='grading-rubric' />}
 								/>
 								<Route
 									path='courses/:id'

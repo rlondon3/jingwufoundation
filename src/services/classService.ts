@@ -1,3 +1,4 @@
+import type { ClassDocumentKind } from '../utils/classDocuments';
 import type { BillingPeriod } from '../utils/classes';
 import api from './api';
 
@@ -30,11 +31,14 @@ export interface Class {
   waitlist_enabled: boolean;
   is_published: boolean;
   video_embed_url?: string; // YouTube/Vimeo embed URL
-  /** Formatted syllabus (HTML); admin list and single-class responses only */
+  /** Formatted documents (HTML); admin list and single-class responses only */
   syllabus?: string | null;
   syllabus_updated_at?: string | null;
-  /** Public class list: whether there's a syllabus page to link to */
+  grading_rubric?: string | null;
+  grading_rubric_updated_at?: string | null;
+  /** Public class list: whether there's a page to link to */
   has_syllabus?: boolean;
+  has_grading_rubric?: boolean;
   created_at: string;
   updated_at: string;
   current_enrollment?: number;
@@ -197,15 +201,19 @@ class ClassService {
     }
   }
 
-  // Create or replace a class's syllabus (admin). The server cleans the HTML.
-  async saveSyllabus(classId: number, syllabus: string): Promise<{ id: number; syllabus: string; syllabus_updated_at: string }> {
-    const response = await api.put(`/admin/classes/${classId}/syllabus`, { syllabus });
+  // Create or replace a class's syllabus or grading rubric (admin). The server cleans the HTML.
+  async saveDocument(
+    classId: number,
+    kind: ClassDocumentKind,
+    content: string
+  ): Promise<{ id: number; content: string; updated_at: string }> {
+    const response = await api.put(`/admin/classes/${classId}/${kind}`, { content });
     return response.data;
   }
 
-  // Remove a class's syllabus (admin)
-  async deleteSyllabus(classId: number): Promise<void> {
-    await api.delete(`/admin/classes/${classId}/syllabus`);
+  // Remove a class's syllabus or grading rubric (admin)
+  async deleteDocument(classId: number, kind: ClassDocumentKind): Promise<void> {
+    await api.delete(`/admin/classes/${classId}/${kind}`);
   }
 
   // Delete class (admin)

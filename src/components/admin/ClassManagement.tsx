@@ -25,7 +25,8 @@ import classService, {
 	ClassEnrollment,
 } from '../../services/classService';
 import ConfirmDialog from '../ui/ConfirmDialog';
-import SyllabusEditorModal from './SyllabusEditorModal';
+import ClassDocumentModal from './ClassDocumentModal';
+import { CLASS_DOCUMENTS, ClassDocumentDef, classDocumentPath } from '../../utils/classDocuments';
 import { useToast } from '../../contexts/ToastContext';
 
 interface ClassManagementProps {
@@ -37,25 +38,28 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 }) => {
 	const { showToast } = useToast();
 	const [classes, setClasses] = useState<Class[]>([]);
-	// Syllabus being added/edited, and one waiting for delete confirmation
-	const [syllabusClass, setSyllabusClass] = useState<Class | null>(null);
-	const [syllabusToDelete, setSyllabusToDelete] = useState<Class | null>(null);
+	// Syllabus / grading rubric being added or edited, and one waiting for delete confirmation
+	type DocTarget = { classItem: Class; doc: ClassDocumentDef };
+	const [docEditing, setDocEditing] = useState<DocTarget | null>(null);
+	const [docToDelete, setDocToDelete] = useState<DocTarget | null>(null);
 
-	const updateSyllabusLocally = (id: number, syllabus: string | null, updatedAt: string | null) =>
+	const updateDocLocally = (id: number, doc: ClassDocumentDef, html: string | null, updatedAt: string | null) =>
 		setClasses((prev) =>
-			prev.map((c) => (c.id === id ? { ...c, syllabus, syllabus_updated_at: updatedAt } : c))
+			prev.map((c) =>
+				c.id === id ? { ...c, [doc.column]: html, [`${doc.column}_updated_at`]: updatedAt } : c
+			)
 		);
 
-	const confirmDeleteSyllabus = async () => {
-		const target = syllabusToDelete;
-		setSyllabusToDelete(null);
+	const confirmDeleteDoc = async () => {
+		const target = docToDelete;
+		setDocToDelete(null);
 		if (!target) return;
 		try {
-			await classService.deleteSyllabus(target.id);
-			updateSyllabusLocally(target.id, null, null);
-			showToast('Syllabus deleted', 'success');
+			await classService.deleteDocument(target.classItem.id, target.doc.kind);
+			updateDocLocally(target.classItem.id, target.doc, null, null);
+			showToast(`${target.doc.label} deleted`, 'success');
 		} catch (error: any) {
-			showToast(error?.response?.data?.error || 'Failed to delete the syllabus', 'error');
+			showToast(error?.response?.data?.error || `Failed to delete the ${target.doc.name}`, 'error');
 		}
 	};
 	const [loading, setLoading] = useState(false);
@@ -487,51 +491,59 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 										{classItem.skill_focus}
 									</div>
 
-									{/* Syllabus: shown on its own public page */}
-									<div className='mt-3 flex flex-wrap items-center gap-2 text-sm'>
-										<FileText className='w-4 h-4 text-gray-500' />
-										{classItem.syllabus ? (
-											<>
-												<span className='text-gray-700 font-medium'>Syllabus</span>
-												{classItem.syllabus_updated_at && (
-													<span className='text-xs text-gray-500'>
-														updated {new Date(classItem.syllabus_updated_at).toLocaleDateString()}
-													</span>
-												)}
-												<button
-													type='button'
-													onClick={() => setSyllabusClass(classItem)}
-													className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs'
-												>
-													Edit
-												</button>
-												{classItem.is_published && (
-													<a
-														href={`/classes/${classItem.id}/syllabus`}
-														target='_blank'
-														rel='noopener noreferrer'
-														className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
-													>
-														View <ExternalLink className='w-3 h-3' />
-													</a>
-												)}
-												<button
-													type='button'
-													onClick={() => setSyllabusToDelete(classItem)}
-													className='px-2 py-0.5 rounded border border-red-200 text-red-700 hover:bg-red-50 text-xs'
-												>
-													Delete
-												</button>
-											</>
-										) : (
-											<button
-												type='button'
-												onClick={() => setSyllabusClass(classItem)}
-												className='px-2 py-0.5 rounded border border-dashed border-gray-400 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
-											>
-												<Plus className='w-3 h-3' /> Add syllabus
-											</button>
-										)}
+									{/* Syllabus and grading rubric: each on its own public page */}
+									<div className='mt-3 flex flex-wrap gap-x-6 gap-y-2'>
+										{CLASS_DOCUMENTS.map((doc) => {
+											const html = classItem[doc.column];
+											const updatedAt = classItem[`${doc.column}_updated_at`];
+											return (
+												<div key={doc.kind} className='flex flex-wrap items-center gap-2 text-sm'>
+													<FileText className='w-4 h-4 text-gray-500' />
+													{html ? (
+														<>
+															<span className='text-gray-700 font-medium'>{doc.label}</span>
+															{updatedAt && (
+																<span className='text-xs text-gray-500'>
+																	updated {new Date(updatedAt).toLocaleDateString()}
+																</span>
+															)}
+															<button
+																type='button'
+																onClick={() => setDocEditing({ classItem, doc })}
+																className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs'
+															>
+																Edit
+															</button>
+															{classItem.is_published && (
+																<a
+																	href={classDocumentPath(classItem.id, doc.kind)}
+																	target='_blank'
+																	rel='noopener noreferrer'
+																	className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+																>
+																	View <ExternalLink className='w-3 h-3' />
+																</a>
+															)}
+															<button
+																type='button'
+																onClick={() => setDocToDelete({ classItem, doc })}
+																className='px-2 py-0.5 rounded border border-red-200 text-red-700 hover:bg-red-50 text-xs'
+															>
+																Delete
+															</button>
+														</>
+													) : (
+														<button
+															type='button'
+															onClick={() => setDocEditing({ classItem, doc })}
+															className='px-2 py-0.5 rounded border border-dashed border-gray-400 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+														>
+															<Plus className='w-3 h-3' /> Add {doc.name}
+														</button>
+													)}
+												</div>
+											);
+										})}
 									</div>
 								</div>
 
@@ -1506,24 +1518,25 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			</AnimatePresence>
 
 			<AnimatePresence>
-				{syllabusClass && (
-					<SyllabusEditorModal
-						classItem={syllabusClass}
-						onClose={() => setSyllabusClass(null)}
-						onSaved={(syllabus, updatedAt) => updateSyllabusLocally(syllabusClass.id, syllabus, updatedAt)}
+				{docEditing && (
+					<ClassDocumentModal
+						classItem={docEditing.classItem}
+						doc={docEditing.doc}
+						onClose={() => setDocEditing(null)}
+						onSaved={(html, updatedAt) => updateDocLocally(docEditing.classItem.id, docEditing.doc, html, updatedAt)}
 					/>
 				)}
 			</AnimatePresence>
 
 			<ConfirmDialog
-				isOpen={Boolean(syllabusToDelete)}
-				title='Delete syllabus'
-				message={`Delete the syllabus for "${syllabusToDelete?.class_name}"? The class card will show its description again. This can't be undone.`}
+				isOpen={Boolean(docToDelete)}
+				title={`Delete ${docToDelete?.doc.name ?? ''}`}
+				message={`Delete the ${docToDelete?.doc.name} for "${docToDelete?.classItem.class_name}"? Its link comes off the class card (with neither document, the card shows its description again). This can't be undone.`}
 				confirmText='Delete'
 				cancelText='Cancel'
 				variant='danger'
-				onConfirm={confirmDeleteSyllabus}
-				onCancel={() => setSyllabusToDelete(null)}
+				onConfirm={confirmDeleteDoc}
+				onCancel={() => setDocToDelete(null)}
 			/>
 
 			{/* Delete Confirmation Dialog */}

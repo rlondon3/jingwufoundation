@@ -19,6 +19,7 @@ const companionLink = (id: number) => {
 import { coursePath } from '../src/seo/courses';
 import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
+import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
 import { MEDIA_CATEGORIES, videoWatchUrl } from '../src/content/media';
 
 const esc = (s: unknown) =>
@@ -234,11 +235,19 @@ export interface ClassBody {
 	sessions?: { day_of_week?: string | null; start_time?: string | null; end_time?: string | null }[] | null;
 	price?: string | number | null;
 	billing_period?: string | null;
-	/** Public list: whether it has a syllabus page */
+	/** Public list: whether it has a syllabus / grading rubric page */
 	has_syllabus?: boolean | null;
-	/** Single class: the syllabus itself (HTML cleaned on save) */
+	has_grading_rubric?: boolean | null;
+	/** Single class: the documents themselves (HTML cleaned on save) */
 	syllabus?: string | null;
+	grading_rubric?: string | null;
 }
+
+/** The class's syllabus / rubric links, for listings */
+const documentLinks = (k: ClassBody) =>
+	CLASS_DOCUMENTS.filter((d) => k[`has_${d.column}`])
+		.map((d) => `<a href="${classDocumentPath(k.id, d.kind)}">${esc(d.linkText)}</a>`)
+		.join(' · ');
 
 const dayName = (d: string) => d[0].toUpperCase() + d.slice(1).toLowerCase() + 's';
 
@@ -280,7 +289,7 @@ ${
 					(k) => `<li><article>
 <h3>${esc(k.class_name)}</h3>
 ${k.skill_focus ? `<p>${esc(k.skill_focus)}</p>` : ''}
-${k.has_syllabus ? `<p><a href="/classes/${k.id}/syllabus">View the syllabus</a></p>` : paragraphs(k.description)}
+${documentLinks(k) ? `<p>${documentLinks(k)}</p>` : paragraphs(k.description)}
 ${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
 <p>${[
 						esc(k.location),
@@ -341,14 +350,17 @@ ${list
 	.join('\n')}</section>`;
 }).join('\n') || '<p>Videos are coming soon.</p>'}`);
 
-/** An in-person class's syllabus page */
-export const syllabusBody = (k: ClassBody) =>
-	page(`<article>
+/** An in-person class's syllabus or grading rubric page */
+export const classDocumentBody = (k: ClassBody, doc: ClassDocumentDef) => {
+	const others = CLASS_DOCUMENTS.filter((d) => d.kind !== doc.kind && k[d.column]);
+	return page(`<article>
 <nav><a href="/">Home</a> › <a href="/classes">Classes &amp; Courses</a></nav>
-<p>In-person class syllabus</p>
+<p>In-person class ${esc(doc.name)}</p>
 <h1 class="text-3xl font-bold text-gray-900">${esc(k.class_name)}</h1>
 <p>${[esc(k.location), k.instructor_name ? `with ${esc(k.instructor_name)}` : ''].filter(Boolean).join(' · ')}</p>
 ${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
-<section>${contentHtml(k.syllabus || '')}</section>
+<section>${contentHtml(k[doc.column] || '')}</section>
+${others.map((d) => `<p><a href="${classDocumentPath(k.id, d.kind)}">${esc(d.linkText)} for this class</a></p>`).join('')}
 </article>
 <p><a href="/classes">All classes and courses</a></p>`);
+};
