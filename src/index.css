@@ -209,9 +209,20 @@
 			@apply border-t border-gray-300 my-6;
 		}
 
-		/* The text editor puts each list item in a paragraph */
-		.article-content li > p {
+		/* The text editor puts each list item and table cell in a paragraph */
+		.article-content li > p,
+		.article-content th > p,
+		.article-content td > p {
 			@apply mb-0;
+		}
+
+		.article-content th, .article-content td {
+			@apply align-top;
+		}
+
+		/* Cells selected for merging, in the editor */
+		.rich-text-editor .ProseMirror .selectedCell {
+			@apply bg-blue-50;
 		}
 
 		/* Videos added in the text editor: full width, 16:9 */

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Youtube from '@tiptap/extension-youtube';
+import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import {
 	Bold,
@@ -21,6 +22,7 @@ import {
 	Redo2,
 	Code,
 	Type,
+	Table as TableIcon,
 } from 'lucide-react';
 
 /**
@@ -143,6 +145,14 @@ const Toolbar: React.FC<{ editor: Editor; onPrompt: (p: Prompt) => void }> = ({ 
 			<ToolButton title='Add a YouTube video' onClick={() => onPrompt({ kind: 'video', value: '' })}>
 				<Video className='w-4 h-4' />
 			</ToolButton>
+			<ToolButton
+				title='Add a table'
+				active={is('table')}
+				disabled={is('table')}
+				onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+			>
+				<TableIcon className='w-4 h-4' />
+			</ToolButton>
 			{sep}
 			<ToolButton title='Undo' disabled={!editor.can().undo()} onClick={() => chain().undo().run()}>
 				<Undo2 className='w-4 h-4' />
@@ -150,6 +160,40 @@ const Toolbar: React.FC<{ editor: Editor; onPrompt: (p: Prompt) => void }> = ({ 
 			<ToolButton title='Redo' disabled={!editor.can().redo()} onClick={() => chain().redo().run()}>
 				<Redo2 className='w-4 h-4' />
 			</ToolButton>
+			{/* Table tools, while the cursor is in a table */}
+			{is('table') && (
+				<div className='w-full flex flex-wrap items-center gap-1 pt-1.5 mt-1 border-t border-gray-200 text-xs'>
+					<span className='text-gray-500 mr-1'>Table:</span>
+					{[
+						['Row above', () => chain().addRowBefore().run()],
+						['Row below', () => chain().addRowAfter().run()],
+						['Column left', () => chain().addColumnBefore().run()],
+						['Column right', () => chain().addColumnAfter().run()],
+						['Delete row', () => chain().deleteRow().run()],
+						['Delete column', () => chain().deleteColumn().run()],
+						['Header row on/off', () => chain().toggleHeaderRow().run()],
+						['Merge / split cells', () => chain().mergeOrSplit().run()],
+					].map(([text, run]) => (
+						<button
+							key={text as string}
+							type='button'
+							onMouseDown={(e) => e.preventDefault()}
+							onClick={run as () => void}
+							className='px-2 py-0.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
+						>
+							{text as string}
+						</button>
+					))}
+					<button
+						type='button'
+						onMouseDown={(e) => e.preventDefault()}
+						onClick={() => chain().deleteTable().run()}
+						className='px-2 py-0.5 rounded border border-red-200 bg-white text-red-700 hover:bg-red-50'
+					>
+						Delete table
+					</button>
+				</div>
+			)}
 		</div>
 	);
 };
@@ -195,6 +239,8 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 				},
 			}),
 			Youtube.configure({ nocookie: true, controls: true, width: 640, height: 360 }),
+			// Tables (typed or pasted from Word / Google Docs); fixed layout, no column dragging
+			TableKit.configure({ table: { resizable: false } }),
 			Placeholder.configure({ placeholder }),
 		],
 		content: designed ? '' : toEditorHtml(value),

@@ -129,7 +129,7 @@ const ClassDocumentPage: React.FC<{ kind: ClassDocumentKind }> = ({ kind }) => {
 				</div>
 
 				<article
-					className='article-content bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8'
+					className='article-content overflow-x-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8'
 					// Cleaned by the server when saved (only formatting, links and videos)
 					dangerouslySetInnerHTML={{ __html: html }}
 				/>
