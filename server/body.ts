@@ -5,6 +5,7 @@
  * SSR_STYLE). It mirrors the text of the React pages, not their look.
  */
 import { htmlToText, stripDocumentHead } from '../src/seo/content';
+import { toRichHtml } from '../src/utils/richText';
 import {
 	PUBLICATION_FORMAT,
 	publicationCompanion,
@@ -289,7 +290,7 @@ ${
 					(k) => `<li><article>
 <h3>${esc(k.class_name)}</h3>
 ${k.skill_focus ? `<p>${esc(k.skill_focus)}</p>` : ''}
-${documentLinks(k) ? `<p>${documentLinks(k)}</p>` : paragraphs(k.description)}
+${documentLinks(k) ? `<p>${documentLinks(k)}</p>` : ''}${contentHtml(toRichHtml(k.description))}
 ${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
 <p>${[
 						esc(k.location),

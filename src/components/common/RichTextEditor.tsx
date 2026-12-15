@@ -3,6 +3,7 @@ import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Youtube from '@tiptap/extension-youtube';
 import { TableKit } from '@tiptap/extension-table';
+import { toRichHtml } from '../../utils/richText';
 import { Placeholder } from '@tiptap/extensions';
 import {
 	Bold,
@@ -30,24 +31,6 @@ import {
  * editor without losing its design, so it stays in HTML mode.
  */
 export const isDesignedHtml = (html: string) => /<(html|head|body|style)\b/i.test(html || '');
-
-const escapeHtml = (t: string) =>
-	t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/**
- * What the editor should load: HTML as is; plain text (older descriptions)
- * as paragraphs, blank lines between them and single line breaks kept.
- */
-const toEditorHtml = (value: string) => {
-	if (!value) return '';
-	if (/<[a-z][\s\S]*>/i.test(value)) return value;
-	return value
-		.split(/\n\s*\n/)
-		.map((p) => p.trim())
-		.filter(Boolean)
-		.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
-		.join('');
-};
 
 interface RichTextEditorProps {
 	value: string;
@@ -243,7 +226,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 			TableKit.configure({ table: { resizable: false } }),
 			Placeholder.configure({ placeholder }),
 		],
-		content: designed ? '' : toEditorHtml(value),
+		content: designed ? '' : toRichHtml(value),
 		editorProps: {
 			attributes: {
 				class: 'article-content max-w-none',
@@ -267,7 +250,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 			setMode('html');
 			return;
 		}
-		editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
+		editor.commands.setContent(toRichHtml(value), { emitUpdate: false });
 	}, [editor, value]);
 
 	useEffect(() => {
@@ -278,7 +261,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 		if (next === mode || !editor) return;
 		if (next === 'editor') {
 			if (isDesignedHtml(value)) return;
-			editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
+			editor.commands.setContent(toRichHtml(value), { emitUpdate: false });
 		}
 		setMode(next);
 	};

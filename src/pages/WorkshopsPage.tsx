@@ -20,6 +20,7 @@ import classService, { Class } from '../services/classService';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Seo from '../components/seo/Seo';
+import { htmlToText } from '../seo/content';
 const bannerImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 
@@ -1193,7 +1194,7 @@ const WorkshopsPage = () => {
 
 															{classItem.description && (
 																<div className='mt-2 text-sm text-gray-600'>
-																	{classItem.description}
+																	{htmlToText(classItem.description)}
 																</div>
 															)}
 

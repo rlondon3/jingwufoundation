@@ -40,3 +40,24 @@ export const sortedSessions = <T extends SessionLike>(sessions?: T[] | null): T[
 				DAYS.indexOf(String(a.day_of_week).toLowerCase()) - DAYS.indexOf(String(b.day_of_week).toLowerCase()) ||
 				String(a.start_time).localeCompare(String(b.start_time))
 		);
+
+/** A YouTube / Vimeo page address as an embeddable player address (the class video) */
+export const convertToEmbedUrl = (url: string) => {
+	// YouTube watch URL
+	if (url.includes('youtube.com/watch?v=')) {
+		const videoId = url.split('v=')[1]?.split('&')[0];
+		return `https://www.youtube.com/embed/${videoId}`;
+	}
+	// YouTube short URL
+	if (url.includes('youtu.be/')) {
+		const videoId = url.split('youtu.be/')[1]?.split('?')[0];
+		return `https://www.youtube.com/embed/${videoId}`;
+	}
+	// Vimeo
+	if (url.includes('vimeo.com/') && !url.includes('player.vimeo.com')) {
+		const videoId = url.split('vimeo.com/')[1]?.split('?')[0];
+		return `https://player.vimeo.com/video/${videoId}`;
+	}
+	// Already an embed address, or another format
+	return url;
+};

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
 	Calendar,
 	Clock,
@@ -26,10 +26,13 @@ import classService, {
 } from '../../services/classService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import ClassDocumentModal from './ClassDocumentModal';
+import RichTextEditor from '../common/LazyRichTextEditor';
+import RichContent from '../common/RichContent';
+import { htmlToText } from '../../seo/content';
 import { CLASS_DOCUMENTS, ClassDocumentDef, classDocumentPath } from '../../utils/classDocuments';
 import { useToast } from '../../contexts/ToastContext';
 
-/** Same limit as the server (models/class.js CLASS_DESCRIPTION_MAX) */
+/** Same limit as the server (models/class.js CLASS_DESCRIPTION_MAX): visible characters, not HTML */
 const CLASS_DESCRIPTION_MAX = 5000;
 
 const FIELD_NAMES: Record<string, string> = {
@@ -143,6 +146,8 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 			},
 		],
 	});
+	// Visible characters in the description (the limit ignores formatting)
+	const descriptionLength = useMemo(() => htmlToText(formData.description || '').length, [formData.description]);
 
 	const dayOptions = [
 		{ value: 'monday', label: 'Monday' },
@@ -755,9 +760,11 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 										</div>
 										<div>
 											<label className='block text-gray-500'>Description</label>
-											<div className='font-medium'>
-												{selectedClass.description || 'No description'}
-											</div>
+											{selectedClass.description ? (
+												<RichContent html={selectedClass.description} className='text-sm' />
+											) : (
+												<div className='font-medium'>No description</div>
+											)}
 										</div>
 										<div>
 											<label className='block text-gray-500'>Skill Focus</label>
@@ -856,30 +863,24 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 												</div>
 
 												<div>
-													<label className='block text-sm font-medium text-gray-700 mb-1'>
-														Description
-													</label>
-													<textarea
-														value={formData.description}
-														onChange={(e) =>
-															setFormData((prev) => ({
-																...prev,
-																description: e.target.value,
-															}))
-														}
-														rows={3}
-														maxLength={CLASS_DESCRIPTION_MAX}
-														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
+													<span className='block text-sm font-medium text-gray-700 mb-1'>Description</span>
+													<RichTextEditor
+														value={formData.description || ''}
+														onChange={(html) => setFormData((prev) => ({ ...prev, description: html }))}
+														label='Class description'
+														placeholder='What the class covers, who it suits…'
 													/>
 													<p
 														className={`mt-1 text-xs text-right ${
-															(formData.description?.length || 0) > CLASS_DESCRIPTION_MAX * 0.9
+															descriptionLength > CLASS_DESCRIPTION_MAX
+																? 'text-red-700 font-medium'
+																: descriptionLength > CLASS_DESCRIPTION_MAX * 0.9
 																? 'text-amber-700'
 																: 'text-gray-500'
 														}`}
 													>
-														{(formData.description?.length || 0).toLocaleString()} /{' '}
-														{CLASS_DESCRIPTION_MAX.toLocaleString()} characters. Longer write-ups fit in the syllabus.
+														{descriptionLength.toLocaleString()} / {CLASS_DESCRIPTION_MAX.toLocaleString()} characters.
+														Longer write-ups fit in the syllabus.
 													</p>
 												</div>
 

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import Seo from '../components/seo/Seo';
 import {
 	Clock,
@@ -10,14 +10,17 @@ import {
 	BookOpen,
 	Play,
 	FileText,
+	AlignLeft,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CLASS_DOCUMENTS, classDocumentPath } from '../utils/classDocuments';
 import classService, { Class } from '../services/classService';
-import { IN_PERSON_AREAS, classPriceLabel } from '../utils/classes';
+import { IN_PERSON_AREAS, classPriceLabel, convertToEmbedUrl } from '../utils/classes';
+import RichContent from '../components/common/RichContent';
 import InterestFormModal from '../components/classes/InterestFormModal';
 import WaitlistFormModal from '../components/classes/WaitlistFormModal';
 import PayFeeModal from '../components/classes/PayFeeModal';
+import ClassDescriptionModal from '../components/classes/ClassDescriptionModal';
 import ReunionCard from '../components/classes/ReunionCard';
 import { REUNION_ENABLED } from '../constants/features';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
@@ -37,6 +40,9 @@ const ClassesPage: React.FC = () => {
 	const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
 	const [payFeeModalOpen, setPayFeeModalOpen] = useState(false);
 	const [selectedClass, setSelectedClass] = useState<Class | null>(null);
+	// Class whose description is open in the pop-up
+	const [descriptionClass, setDescriptionClass] = useState<Class | null>(null);
+	const closeDescription = useCallback(() => setDescriptionClass(null), []);
 
 	useEffect(() => {
 		const fetchClasses = async () => {
@@ -89,26 +95,6 @@ const ClassesPage: React.FC = () => {
 			}
 			return newSet;
 		});
-	};
-
-	const convertToEmbedUrl = (url: string) => {
-		// YouTube watch URL to embed URL conversion
-		if (url.includes('youtube.com/watch?v=')) {
-			const videoId = url.split('v=')[1]?.split('&')[0];
-			return `https://www.youtube.com/embed/${videoId}`;
-		}
-		// YouTube short URL to embed URL conversion
-		else if (url.includes('youtu.be/')) {
-			const videoId = url.split('youtu.be/')[1]?.split('?')[0];
-			return `https://www.youtube.com/embed/${videoId}`;
-		}
-		// Vimeo URL to embed URL conversion
-		else if (url.includes('vimeo.com/')) {
-			const videoId = url.split('vimeo.com/')[1]?.split('?')[0];
-			return `https://player.vimeo.com/video/${videoId}`;
-		}
-		// If already an embed URL or other format, return as is
-		return url;
 	};
 
 	const handleInterestClick = (classItem: Class) => {
@@ -418,20 +404,36 @@ const ClassesPage: React.FC = () => {
 																	</div>
 																</div>
 
-																{/* Syllabus / grading rubric links; a class with neither keeps the description dropdown */}
+																{/* Syllabus / grading rubric links, with the description (in a pop-up) below
+																    them; a class with neither document keeps the description dropdown */}
 																{CLASS_DOCUMENTS.some((d) => classItem[`has_${d.column}`]) ? (
-																	<div className='mt-4 pt-4 border-t border-gray-100 flex flex-wrap gap-x-6 gap-y-2'>
-																		{CLASS_DOCUMENTS.filter((d) => classItem[`has_${d.column}`]).map((d) => (
-																			<Link
-																				key={d.kind}
-																				to={classDocumentPath(classItem.id, d.kind)}
-																				onClick={(e) => e.stopPropagation()}
+																	<div className='mt-4 pt-4 border-t border-gray-100 space-y-2'>
+																		<div className='flex flex-wrap gap-x-6 gap-y-2'>
+																			{CLASS_DOCUMENTS.filter((d) => classItem[`has_${d.column}`]).map((d) => (
+																				<Link
+																					key={d.kind}
+																					to={classDocumentPath(classItem.id, d.kind)}
+																					onClick={(e) => e.stopPropagation()}
+																					className='inline-flex items-center gap-2 font-medium text-sm text-secondary-600 hover:text-secondary-700 underline underline-offset-2'
+																				>
+																					<FileText className='w-4 h-4' />
+																					{d.linkText}
+																				</Link>
+																			))}
+																		</div>
+																		{classItem.description?.trim() && (
+																			<button
+																				type='button'
+																				onClick={(e) => {
+																					e.stopPropagation();
+																					setDescriptionClass(classItem);
+																				}}
 																				className='inline-flex items-center gap-2 font-medium text-sm text-secondary-600 hover:text-secondary-700 underline underline-offset-2'
 																			>
-																				<FileText className='w-4 h-4' />
-																				{d.linkText}
-																			</Link>
-																		))}
+																				<AlignLeft className='w-4 h-4' />
+																				Description
+																			</button>
+																		)}
 																	</div>
 																) : classItem.description && (
 																	<div className='mt-4 pt-4 border-t border-gray-100'>
@@ -487,9 +489,10 @@ const ClassesPage: React.FC = () => {
 																			transition={{ duration: 0.3 }}
 																			className='overflow-hidden'
 																		>
-																			<p className='text-gray-600 text-sm leading-relaxed whitespace-pre-wrap mt-2 pb-2'>
-																				{classItem.description}
-																			</p>
+																			<RichContent
+																				html={classItem.description}
+																				className='text-sm text-gray-600 mt-2 pb-2'
+																			/>
 																		</motion.div>
 																	</div>
 																)}
@@ -739,6 +742,11 @@ const ClassesPage: React.FC = () => {
 					/>
 				</div>
 			</div>
+
+			{/* Description pop-up (cards that link to a syllabus / grading rubric) */}
+			<AnimatePresence>
+				{descriptionClass && <ClassDescriptionModal classItem={descriptionClass} onClose={closeDescription} />}
+			</AnimatePresence>
 
 			{/* Interest Form Modal */}
 			{selectedClass && (
