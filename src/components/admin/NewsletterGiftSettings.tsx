@@ -18,9 +18,12 @@ interface GiftOffer {
 interface GiftClaim {
 	email: string;
 	claimed_at: string;
-	/** A platform account has the same inbox */
+	/** Already had a platform account when they claimed it */
 	member: boolean;
+	/** A stranger when they claimed it, who has since made an account */
+	joined_later: boolean;
 	member_username: string | null;
+	member_since: string | null;
 	unsubscribed: boolean;
 	/** The PDF email went out */
 	book_emailed: boolean;
@@ -178,6 +181,7 @@ const NewsletterGiftSettings: React.FC = () => {
 							{books.map((book, index) => {
 								const open = openBook === index;
 								const members = book.claims.filter((c) => c.member).length;
+								const joinedLater = book.claims.filter((c) => c.joined_later).length;
 								return (
 									<li key={book.resource_id ?? 'deleted'}>
 										<button
@@ -192,7 +196,9 @@ const NewsletterGiftSettings: React.FC = () => {
 											</span>
 											<span className='flex items-center gap-3 text-sm'>
 												<span className='text-gray-500'>
-													{members} member{members === 1 ? '' : 's'}, {book.count - members} newsletter only
+													{book.count - members} stranger{book.count - members === 1 ? '' : 's'}, {members} member
+													{members === 1 ? '' : 's'}
+													{joinedLater > 0 && ` (${joinedLater} joined after)`}
 												</span>
 												<span className='min-w-[2.5rem] text-center px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 font-semibold'>
 													{book.count}
@@ -228,6 +234,14 @@ const NewsletterGiftSettings: React.FC = () => {
 																	) : (
 																		<span className='px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700'>
 																			Newsletter only
+																		</span>
+																	)}
+																	{c.joined_later && (
+																		<span
+																			className='ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800'
+																			title={c.member_since ? `Account made ${new Date(c.member_since).toLocaleDateString()}` : undefined}
+																		>
+																			Became a member ({c.member_username})
 																		</span>
 																	)}
 																	{c.unsubscribed && (
