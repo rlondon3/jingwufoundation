@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
@@ -109,6 +109,19 @@ const CourseEditor = ({
 	const [selectedFeatureId, setSelectedFeatureId] = useState<number>(0);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [descriptionTab, setDescriptionTab] = useState<'edit' | 'preview'>('edit');
+	// The editor's toolbar pins just below this form's pinned title bar
+	const headerRef = useRef<HTMLDivElement>(null);
+	const [headerHeight, setHeaderHeight] = useState(0);
+	useEffect(() => {
+		const el = headerRef.current;
+		if (!el) return;
+		const measure = () => setHeaderHeight(el.offsetHeight);
+		measure();
+		if (!('ResizeObserver' in window)) return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
 
 	const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -341,7 +354,10 @@ const CourseEditor = ({
 	return (
 		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50'>
 			<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto'>
-				<div className='flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white'>
+				<div
+					ref={headerRef}
+					className='flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 z-20 bg-white'
+				>
 					<h2 className='text-lg font-semibold'>
 						{initialCourse ? 'Edit Course' : 'Create New Course'}
 					</h2>
@@ -429,6 +445,7 @@ const CourseEditor = ({
 								value={course.description || ''}
 								onChange={(html) => setCourse({ ...course, description: html })}
 								label={course.isSeries ? 'Series description' : 'Course description'}
+								stickyTop={headerHeight}
 								placeholder={
 									course.isSeries
 										? 'What the series covers, who it is for… Add links and videos with the toolbar.'

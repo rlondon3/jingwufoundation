@@ -55,6 +55,12 @@ interface RichTextEditorProps {
 	allowHtml?: boolean;
 	/** Accessible name for the typing area */
 	label?: string;
+	/**
+	 * The tabs and toolbar stay pinned while scrolling through long text;
+	 * this is how far from the top of the scrolling area (e.g. below a
+	 * pinned form header), in pixels
+	 */
+	stickyTop?: number;
 }
 
 type Prompt = { kind: 'link' | 'video'; value: string } | null;
@@ -168,6 +174,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 	placeholder = 'Start writing…',
 	allowHtml = true,
 	label = 'Text',
+	stickyTop = 0,
 }) => {
 	const designed = isDesignedHtml(value);
 	const [mode, setMode] = useState<'editor' | 'html'>(designed ? 'html' : 'editor');
@@ -254,71 +261,77 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
 	return (
 		<div className='rich-text-editor border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-red-500 focus-within:border-transparent'>
-			{allowHtml && (
-				<div className='flex items-center justify-end gap-1 px-2 pt-1.5'>
-					<button
-						type='button'
-						onClick={() => switchMode('editor')}
-						disabled={designedNow}
-						title={designedNow ? 'This is a designed HTML page; edit it as HTML' : undefined}
-						className={`px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40 ${
-							mode === 'editor' ? 'bg-gray-800 text-white' : 'text-gray-600 hover:bg-gray-100'
-						}`}
-					>
-						Editor
-					</button>
-					<button
-						type='button'
-						onClick={() => switchMode('html')}
-						className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 ${
-							mode === 'html' ? 'bg-gray-800 text-white' : 'text-gray-600 hover:bg-gray-100'
-						}`}
-					>
-						<Code className='w-3 h-3' /> HTML
-					</button>
-				</div>
-			)}
+			{/* Tabs, toolbar and link box stay in view while scrolling a long document */}
+			<div className='sticky z-10 bg-white rounded-t-lg' style={{ top: stickyTop }}>
+				{allowHtml && (
+					<div className='flex items-center justify-end gap-1 px-2 pt-1.5'>
+						<button
+							type='button'
+							onClick={() => switchMode('editor')}
+							disabled={designedNow}
+							title={designedNow ? 'This is a designed HTML page; edit it as HTML' : undefined}
+							className={`px-2.5 py-1 rounded text-xs font-medium disabled:opacity-40 ${
+								mode === 'editor' ? 'bg-gray-800 text-white' : 'text-gray-600 hover:bg-gray-100'
+							}`}
+						>
+							Editor
+						</button>
+						<button
+							type='button'
+							onClick={() => switchMode('html')}
+							className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1 ${
+								mode === 'html' ? 'bg-gray-800 text-white' : 'text-gray-600 hover:bg-gray-100'
+							}`}
+						>
+							<Code className='w-3 h-3' /> HTML
+						</button>
+					</div>
+				)}
+
+				{mode === 'editor' && editor && (
+					<>
+						<Toolbar
+							editor={editor}
+							onPrompt={(p) => {
+								setPromptError('');
+								setPrompt(p);
+							}}
+						/>
+						{prompt && (
+							<div className='flex flex-wrap items-center gap-2 px-3 py-2 border-b border-gray-200 bg-blue-50'>
+								<label className='text-xs font-medium text-gray-700' htmlFor='rte-prompt'>
+									{prompt.kind === 'link' ? 'Link to' : 'YouTube address'}
+								</label>
+								<input
+									id='rte-prompt'
+									ref={promptInput}
+									type='text'
+									value={prompt.value}
+									onChange={(e) => setPrompt({ ...prompt, value: e.target.value })}
+									onKeyDown={(e) => {
+										if (e.key === 'Enter') {
+											e.preventDefault();
+											applyPrompt();
+										} else if (e.key === 'Escape') setPrompt(null);
+									}}
+									placeholder={prompt.kind === 'link' ? 'https://… or an email address' : 'https://www.youtube.com/watch?v=…'}
+									className='flex-1 min-w-[200px] px-2 py-1 text-sm border border-gray-300 rounded'
+								/>
+								<button type='button' onClick={applyPrompt} className='px-2.5 py-1 text-xs rounded bg-gray-800 text-white'>
+									{prompt.kind === 'link' ? 'Apply' : 'Add video'}
+								</button>
+								<button type='button' onClick={() => setPrompt(null)} className='px-2.5 py-1 text-xs rounded text-gray-600 hover:bg-gray-200'>
+									Cancel
+								</button>
+								{promptError && <p className='w-full text-xs text-red-600'>{promptError}</p>}
+							</div>
+						)}
+					</>
+				)}
+			</div>
 
 			{mode === 'editor' && editor ? (
-				<>
-					<Toolbar
-						editor={editor}
-						onPrompt={(p) => {
-							setPromptError('');
-							setPrompt(p);
-						}}
-					/>
-					{prompt && (
-						<div className='flex flex-wrap items-center gap-2 px-3 py-2 border-b border-gray-200 bg-blue-50'>
-							<label className='text-xs font-medium text-gray-700' htmlFor='rte-prompt'>
-								{prompt.kind === 'link' ? 'Link to' : 'YouTube address'}
-							</label>
-							<input
-								id='rte-prompt'
-								ref={promptInput}
-								type='text'
-								value={prompt.value}
-								onChange={(e) => setPrompt({ ...prompt, value: e.target.value })}
-								onKeyDown={(e) => {
-									if (e.key === 'Enter') {
-										e.preventDefault();
-										applyPrompt();
-									} else if (e.key === 'Escape') setPrompt(null);
-								}}
-								placeholder={prompt.kind === 'link' ? 'https://… or an email address' : 'https://www.youtube.com/watch?v=…'}
-								className='flex-1 min-w-[200px] px-2 py-1 text-sm border border-gray-300 rounded'
-							/>
-							<button type='button' onClick={applyPrompt} className='px-2.5 py-1 text-xs rounded bg-gray-800 text-white'>
-								{prompt.kind === 'link' ? 'Apply' : 'Add video'}
-							</button>
-							<button type='button' onClick={() => setPrompt(null)} className='px-2.5 py-1 text-xs rounded text-gray-600 hover:bg-gray-200'>
-								Cancel
-							</button>
-							{promptError && <p className='w-full text-xs text-red-600'>{promptError}</p>}
-						</div>
-					)}
-					<EditorContent editor={editor} />
-				</>
+				<EditorContent editor={editor} />
 			) : (
 				<div className='p-2'>
 					{designedNow && (
