@@ -33,7 +33,21 @@ interface EnrolledCourseDetails {
 	courseName: string;
 	progress: number;
 	startDate: string;
+	isSeries?: boolean;
 }
+
+const SeriesTag = () => (
+	<span className='ml-2 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-semibold uppercase tracking-wide align-middle'>
+		Series
+	</span>
+);
+
+/** "2026-12-14" as the reader's local date; '' when there's no date */
+const formatDay = (day?: string) => {
+	const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day || '');
+	if (!m) return day ? new Date(day).toLocaleDateString() : '';
+	return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString();
+};
 
 interface Privacy {
 	profile: 'public' | 'private';
@@ -62,7 +76,15 @@ interface Student {
 	deletion_requested?: boolean;
 	newsletter_unsubscribed_at?: string | null;
 	/** Admin only: playlists this person unlocked (by inviting a friend, or as that friend) */
-	unlocked_playlists?: { id: number; title: string; unlocked_at: string }[];
+	unlocked_playlists?: {
+		id: number;
+		title: string;
+		unlocked_at: string;
+		/** They were invited by this person */
+		invited_by?: { id: number; name: string } | null;
+		/** Friends they invited who confirmed */
+		invited?: { id: number; name: string }[];
+	}[];
 	/** Admin only: their Series Pass, if it gives access now */
 	series_pass?: {
 		state: 'active' | 'ending' | 'payment_failing';
@@ -387,7 +409,10 @@ const StudentList = ({
 						className='w-full'
 					>
 						<div className='flex items-center justify-between mb-1'>
-							<span className='text-sm font-medium'>{course.courseName}</span>
+							<span className='text-sm font-medium'>
+								{course.courseName}
+								{course.isSeries && <SeriesTag />}
+							</span>
 							<span className='text-sm text-gray-500'>{course.progress}%</span>
 						</div>
 						<motion.div
@@ -971,6 +996,7 @@ const StudentList = ({
 															<div className='flex items-center justify-between mb-2'>
 																<span className='text-sm font-medium text-gray-900'>
 																	{course.courseName}
+																	{course.isSeries && <SeriesTag />}
 																</span>
 																<span className='text-sm text-gray-600'>
 																	{course.progress}%
@@ -985,10 +1011,7 @@ const StudentList = ({
 																></div>
 															</div>
 															<div className='text-xs text-gray-500 mt-1'>
-																Started:{' '}
-																{new Date(
-																	course.startDate
-																).toLocaleDateString()}
+																Started: {formatDay(course.startDate)}
 															</div>
 														</div>
 													)
@@ -996,6 +1019,33 @@ const StudentList = ({
 											</div>
 										</div>
 									)}
+
+								{/* Unlocked playlists, and who each came through - admins only */}
+								{isAdminView && student.unlocked_playlists && student.unlocked_playlists.length > 0 && (
+									<div>
+										<h4 className='font-medium text-gray-900 mb-2'>Playlists</h4>
+										<div className='space-y-3'>
+											{student.unlocked_playlists.map((playlist) => (
+												<div key={playlist.id} className='bg-white p-3 rounded border'>
+													<div className='flex items-center gap-2 text-sm font-medium text-gray-900'>
+														<Unlock className='w-4 h-4 text-green-700' />
+														{playlist.title}
+													</div>
+													<div className='text-xs text-gray-600 mt-1'>
+														{playlist.invited_by
+															? `Invited by ${playlist.invited_by.name}`
+															: playlist.invited && playlist.invited.length > 0
+															? `Invited ${playlist.invited.map((f) => f.name).join(', ')}`
+															: 'Unlocked'}
+													</div>
+													<div className='text-xs text-gray-500 mt-0.5'>
+														Unlocked: {new Date(playlist.unlocked_at).toLocaleDateString()}
+													</div>
+												</div>
+											))}
+										</div>
+									</div>
+								)}
 							</div>
 						</motion.div>
 					)}
