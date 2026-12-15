@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Gift } from 'lucide-react';
+import { Gift, ChevronDown, ChevronRight } from 'lucide-react';
 import api from '../../services/api';
 import { apiError } from '../../services/newsletterService';
 import { useToast } from '../../contexts/ToastContext';
@@ -15,6 +15,25 @@ interface GiftOffer {
 	active: boolean;
 }
 
+interface GiftClaim {
+	email: string;
+	claimed_at: string;
+	/** A platform account has the same inbox */
+	member: boolean;
+	member_username: string | null;
+	unsubscribed: boolean;
+	/** The PDF email went out */
+	book_emailed: boolean;
+	email_error: string | null;
+}
+
+interface GiftBook {
+	resource_id: number | null;
+	title: string;
+	count: number;
+	claims: GiftClaim[];
+}
+
 /**
  * Admin switch for the newsletter sign-up gift (a free ebook), with the
  * total number of books to give away.
@@ -24,6 +43,8 @@ const NewsletterGiftSettings: React.FC = () => {
 	const [offer, setOffer] = useState<GiftOffer | null>(null);
 	const [limit, setLimit] = useState('');
 	const [saving, setSaving] = useState(false);
+	const [books, setBooks] = useState<GiftBook[] | null>(null);
+	const [openBook, setOpenBook] = useState<number | null>(null);
 
 	const apply = (data: GiftOffer) => {
 		setOffer(data);
@@ -35,6 +56,10 @@ const NewsletterGiftSettings: React.FC = () => {
 			.get('/admin/newsletter/gift')
 			.then((res) => apply(res.data))
 			.catch((error) => showToast(apiError(error, 'Failed to load the free-ebook settings'), 'error'));
+		api
+			.get('/admin/newsletter/gift/claims')
+			.then((res) => setBooks(res.data))
+			.catch((error) => showToast(apiError(error, 'Failed to load which ebooks were chosen'), 'error'));
 		// Load once; showToast is recreated on every render
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
@@ -142,6 +167,89 @@ const NewsletterGiftSettings: React.FC = () => {
 					</div>
 				</form>
 			</div>
+
+			{books && (
+				<div className='mt-6'>
+					<h4 className='text-base font-semibold text-gray-900 mb-2'>Most chosen ebooks</h4>
+					{books.length === 0 ? (
+						<p className='text-sm text-gray-500'>No free ebooks have been claimed yet.</p>
+					) : (
+						<ul className='divide-y divide-gray-100 border border-gray-200 rounded-lg'>
+							{books.map((book, index) => {
+								const open = openBook === index;
+								const members = book.claims.filter((c) => c.member).length;
+								return (
+									<li key={book.resource_id ?? 'deleted'}>
+										<button
+											type='button'
+											aria-expanded={open}
+											onClick={() => setOpenBook(open ? null : index)}
+											className='w-full flex items-center justify-between gap-4 px-4 py-3 text-left hover:bg-gray-50'
+										>
+											<span className='flex items-center gap-2 text-sm font-medium text-gray-900'>
+												{open ? <ChevronDown className='w-4 h-4' /> : <ChevronRight className='w-4 h-4' />}
+												{book.title}
+											</span>
+											<span className='flex items-center gap-3 text-sm'>
+												<span className='text-gray-500'>
+													{members} member{members === 1 ? '' : 's'}, {book.count - members} newsletter only
+												</span>
+												<span className='min-w-[2.5rem] text-center px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 font-semibold'>
+													{book.count}
+												</span>
+											</span>
+										</button>
+										{open && (
+											<div className='px-4 pb-4 overflow-x-auto'>
+												<table className='w-full text-sm'>
+													<thead>
+														<tr className='text-left text-gray-500'>
+															<th className='py-1 pr-4 font-medium'>Email</th>
+															<th className='py-1 pr-4 font-medium'>Who</th>
+															<th className='py-1 pr-4 font-medium'>Claimed</th>
+														</tr>
+													</thead>
+													<tbody>
+														{book.claims.map((c) => (
+															<tr key={`${c.email}-${c.claimed_at}`} className='border-t border-gray-100'>
+																<td className='py-1.5 pr-4 text-gray-900 break-all'>
+																	{c.email}
+																	{!c.book_emailed && (
+																		<span className='ml-2 text-xs text-red-600' title={c.email_error || undefined}>
+																			book email not sent
+																		</span>
+																	)}
+																</td>
+																<td className='py-1.5 pr-4'>
+																	{c.member ? (
+																		<span className='px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800'>
+																			eLearning member ({c.member_username})
+																		</span>
+																	) : (
+																		<span className='px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700'>
+																			Newsletter only
+																		</span>
+																	)}
+																	{c.unsubscribed && (
+																		<span className='ml-2 text-xs text-gray-500'>unsubscribed</span>
+																	)}
+																</td>
+																<td className='py-1.5 pr-4 text-gray-600 whitespace-nowrap'>
+																	{new Date(c.claimed_at).toLocaleDateString()}
+																</td>
+															</tr>
+														))}
+													</tbody>
+												</table>
+											</div>
+										)}
+									</li>
+								);
+							})}
+						</ul>
+					)}
+				</div>
+			)}
 		</div>
 	);
 };
