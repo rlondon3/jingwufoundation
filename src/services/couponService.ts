@@ -19,7 +19,10 @@ export interface StripeStatus {
 }
 
 export interface Coupon {
-  id: number;
+  /** null for a code made directly in Stripe (not saved on the site) */
+  id: number | null;
+  /** 'site': saved here (and in Stripe); 'stripe': made directly in Stripe */
+  source?: 'site' | 'stripe';
   stripe_coupon_id: string;
   code: string;
   percent_off?: number;
@@ -169,9 +172,14 @@ const couponService = {
     return response.data;
   },
 
-  deleteCoupon: async (id: number): Promise<void> => {
+  /** Turns the code off in Stripe; also removes the site's record if it has one */
+  deleteCoupon: async (coupon: Pick<Coupon, 'id' | 'code'>): Promise<void> => {
     try {
-      await api.delete(`/coupons/admin/${id}`);
+      await api.delete(
+        coupon.id === null
+          ? `/coupons/admin/stripe-code/${encodeURIComponent(coupon.code)}`
+          : `/coupons/admin/${coupon.id}`
+      );
     } catch (error) {
       console.error('Error deleting coupon:', error);
       throw error;

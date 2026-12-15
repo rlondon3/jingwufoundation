@@ -99,7 +99,7 @@ const CouponModal: React.FC<CouponModalProps> = ({
       delete submitData.stripe_coupon_id;
 
       let linked = false;
-      if (couponToEdit) {
+      if (couponToEdit && couponToEdit.id !== null) {
         await couponService.updateCoupon(couponToEdit.id, submitData);
       } else {
         const saved = (await couponService.createCoupon(submitData)) as Coupon & { linked?: boolean };

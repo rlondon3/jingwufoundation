@@ -38,12 +38,12 @@ const CouponManagement: React.FC = () => {
     }
 
     try {
-      await couponService.deleteCoupon(coupon.id);
-      showToast('Coupon deleted successfully', 'success');
+      await couponService.deleteCoupon(coupon);
+      showToast(coupon.id === null ? 'Code turned off in Stripe' : 'Coupon deleted', 'success');
       fetchCoupons();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting coupon:', error);
-      showToast('Failed to delete coupon', 'error');
+      showToast(error?.response?.data?.error || 'Failed to delete coupon', 'error');
     }
   };
 
@@ -144,7 +144,7 @@ const CouponManagement: React.FC = () => {
         <div className="grid gap-4">
           {coupons.map((coupon) => (
             <motion.div
-              key={coupon.id}
+              key={coupon.id ?? `stripe-${coupon.code}`}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
@@ -184,6 +184,14 @@ const CouponManagement: React.FC = () => {
                     <div className="px-2 py-1 bg-gray-100 rounded text-xs">
                       {coupon.duration}
                     </div>
+                    {coupon.source === 'stripe' && (
+                      <span
+                        className="px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800"
+                        title="Created in the Stripe dashboard, not here"
+                      >
+                        Made in Stripe
+                      </span>
+                    )}
                   </div>
                 </div>
 
