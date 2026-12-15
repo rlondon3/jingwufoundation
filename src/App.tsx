@@ -28,6 +28,7 @@ import DownloadSuccessPage from './pages/DownloadSuccessPage';
 import ClassPaymentSuccessPage from './pages/ClassPaymentSuccessPage';
 import WorkshopsPage from './pages/WorkshopsPage';
 import ClassesPage from './pages/ClassesPage';
+import ClassSyllabusPage from './pages/ClassSyllabusPage';
 import AboutPage from './pages/AboutPage';
 import BlogPage from './pages/BlogPage';
 import BlogPostPage from './pages/BlogPostPage';
@@ -201,6 +202,10 @@ function App() {
 								<Route
 									path='classes'
 									element={<ClassesPage />}
+								/>
+								<Route
+									path='classes/:id/syllabus'
+									element={<ClassSyllabusPage />}
 								/>
 								<Route
 									path='courses/:id'

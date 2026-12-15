@@ -28,6 +28,7 @@ import {
 	noindexSeo,
 	notFoundSeo,
 	shopResourceSeo,
+	classSyllabusSeo,
 	type BlogPostLike,
 	type CourseLike,
 	type SeoData,
@@ -47,6 +48,7 @@ import {
 	publicationBody,
 	publicationsBody,
 	type ClassBody,
+	syllabusBody,
 	type CourseBody,
 	type FeedbackBody,
 } from './body';
@@ -209,6 +211,14 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: shopResourceSeo(r), body: inShell(publicationBody(r)) };
 	}
 
+	const syllabus = /^\/classes\/(\d+)\/syllabus$/.exec(path);
+	if (syllabus) {
+		// The API hides unpublished classes; no syllabus means no page
+		const k = await apiGet<ClassBody & { syllabus_updated_at?: string | null }>(`/classes/${syllabus[1]}`);
+		if (!k || !k.syllabus) return { status: 404, seo: notFoundSeo() };
+		return { status: 200, seo: classSyllabusSeo(k), body: inShell(syllabusBody(k)) };
+	}
+
 	const course = /^\/courses\/([^/]+)$/.exec(path);
 	if (course) {
 		const c = findCourseByParam(await listCourses(), course[1]);
@@ -261,6 +271,11 @@ const buildSitemap = async (): Promise<string> => {
 	}
 	for (const c of courses) {
 		entries.push({ loc: courseSeo(c).canonical!, lastmod: day(c.updated_at || c.created_at) });
+	}
+	// Syllabus pages of published classes
+	const classes = (await apiGet<ClassBody[]>('/classes').catch(() => null)) ?? [];
+	for (const k of classes.filter((x) => x.has_syllabus)) {
+		entries.push({ loc: `${SITE_URL}/classes/${k.id}/syllabus` });
 	}
 
 	return `<?xml version="1.0" encoding="UTF-8"?>

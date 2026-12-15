@@ -234,6 +234,10 @@ export interface ClassBody {
 	sessions?: { day_of_week?: string | null; start_time?: string | null; end_time?: string | null }[] | null;
 	price?: string | number | null;
 	billing_period?: string | null;
+	/** Public list: whether it has a syllabus page */
+	has_syllabus?: boolean | null;
+	/** Single class: the syllabus itself (HTML cleaned on save) */
+	syllabus?: string | null;
 }
 
 const dayName = (d: string) => d[0].toUpperCase() + d.slice(1).toLowerCase() + 's';
@@ -276,7 +280,7 @@ ${
 					(k) => `<li><article>
 <h3>${esc(k.class_name)}</h3>
 ${k.skill_focus ? `<p>${esc(k.skill_focus)}</p>` : ''}
-${paragraphs(k.description)}
+${k.has_syllabus ? `<p><a href="/classes/${k.id}/syllabus">View the syllabus</a></p>` : paragraphs(k.description)}
 ${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
 <p>${[
 						esc(k.location),
@@ -336,3 +340,15 @@ ${list
 	)
 	.join('\n')}</section>`;
 }).join('\n') || '<p>Videos are coming soon.</p>'}`);
+
+/** An in-person class's syllabus page */
+export const syllabusBody = (k: ClassBody) =>
+	page(`<article>
+<nav><a href="/">Home</a> › <a href="/classes">Classes &amp; Courses</a></nav>
+<p>In-person class syllabus</p>
+<h1 class="text-3xl font-bold text-gray-900">${esc(k.class_name)}</h1>
+<p>${[esc(k.location), k.instructor_name ? `with ${esc(k.instructor_name)}` : ''].filter(Boolean).join(' · ')}</p>
+${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join('; ')}</p>` : ''}
+<section>${contentHtml(k.syllabus || '')}</section>
+</article>
+<p><a href="/classes">All classes and courses</a></p>`);

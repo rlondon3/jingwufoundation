@@ -30,6 +30,11 @@ export interface Class {
   waitlist_enabled: boolean;
   is_published: boolean;
   video_embed_url?: string; // YouTube/Vimeo embed URL
+  /** Formatted syllabus (HTML); admin list and single-class responses only */
+  syllabus?: string | null;
+  syllabus_updated_at?: string | null;
+  /** Public class list: whether there's a syllabus page to link to */
+  has_syllabus?: boolean;
   created_at: string;
   updated_at: string;
   current_enrollment?: number;
@@ -190,6 +195,17 @@ class ClassService {
       console.error('Error updating class:', error);
       throw error;
     }
+  }
+
+  // Create or replace a class's syllabus (admin). The server cleans the HTML.
+  async saveSyllabus(classId: number, syllabus: string): Promise<{ id: number; syllabus: string; syllabus_updated_at: string }> {
+    const response = await api.put(`/admin/classes/${classId}/syllabus`, { syllabus });
+    return response.data;
+  }
+
+  // Remove a class's syllabus (admin)
+  async deleteSyllabus(classId: number): Promise<void> {
+    await api.delete(`/admin/classes/${classId}/syllabus`);
   }
 
   // Delete class (admin)

@@ -208,6 +208,29 @@
 		.article-content hr {
 			@apply border-t border-gray-300 my-6;
 		}
+
+		/* The text editor puts each list item in a paragraph */
+		.article-content li > p {
+			@apply mb-0;
+		}
+
+		/* Videos added in the text editor: full width, 16:9 */
+		.article-content iframe {
+			@apply w-full h-auto rounded-lg mb-4;
+			aspect-ratio: 16 / 9;
+		}
+
+		/* The text editor's typing area (RichTextEditor) */
+		.rich-text-editor .ProseMirror {
+			@apply min-h-[240px] px-4 py-3 outline-none;
+		}
+		.rich-text-editor .ProseMirror p.is-editor-empty:first-child::before {
+			content: attr(data-placeholder);
+			@apply text-gray-400 float-left h-0 pointer-events-none;
+		}
+		.rich-text-editor .ProseMirror-selectednode {
+			@apply ring-2 ring-blue-400;
+		}
 	}
 }
 

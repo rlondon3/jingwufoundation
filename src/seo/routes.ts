@@ -407,6 +407,51 @@ export const noindexSeo = (title = SITE_NAME): SeoData => ({
 
 export const notFoundSeo = (): SeoData => noindexSeo(`Page not found | ${SITE_NAME}`);
 
+/** An in-person class's syllabus page */
+export interface ClassSyllabusLike {
+	id: number;
+	class_name: string;
+	syllabus?: string | null;
+	skill_focus?: string | null;
+	location?: string | null;
+	syllabus_updated_at?: string | null;
+	updated_at?: string | null;
+}
+
+export const classSyllabusPath = (k: { id: number }) => `/classes/${k.id}/syllabus`;
+
+export const classSyllabusSeo = (k: ClassSyllabusLike): SeoData => {
+	const path = classSyllabusPath(k);
+	const title = withSiteName(`${k.class_name} Syllabus`);
+	const description = clip(
+		htmlToText(k.syllabus || '') ||
+			`What's covered in ${k.class_name}${k.location ? `, an in-person class in ${k.location}` : ''}.`
+	);
+	return page(path, {
+		title,
+		description,
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': 'WebPage',
+				'@id': `${url(path)}#webpage`,
+				url: url(path),
+				name: `${k.class_name} Syllabus`,
+				description,
+				isPartOf: { '@id': WEBSITE_ID },
+				breadcrumb: {
+					'@type': 'BreadcrumbList',
+					itemListElement: [
+						{ '@type': 'ListItem', position: 1, name: 'Home', item: url('/') },
+						{ '@type': 'ListItem', position: 2, name: 'Classes', item: url('/classes') },
+						{ '@type': 'ListItem', position: 3, name: `${k.class_name} Syllabus`, item: url(path) },
+					],
+				},
+			},
+		],
+	});
+};
+
 // ---------------------------------------------------------------------------
 // Dynamic routes
 // ---------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { htmlToText } from '../../seo/content';
 import React from 'react';
 import FocusImage from '../common/FocusImage';
 import { Clock, Users, Star } from 'lucide-react';
@@ -18,9 +19,11 @@ export const formatCoursePrice = (price: number, currency: string) => {
 	}).format(price);
 };
 
+// Card previews are plain text: cutting formatted text could split a tag or link
 const truncateText = (text: string, maxLength: number = 100) => {
-	if (text.length <= maxLength) return text;
-	return text.substring(0, maxLength).trimEnd() + '...';
+	const plain = htmlToText(text || '');
+	if (plain.length <= maxLength) return plain;
+	return plain.substring(0, maxLength).trimEnd() + '...';
 };
 
 export const ComingSoonBadge = () => (
@@ -104,7 +107,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
 			</h3>
 
 			<div className='text-sm leading-5 h-10 overflow-hidden text-gray-600 mb-3 line-clamp-2 [&_*]:!m-0 [&_*]:!leading-5'>
-				{course.description && course.description.length > 100 ? (
+				{course.description && htmlToText(course.description).length > 100 ? (
 					course.learningObjectives && course.learningObjectives.length > 0 ? (
 						<p>{course.learningObjectives[0]}</p>
 					) : (

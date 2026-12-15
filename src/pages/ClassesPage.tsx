@@ -9,7 +9,9 @@ import {
 	Calendar,
 	BookOpen,
 	Play,
+	FileText,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import classService, { Class } from '../services/classService';
 import { IN_PERSON_AREAS, classPriceLabel } from '../utils/classes';
 import InterestFormModal from '../components/classes/InterestFormModal';
@@ -415,8 +417,19 @@ const ClassesPage: React.FC = () => {
 																	</div>
 																</div>
 
-																{/* Description */}
-																{classItem.description && (
+																{/* Syllabus link; classes without one keep the description dropdown */}
+																{classItem.has_syllabus ? (
+																	<div className='mt-4 pt-4 border-t border-gray-100'>
+																		<Link
+																			to={`/classes/${classItem.id}/syllabus`}
+																			onClick={(e) => e.stopPropagation()}
+																			className='inline-flex items-center gap-2 font-medium text-sm text-secondary-600 hover:text-secondary-700 underline underline-offset-2'
+																		>
+																			<FileText className='w-4 h-4' />
+																			View syllabus
+																		</Link>
+																	</div>
+																) : classItem.description && (
 																	<div className='mt-4 pt-4 border-t border-gray-100'>
 																		<button
 																			onClick={(e) => {

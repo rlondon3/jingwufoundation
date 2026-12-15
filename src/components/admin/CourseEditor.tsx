@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
+import RichTextEditor from '../common/LazyRichTextEditor';
 
 // Component to handle both HTML and plain text content for description preview (admin)
 const DescriptionPreview = ({ content }: { content: string }) => {
@@ -424,20 +425,16 @@ const CourseEditor = ({
 						</div>
 
 						{descriptionTab === 'edit' ? (
-							<div className="space-y-2">
-								<textarea
-									value={course.description}
-									onChange={(e) =>
-										setCourse({ ...course, description: e.target.value })
-									}
-									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent font-mono text-sm'
-									rows={6}
-									placeholder='Enter course description. You can use plain text or HTML...'
-								/>
-								<div className="text-xs text-gray-500">
-									<strong>Tip:</strong> You can use HTML tags for rich formatting (e.g., &lt;h2&gt;, &lt;p&gt;, &lt;strong&gt;, &lt;em&gt;, &lt;ul&gt;, &lt;li&gt;, etc.) or just write plain text.
-								</div>
-							</div>
+							<RichTextEditor
+								value={course.description || ''}
+								onChange={(html) => setCourse({ ...course, description: html })}
+								label={course.isSeries ? 'Series description' : 'Course description'}
+								placeholder={
+									course.isSeries
+										? 'What the series covers, who it is for… Add links and videos with the toolbar.'
+										: 'What the course covers, who it is for… Add links and videos with the toolbar.'
+								}
+							/>
 						) : (
 							<DescriptionPreview content={course.description || ''} />
 						)}

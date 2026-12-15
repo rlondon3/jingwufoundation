@@ -13,6 +13,8 @@ import {
 	Star,
 	List,
 	Heart,
+	FileText,
+	ExternalLink,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BILLING_PERIOD_LABELS, type BillingPeriod } from '../../utils/classes';
@@ -23,6 +25,7 @@ import classService, {
 	ClassEnrollment,
 } from '../../services/classService';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import SyllabusEditorModal from './SyllabusEditorModal';
 import { useToast } from '../../contexts/ToastContext';
 
 interface ClassManagementProps {
@@ -34,6 +37,27 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 }) => {
 	const { showToast } = useToast();
 	const [classes, setClasses] = useState<Class[]>([]);
+	// Syllabus being added/edited, and one waiting for delete confirmation
+	const [syllabusClass, setSyllabusClass] = useState<Class | null>(null);
+	const [syllabusToDelete, setSyllabusToDelete] = useState<Class | null>(null);
+
+	const updateSyllabusLocally = (id: number, syllabus: string | null, updatedAt: string | null) =>
+		setClasses((prev) =>
+			prev.map((c) => (c.id === id ? { ...c, syllabus, syllabus_updated_at: updatedAt } : c))
+		);
+
+	const confirmDeleteSyllabus = async () => {
+		const target = syllabusToDelete;
+		setSyllabusToDelete(null);
+		if (!target) return;
+		try {
+			await classService.deleteSyllabus(target.id);
+			updateSyllabusLocally(target.id, null, null);
+			showToast('Syllabus deleted', 'success');
+		} catch (error: any) {
+			showToast(error?.response?.data?.error || 'Failed to delete the syllabus', 'error');
+		}
+	};
 	const [loading, setLoading] = useState(false);
 	const [showModal, setShowModal] = useState(false);
 	const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view'>(
@@ -461,6 +485,53 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 
 									<div className='mt-2 text-sm text-gray-500'>
 										{classItem.skill_focus}
+									</div>
+
+									{/* Syllabus: shown on its own public page */}
+									<div className='mt-3 flex flex-wrap items-center gap-2 text-sm'>
+										<FileText className='w-4 h-4 text-gray-500' />
+										{classItem.syllabus ? (
+											<>
+												<span className='text-gray-700 font-medium'>Syllabus</span>
+												{classItem.syllabus_updated_at && (
+													<span className='text-xs text-gray-500'>
+														updated {new Date(classItem.syllabus_updated_at).toLocaleDateString()}
+													</span>
+												)}
+												<button
+													type='button'
+													onClick={() => setSyllabusClass(classItem)}
+													className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs'
+												>
+													Edit
+												</button>
+												{classItem.is_published && (
+													<a
+														href={`/classes/${classItem.id}/syllabus`}
+														target='_blank'
+														rel='noopener noreferrer'
+														className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+													>
+														View <ExternalLink className='w-3 h-3' />
+													</a>
+												)}
+												<button
+													type='button'
+													onClick={() => setSyllabusToDelete(classItem)}
+													className='px-2 py-0.5 rounded border border-red-200 text-red-700 hover:bg-red-50 text-xs'
+												>
+													Delete
+												</button>
+											</>
+										) : (
+											<button
+												type='button'
+												onClick={() => setSyllabusClass(classItem)}
+												className='px-2 py-0.5 rounded border border-dashed border-gray-400 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+											>
+												<Plus className='w-3 h-3' /> Add syllabus
+											</button>
+										)}
 									</div>
 								</div>
 
@@ -1433,6 +1504,27 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 					</motion.div>
 				)}
 			</AnimatePresence>
+
+			<AnimatePresence>
+				{syllabusClass && (
+					<SyllabusEditorModal
+						classItem={syllabusClass}
+						onClose={() => setSyllabusClass(null)}
+						onSaved={(syllabus, updatedAt) => updateSyllabusLocally(syllabusClass.id, syllabus, updatedAt)}
+					/>
+				)}
+			</AnimatePresence>
+
+			<ConfirmDialog
+				isOpen={Boolean(syllabusToDelete)}
+				title='Delete syllabus'
+				message={`Delete the syllabus for "${syllabusToDelete?.class_name}"? The class card will show its description again. This can't be undone.`}
+				confirmText='Delete'
+				cancelText='Cancel'
+				variant='danger'
+				onConfirm={confirmDeleteSyllabus}
+				onCancel={() => setSyllabusToDelete(null)}
+			/>
 
 			{/* Delete Confirmation Dialog */}
 			<ConfirmDialog
