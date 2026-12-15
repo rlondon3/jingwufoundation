@@ -29,6 +29,40 @@ import ClassDocumentModal from './ClassDocumentModal';
 import { CLASS_DOCUMENTS, ClassDocumentDef, classDocumentPath } from '../../utils/classDocuments';
 import { useToast } from '../../contexts/ToastContext';
 
+/** Same limit as the server (models/class.js CLASS_DESCRIPTION_MAX) */
+const CLASS_DESCRIPTION_MAX = 5000;
+
+const FIELD_NAMES: Record<string, string> = {
+	class_name: 'Class name',
+	description: 'Description',
+	instructor_name: 'Instructor',
+	location: 'Location',
+	skill_focus: 'Skill focus',
+	age_restrictions: 'Age restrictions',
+	class_duration: 'Duration (minutes)',
+	max_capacity: 'Max capacity',
+	price: 'Price',
+	video_embed_url: 'Video embed URL',
+	start_time: 'Start time',
+	end_time: 'End time',
+	day_of_week: 'Day',
+};
+
+/** The server's validation message in plain words: "Description: at most 5000 characters" */
+const friendlyClassError = (message?: string) => {
+	if (!message) return "Couldn't save the class. Please try again.";
+	const m = /^"(?:sessions\[(\d+)\]\.)?([a-z_]+)" (.*)$/.exec(message);
+	if (!m) return `Couldn't save the class: ${message}`;
+	const [, session, field, rest] = m;
+	const name = `${FIELD_NAMES[field] || field}${session !== undefined ? ` (session ${Number(session) + 1})` : ''}`;
+	const reason = rest
+		.replace(/^length must be less than or equal to (\d+) characters long$/, 'can be at most $1 characters')
+		.replace(/^is not allowed to be empty$/, 'is required')
+		.replace(/^must be less than or equal to (\d+)$/, 'can be at most $1')
+		.replace(/^must be greater than or equal to (\d+)$/, 'must be at least $1');
+	return `Couldn't save the class. ${name} ${reason}.`;
+};
+
 interface ClassManagementProps {
 	className?: string;
 }
@@ -326,9 +360,10 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 
 			setShowModal(false);
 			await fetchClasses();
-		} catch (error) {
+		} catch (error: any) {
 			console.error('Error saving class:', error);
-			alert('Error saving class. Please try again.');
+			// Say what was wrong (e.g. a field too long), not just that it failed
+			showToast(friendlyClassError(error?.response?.data?.error), 'error');
 		} finally {
 			setLoading(false);
 		}
@@ -833,8 +868,19 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 															}))
 														}
 														rows={3}
+														maxLength={CLASS_DESCRIPTION_MAX}
 														className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500'
 													/>
+													<p
+														className={`mt-1 text-xs text-right ${
+															(formData.description?.length || 0) > CLASS_DESCRIPTION_MAX * 0.9
+																? 'text-amber-700'
+																: 'text-gray-500'
+														}`}
+													>
+														{(formData.description?.length || 0).toLocaleString()} /{' '}
+														{CLASS_DESCRIPTION_MAX.toLocaleString()} characters. Longer write-ups fit in the syllabus.
+													</p>
 												</div>
 
 												<div>
