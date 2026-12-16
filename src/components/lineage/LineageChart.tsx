@@ -74,8 +74,8 @@ const SIXTH_GENERATION: {
 }[] = [
 	{ name: 'Paul Holcomb', focus: XINGYI },
 	{ name: 'Li Xiangyuan', chineseName: '李翔远', focus: XINGYI },
-	{ name: 'John A. Heilbron', focus: NEIGONG },
 	{ name: 'Gene K. Fong', focus: NEIGONG },
+	{ name: 'John A. Heilbron', focus: NEIGONG },
 	{ name: 'Richard Hicks Jr.', focus: XINGYI },
 	{ name: 'Steven W. Kregger', focus: NEIGONG },
 	{ name: 'Kwong Shuet Yiu', focus: NEIGONG },
