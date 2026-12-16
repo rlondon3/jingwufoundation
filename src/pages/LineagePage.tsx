@@ -631,7 +631,7 @@ const LineagePage = () => {
 										{/* Lineage Description */}
 										<div className='text-left text-gray-700 leading-relaxed'>
 											<p className='mb-4'>
-												Our foundation has been given permission to transmit Chen-style Taijiquan Practical Method (陳式太極拳 實用拳法), as passed down from Chen Fake (陳發科) through Hong Junsheng (洪均生), and maintained in Korea by Jeong Won-il (정원일 / 郑远一), a direct student of Fan Dechen (范德臣). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
+												Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (陳式太極拳 實用拳法), as passed down from Chen Fake (陳發科) through Hong Junsheng (洪均生), and maintained in Korea by Jeong Won-il (정원일 / 郑远一), a direct student of Fan Dechen (范德臣). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
 											</p>
 											<ul className='mb-4 space-y-2 text-sm'>
 												<li>
