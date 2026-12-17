@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
-import SongChain, { PlainStatement } from '../components/lineage/SongChain';
-import Named, { Hanzi } from '../components/common/Named';
-import { CHEN_LINEAGE_PATH, SONG_SHIRONG } from '../content/songLineage';
+import { CHEN_LINEAGE_PATH } from '../content/songLineage';
 import {
 	DISCIPLE_COUNT,
 	DISCIPLE_COUNT_AS_OF,
@@ -536,16 +534,15 @@ const RaphaelSmithPage = () => {
 					<div className='text-center md:text-left'>
 						<h1 className='text-4xl md:text-5xl font-bold mb-2'>
 							Raphael "Ralph" Smith{' '}
-							<span className='whitespace-nowrap text-3xl md:text-4xl'>
-								(<em>Shǐ Lèfēi</em>, <Hanzi>史乐飞</Hanzi>)
+							<span lang='zh' className='font-chinese whitespace-nowrap'>
+								(史乐飞)
 							</span>
 						</h1>
 						<p className='text-lg md:text-xl text-white/90'>
-							Fifth-Generation Lineage Holder of Song Style Xingyiquan (<em>Sòngshì Xíngyìquán</em>,{' '}
-							<Hanzi>宋氏形意拳</Hanzi>)
+							Fifth-Generation Inheritor of Song-style Xingyiquan
 							<span className='hidden md:inline'> | </span>
 							<br className='md:hidden' />
-							Founder of Jing Wu Pai (<em>Jīng Wǔ Pài</em>, <Hanzi>京武派</Hanzi>)
+							Founder of Jing Wu Pai (<Zh>京武派</Zh>)
 						</p>
 					</div>
 				</motion.div>
@@ -561,21 +558,6 @@ const RaphaelSmithPage = () => {
 						<ArrowLeft className='w-4 h-4' /> Back to Lineage
 					</Link>
 				</nav>
-
-				<PlainStatement className='mb-4' />
-				<H2>
-					Transmission from <Named name={SONG_SHIRONG} />
-				</H2>
-				<SongChain className='mb-4' />
-				<p className='mb-8 text-base'>
-					<Link to='/lineage' className='text-secondary-600 hover:underline'>
-						Song style Xingyiquan lineage
-					</Link>
-					{' · '}
-					<a href='#interviews' className='text-secondary-600 hover:underline'>
-						Interviews and podcasts
-					</a>
-				</p>
 
 				<P>
 					Raphael "Ralph" Smith, known in Chinese as Shi Lefei (<em>Shǐ Lèfēi</em>, <Zh>史乐飞</Zh>), is
