@@ -72,6 +72,11 @@ export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntr
 		id: 'interviews',
 		entries: [
 			{
+				year: '2025',
+				text: 'Wynter Tai Chi "Chats", Season 4, Episode 10: A Chat with Sifu Raphael Smith.',
+				links: [{ label: 'Watch (YouTube)', href: 'https://www.youtube.com/watch?v=2sXabghr-Z8' }],
+			},
+			{
 				year: '2024',
 				text: 'Internal Fighting Arts #73, with Ken Gullette: as a disciple of Song style Xingyiquan master Li Yujie.',
 				links: [
@@ -108,7 +113,7 @@ export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntr
 			text: "Raphael Smith is one of the few Westerners I have ever met who is not only able to reproduce some of the seemingly 'magical' internal power skills of the older generation of teachers, but perhaps more importantly, to explain and teach those skills in a step-by-step way in modern terminology.",
 			by: 'Jon Nicklin',
 			about:
-				"a Song style Xingyiquan disciple of Dai Xueqi in Shanghai, who interviewed Xingyiquan masters across China for the Monkey Steals Peach documentary Journey into the Origins of Xingyi Quan (2020). Written after a private lesson with Raphael in Beijing.",
+				"a Song style Xingyiquan disciple of Dai Xueqi in Shanghai, who interviewed Xingyiquan masters across China for the Monkey Steals Peach documentary Journey into the Origins of Xingyi Quan (2020).",
 		},
 	},
 	{
