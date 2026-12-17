@@ -109,7 +109,6 @@ export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntr
 			by: 'Jon Nicklin',
 			about:
 				"a Song style Xingyiquan disciple of Dai Xueqi in Shanghai, who interviewed Xingyiquan masters across China for the Monkey Steals Peach documentary Journey into the Origins of Xingyi Quan (2020). Written after a private lesson with Raphael in Beijing.",
-			links: [{ label: 'Monkey Steals Peach', href: 'https://monkeystealspeach.com/' }],
 		},
 	},
 	{
