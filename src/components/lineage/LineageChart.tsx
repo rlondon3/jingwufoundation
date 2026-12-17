@@ -161,7 +161,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 					</h2>
 					<p className='text-lg md:text-2xl text-gray-600'>Inheritors</p>
 				</div>
-				<p className='max-w-3xl mx-auto px-4 mb-12 text-lg text-gray-700 leading-relaxed'>
+				<p className='max-w-6xl mx-auto px-4 mb-12 text-lg text-gray-700 leading-relaxed'>
 					Our school is one of only a few in the United States teaching Song style Xingyiquan in a
 					direct line of transmission from Song Shirong, and the only school outside Beijing carrying
 					on the line of Li Yujie. Jing Wu Pai does not teach a blend of Hebei and Shanxi styles. It
