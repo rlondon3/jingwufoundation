@@ -1,3 +1,5 @@
+import { courseSlug } from '../seo/courses';
+
 /**
  * The /media page's video categories. The slug is what the backend stores
  * (media_videos.category) and what ?category= in the address takes.
@@ -63,3 +65,19 @@ export const videoThumbnail = (v: VideoLike) =>
 /** Where the video can be watched outside the media page */
 export const videoWatchUrl = (v: VideoLike) =>
 	isUploadedVideo(v) ? cloudinaryPlayback(v.video_url!) : youtubeWatchUrl(v.youtube_id ?? '');
+
+/**
+ * Each video's own address, to share: /media/12-push-hands-demonstration.
+ * The number finds the video, so the link keeps working if it's renamed
+ * (the old wording redirects to the new).
+ */
+export const mediaVideoPath = (v: { id: number | string; title: string }) => {
+	const slug = courseSlug(v.title);
+	return `/media/${v.id}${slug ? `-${slug}` : ''}`;
+};
+
+/** The video id in a /media/:video segment ("12-push-hands" or "12"), if any */
+export const mediaVideoIdFromParam = (param: string): number | null => {
+	const m = /^(\d+)(?:-|$)/.exec(param);
+	return m ? Number(m[1]) : null;
+};

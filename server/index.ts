@@ -29,6 +29,8 @@ import {
 	notFoundSeo,
 	shopResourceSeo,
 	classDocumentSeo,
+	mediaVideoSeo,
+	type MediaVideoLike,
 	type BlogPostLike,
 	type CourseLike,
 	type SeoData,
@@ -38,10 +40,12 @@ import { SITE_URL } from '../src/seo/site';
 import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
 import { coursePath, findCourseByParam } from '../src/seo/courses';
 import { CLASS_DOCUMENTS, classDocument, classDocumentPath } from '../src/utils/classDocuments';
+import { mediaVideoIdFromParam, mediaVideoPath } from '../src/content/media';
 import {
 	articleBody,
 	articlesBody,
 	mediaBody,
+	mediaVideoBody,
 	type VideoBody,
 	classesBody,
 	courseBody,
@@ -139,6 +143,8 @@ interface CourseApi extends CourseLike {
 	created_at?: string | null;
 }
 const listCourses = async () => ((await apiGet<CourseApi[]>('/courses')) ?? []).filter(isPublicCourse);
+/** Published videos only: the API lists nothing else publicly */
+const listVideos = async () => (await apiGet<MediaVideoLike[]>('/media/videos')) ?? [];
 
 // ---------------------------------------------------------------------------
 // Route -> metadata
@@ -221,6 +227,16 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: classDocumentSeo(k, docDef), body: inShell(classDocumentBody(k, docDef)) };
 	}
 
+	const video = /^\/media\/([^/]+)$/.exec(path);
+	const videoId = video && mediaVideoIdFromParam(video[1]);
+	if (video) {
+		const v = videoId ? (await listVideos()).find((x) => x.id === videoId) : undefined;
+		if (!v) return { status: 404, seo: notFoundSeo() };
+		// A renamed video's old wording moves to the current address
+		if (mediaVideoPath(v) !== path) return { status: 301, seo: notFoundSeo(), redirect: mediaVideoPath(v) };
+		return { status: 200, seo: mediaVideoSeo(v), body: inShell(mediaVideoBody(v)) };
+	}
+
 	const course = /^\/courses\/([^/]+)$/.exec(path);
 	if (course) {
 		const c = findCourseByParam(await listCourses(), course[1]);
@@ -273,6 +289,9 @@ const buildSitemap = async (): Promise<string> => {
 	}
 	for (const c of courses) {
 		entries.push({ loc: courseSeo(c).canonical!, lastmod: day(c.updated_at || c.created_at) });
+	}
+	for (const v of await listVideos().catch(() => [])) {
+		entries.push({ loc: mediaVideoSeo(v).canonical!, lastmod: day(v.updated_at || v.published_at || v.created_at) });
 	}
 	// Syllabus and grading rubric pages of published classes
 	const classes = (await apiGet<ClassBody[]>('/classes').catch(() => null)) ?? [];

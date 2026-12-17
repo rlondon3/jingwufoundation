@@ -16,6 +16,13 @@ import {
 import { htmlToText } from './content';
 import { publicationPath, publicationSearchTitle } from './publications';
 import { coursePath } from './courses';
+import {
+	isUploadedVideo,
+	mediaCategoryLabel,
+	mediaVideoPath,
+	videoThumbnail,
+	videoWatchUrl,
+} from '../content/media';
 import { classDocumentPath, type ClassDocumentDef } from '../utils/classDocuments';
 
 export interface SeoData {
@@ -24,7 +31,7 @@ export interface SeoData {
 	/** Absolute canonical URL. Omitted for pages that must not be indexed. */
 	canonical?: string;
 	robots: 'index' | 'noindex';
-	ogType: 'website' | 'article' | 'book' | 'product' | 'profile';
+	ogType: 'website' | 'article' | 'book' | 'product' | 'profile' | 'video.other';
 	image: string;
 	imageAlt?: string;
 	keywords?: string;
@@ -471,6 +478,62 @@ const authorRef = (author?: string | null): JsonLd => {
 	if (!author || /jing\s?wu\s+foundation/i.test(author)) return { '@id': ORG_ID };
 	if (/^raphael smith$/i.test(author.trim())) return { '@id': FOUNDER_ID, '@type': 'Person', name: 'Raphael Smith' };
 	return { '@type': 'Person', name: author };
+};
+
+export interface MediaVideoLike {
+	id: number;
+	title: string;
+	description?: string | null;
+	category: string;
+	source?: 'youtube' | 'cloudinary';
+	youtube_id?: string | null;
+	video_url?: string | null;
+	published_at?: string | null;
+	created_at?: string | null;
+	updated_at?: string | null;
+}
+
+/** One video's own page (/media/12-title), so a shared link previews it */
+export const mediaVideoSeo = (v: MediaVideoLike): SeoData => {
+	const path = mediaVideoPath(v);
+	const description = clip(
+		htmlToText(v.description || '') ||
+			`${v.title}: ${mediaCategoryLabel(v.category).toLowerCase()} video from the Jing Wu Foundation.`
+	);
+	const image = videoThumbnail(v);
+	const uploaded = isUploadedVideo(v);
+	const published = v.published_at || v.created_at || undefined;
+
+	return {
+		title: withSiteName(v.title),
+		description,
+		canonical: url(path),
+		robots: 'index',
+		ogType: 'video.other',
+		image,
+		imageAlt: v.title,
+		jsonLd: [
+			{
+				'@context': 'https://schema.org',
+				'@type': 'VideoObject',
+				'@id': `${url(path)}#video`,
+				name: v.title,
+				description,
+				thumbnailUrl: [image],
+				...(published ? { uploadDate: published } : {}),
+				...(uploaded
+					? { contentUrl: videoWatchUrl(v) }
+					: { embedUrl: `https://www.youtube.com/embed/${v.youtube_id ?? ''}`, url: videoWatchUrl(v) }),
+				publisher: { '@id': ORG_ID },
+				inLanguage: 'en',
+			},
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Media', path: '/media' },
+				{ name: v.title, path },
+			]),
+		],
+	};
 };
 
 export const blogPostSeo = (post: BlogPostLike): SeoData => {

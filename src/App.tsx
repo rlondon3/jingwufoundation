@@ -254,8 +254,9 @@ function App() {
 									path='articles'
 									element={<BlogPage />}
 								/>
+								{/* /media/12-title: the page with that video open, to share */}
 								<Route
-									path='media'
+									path='media/:video?'
 									element={<MediaPage />}
 								/>
 								<Route

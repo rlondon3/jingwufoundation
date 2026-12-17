@@ -21,7 +21,7 @@ import { coursePath } from '../src/seo/courses';
 import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
 import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
-import { MEDIA_CATEGORIES, videoWatchUrl } from '../src/content/media';
+import { MEDIA_CATEGORIES, mediaCategoryLabel, mediaVideoPath, videoWatchUrl } from '../src/content/media';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -327,6 +327,7 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 </section>`);
 
 export interface VideoBody {
+	id?: number;
 	source?: 'youtube' | 'cloudinary';
 	youtube_id?: string | null;
 	video_url?: string | null;
@@ -346,10 +347,20 @@ ${MEDIA_CATEGORIES.map((c) => {
 ${list
 	.map(
 		(v) =>
-			`<article><h3><a href="${esc(videoWatchUrl(v))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
+			`<article><h3><a href="${esc(v.id ? mediaVideoPath({ id: v.id, title: v.title }) : videoWatchUrl(v))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
 	)
 	.join('\n')}</section>`;
 }).join('\n') || '<p>Videos are coming soon.</p>'}`);
+
+/** One video's own page */
+export const mediaVideoBody = (v: VideoBody & { id: number }) =>
+	page(`<article>
+<nav><a href="/">Home</a> › <a href="/media">Media</a></nav>
+<p>${esc(mediaCategoryLabel(v.category))}</p>
+<h1>${esc(v.title)}</h1>
+${paragraphs(v.description)}
+<p><a href="${esc(videoWatchUrl(v))}">Watch the video</a> · <a href="/media">More videos</a></p>
+</article>`);
 
 /** An in-person class's syllabus or grading rubric page */
 export const classDocumentBody = (k: ClassBody, doc: ClassDocumentDef) => {

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Link2, Play, Share2, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
+import { mediaVideoSeo } from '../seo/routes';
+import { SITE_URL } from '../seo/site';
 import { mediaService, MediaVideo } from '../services/mediaService';
 import {
 	MEDIA_CATEGORIES,
@@ -14,6 +16,8 @@ import {
 	isUploadedVideo,
 	videoThumbnail,
 	youtubeEmbedUrl,
+	mediaVideoPath,
+	mediaVideoIdFromParam,
 } from '../content/media';
 
 const heroImage =
@@ -26,11 +30,18 @@ type OpenVideo = (videos: MediaVideo[], index: number) => void;
  * player in a large window over the page; the player loads only then, so
  * the page stays fast and YouTube sets no cookies until someone plays.
  */
+/** A plain click opens the player here; Ctrl/Cmd/middle-click still opens a tab */
+const openHere = (onOpen: () => void) => (e: React.MouseEvent) => {
+	if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+	e.preventDefault();
+	onOpen();
+};
+
 const VideoCard = ({ video, onOpen }: { video: MediaVideo; onOpen: () => void }) => (
 	<article className='group bg-white rounded-lg shadow-sm overflow-hidden flex flex-col'>
-		<button
-			type='button'
-			onClick={onOpen}
+		<a
+			href={mediaVideoPath(video)}
+			onClick={openHere(onOpen)}
 			aria-label={`Play: ${video.title}`}
 			className='relative block aspect-video bg-black overflow-hidden focus:outline-none focus-visible:ring-4 focus-visible:ring-secondary-500'
 		>
@@ -49,15 +60,15 @@ const VideoCard = ({ video, onOpen }: { video: MediaVideo; onOpen: () => void })
 					<Play className='w-7 h-7 ml-1' fill='currentColor' />
 				</span>
 			</span>
-		</button>
+		</a>
 		<div className='p-5 flex-1'>
 			<p className='text-xs uppercase tracking-wide text-secondary-600 mb-1'>
 				{mediaCategoryLabel(video.category)}
 			</p>
 			<h3 className='font-bold text-gray-900 leading-snug'>
-				<button type='button' onClick={onOpen} className='text-left hover:text-secondary-700'>
+				<a href={mediaVideoPath(video)} onClick={openHere(onOpen)} className='hover:text-secondary-700'>
 					{video.title}
-				</button>
+				</a>
 			</h3>
 			{video.description && (
 				<p className='mt-2 text-sm text-gray-600 whitespace-pre-line line-clamp-4'>
@@ -77,6 +88,62 @@ const VideoGrid = ({ videos, onOpen }: { videos: MediaVideo[]; onOpen: OpenVideo
 );
 
 /** The player, large, over a dark backdrop; arrows step through the category */
+/**
+ * The video's own link: the phone's share sheet where there is one,
+ * otherwise copy. The link is shown too, so it can be copied by hand.
+ */
+const ShareVideo = ({ video }: { video: MediaVideo }) => {
+	const link = `${SITE_URL}${mediaVideoPath(video)}`;
+	const [copied, setCopied] = useState(false);
+	const inputRef = useRef<HTMLInputElement>(null);
+	useEffect(() => setCopied(false), [link]);
+	const canShare =
+		typeof navigator !== 'undefined' &&
+		typeof navigator.share === 'function' &&
+		window.matchMedia?.('(pointer: coarse)').matches;
+
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(link);
+			setCopied(true);
+			setTimeout(() => setCopied(false), 2500);
+		} catch {
+			// No clipboard access (older browser): select it to copy by hand
+			inputRef.current?.select();
+		}
+	};
+
+	return (
+		<div className='mt-4 flex flex-wrap items-center justify-center gap-2'>
+			<input
+				ref={inputRef}
+				readOnly
+				value={link}
+				aria-label='Link to this video'
+				onFocus={(e) => e.currentTarget.select()}
+				className='w-full sm:w-96 px-3 py-1.5 rounded-md bg-white/10 text-white/90 text-sm border border-white/20'
+			/>
+			{canShare && (
+				<button
+					type='button'
+					onClick={() => navigator.share({ title: video.title, url: link }).catch(() => {})}
+					className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-secondary-600 text-white text-sm font-medium hover:bg-secondary-700'
+				>
+					<Share2 className='w-4 h-4' /> Share
+				</button>
+			)}
+			<button
+				type='button'
+				onClick={copy}
+				className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/15 text-white text-sm font-medium hover:bg-white/25'
+			>
+				{copied ? <Check className='w-4 h-4' /> : <Link2 className='w-4 h-4' />}
+				<span aria-live='polite'>{copied ? 'Link copied' : 'Copy link'}</span>
+			</button>
+		</div>
+	);
+};
+
 const VideoModal = ({
 	videos,
 	index,
@@ -173,6 +240,7 @@ const VideoModal = ({
 					{video.description && (
 						<p className='mt-2 text-sm sm:text-base text-white/80 whitespace-pre-line'>{video.description}</p>
 					)}
+					<ShareVideo video={video} />
 				</div>
 			</motion.div>
 
@@ -222,10 +290,44 @@ const MediaPage = () => {
 
 	const [videos, setVideos] = useState<MediaVideo[] | null>(null);
 	const [failed, setFailed] = useState(false);
-	const [player, setPlayer] = useState<{ videos: MediaVideo[]; index: number } | null>(null);
-	const openVideo = useCallback<OpenVideo>((list, index) => setPlayer({ videos: list, index }), []);
-	const closeVideo = useCallback(() => setPlayer(null), []);
-	const setIndex = useCallback((index: number) => setPlayer((p) => (p ? { ...p, index } : p)), []);
+
+	// The open video comes from the address (/media/12-title), so every
+	// video has its own link. The list it was opened from drives next/prev.
+	const navigate = useNavigate();
+	const { video: videoParam } = useParams();
+	const openId = videoParam ? mediaVideoIdFromParam(videoParam) : null;
+	const [playList, setPlayList] = useState<MediaVideo[] | null>(null);
+	const search = params.toString() ? `?${params.toString()}` : '';
+	const openVideo = useCallback<OpenVideo>(
+		(list, index) => {
+			setPlayList(list);
+			navigate(`${mediaVideoPath(list[index])}${search}`);
+		},
+		[navigate, search]
+	);
+	const closeVideo = useCallback(() => navigate(`/media${search}`), [navigate, search]);
+	const current = openId !== null ? videos?.find((v) => v.id === openId) : undefined;
+	const list =
+		current && playList?.some((v) => v.id === current.id)
+			? playList
+			: current
+			? (videos ?? []).filter((v) => v.category === current.category)
+			: [];
+	const index = current ? list.findIndex((v) => v.id === current.id) : -1;
+	const setIndex = useCallback(
+		(i: number) => navigate(`${mediaVideoPath(list[i])}${search}`, { replace: true }),
+		[list, navigate, search]
+	);
+
+	// An unknown or unpublished video goes back to the list; an old wording
+	// of the address moves to the current one
+	useEffect(() => {
+		if (!videoParam || videos === null || failed) return;
+		if (!current) navigate(`/media${search}`, { replace: true });
+		else if (mediaVideoPath(current) !== `/media/${videoParam}`) {
+			navigate(`${mediaVideoPath(current)}${search}`, { replace: true });
+		}
+	}, [videoParam, videos, failed, current, navigate, search]);
 
 	useEffect(() => {
 		mediaService
@@ -258,7 +360,7 @@ const MediaPage = () => {
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
-			<Seo route='/media' />
+			{current ? <Seo data={mediaVideoSeo(current)} /> : <Seo route='/media' />}
 
 			{/* Banner: full width, showing only the lettering band of the Internal Power
 			    Training image (about 58-96% of its height); the strip's shape keeps it
@@ -359,13 +461,8 @@ const MediaPage = () => {
 			</aside>
 			</div>
 			<AnimatePresence>
-				{player && (
-					<VideoModal
-						videos={player.videos}
-						index={player.index}
-						onIndex={setIndex}
-						onClose={closeVideo}
-					/>
+				{current && index >= 0 && (
+					<VideoModal videos={list} index={index} onIndex={setIndex} onClose={closeVideo} />
 				)}
 			</AnimatePresence>
 		</div>
