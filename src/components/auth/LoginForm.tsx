@@ -211,7 +211,7 @@ const LoginForm: React.FC = () => {
 						<div className='font-chinese text-white/90'>
 							劲功之道{' '}
 							<p className='font-chinese text-white/90 text-[2rem]'>
-								The Path of Internal Power Training
+								The Path of Internal Power Training (<em>jìn gōng zhī dào</em>)
 							</p>
 						</div>
 					</div>

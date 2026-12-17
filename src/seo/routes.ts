@@ -14,8 +14,10 @@ import {
 	type JsonLd,
 } from './site';
 import { htmlToText } from './content';
-import { publicationPath, publicationSearchTitle } from './publications';
+import { publicationDescription, publicationPath, publicationSearchTitle } from './publications';
 import { coursePath } from './courses';
+import { CHEN_LINEAGE_PATH, SONG_CHAIN } from '../content/songLineage';
+import { RAPHAEL_RECORD } from '../content/raphaelSmith';
 import {
 	isUploadedVideo,
 	mediaCategoryLabel,
@@ -47,13 +49,28 @@ export const ROBOTS_NOINDEX = 'noindex, nofollow';
 
 const url = (path: string) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`);
 
-/** Trim to ~160 characters at a word boundary for meta descriptions. */
+/**
+ * Fit text into a meta description (~160 characters) as complete
+ * sentences: as many whole sentences as fit. Only if even the first
+ * sentence is too long is it cut at a word, with "…" (never ended early
+ * with a full stop, which could change what it says).
+ */
 export const clip = (text: string, max = 160): string => {
 	const clean = text.replace(/\s+/g, ' ').trim();
 	if (clean.length <= max) return clean;
-	const cut = clean.slice(0, max - 1);
-	const lastSpace = cut.lastIndexOf(' ');
-	return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[,;:.\s]+$/, '')}…`;
+
+	const sentences = clean.match(/[^.!?]+[.!?]+["')\]]*(?=\s|$)/g) ?? [];
+	let whole = '';
+	for (const sentence of sentences) {
+		const next = `${whole} ${sentence.trim()}`.trim();
+		if (next.length > max) break;
+		whole = next;
+	}
+	if (whole.length >= 40) return whole;
+
+	const head = clean.slice(0, max - 1);
+	const lastSpace = head.lastIndexOf(' ');
+	return `${(lastSpace > 80 ? head.slice(0, lastSpace) : head).replace(/[,;:.\s]+$/, '')}…`;
 };
 
 const withSiteName = (title: string) =>
@@ -113,11 +130,16 @@ const CLASSES_DESCRIPTION =
 
 const ABOUT_TITLE = 'About the Jing Wu Foundation (京武派) | Mission & Leadership';
 const ABOUT_DESCRIPTION =
-	'The Jing Wu Foundation (Jing Wu Pai, 京武派) is a nonprofit led by founder and director Raphael Smith, preserving and transmitting Chinese internal martial arts through research and practice.';
+	'The Jing Wu Foundation (Jing Wu Pai, 京武派) is a nonprofit led by Raphael Smith that preserves, researches and teaches Chinese internal martial arts.';
 
-const LINEAGE_TITLE = 'Lineage of Song-Style Xingyiquan & Chen Taijiquan | Jing Wu Foundation';
+const LINEAGE_TITLE = 'Song Style Xingyiquan Lineage: Song Shirong to Raphael Smith | Jing Wu Foundation';
 const LINEAGE_DESCRIPTION =
-	'The lineage and transmission behind the Jing Wu Foundation: Song-style Xingyiquan from Song Shirong and Song Huchen, and Chen-style Taijiquan Practical Method via Hong Junsheng.';
+	'The lineage of Song style Xingyiquan (宋氏形意拳) from its founder Song Shirong (宋世荣) to Raphael Smith, fifth generation, in Shasta Lake, California.';
+
+const CHEN_LINEAGE_TITLE = 'Chen Style Taijiquan Practical Method Lineage | Jing Wu Foundation';
+const CHEN_LINEAGE_DESCRIPTION =
+	'The Jing Wu Foundation teaches Chen style Taijiquan Practical Method as passed down from Chen Fake through Hong Junsheng, Fan Dechen and Jeong Won-il.';
+
 
 const LI_YUJIE_PATH = '/lineage/li-yujie';
 const LI_YUJIE_TITLE = 'Master Li Yujie (李雨洁), Song-style Xingyiquan Inheritor | Jing Wu Foundation';
@@ -140,7 +162,7 @@ const BLOG_DESCRIPTION =
 
 const MEDIA_TITLE = 'Talks, Demonstrations & Teaching Videos | Jing Wu Foundation';
 const MEDIA_DESCRIPTION =
-	'Videos from the Jing Wu Foundation: talks on the internal arts, demonstrations of Song-style Xingyiquan and Chen-style Taijiquan, and teaching moments from class.';
+	'Videos from the Jing Wu Foundation: talks on the internal arts, Song style Xingyiquan and Chen style Taijiquan demonstrations, and teaching moments.';
 
 const LI_YUJIE_ID = `${SITE_URL}/lineage/li-yujie#person`;
 
@@ -153,9 +175,9 @@ export const SONG_SHIRONG_IMAGE =
 const SONG_SHIRONG_ID = `${SITE_URL}${SONG_SHIRONG_PATH}#person`;
 
 const RAPHAEL_PATH = '/lineage/raphael-smith';
-const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song-style Xingyiquan Lineage Holder | Jing Wu Foundation';
+const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song Style Xingyiquan Lineage Holder | Jing Wu Foundation';
 const RAPHAEL_DESCRIPTION =
-	'Raphael Smith (史乐飞), founder of Jing Wu Pai and fifth-generation inheritor and lineage holder of Song-style Xingyiquan: training, lineage, competition record and teaching.';
+	'Raphael "Ralph" Smith (史乐飞) is a fifth-generation lineage holder of Song style Xingyiquan (宋氏形意拳) who teaches in Shasta Lake, California.';
 const RAPHAEL_IMAGE =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
 
@@ -164,18 +186,42 @@ const founderPerson = (): JsonLd => ({
 	'@type': 'Person',
 	'@id': FOUNDER_ID,
 	name: 'Raphael Smith',
-	alternateName: ['史乐飞', 'Shi Lefei'],
+	alternateName: ['Raphael "Ralph" Smith', 'Ralph Smith', '史乐飞', 'Shi Lefei', 'Shǐ Lèfēi'],
+	// His role in the nonprofit; the lineage is in description and hasCredential
 	jobTitle: 'Founder and Director',
 	description:
-		'Founder and director of the Jing Wu Foundation and a fifth-generation inheritor and lineage holder of Song-style Xingyiquan.',
+		'Fifth-generation lineage holder of Song style Xingyiquan (宋氏形意拳) in direct transmission from Song Shirong (宋世荣). Disciple of Li Yujie (李雨洁). Founder and director of the Jing Wu Foundation.',
 	image: RAPHAEL_IMAGE,
 	worksFor: { '@id': ORG_ID },
-	knowsAbout: ['Song-style Xingyiquan', 'Chen-style Taijiquan Practical Method', 'Neigong', 'Chinese internal martial arts'],
+	affiliation: { '@id': ORG_ID },
+	knowsAbout: [
+		'Song style Xingyiquan',
+		'宋氏形意拳',
+		'Xingyiquan',
+		'Chen Style Taijiquan Practical Method',
+		'Neigong',
+		'Chinese internal martial arts',
+	],
 	hasCredential: [
 		'5th Duan, Chinese Wushu Association',
-		'Fifth-generation inheritor and lineage holder of Song-style Xingyiquan',
+		'Fifth-generation lineage holder of Song style Xingyiquan (宋氏形意拳)',
+		'Third disciple of Li Yujie (李雨洁), accepted 2011',
+		'Permission to accept disciples (开门收徒), 2019',
 	].map((name) => ({ '@type': 'EducationalOccupationalCredential', name })),
+	homeLocation: {
+		'@type': 'Place',
+		address: { '@type': 'PostalAddress', addressLocality: 'Shasta Lake', addressRegion: 'CA', addressCountry: 'US' },
+	},
 	url: `${SITE_URL}${RAPHAEL_PATH}`,
+	// Interviews and write-ups about him on other sites (the profile's Interviews and Podcasts)
+	subjectOf: (RAPHAEL_RECORD.find((r) => r.id === 'interviews')?.entries ?? []).flatMap((e) =>
+		(e.links ?? []).map((l) => ({
+			'@type': 'CreativeWork',
+			name: `${e.text.split(':')[0]} (${l.label})`,
+			url: l.href,
+			...(e.year ? { datePublished: e.year } : {}),
+		}))
+	),
 });
 
 export const STATIC_ROUTES: Record<string, SeoData> = {
@@ -212,10 +258,39 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 		title: LINEAGE_TITLE,
 		description: LINEAGE_DESCRIPTION,
 		jsonLd: [
-			webPage('WebPage', '/lineage', LINEAGE_TITLE, LINEAGE_DESCRIPTION),
+			webPage('WebPage', '/lineage', LINEAGE_TITLE, LINEAGE_DESCRIPTION, { about: { '@id': FOUNDER_ID } }),
+			{
+				'@context': 'https://schema.org',
+				'@type': 'ItemList',
+				name: 'Song style Xingyiquan (宋氏形意拳) line of transmission',
+				itemListOrder: 'https://schema.org/ItemListOrderAscending',
+				itemListElement: SONG_CHAIN.map((p, i) => ({
+					'@type': 'ListItem',
+					position: i + 1,
+					item: {
+						'@type': 'Person',
+						name: p.en.replace(' "Ralph"', ''),
+						alternateName: [p.zh, p.py],
+						description: `Song style Xingyiquan, ${p.generation.toLowerCase()}`,
+						...(p.path ? { url: url(p.path) } : {}),
+					},
+				})),
+			},
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
 				{ name: 'Lineage', path: '/lineage' },
+			]),
+		],
+	}),
+	[CHEN_LINEAGE_PATH]: page(CHEN_LINEAGE_PATH, {
+		title: CHEN_LINEAGE_TITLE,
+		description: CHEN_LINEAGE_DESCRIPTION,
+		jsonLd: [
+			webPage('WebPage', CHEN_LINEAGE_PATH, CHEN_LINEAGE_TITLE, CHEN_LINEAGE_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'Lineage', path: '/lineage' },
+				{ name: 'Chen Style Taijiquan Practical Method', path: CHEN_LINEAGE_PATH },
 			]),
 		],
 	}),
@@ -315,9 +390,9 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 		description: RAPHAEL_DESCRIPTION,
 		ogType: 'profile',
 		image: RAPHAEL_IMAGE,
-		imageAlt: 'Raphael Smith (史乐飞)',
+		imageAlt: 'Raphael "Ralph" Smith (史乐飞)',
 		keywords:
-			'Raphael Smith, 史乐飞, Song-style Xingyiquan, 宋氏形意拳, Li Yujie, Chen-style Taijiquan Practical Method, Jing Wu Pai, 京武派',
+			'Raphael Smith, Ralph Smith, 史乐飞, Song style Xingyiquan, 宋氏形意拳, Song Shirong, 宋世荣, Li Yujie, 李雨洁, Shasta Lake, Chen-style Taijiquan Practical Method, Jing Wu Pai, 京武派',
 		jsonLd: [
 			webPage('ProfilePage', RAPHAEL_PATH, RAPHAEL_TITLE, RAPHAEL_DESCRIPTION, {
 				mainEntity: { '@id': FOUNDER_ID },
@@ -428,9 +503,9 @@ export const classDocumentSeo = (k: ClassDocumentLike, doc: ClassDocumentDef): S
 	const path = classDocumentPath(k.id, doc.kind);
 	const name = `${k.class_name} ${doc.label}`;
 	const title = withSiteName(name);
+	// The document is headings and lists, which don't read as a sentence
 	const description = clip(
-		htmlToText(k[doc.column] || '') ||
-			`The ${doc.name} for ${k.class_name}${k.location ? `, an in-person class in ${k.location}` : ''}.`
+		`The ${doc.name} for ${k.class_name}${k.location ? `, an in-person class in ${k.location}` : ''}, from the Jing Wu Foundation.`
 	);
 	return page(path, {
 		title,
@@ -631,7 +706,9 @@ export const shopResourceSeo = (r: ShopResourceLike): SeoData => {
 	const title = withSiteName(
 		publicationSearchTitle(r.id) ?? (author ? `${r.title} by ${author}` : r.title)
 	);
-	const description = clip(r.description || `${r.title}, a publication of the Jing Wu Foundation.`);
+	const description = clip(
+		publicationDescription(r.id) || r.description || `${r.title}, a publication of the Jing Wu Foundation.`
+	);
 	const image = r.thumbnail || DEFAULT_IMAGE;
 
 	if (!isIndexableResource(r)) {

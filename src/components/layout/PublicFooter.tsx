@@ -164,7 +164,7 @@ const PublicFooter = () => {
 					<p>
 						&copy; {new Date().getFullYear()} Jing Wu Foundation{' '}
 						<span className='whitespace-nowrap'>
-							(Jing Wu Pai <span lang='zh'>京武派</span>),
+							(<em>Jīng Wǔ Pài</em>, <span lang='zh'>京武派</span>),
 						</span>{' '}
 						a 501(c)(3) nonprofit. All rights reserved.
 					</p>

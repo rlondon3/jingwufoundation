@@ -10,17 +10,30 @@ interface Companion {
 	path: string;
 }
 
-const PUBLICATIONS: Record<number, { slug: string; title: string; companion?: Companion }> = {
+const PUBLICATIONS: Record<
+	number,
+	{
+		slug: string;
+		title: string;
+		companion?: Companion;
+		/** Search description, when the book's own opening sentence is over 160 characters */
+		description?: string;
+	}
+> = {
 	5: {
 		slug: 'neigong-manual',
 		title: 'The Neigong Manual: Seated Neigong for Internal Body Development',
 		// The manual is written as the course's companion text
 		companion: { label: 'Energetic Seated Meditation course', path: '/courses/energetic-seated-meditation' },
+		description:
+			'The companion manual to the Energetic Meditation Course: the foundational internal body development that makes authentic energetic work possible.',
 	},
 	35: {
 		slug: 'jing-wu-internal-canon',
 		title:
 			'The Jīng Wǔ Internal Canon (Vol. 1): Xing, Jin, Qi, Yi and Shen in Internal Martial Arts',
+		description:
+			'A manual that defines each stage of the classical chain of development, from Xíng (形) to Shén (神), not by what it adds but by what it removes.',
 	},
 	36: {
 		slug: 'hua-li-jing',
@@ -41,6 +54,9 @@ export const publicationCompanion = (id: number | string): Companion | undefined
 
 /** All publications are sold as PDFs, emailed after purchase */
 export const PUBLICATION_FORMAT = 'PDF';
+
+export const publicationDescription = (id: number | string): string | undefined =>
+	PUBLICATIONS[Number(id)]?.description;
 
 export const publicationSearchTitle = (
 	id: number | string,

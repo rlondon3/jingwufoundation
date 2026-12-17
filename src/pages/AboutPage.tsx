@@ -72,8 +72,8 @@ const AboutPage: React.FC = () => {
 
 	const leadershipData = {
 		raphael: {
-			name: 'Raphael Smith',
-			chineseName: '史乐飞 (Shǐ Lèfēi)',
+			name: 'Raphael "Ralph" Smith',
+			chineseName: '(Shǐ Lèfēi, 史乐飞)',
 			title: 'Director & Head Instructor',
 			image: raphael,
 			shortDescription:
@@ -796,11 +796,11 @@ const AboutPage: React.FC = () => {
 								viewport={{ once: true }}
 								className='text-center'
 							>
-								<p className='font-chinese text-3xl font-bold text-secondary-500 mb-4'>
+								<p lang='zh' className='font-chinese text-3xl font-bold text-secondary-500 mb-4'>
 									劲功之道
 								</p>
 								<p className='font-chinese text-gray-600 italic text-lg'>
-									The Path of Internal Power Training
+									The Path of Internal Power Training (<em>jìn gōng zhī dào</em>)
 								</p>
 							</motion.div>
 						</div>

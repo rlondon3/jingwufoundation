@@ -88,14 +88,14 @@ const LiYujiePage = () => {
 				>
 					<img
 						src={portrait}
-						alt='Master Li Yujie (李雨洁)'
+						alt='Master Li Yujie (Lǐ Yǔjié, 李雨洁)'
 						className='w-40 h-40 md:w-56 md:h-56 rounded-full object-cover object-top border-4 border-white/80 shadow-xl shrink-0'
 					/>
 					<div className='text-center md:text-left'>
 						<h1 className='text-4xl md:text-5xl font-bold mb-2'>
 							Master Li Yujie{' '}
-							<span lang='zh' className='font-chinese whitespace-nowrap'>
-								(李雨洁)
+							<span className='whitespace-nowrap'>
+								(<em>Lǐ Yǔjié</em>, <span lang='zh' className='font-chinese'>李雨洁</span>)
 							</span>
 						</h1>
 						<p className='text-lg md:text-xl text-white/90'>
@@ -120,15 +120,15 @@ const LiYujiePage = () => {
 				</nav>
 
 				<P>
-					Master Li Yujie (李雨洁), formerly known as Li Yanhua (李彦华), was born in July
+					Master Li Yujie (Lǐ Yǔjié, 李雨洁), formerly known as Li Yanhua (Lǐ Yànhuá, 李彦华), was born in July
 					1973 in Handan, Hebei Province, China. A distinguished practitioner, educator, and
 					inheritor of traditional Chinese martial arts, she has devoted nearly four decades
 					to the study, practice, preservation, and transmission of Chinese martial
 					knowledge.
 				</P>
 				<P>
-					She is a fourth-generation inheritor of Song-style Xingyiquan (宋氏形意拳), a
-					fifth-generation inheritor of Baguazhang (八卦掌), and a recognized Intangible
+					She is a fourth-generation inheritor of Song-style Xingyiquan (Sòngshì Xíngyìquán, 宋氏形意拳), a
+					fifth-generation inheritor of Baguazhang (Bāguàzhǎng, 八卦掌), and a recognized Intangible
 					Cultural Heritage inheritor of Song-style Xingyiquan in Beijing's Daxing District.
 				</P>
 				<P>
@@ -142,17 +142,17 @@ const LiYujiePage = () => {
 				<H2>Early Training and Martial Lineage</H2>
 				<P>
 					Li Yujie began practicing martial arts during childhood. In 1987, she commenced her
-					studies of Cheng-style Baguazhang (程式八卦掌) and Song-style Xingyiquan under the
-					renowned Beijing martial artist Master Xu Fanzeng (许繁曾), an Eighth Duan holder
+					studies of Cheng-style Baguazhang (Chéngshì Bāguàzhǎng, 程式八卦掌) and Song-style Xingyiquan under the
+					renowned Beijing martial artist Master Xu Fanzeng (Xǔ Fánzēng, 许繁曾), an Eighth Duan holder
 					in Chinese Wushu.
 				</P>
 				<P>
 					In 1988, she formally entered Xu Fanzeng's lineage through the traditional Baishi
-					(拜师) ceremony.
+					(bài shī, 拜师) ceremony.
 				</P>
 				<P>
 					As Master Xu advanced in age, Li continued her Xingyiquan education under her
-					senior classmate, Zhang Zengji (张增记).
+					senior classmate, Zhang Zengji (Zhāng Zēngjì, 张增记).
 				</P>
 				<P>
 					During her martial education, Li also traveled extensively throughout Hebei and
@@ -165,17 +165,17 @@ const LiYujiePage = () => {
 				</P>
 				<List
 					items={[
-						'Song Guanghua (宋光华)',
-						'Tian Jinzhong (田进忠)',
-						'Wang Rugui (王儒贵)',
-						'Zhang Zengji (张增记)',
+						'Song Guanghua (Sòng Guānghuá, 宋光华)',
+						'Tian Jinzhong (Tián Jìnzhōng, 田进忠)',
+						'Wang Rugui (Wáng Rúguì, 王儒贵)',
+						'Zhang Zengji (Zhāng Zēngjì, 张增记)',
 					]}
 				/>
 				<P>
 					In 2000, she expanded her martial education through the study of Chuojiao
-					Fanziquan (戳脚翻子拳) under Master Liu Xuebo (刘学勃), an Eighth Duan holder and
+					Fanziquan (Chuōjiǎo Fānziquán, 戳脚翻子拳) under Master Liu Xuebo (Liú Xuébó, 刘学勃), an Eighth Duan holder and
 					senior figure within the Beijing Wushu Association. She also studied Chen-style
-					Taijiquan (陈氏太极拳) under Master Tian Qiumao (田秋茂).
+					Taijiquan (Chénshì Tàijíquán, 陈氏太极拳) under Master Tian Qiumao (Tián Qiūmào, 田秋茂).
 				</P>
 				<P>
 					Her education reflects both the depth of her formal lineage and a broader
@@ -195,8 +195,8 @@ const LiYujiePage = () => {
 				</P>
 				<P>
 					She became particularly recognized for her performances of Xingyiquan and
-					traditional weapons, including Baguadao (八卦刀) and the Song-style Linjiao Dao
-					(宋氏麟角刀).
+					traditional weapons, including Baguadao (Bāguà Dāo, 八卦刀) and the Song-style Linjiao Dao
+					(Sòngshì Línjiǎo Dāo, 宋氏麟角刀).
 				</P>
 				<P>Among her documented international competitive achievements are:</P>
 				<H3>2010 — China Cangzhou International Wushu Festival</H3>
@@ -231,11 +231,11 @@ const LiYujiePage = () => {
 				</P>
 				<P>
 					In 2001, she was appointed as a coach at the Kuancheng branch of the Beijing Wushu
-					Institute (北京市武术院宽城分院).
+					Institute (Běijīng Shì Wǔshù Yuàn Kuānchéng Fēnyuàn, 北京市武术院宽城分院).
 				</P>
 				<P>
 					In 2002, she established the Traditional Wushu Training Base at Huangcun No. 8
-					Primary School in Beijing's Daxing District (北京市大兴区黄村第八小学传统武术培训基地).
+					Primary School in Beijing's Daxing District (Běijīng Shì Dàxīng Qū Huángcūn Dì Bā Xiǎoxué Chuántǒng Wǔshù Péixùn Jīdì, 北京市大兴区黄村第八小学传统武术培训基地).
 				</P>
 				<P>
 					Through this institution, she provided structured martial arts education to
@@ -250,7 +250,7 @@ const LiYujiePage = () => {
 				<P>
 					In September 2006, Master Li led her students in a traditional martial arts
 					television production organized by Beijing Television as part of its{' '}
-					<em>Capital Fitness Trend</em> (京城健身潮) series.
+					<em>Capital Fitness Trend</em> (Jīngchéng Jiànshēn Cháo, 京城健身潮) series.
 				</P>
 				<P>
 					Over the course of her teaching career, she has instructed more than one thousand
@@ -266,16 +266,16 @@ const LiYujiePage = () => {
 				<P>Her documented credentials and appointments include:</P>
 				<List
 					items={[
-						'Sixth Duan, Chinese Wushu (中国武术六段)',
-						'National First-Class Wushu Referee (国家一级裁判员)',
-						'Member of the Chinese Wushu Association (中国武术协会会员)',
-						'Xingyiquan Coach, Beijing Wushu Institute (北京市武术院形意拳教练)',
-						'Vice President, Beijing Xingyiquan Research Association (北京市形意拳研究会副会长)',
-						'Deputy Secretary-General, Beijing Xingyiquan Research Association (北京市形意拳研究会副秘书长)',
-						'Vice Chairperson, Beijing Daxing District Wushu Association (北京市大兴区武术协会副主席)',
-						'President, Xingyiquan Branch of the Beijing Daxing District Wushu Association (北京市大兴区武术协会形意拳分会会长)',
+						'Sixth Duan, Chinese Wushu (Zhōngguó Wǔshù Liù Duàn, 中国武术六段)',
+						'National First-Class Wushu Referee (Guójiā Yī Jí Cáipànyuán, 国家一级裁判员)',
+						'Member of the Chinese Wushu Association (Zhōngguó Wǔshù Xiéhuì Huìyuán, 中国武术协会会员)',
+						'Xingyiquan Coach, Beijing Wushu Institute (Běijīng Shì Wǔshù Yuàn Xíngyìquán Jiàoliàn, 北京市武术院形意拳教练)',
+						'Vice President, Beijing Xingyiquan Research Association (Běijīng Shì Xíngyìquán Yánjiūhuì Fù Huìzhǎng, 北京市形意拳研究会副会长)',
+						'Deputy Secretary-General, Beijing Xingyiquan Research Association (Běijīng Shì Xíngyìquán Yánjiūhuì Fù Mìshūzhǎng, 北京市形意拳研究会副秘书长)',
+						'Vice Chairperson, Beijing Daxing District Wushu Association (Běijīng Shì Dàxīng Qū Wǔshù Xiéhuì Fù Zhǔxí, 北京市大兴区武术协会副主席)',
+						'President, Xingyiquan Branch of the Beijing Daxing District Wushu Association (Běijīng Shì Dàxīng Qū Wǔshù Xiéhuì Xíngyìquán Fēnhuì Huìzhǎng, 北京市大兴区武术协会形意拳分会会长)',
 						'Founder of the Huangcun No. 8 Primary School Traditional Wushu Training Base',
-						'Intangible Cultural Heritage Inheritor of Song-style Xingyiquan, Beijing Daxing District (北京市大兴区非物质文化遗产宋氏形意拳传承人)',
+						'Intangible Cultural Heritage Inheritor of Song-style Xingyiquan, Beijing Daxing District (Běijīng Shì Dàxīng Qū Fēiwùzhì Wénhuà Yíchǎn Sòngshì Xíngyìquán Chuánchéngrén, 北京市大兴区非物质文化遗产宋氏形意拳传承人)',
 					]}
 				/>
 				<P>
@@ -305,7 +305,7 @@ const LiYujiePage = () => {
 					and transmission of Song-style Xingyiquan as a living martial tradition.
 				</P>
 				<P>
-					In 2017, she was listed in the <em>Authentic Chinese Kung Fu</em> (中华真功夫)
+					In 2017, she was listed in the <em>Authentic Chinese Kung Fu</em> (Zhōnghuá Zhēn Gōngfu, 中华真功夫)
 					project program, with scheduled demonstrations of Song-style Xingyiquan and Xingyi
 					Saber.
 				</P>
@@ -331,9 +331,9 @@ const LiYujiePage = () => {
 				<P>
 					In February of that year, a traditional disciple acceptance ceremony was held in
 					Beijing's Daxing District. The ceremony was attended by senior representatives of
-					the Beijing martial arts community, including Du Deping (杜德平), Chairman of the
-					Beijing Wushu Association; Hou Chuan (侯川), Chairman of the Daxing District Wushu
-					Association; and Wang Wanyou (王万友), a fellow disciple of Master Xu Fanzeng.
+					the Beijing martial arts community, including Du Deping (Dù Dépíng, 杜德平), Chairman of the
+					Beijing Wushu Association; Hou Chuan (Hóu Chuān, 侯川), Chairman of the Daxing District Wushu
+					Association; and Wang Wanyou (Wáng Wànyǒu, 王万友), a fellow disciple of Master Xu Fanzeng.
 				</P>
 				<P>
 					The occasion was documented by Chinese media and included traditional ceremonial
@@ -349,12 +349,13 @@ const LiYujiePage = () => {
 				<H2>Martial Philosophy</H2>
 				<P>Central to Master Li's approach to martial education is the principle:</P>
 				<blockquote className='my-6 border-l-4 border-secondary-500 pl-5'>
-					<p lang='zh' className='font-chinese text-3xl md:text-4xl text-secondary-600 mb-2'>
-						禅拳合一、习武修德
-					</p>
-					<p className='italic text-gray-600'>
+					<p className='text-xl md:text-2xl text-gray-800 mb-2'>
 						Unifying Chan and martial practice; cultivating virtue through the study of
 						martial arts.
+					</p>
+					<p className='italic text-gray-600 mb-1'>chán quán héyī, xí wǔ xiū dé</p>
+					<p lang='zh' className='font-chinese text-3xl md:text-4xl text-secondary-600'>
+						禅拳合一、习武修德
 					</p>
 				</blockquote>
 				<P>
@@ -370,13 +371,13 @@ const LiYujiePage = () => {
 				</P>
 
 				<H2>
-					Relationship to Jing Wu Pai <span lang='zh'>(京武派)</span>
+					Relationship to Jing Wu Pai (<em>Jīng Wǔ Pài</em>, <span lang='zh'>京武派</span>)
 				</H2>
 				<P>
 					<Link to='/lineage/raphael-smith' className='text-secondary-600 hover:underline'>
-						Raphael Smith (史乐飞)
+						Raphael "Ralph" Smith (Shǐ Lèfēi, 史乐飞)
 					</Link>
-					, founder of Jing Wu Pai (京武派) and a fifth-generation inheritor of Song-style
+					, founder of Jing Wu Pai (Jīng Wǔ Pài, 京武派) and a fifth-generation inheritor of Song-style
 					Xingyiquan, is Master Li Yujie's third disciple.
 				</P>
 				<P>
@@ -387,13 +388,13 @@ const LiYujiePage = () => {
 					In 2017, Smith presented the Jing Wu Method to Master Li as a pedagogical approach
 					to the instruction and transmission of Song-style Xingyiquan. After hearing his
 					approach, Master Li approved the methodology and agreed to affix her personal seal
-					(印章) to certificates issued by Jing Wu Pai.
+					(yìnzhāng, 印章) to certificates issued by Jing Wu Pai.
 				</P>
 				<P>
 					In 2019, Master Li granted Smith permission to open his own door and accept
-					disciples (开门收徒), entrusting him with the responsibility of continuing the
+					disciples (kāi mén shōu tú, 开门收徒), entrusting him with the responsibility of continuing the
 					formal transmission of the lineage through Jing Wu Pai. Disciples formally admitted
-					under Smith through the traditional Baishi (拜师) ceremony constitute the sixth
+					under Smith through the traditional Baishi (bài shī, 拜师) ceremony constitute the sixth
 					generation of Song-style Xingyiquan within this branch of the lineage.
 				</P>
 				<P>

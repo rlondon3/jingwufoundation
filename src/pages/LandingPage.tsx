@@ -229,7 +229,7 @@ const LandingPage = () => {
 							<span className='text-secondary-500 mt-2'>Potential</span>
 						</h1>
 						<p className='text-xl text-white/90 mb-8 max-w-3xl mx-auto'>
-							Jing Wu Pai (<span lang='zh'>京武派</span>) is a nonprofit
+							Jing Wu Pai (<em>Jīng Wǔ Pài</em>, <span lang='zh'>京武派</span>) is a nonprofit
 							dedicated to the preservation, research and transmission of
 							traditional Chinese internal martial arts, including Song-style
 							Xingyiquan, Taijiquan and Neigong.

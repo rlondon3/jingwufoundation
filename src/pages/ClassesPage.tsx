@@ -25,6 +25,8 @@ import ReunionCard from '../components/classes/ReunionCard';
 import { REUNION_ENABLED } from '../constants/features';
 import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
 import OnlineCourses from '../components/courses/OnlineCourses';
+import InternalArts from '../components/lineage/InternalArts';
+import LearningJourney from '../components/lineage/LearningJourney';
 const visionImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
@@ -742,6 +744,12 @@ const ClassesPage: React.FC = () => {
 					/>
 				</div>
 			</div>
+
+			{/* The two arts, their curriculum and the stages of training (moved from Lineage) */}
+			<div className='pt-16 bg-white'>
+				<InternalArts />
+			</div>
+			<LearningJourney />
 
 			{/* Description pop-up (cards that link to a syllabus / grading rubric) */}
 			<AnimatePresence>

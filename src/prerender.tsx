@@ -19,6 +19,7 @@ import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
 import SongShirongPage from './pages/SongShirongPage';
 import RaphaelSmithPage from './pages/RaphaelSmithPage';
+import ChenLineagePage from './pages/ChenLineagePage';
 import WorkshopsPage from './pages/WorkshopsPage';
 
 export const PRERENDERED_ROUTES = [
@@ -28,6 +29,7 @@ export const PRERENDERED_ROUTES = [
 	'/lineage/li-yujie',
 	'/lineage/song-shirong',
 	'/lineage/raphael-smith',
+	'/lineage/chen-taijiquan-practical-method',
 	'/workshops',
 ];
 
@@ -50,6 +52,7 @@ export const render = (path: string): string =>
 								<Route path='lineage/li-yujie' element={<LiYujiePage />} />
 								<Route path='lineage/song-shirong' element={<SongShirongPage />} />
 								<Route path='lineage/raphael-smith' element={<RaphaelSmithPage />} />
+								<Route path='lineage/chen-taijiquan-practical-method' element={<ChenLineagePage />} />
 								<Route path='workshops' element={<WorkshopsPage />} />
 								{/* Header and footer around pages rendered from API data */}
 								<Route path='__shell' element={<Slot />} />

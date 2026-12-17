@@ -18,20 +18,31 @@ export const DISCIPLE_COUNT_AS_OF = 2026;
 
 /** Key credentials, shown on his card and at the top of his page */
 export const RAPHAEL_CREDENTIALS = [
-	'5th Duan, Chinese Wushu Association (中国武术协会), 2012',
-	'Fifth-generation inheritor and lineage holder of Song-style Xingyiquan (宋氏形意拳)',
-	'Third disciple (老三) of Master Li Yujie (李雨洁), accepted 2011',
-	"Granted permission to open his own door and accept disciples (开门收徒), 2019: so far the only one of Master Li's disciples to extend the lineage to the sixth generation",
+	'5th Duan, Chinese Wushu Association (Zhōngguó Wǔshù Xiéhuì, 中国武术协会), 2012',
+	'Fifth-generation Song Style Xingyiquan Lineage Holder (Sòngshì Xíngyìquán, 宋氏形意拳)',
+	'Third disciple (lǎo sān, 老三) of Master Li Yujie (Lǐ Yǔjié, 李雨洁), accepted 2011',
+	"Granted permission to open his own door and accept disciples (kāi mén shōu tú, 开门收徒), 2019: so far the only one of Master Li's disciples to extend the lineage to the sixth generation",
 	'Multiple international, provincial and city wushu championship medals',
 ];
 
 export interface RecordEntry {
 	year?: string;
 	text: string;
+	/** Where to read, watch or listen; outside sites open in a new tab */
+	links?: TeacherLink[];
 }
 
 /** Full record, most recent first within each heading */
-export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
+/** A quote shown under a heading of his record */
+export interface RecordQuote {
+	text: string;
+	by: string;
+	/** Who they are, so the reader can weigh the quote */
+	about: string;
+	links?: TeacherLink[];
+}
+
+export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntry[]; quote?: RecordQuote }[] = [
 	{
 		heading: 'Competition Record',
 		entries: [
@@ -51,16 +62,62 @@ export const RAPHAEL_RECORD: { heading: string; entries: RecordEntry[] }[] = [
 		heading: 'Rank and Honors',
 		entries: [
 			{ year: '2013', text: 'Distinguished guest at the founding of the Tianjin Xingyiquan Research Association, invited to give a demonstration' },
-			{ year: '2012', text: '5th Duan, awarded by the Chinese Wushu Association (中国武术协会)' },
+			{ year: '2012', text: '5th Duan, awarded by the Chinese Wushu Association (Zhōngguó Wǔshù Xiéhuì, 中国武术协会)' },
 			{ year: '2010', text: 'Honorary member, Malaysian Wushu Association' },
 		],
+	},
+	{
+		// Outside sources that describe his Song style standing, most recent first
+		heading: 'Interviews and Podcasts',
+		id: 'interviews',
+		entries: [
+			{
+				year: '2024',
+				text: 'Internal Fighting Arts #73, with Ken Gullette: as a disciple of Song style Xingyiquan master Li Yujie.',
+				links: [
+					{ label: 'Listen (Libsyn)', href: 'https://internalfightingarts.libsyn.com/internal-fighting-arts-73-raphael-smith' },
+					{
+						label: 'Apple Podcasts',
+						href: 'https://podcasts.apple.com/us/podcast/internal-fighting-arts-73-raphael-smith/id948284254?i=1000652170157',
+					},
+				],
+			},
+			{
+				year: '2023',
+				text: 'In Discussion With, Ep #003 (Mu Shin Martial Culture): Raphael Smith and Jon Nicklin on Song style Xingyiquan. Nicklin, himself a Song style practitioner, wrote up the episode on Wulin Mingshi.',
+				links: [
+					{ label: 'Watch (YouTube)', href: 'https://www.youtube.com/watch?v=qhiW1q1yt5Q' },
+					{
+						label: "Jon Nicklin's write-up (Wulin Mingshi)",
+						href: 'https://wulinmingshi.com/2023/07/01/mushin-martial-culture-discussion-ep-03-song-style-xingyiquan-conversation-with-byron-jacobs-raphael-smith/',
+					},
+				],
+			},
+			{
+				year: '2022',
+				text: 'The Drunken Boxing Podcast #033, with Byron Jacobs: as a fifth-generation Song style Xingyiquan practitioner under Li Yujie.',
+				links: [{ label: 'Watch (YouTube)', href: 'https://www.youtube.com/watch?v=4jzBxvOJANg' }],
+			},
+			{
+				text: 'American Film Maker Podcast, Ep 33: The Dao of Being an Internal Martial Artist Living in China.',
+				links: [{ label: 'Listen (Spotify)', href: 'https://open.spotify.com/episode/1C351vUiki3pV2yxHZh0q4' }],
+			},
+		],
+		// From his review on the site (testimonial 2), after a private lesson in Beijing
+		quote: {
+			text: "Raphael Smith is one of the few Westerners I have ever met who is not only able to reproduce some of the seemingly 'magical' internal power skills of the older generation of teachers, but perhaps more importantly, to explain and teach those skills in a step-by-step way in modern terminology.",
+			by: 'Jon Nicklin',
+			about:
+				"a Song style Xingyiquan disciple of Dai Xueqi in Shanghai, who interviewed Xingyiquan masters across China for the Monkey Steals Peach documentary Journey into the Origins of Xingyi Quan (2020). Written after a private lesson with Raphael in Beijing.",
+			links: [{ label: 'Monkey Steals Peach', href: 'https://monkeystealspeach.com/' }],
+		},
 	},
 	{
 		heading: 'Media and Publications',
 		entries: [
 			{
 				year: '2023',
-				text: 'Reviewed and endorsed Dragon Body, Tiger Spirit: A Translation and Explanation of the Classic Texts of Xingyi Quan by Byron Jacobs (2023) for its treatment of Xingyiquan (形意拳 Xíngyìquán) history, classical texts and biographies.',
+				text: 'Reviewed and endorsed Dragon Body, Tiger Spirit: A Translation and Explanation of the Classic Texts of Xingyi Quan by Byron Jacobs (2023) for its treatment of Xingyiquan (Xíngyìquán, 形意拳) history, classical texts and biographies.',
 			},
 			{ year: '2007–2019', text: 'Model for Feiyue martial arts shoes' },
 			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },
@@ -127,7 +184,7 @@ export const PHOTOS = {
 	baishi: photo(
 		'MyBaishi', 551, 551,
 		"Raphael Smith holding his discipleship certificate beside Master Li Yujie at her disciple ceremony",
-		"Accepted as Master Li Yujie's disciple (拜师), 2011"
+		"Accepted as Master Li Yujie's disciple in a formal ceremony (bài shī, 拜师), 2011"
 	),
 	xuShixi: photo(
 		'XuShiXi', 320, 500,
@@ -217,6 +274,8 @@ export const RAPHAEL_TEACHERS: {
 	name: string;
 	/** Their name in Chinese, shown in the site's Chinese font */
 	chineseName?: string;
+	/** Pinyin of chineseName, shown before it */
+	pinyin?: string;
 	art: string;
 	/** Who they are, in one line: their standing in their art */
 	known?: string;
@@ -228,6 +287,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Xu Shixi',
 		chineseName: '徐世熙',
+		pinyin: 'Xú Shìxī',
 		art: 'Chen-style Taijiquan',
 		known:
 			'Beijing master known for his fighting skill. He inherited the Li Baosen line of Yin-style Baguazhang from his teacher Zhang Qinglian, and learned Chen-style Taijiquan from Chen Zhaokui, Tian Xiuchen and Feng Zhiqiang.',
@@ -244,6 +304,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Han Feixing (Zha Ka)',
 		chineseName: '韩飞行',
+		pinyin: 'Hán Fēixíng',
 		art: 'Boxing',
 		known:
 			'Actor and professional boxing coach, and a WBO referee. His films include Man of Tai Chi, Police Story: Lockdown and Flying Swords of Dragon Gate.',
@@ -263,6 +324,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Wang Deming',
 		chineseName: '王德明',
+		pinyin: 'Wáng Démíng',
 		art: 'Xingyiquan',
 		known:
 			'Actor, action choreographer and stuntman: Tsai in Crouching Tiger, Hidden Dragon (2000), and stunt work on The Grandmaster (2013).',
@@ -291,6 +353,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Li Baoru',
 		chineseName: '李宝如',
+		pinyin: 'Lǐ Bǎorú',
 		art: 'Shuaijiao',
 		known:
 			'Renowned Beijing-style Shuaijiao master, born in 1934, who began wrestling at the age of 14.',
@@ -306,6 +369,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Ren Zhongxin',
 		chineseName: '任忠信',
+		pinyin: 'Rén Zhōngxìn',
 		art: 'Xingyiquan neigong',
 		known:
 			'Tangshan martial arts master, known above all for his Xingyiquan. He learned Sun-style Xingyi, Taiji and Bagua from Zhang Yushu, studied under Li Jingwu and became a disciple of Feng Zhiqiang.',
@@ -319,6 +383,7 @@ export const RAPHAEL_TEACHERS: {
 	{
 		name: 'Fan Dechen',
 		chineseName: '范德臣',
+		pinyin: 'Fàn Déchén',
 		art: 'Neigong',
 		known:
 			'Disciple of Hong Junsheng in the Chen-style Taijiquan Practical Method.',

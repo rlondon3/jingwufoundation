@@ -5,6 +5,7 @@ import { motion, MotionConfig } from 'framer-motion';
 interface Ancestor {
 	name: string;
 	chineseName: string;
+	pinyin: string;
 	generation: string;
 	photo: string;
 	// imageData id on the Lineage page, opens that teacher's popup
@@ -17,6 +18,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Song Shirong',
 		chineseName: '宋世荣',
+		pinyin: 'Sòng Shìróng',
 		generation: 'Founder',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/songshirong_pyl41q.jpg',
@@ -25,6 +27,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Song Huchen',
 		chineseName: '宋虎臣',
+		pinyin: 'Sòng Hǔchén',
 		generation: '1st Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241101/IMG_4577_hqzewf.jpg',
@@ -33,6 +36,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Li Xuzhou',
 		chineseName: '李旭周',
+		pinyin: 'Lǐ Xùzhōu',
 		generation: '2nd Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241104/IMG_4575_zprimk.jpg',
@@ -41,6 +45,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Xu Fanzeng',
 		chineseName: '许繁曾',
+		pinyin: 'Xǔ Fánzēng',
 		generation: '3rd Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241102/IMG_4578_wa2gql.jpg',
@@ -49,6 +54,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Li Yujie',
 		chineseName: '李雨洁',
+		pinyin: 'Lǐ Yǔjié',
 		generation: '4th Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.webp',
@@ -57,6 +63,7 @@ const ANCESTORS: Ancestor[] = [
 	{
 		name: 'Raphael Smith',
 		chineseName: '史乐飞',
+		pinyin: 'Shǐ Lèfēi',
 		generation: '5th Generation',
 		photo:
 			'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg',
@@ -70,10 +77,11 @@ const NEIGONG = 'Neigong';
 const SIXTH_GENERATION: {
 	name: string;
 	chineseName?: string;
+	pinyin?: string;
 	focus: string;
 }[] = [
 	{ name: 'Paul Holcomb', focus: XINGYI },
-	{ name: 'Li Xiangyuan', chineseName: '李翔远', focus: XINGYI },
+	{ name: 'Li Xiangyuan', chineseName: '李翔远', pinyin: 'Lǐ Xiángyuǎn', focus: XINGYI },
 	{ name: 'Gene K. Fong', focus: NEIGONG },
 	{ name: 'John A. Heilbron', focus: NEIGONG },
 	{ name: 'Richard Hicks Jr.', focus: XINGYI },
@@ -177,8 +185,12 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 									<p className='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'>
 										{a.name}
 									</p>
-									<p className='font-chinese text-xl sm:text-2xl text-gray-700 leading-tight'>
-										{a.chineseName}
+									<p className='text-sm sm:text-base text-gray-700 leading-tight'>
+										(<em>{a.pinyin}</em>,{' '}
+										<span lang='zh' className='font-chinese text-xl sm:text-2xl'>
+											{a.chineseName}
+										</span>
+										)
 									</p>
 									<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
 										{a.generation}
@@ -265,8 +277,12 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 									{s.name}
 								</p>
 								{s.chineseName && (
-									<p className='font-chinese text-sm text-gray-700'>
-										{s.chineseName}
+									<p className='text-xs text-gray-700'>
+										(<em>{s.pinyin}</em>,{' '}
+										<span lang='zh' className='font-chinese text-sm'>
+											{s.chineseName}
+										</span>
+										)
 									</p>
 								)}
 								<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>

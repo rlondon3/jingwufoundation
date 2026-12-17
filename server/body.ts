@@ -22,6 +22,7 @@ import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
 import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
 import { MEDIA_CATEGORIES, mediaCategoryLabel, mediaVideoPath, videoWatchUrl } from '../src/content/media';
+import { CHEN_LINEAGE_PATH, isSongStylePost } from '../src/content/songLineage';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -90,6 +91,7 @@ export interface PostBody {
 	banner_image?: string | null;
 	published_at?: string | null;
 	created_at: string;
+	tags?: string[] | null;
 }
 
 export const articleBody = (post: PostBody) =>
@@ -100,6 +102,11 @@ export const articleBody = (post: PostBody) =>
 ${post.banner_image ? `<img src="${esc(post.banner_image)}" alt="${esc(post.title)}">` : ''}
 ${post.excerpt ? `<p><strong>${esc(post.excerpt)}</strong></p>` : ''}
 <div class="prose prose-lg">${contentHtml(post.content || '')}</div>
+${
+	isSongStylePost(post)
+		? `<p>See the <a href="/lineage">Song style Xingyiquan lineage</a> and the biography of <a href="/lineage/raphael-smith">Raphael &quot;Ralph&quot; Smith</a>.</p>`
+		: ''
+}
 </article>
 <p><a href="/articles">More research and articles</a></p>`);
 
@@ -334,6 +341,22 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 </article></li>`
 		)
 		.join('')}</ul>
+</section>
+<section id="internal-arts"><h2>The Internal Arts We Study</h2>
+<p>Each art offers a unique pathway to understanding internal power and human potential.</p>
+<h3>Song Style Xingyiquan: The Art of Form and Intent</h3>
+<p><a href="/lineage">Song style Xingyiquan lineage</a></p>
+<h3>Chen Style Taijiquan: Practical Method</h3>
+<p><a href="${CHEN_LINEAGE_PATH}">Chen style Taijiquan Practical Method lineage</a></p>
+</section>
+<section id="learning-journey"><h2>Your Learning Journey</h2>
+<p>A structured approach to mastering internal arts, from foundational principles to advanced applications.</p>
+<ol>
+<li><strong>Foundation</strong>: internal power training, movement patterns, stances, and conditioning</li>
+<li><strong>Traditional Drills</strong>: technical drills and their applications</li>
+<li><strong>Internal Development</strong>: cultivating internal energy and understanding</li>
+<li><strong>Advanced Study</strong>: self-defense, weapons, and supplementary arts</li>
+</ol>
 </section>`);
 
 export interface VideoBody {

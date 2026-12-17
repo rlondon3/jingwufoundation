@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
+import SongChain, { PlainStatement } from '../components/lineage/SongChain';
+import Named, { Hanzi } from '../components/common/Named';
+import { CHEN_LINEAGE_PATH, SONG_SHIRONG } from '../content/songLineage';
 import {
 	DISCIPLE_COUNT,
 	DISCIPLE_COUNT_AS_OF,
@@ -267,9 +270,27 @@ const TeacherLinkTo = ({
 type Teacher = (typeof RAPHAEL_TEACHERS)[number];
 
 /** A teacher's Chinese name in the site's Chinese font */
-const TeacherChineseName = ({ children, className = '' }: { children: string; className?: string }) => (
-	<span lang='zh' className={`font-chinese font-normal text-gray-700 whitespace-nowrap ${className}`}>
-		{children}
+/** "(pinyin, 汉字)" after a teacher's name */
+const TeacherChineseName = ({
+	children,
+	pinyin,
+	className = '',
+}: {
+	children: string;
+	pinyin?: string;
+	className?: string;
+}) => (
+	<span className={`font-normal text-gray-700 whitespace-nowrap ${className}`}>
+		(
+		{pinyin && (
+			<>
+				<em className='text-[0.6em]'>{pinyin}</em>,{' '}
+			</>
+		)}
+		<span lang='zh' className='font-chinese'>
+			{children}
+		</span>
+		)
 	</span>
 );
 
@@ -300,7 +321,7 @@ const TeacherModal = ({
 	onClose: () => void;
 }) => {
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const { name, chineseName, art, known, text, photo, links }: Teacher = RAPHAEL_TEACHERS[index];
+	const { name, chineseName, pinyin, art, known, text, photo, links }: Teacher = RAPHAEL_TEACHERS[index];
 	const count = RAPHAEL_TEACHERS.length;
 	const step = useCallback((d: number) => onIndex((index + d + count) % count), [index, onIndex, count]);
 	const titleId = `teacher-modal-${index}`;
@@ -363,7 +384,11 @@ const TeacherModal = ({
 					<div className='p-6 md:p-8'>
 						<h3 id={titleId} className='m-0 pr-10 text-2xl md:text-3xl font-bold text-gray-900 leading-tight'>
 							{name}
-							{chineseName && <TeacherChineseName className='ml-3 text-3xl md:text-4xl'>{chineseName}</TeacherChineseName>}
+							{chineseName && (
+								<TeacherChineseName pinyin={pinyin} className='ml-3 text-3xl md:text-4xl'>
+									{chineseName}
+								</TeacherChineseName>
+							)}
 						</h3>
 						<span className='inline-block mt-3 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
 							{art}
@@ -418,7 +443,7 @@ const TeacherPrints = () => {
 	return (
 		<>
 		<div className='my-10 grid gap-x-10 gap-y-12 sm:grid-cols-2'>
-			{RAPHAEL_TEACHERS.map(({ name, chineseName, art, known, text, photo, links }, i) => (
+			{RAPHAEL_TEACHERS.map(({ name, chineseName, pinyin, art, known, text, photo, links }, i) => (
 				<Print
 					key={name}
 					photo={photo}
@@ -440,7 +465,11 @@ const TeacherPrints = () => {
 								>
 									{name}
 								</button>
-								{chineseName && <TeacherChineseName className='ml-2 text-2xl'>{chineseName}</TeacherChineseName>}
+								{chineseName && (
+									<TeacherChineseName pinyin={pinyin} className='ml-2 text-2xl'>
+										{chineseName}
+									</TeacherChineseName>
+								)}
 							</span>
 							{/* The art as a badge, so it reads at a glance */}
 							<span className='inline-block mt-2 px-2.5 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-xs font-semibold uppercase tracking-wide'>
@@ -501,21 +530,22 @@ const RaphaelSmithPage = () => {
 				>
 					<img
 						src={RAPHAEL_PORTRAIT}
-						alt='Raphael Smith (史乐飞)'
+						alt='Raphael "Ralph" Smith (史乐飞)'
 						className='w-40 h-40 md:w-56 md:h-56 rounded-full object-cover object-top border-4 border-white/80 shadow-xl shrink-0'
 					/>
 					<div className='text-center md:text-left'>
 						<h1 className='text-4xl md:text-5xl font-bold mb-2'>
-							Raphael Smith{' '}
-							<span lang='zh' className='font-chinese whitespace-nowrap'>
-								(史乐飞)
+							Raphael "Ralph" Smith{' '}
+							<span className='whitespace-nowrap text-3xl md:text-4xl'>
+								(<em>Shǐ Lèfēi</em>, <Hanzi>史乐飞</Hanzi>)
 							</span>
 						</h1>
 						<p className='text-lg md:text-xl text-white/90'>
-							Fifth-Generation Inheritor of Song-style Xingyiquan
+							Fifth-Generation Lineage Holder of Song Style Xingyiquan (<em>Sòngshì Xíngyìquán</em>,{' '}
+							<Hanzi>宋氏形意拳</Hanzi>)
 							<span className='hidden md:inline'> | </span>
 							<br className='md:hidden' />
-							Founder of Jing Wu Pai (<Zh>京武派</Zh>)
+							Founder of Jing Wu Pai (<em>Jīng Wǔ Pài</em>, <Hanzi>京武派</Hanzi>)
 						</p>
 					</div>
 				</motion.div>
@@ -532,10 +562,26 @@ const RaphaelSmithPage = () => {
 					</Link>
 				</nav>
 
+				<PlainStatement className='mb-4' />
+				<H2>
+					Transmission from <Named name={SONG_SHIRONG} />
+				</H2>
+				<SongChain className='mb-4' />
+				<p className='mb-8 text-base'>
+					<Link to='/lineage' className='text-secondary-600 hover:underline'>
+						Song style Xingyiquan lineage
+					</Link>
+					{' · '}
+					<a href='#interviews' className='text-secondary-600 hover:underline'>
+						Interviews and podcasts
+					</a>
+				</p>
+
 				<P>
-					Raphael Smith, known in Chinese as <Zh>史乐飞</Zh> (Shǐ Lèfēi), is the founder and
-					director of the Jing Wu Foundation (Jing Wu Pai, <Zh>京武派</Zh>) and a
-					fifth-generation inheritor of Song-style Xingyiquan (<Zh>宋氏形意拳</Zh>). He began
+					Raphael "Ralph" Smith, known in Chinese as Shi Lefei (<em>Shǐ Lèfēi</em>, <Zh>史乐飞</Zh>), is
+					the founder and director of the Jing Wu Foundation (<em>Jīng Wǔ Pài</em>, <Zh>京武派</Zh>) and
+					a fifth-generation lineage holder of Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>,{' '}
+					<Zh>宋氏形意拳</Zh>). He began
 					his formal martial arts training in {TRAINING_SINCE}, and his path since then spans{' '}
 					{YEARS_TRAINING} years across China, Korea and the United States.
 				</P>
@@ -551,13 +597,13 @@ const RaphaelSmithPage = () => {
 				<List
 					items={[
 						<>
-							Chen-style Taijiquan (<Zh>陈氏太极拳</Zh>)
+							Chen-style Taijiquan (<em>Chénshì Tàijíquán</em>, <Zh>陈氏太极拳</Zh>)
 						</>,
 						<>
-							Dongbei Mizong Quan (<Zh>东北秘踪拳</Zh>)
+							Dongbei Mizong Quan (<em>Dōngběi Mízōng Quán</em>, <Zh>东北秘踪拳</Zh>)
 						</>,
 						<>
-							Xingyiquan (<Zh>形意拳</Zh>)
+							Xingyiquan (<em>Xíngyìquán</em>, <Zh>形意拳</Zh>)
 						</>,
 					]}
 				/>
@@ -581,13 +627,14 @@ const RaphaelSmithPage = () => {
 				<H2>Discipleship under Master Li Yujie</H2>
 				<P>
 					In 2011, after years of committed training, he was formally accepted as the third
-					disciple (<Zh>老三</Zh>) of{' '}
+					disciple (<em>lǎo sān</em>, <Zh>老三</Zh>) of{' '}
 					<Link to='/lineage/li-yujie' className='text-secondary-600 hover:underline'>
-						Master Li Yujie (<Zh>李雨洁</Zh>)
+						Master Li Yujie (<em>Lǐ Yǔjié</em>, <Zh>李雨洁</Zh>)
 					</Link>{' '}
 					in Beijing. This direct transmission placed him in the unbroken lineage of Song-style
-					Xingyiquan (<Zh>宋氏形意拳</Zh> Sòngshì Xíngyìquán), founded by Song Shirong (
-					<Zh>宋世荣</Zh> Sòng Shìróng, 1849–1927) in Taigu (<Zh>太谷</Zh> Tàigǔ), Shanxi, and
+					Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>), founded by Song Shirong (
+					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>, 1849–1927) in Taigu (<em>Tàigǔ</em>, <Zh>太谷</Zh>),
+					Shanxi, and
 					known for pairing its boxing with the Four Classics of Internal Work.
 				</P>
 				<Photos photos={[PHOTOS.baishi]} />
@@ -633,22 +680,22 @@ const RaphaelSmithPage = () => {
 				<P>
 					In 2014, Raphael relocated to Jeju Island, South Korea, where he recommitted himself
 					to internal practice. He frequently traveled to Seoul and trained directly under
-					Jeong Won-il (<span lang='ko'>정원일</span> / <Zh>郑远一</Zh>) in the Chen-style
-					Taijiquan Practical Method (<Zh>实用拳法</Zh>) for over four years, setting aside
+					Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <Zh>郑远一</Zh>) in the Chen-style
+					Taijiquan Practical Method (<em>shíyòng quánfǎ</em>, <Zh>实用拳法</Zh>) for over four years, setting aside
 					combat sports to pursue deeper internal development.
 				</P>
 
 				<H2>Return to Beijing</H2>
 				<P>
 					From 2018 to 2021, he returned to China to continue his studies with Master Li,
-					going deep into Song-style Xingyiquan's internal system, Pan Gen (<Zh>盘根</Zh>), and
-					weapon training in the Big Spear (<Zh>大枪</Zh>) and Lin-horn Sabers (
-					<Zh>麟角刀</Zh>, línjiǎo dāo).
+					going deep into Song-style Xingyiquan's internal system, Pan Gen (<em>pán gēn</em>, <Zh>盘根</Zh>), and
+					weapon training in the Big Spear (<em>dà qiāng</em>, <Zh>大枪</Zh>) and Lin-horn Sabers (
+					<em>línjiǎo dāo</em>, <Zh>麟角刀</Zh>).
 				</P>
 				<P>
 					During this time he began visiting prominent masters of Xingyiquan and Taijiquan to
 					understand the oral traditions and handed-down curricula of lineages that preserved
-					practical neigong (<Zh>内功</Zh>): the internal training methods that teach the body
+					practical neigong (<em>nèigōng</em>, <Zh>内功</Zh>): the internal training methods that teach the body
 					to stay connected under pressure and to receive and redirect an opponent's force.
 				</P>
 
@@ -656,15 +703,15 @@ const RaphaelSmithPage = () => {
 				<P>
 					In 2017, Raphael presented the Jing Wu Method to Master Li as a pedagogical approach
 					to the instruction and transmission of Song-style Xingyiquan. Master Li approved
-					the methodology and agreed to affix her personal seal (<Zh>印章</Zh>) to certificates
+					the methodology and agreed to affix her personal seal (<em>yìnzhāng</em>, <Zh>印章</Zh>) to certificates
 					issued by Jing Wu Pai.
 				</P>
 				<P>
 					In 2019, Master Li granted him permission to open his own door and accept disciples
-					(<Zh>开门收徒</Zh>). In 2020 he formally accepted his first disciple in Beijing,
+					(<em>kāi mén shōu tú</em>, <Zh>开门收徒</Zh>). In 2020 he formally accepted his first disciple in Beijing,
 					extending the Song-style Xingyiquan lineage under Li Yujie to the sixth generation.
 					As of {DISCIPLE_COUNT_AS_OF}, {DISCIPLE_COUNT} disciples have entered his gate (
-					<Zh>入门</Zh>).
+					<em>rùmén</em>, <Zh>入门</Zh>).
 				</P>
 
 				<H2>Teaching</H2>
@@ -672,10 +719,13 @@ const RaphaelSmithPage = () => {
 				<List
 					items={[
 						<>
-							Song-style Xingyiquan (<Zh>宋氏形意拳</Zh>)
+							Song-style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>)
 						</>,
 						<>
-							Chen-style Practical Method Taijiquan (<Zh>实用拳法</Zh>)
+							Chen-style Practical Method Taijiquan (<em>shíyòng quánfǎ</em>, <Zh>实用拳法</Zh>):{' '}
+							<Link to={CHEN_LINEAGE_PATH} className='text-secondary-600 hover:underline'>
+								its lineage
+							</Link>
 						</>,
 						'Neigong and traditional weapons',
 						'Internal striking methods',
@@ -685,7 +735,7 @@ const RaphaelSmithPage = () => {
 					<Link to='/classes' className='text-secondary-600 hover:underline'>
 						Classes
 					</Link>{' '}
-					are available in person in Shasta County and Sacramento, California, and online
+					are available in person in Shasta Lake and Sacramento, California, and online
 					through the E-Learning platform. His books are listed under{' '}
 					<Link to='/publications' className='text-secondary-600 hover:underline'>
 						Publications
@@ -693,11 +743,11 @@ const RaphaelSmithPage = () => {
 					.
 				</P>
 
-				{RAPHAEL_RECORD.map(({ heading, entries }) => (
-					<section key={heading}>
+				{RAPHAEL_RECORD.map(({ heading, id, entries, quote }) => (
+					<section key={heading} id={id} className='scroll-mt-24'>
 						<H2>{heading}</H2>
 						<ul className='mb-4 space-y-2'>
-							{entries.map(({ year, text }) => (
+							{entries.map(({ year, text, links }) => (
 								<li key={text} className='flex gap-4'>
 									{/* The hidden ": " and trailing space keep text-only readers
 									    from running the year into the entry ("20125th Duan") */}
@@ -705,10 +755,22 @@ const RaphaelSmithPage = () => {
 										{year ?? ''}
 										{year && <span className='sr-only'>: </span>}
 									</span>
-									<span>{text}</span>{' '}
+									<span>
+										{text}
+										{links && <TeacherLinks links={links} className='mt-1' />}
+									</span>{' '}
 								</li>
 							))}
 						</ul>
+						{quote && (
+							<figure className='my-6 border-l-4 border-secondary-500 bg-secondary-50/60 rounded-r-lg px-5 py-4'>
+								<blockquote className='text-gray-900'>“{quote.text}”</blockquote>
+								<figcaption className='mt-3 text-sm text-gray-600'>
+									<span className='font-semibold text-gray-900'>{quote.by}</span>, {quote.about}
+									{quote.links && <TeacherLinks links={quote.links} className='mt-1' />}
+								</figcaption>
+							</figure>
+						)}
 						{RECORD_PHOTOS[heading] && <Photos photos={RECORD_PHOTOS[heading]} />}
 					</section>
 				))}

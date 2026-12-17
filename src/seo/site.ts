@@ -21,7 +21,7 @@ export const ORG_ALTERNATE_NAMES = [
 ];
 
 export const ORG_DESCRIPTION =
-	'Jing Wu Pai (京武派) is a nonprofit dedicated to the preservation, research and transmission of traditional Chinese internal martial arts, including Song-style Xingyiquan, Taijiquan and Neigong.';
+	'Jing Wu Pai (京武派) is a nonprofit that preserves, researches and teaches traditional Chinese internal martial arts: Song style Xingyiquan, Taijiquan and Neigong.';
 
 export const SOCIAL_PROFILES = [
 	'https://www.facebook.com/jingwupai/',

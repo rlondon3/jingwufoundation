@@ -8,6 +8,7 @@ import { blogService, BlogPost } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
 import { trackEvent } from '../utils/analytics';
 import Seo from '../components/seo/Seo';
+import { isSongStylePost } from '../content/songLineage';
 import { blogPostSeo, notFoundSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
 const logo =
@@ -330,6 +331,20 @@ const BlogPostPage = () => {
 
 							{/* Media */}
 							{renderMedia()}
+
+							{isSongStylePost(post) && (
+								<p className='mt-8 pt-6 border-t border-gray-200 text-lg'>
+									See the{' '}
+									<Link to='/lineage' className='text-secondary-700 underline hover:text-secondary-800'>
+										Song style Xingyiquan lineage
+									</Link>{' '}
+									and the biography of{' '}
+									<Link to='/lineage/raphael-smith' className='text-secondary-700 underline hover:text-secondary-800'>
+										Raphael "Ralph" Smith
+									</Link>
+									.
+								</p>
+							)}
 						</div>
 
 						{/* Newsletter card after the article on phones and tablets; on wide
