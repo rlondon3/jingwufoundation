@@ -208,6 +208,11 @@ const ClassesPage: React.FC = () => {
 			<Seo route='/classes' />
 			{hero}
 
+			{/* The two arts and their curriculum, first; the class and course cards follow */}
+			<div className='pt-16 bg-white'>
+				<InternalArts />
+			</div>
+
 			{/* Main Content */}
 			<div className='max-w-7xl mx-auto px-4 py-12'>
 				<div className='grid grid-cols-1 lg:grid-cols-4 gap-8'>
@@ -745,10 +750,7 @@ const ClassesPage: React.FC = () => {
 				</div>
 			</div>
 
-			{/* The two arts, their curriculum and the stages of training (moved from Lineage) */}
-			<div className='pt-16 bg-white'>
-				<InternalArts />
-			</div>
+			{/* Stages of training (moved from Lineage) */}
 			<LearningJourney />
 
 			{/* Description pop-up (cards that link to a syllabus / grading rubric) */}

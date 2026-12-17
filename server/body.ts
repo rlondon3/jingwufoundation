@@ -299,6 +299,13 @@ const courseSummary = (c: ListedCourse) =>
 export const classesBody = (classes: ClassBody[], courses: ListedCourse[], comingSoon: ListedCourse[] = []) =>
 	page(`<h1 class="text-3xl font-bold text-gray-900">Classes &amp; Courses</h1>
 <p>Train with us in person in ${esc(IN_PERSON_AREAS)}, or online from anywhere.</p>
+<section id="internal-arts"><h2>The Internal Arts We Study</h2>
+<p>Each art offers a unique pathway to understanding internal power and human potential.</p>
+<h3>Song Style Xingyiquan: The Art of Form and Intent</h3>
+<p><a href="/lineage">Song style Xingyiquan lineage</a></p>
+<h3>Chen Style Taijiquan: Practical Method</h3>
+<p><a href="${CHEN_LINEAGE_PATH}">Chen style Taijiquan Practical Method lineage</a></p>
+</section>
 <section><h2>In Person Classes</h2>
 ${
 	classes.length
@@ -341,13 +348,6 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 </article></li>`
 		)
 		.join('')}</ul>
-</section>
-<section id="internal-arts"><h2>The Internal Arts We Study</h2>
-<p>Each art offers a unique pathway to understanding internal power and human potential.</p>
-<h3>Song Style Xingyiquan: The Art of Form and Intent</h3>
-<p><a href="/lineage">Song style Xingyiquan lineage</a></p>
-<h3>Chen Style Taijiquan: Practical Method</h3>
-<p><a href="${CHEN_LINEAGE_PATH}">Chen style Taijiquan Practical Method lineage</a></p>
 </section>
 <section id="learning-journey"><h2>Your Learning Journey</h2>
 <p>A structured approach to mastering internal arts, from foundational principles to advanced applications.</p>

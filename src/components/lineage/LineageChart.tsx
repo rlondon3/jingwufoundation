@@ -154,12 +154,36 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 				viewport={{ once: true, amount: 0.05 }}
 				variants={fadeInUp}
 			>
+				{/* Inheritors: styled like 宗师 (Ancestral Teachers) above */}
+				<div className='text-center mb-8'>
+					<h2 lang='zh' className='font-chinese text-4xl md:text-8xl lg:text-9xl text-secondary-600 mb-2 md:mb-3'>
+						传人
+					</h2>
+					<p className='text-lg md:text-2xl text-gray-600'>Inheritors</p>
+				</div>
+				<p className='max-w-3xl mx-auto px-4 mb-12 text-lg text-gray-700 leading-relaxed'>
+					Our school is one of only a few in the United States teaching Song style Xingyiquan in a
+					direct line of transmission from Song Shirong, and the only school outside Beijing carrying
+					on the line of Li Yujie. Jing Wu Pai does not teach a blend of Hebei and Shanxi styles. It
+					teaches the Song family art as it was handed down, from Song Shirong through Song Huchen to
+					Li Yujie, and from her to Raphael Smith, her fifth-generation disciple, in Shasta Lake,
+					California. The{' '}
+					<Link to='/classes/1/syllabus' className='text-secondary-700 underline hover:text-secondary-800'>
+						curriculum
+					</Link>{' '}
+					is the one she transmitted: the five fists, the twelve shapes, and the internal training of
+					the Four Classics of Internal Training (<em>Nèigōng Sì Jīng</em>,{' '}
+					<span lang='zh'>内功四经</span>), taught in the order and to the standard of the Beijing line.
+				</p>
+
 				<div className='text-center mb-8'>
 					<h3 className='text-2xl md:text-3xl font-semibold text-gray-900'>
 						Lineage of Transmission
 					</h3>
 					<p className='text-secondary-600 text-sm mt-1'>
-						Song Style Xingyiquan
+						<Link to='/articles/song-style-xingyiquan' className='hover:underline'>
+							Song Style Xingyiquan
+						</Link>
 					</p>
 					<div className='w-12 h-0.5 bg-secondary-500 mx-auto mt-3' />
 				</div>
