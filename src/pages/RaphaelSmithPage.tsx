@@ -563,8 +563,11 @@ const RaphaelSmithPage = () => {
 					Raphael "Ralph" Smith, known in Chinese as Shi Lefei (<em>Shǐ Lèfēi</em>, <Zh>史乐飞</Zh>), is
 					the founder and director of the Jing Wu Foundation (<em>Jīng Wǔ Pài</em>, <Zh>京武派</Zh>) and
 					a fifth-generation lineage holder of Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>,{' '}
-					<Zh>宋氏形意拳</Zh>). He began
-					his formal martial arts training in {TRAINING_SINCE}, and his path since then spans{' '}
+					<Zh>宋氏形意拳</Zh>). His lineage runs unbroken to the style's founder, Song Shirong (
+					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>), through his teacher Li Yujie (<em>Lǐ Yǔjié</em>,{' '}
+					<Zh>李雨洁</Zh>), her teacher Xu Fanzeng (<em>Xǔ Fánzēng</em>, <Zh>许繁曾</Zh>), Li Xuzhou (
+					<em>Lǐ Xùzhōu</em>, <Zh>李旭周</Zh>) and Song Huchen (<em>Sòng Hǔchén</em>, <Zh>宋虎臣</Zh>). He
+					began his formal martial arts training in {TRAINING_SINCE}, and his path since then spans{' '}
 					{YEARS_TRAINING} years across China, Korea and the United States.
 				</P>
 
