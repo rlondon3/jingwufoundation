@@ -37,6 +37,16 @@ const contentHtml = (html: string) =>
 		.replace(/<\/?(html|body)\b[^>]*>/gi, '');
 
 /** Plain text with blank lines between paragraphs, as written in the admin. */
+/** Web addresses in already-escaped text as links (same rule as LinkedText) */
+const linkAddresses = (escaped: string) =>
+	escaped.replace(/((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)\]'"])/gi, (a) => {
+		const href = /^www\./i.test(a) ? `https://${a}` : a;
+		return `<a href="${href}">${a}</a>`;
+	});
+
+/** Paragraphs of plain text with its web addresses linked */
+const linkedParagraphs = (text?: string | null) => linkAddresses(paragraphs(text));
+
 const paragraphs = (text?: string | null) =>
 	String(text ?? '')
 		.split(/\n\s*\n/)
@@ -347,7 +357,7 @@ ${MEDIA_CATEGORIES.map((c) => {
 ${list
 	.map(
 		(v) =>
-			`<article><h3><a href="${esc(v.id ? mediaVideoPath({ id: v.id, title: v.title }) : videoWatchUrl(v))}">${esc(v.title)}</a></h3>${paragraphs(v.description)}</article>`
+			`<article><h3><a href="${esc(v.id ? mediaVideoPath({ id: v.id, title: v.title }) : videoWatchUrl(v))}">${esc(v.title)}</a></h3>${linkedParagraphs(v.description)}</article>`
 	)
 	.join('\n')}</section>`;
 }).join('\n') || '<p>Videos are coming soon.</p>'}`);
@@ -358,7 +368,7 @@ export const mediaVideoBody = (v: VideoBody & { id: number }) =>
 <nav><a href="/">Home</a> › <a href="/media">Media</a></nav>
 <p>${esc(mediaCategoryLabel(v.category))}</p>
 <h1>${esc(v.title)}</h1>
-${paragraphs(v.description)}
+${linkedParagraphs(v.description)}
 <p><a href="${esc(videoWatchUrl(v))}">Watch the video</a> · <a href="/media">More videos</a></p>
 </article>`);
 

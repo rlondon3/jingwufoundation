@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, Link2, Play, Share2, X } from 'lucide-react';
 import Seo from '../components/seo/Seo';
+import LinkedText from '../components/common/LinkedText';
 import { mediaVideoSeo } from '../seo/routes';
 import { SITE_URL } from '../seo/site';
 import { mediaService, MediaVideo } from '../services/mediaService';
@@ -72,7 +73,7 @@ const VideoCard = ({ video, onOpen }: { video: MediaVideo; onOpen: () => void })
 			</h3>
 			{video.description && (
 				<p className='mt-2 text-sm text-gray-600 whitespace-pre-line line-clamp-4'>
-					{video.description}
+					<LinkedText text={video.description} linkClassName='text-secondary-700 underline break-all hover:text-secondary-800' />
 				</p>
 			)}
 		</div>
@@ -238,7 +239,9 @@ const VideoModal = ({
 					</p>
 					<h2 className='mt-1 text-lg sm:text-xl font-bold'>{video.title}</h2>
 					{video.description && (
-						<p className='mt-2 text-sm sm:text-base text-white/80 whitespace-pre-line'>{video.description}</p>
+						<p className='mt-2 text-sm sm:text-base text-white/80 whitespace-pre-line'>
+							<LinkedText text={video.description} linkClassName='text-secondary-300 underline break-all hover:text-white' />
+						</p>
 					)}
 					<ShareVideo video={video} />
 				</div>

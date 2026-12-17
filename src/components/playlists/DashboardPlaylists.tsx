@@ -11,31 +11,8 @@ import {
 	StudentPlaylist,
 } from '../../services/playlistService';
 import { youtubeEmbedUrl } from '../../content/media';
+import Linked, { linkProps } from '../common/LinkedText';
 
-/** Links on our own site open in the same tab; others in a new one */
-const linkProps = (href: string) => {
-	try {
-		if (new URL(href, window.location.href).hostname.replace(/^www\./, '') === window.location.hostname.replace(/^www\./, '')) return {};
-	} catch {
-		/* not a full address: treat as external */
-	}
-	return { target: '_blank', rel: 'noopener noreferrer' };
-};
-
-/** Text with any web addresses in it made clickable */
-const Linked = ({ text }: { text: string }) => (
-	<>
-		{text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g).map((part, i) =>
-			i % 2 ? (
-				<a key={i} href={part} {...linkProps(part)} className='text-primary-700 underline break-all'>
-					{part}
-				</a>
-			) : (
-				part
-			)
-		)}
-	</>
-);
 
 /** The video in the big player: an upload plays in place; YouTube loads when pressed */
 const Player = ({ video }: { video: PlaylistVideo }) => {
