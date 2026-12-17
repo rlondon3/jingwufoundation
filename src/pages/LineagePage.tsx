@@ -135,7 +135,7 @@ const LineagePage = () => {
 
 			{/* Main Content */}
 			<motion.div
-				className='relative pt-12 pb-24 px-2 sm:px-4 lg:px-6 overflow-hidden'
+				className='relative pt-12 px-2 sm:px-4 lg:px-6 overflow-hidden'
 				initial='hidden'
 				animate='visible'
 				variants={fadeInUp}
