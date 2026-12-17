@@ -24,7 +24,7 @@ const TEACHERS: Teacher[] = [
 	{
 		name: 'Chen Wangting',
 		py: 'Chén Wángtíng',
-		zh: '陳王廷',
+		zh: '陈王廷',
 		years: '1580–1660',
 		role: 'Founder of Chen style Taijiquan',
 		photo: 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329436/chenwangting_uvrdbl.jpg',
@@ -110,7 +110,7 @@ const ChenLineagePage = () => (
 					Chen Style Taijiquan Practical Method Lineage
 				</h1>
 				<p className='mt-3 text-lg md:text-xl text-white/90'>
-					<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <Hanzi>陳式太極拳實用拳法</Hanzi>
+					<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <Hanzi>陈式太极拳实用拳法</Hanzi>
 				</p>
 			</div>
 		</div>
@@ -118,8 +118,8 @@ const ChenLineagePage = () => (
 		<div className='max-w-4xl mx-auto px-4 py-12 text-lg text-gray-700 leading-relaxed'>
 			<p className='mb-4'>
 				The Jing Wu Foundation has been given permission to teach Chen style Taijiquan Practical Method{' '}
-				<PinyinHanzi py='Chénshì Tàijíquán Shíyòng Quánfǎ' zh='陳式太極拳實用拳法' />, as passed down from Chen
-				Fake <PinyinHanzi py='Chén Fākē' zh='陳發科' /> through Hong Junsheng{' '}
+				<PinyinHanzi py='Chénshì Tàijíquán Shíyòng Quánfǎ' zh='陈式太极拳实用拳法' />, as passed down from Chen
+				Fake <PinyinHanzi py='Chén Fākē' zh='陈发科' /> through Hong Junsheng{' '}
 				<PinyinHanzi py='Hóng Jūnshēng' zh='洪均生' />, and maintained in Korea by Jeong Won-il{' '}
 				<PinyinHanzi py='Zhèng Yuǎnyī' zh='郑远一' />, a direct student of Fan Dechen{' '}
 				<PinyinHanzi py='Fàn Déchén' zh='范德臣' />. This system preserves the original martial mechanics and

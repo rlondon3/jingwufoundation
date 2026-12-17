@@ -210,7 +210,7 @@ const InternalArts = () => {
 															/>
 														</div>
 														<p className='text-sm font-semibold text-gray-900'>
-															Chen Wangting (<em>Chén Wángtíng</em>, <span lang='zh'>陳王廷</span>)
+															Chen Wangting (<em>Chén Wángtíng</em>, <span lang='zh'>陈王廷</span>)
 														</p>
 														<p className='text-xs text-gray-600'>
 															(1580–1660) founder
@@ -240,7 +240,7 @@ const InternalArts = () => {
 												{/* Lineage Description */}
 												<div className='text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
-														Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陳式太極拳實用拳法</span>), as passed down from Chen Fake (<em>Chén Fākē</em>, <span lang='zh'>陳發科</span>) through Hong Junsheng (<em>Hóng Jūnshēng</em>, <span lang='zh'>洪均生</span>), and maintained in Korea by Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>), a direct student of Fan Dechen (<em>Fàn Déchén</em>, <span lang='zh'>范德臣</span>). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
+														Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陈式太极拳实用拳法</span>), as passed down from Chen Fake (<em>Chén Fākē</em>, <span lang='zh'>陈发科</span>) through Hong Junsheng (<em>Hóng Jūnshēng</em>, <span lang='zh'>洪均生</span>), and maintained in Korea by Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>), a direct student of Fan Dechen (<em>Fàn Déchén</em>, <span lang='zh'>范德臣</span>). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
 													</p>
 													<ul className='mb-4 space-y-2 text-sm'>
 														<li>
@@ -260,7 +260,7 @@ const InternalArts = () => {
 														</li>
 													</ul>
 													<p>
-														Chen-style Practical Method (<em>Chénshì Shíyòng Quánfǎ</em>, <span lang='zh'>陳式實用拳法</span>) is a methodical and combat-effective system of internal martial arts. It emphasizes precise body mechanics, Yin–Yang separation, spiraling force, and structure-based movement. Rooted in tradition and refined through practical training, it offers one of the clearest paths to authentic internal skill.
+														Chen-style Practical Method (<em>Chénshì Shíyòng Quánfǎ</em>, <span lang='zh'>陈式实用拳法</span>) is a methodical and combat-effective system of internal martial arts. It emphasizes precise body mechanics, Yin–Yang separation, spiraling force, and structure-based movement. Rooted in tradition and refined through practical training, it offers one of the clearest paths to authentic internal skill.
 													</p>
 													<Link
 														to='/lineage/chen-taijiquan-practical-method'
