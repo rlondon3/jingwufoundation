@@ -155,9 +155,7 @@ const LineagePage = () => {
 						<h2 className='font-chinese text-8xl lg:text-9xl text-secondary-600 mb-3'>
 							宗师
 						</h2>
-						<p className='text-2xl text-gray-600'>
-							Ancestral Teachers (<em>zōngshī</em>)
-						</p>
+						<p className='text-2xl text-gray-600'>Ancestral Teachers</p>
 					</motion.div>
 
 					{/* First Row */}
@@ -178,15 +176,10 @@ const LineagePage = () => {
 							/>
 						</motion.div>
 						<motion.div
-							className='text-center text-secondary-500/60'
+							className='font-chinese text-6xl md:text-7xl text-secondary-500/40'
 							variants={cardVariants}
 						>
-							<span lang='zh' className='block font-chinese text-6xl md:text-7xl text-secondary-500/40'>
-								形
-							</span>
-							<span className='block text-sm text-gray-500 mt-1'>
-								Form (<em>xíng</em>)
-							</span>
+							形
 						</motion.div>
 						<motion.div
 							className='w-40 h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 rounded-full overflow-hidden bg-gray-700 border-4 border-secondary-500/30 hover:border-secondary-500 transition-all duration-300 cursor-pointer'
@@ -201,15 +194,10 @@ const LineagePage = () => {
 							/>
 						</motion.div>
 						<motion.div
-							className='text-center text-secondary-500/60'
+							className='font-chinese text-6xl md:text-7xl text-secondary-500/40'
 							variants={cardVariants}
 						>
-							<span lang='zh' className='block font-chinese text-6xl md:text-7xl text-secondary-500/40'>
-								意
-							</span>
-							<span className='block text-sm text-gray-500 mt-1'>
-								Intent (<em>yì</em>)
-							</span>
+							意
 						</motion.div>
 						<motion.div
 							className='w-40 h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 rounded-full overflow-hidden bg-gray-700 border-4 border-secondary-500/30 hover:border-secondary-500 transition-all duration-300 cursor-pointer'
@@ -241,9 +229,7 @@ const LineagePage = () => {
 							<h2 className='font-chinese text-4xl text-secondary-600 mb-2'>
 								宗师
 							</h2>
-							<p className='text-lg text-gray-600'>
-								Ancestral Teachers (<em>zōngshī</em>)
-							</p>
+							<p className='text-lg text-gray-600'>Ancestral Teachers</p>
 						</motion.div>
 
 						<div className='flex justify-center'>
@@ -252,13 +238,8 @@ const LineagePage = () => {
 								variants={fadeInUp}
 								className='flex flex-col items-center'
 							>
-								<h3 className='text-center mb-6'>
-									<span lang='zh' className='block font-chinese text-3xl text-secondary-500/70'>
-										形意
-									</span>
-									<span className='block text-sm text-gray-500'>
-										Form and Intent (<em>xíngyì</em>)
-									</span>
+								<h3 className='font-chinese text-3xl text-secondary-500/70 text-center mb-6'>
+									形意
 								</h3>
 								<div className='space-y-6'>
 									{[
