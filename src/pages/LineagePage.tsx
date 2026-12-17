@@ -1,11 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import LineageChart from '../components/lineage/LineageChart';
-import SongChain, { PlainStatement } from '../components/lineage/SongChain';
-import Named, { Hanzi } from '../components/common/Named';
-import { CHEN_LINEAGE_PATH, SONG_SHIRONG } from '../content/songLineage';
 
 import Seo from '../components/seo/Seo';
 const lineage2 =
@@ -128,37 +124,14 @@ const LineagePage = () => {
 						transition={{ duration: 0.8 }}
 						className='text-center text-white'
 					>
-						<h1 className='text-3xl md:text-5xl font-bold mb-4 px-4 leading-tight'>
-							Song Style Xingyiquan Lineage: Song Shirong to Raphael Smith
-						</h1>
+						<h1 className='text-4xl md:text-5xl font-bold mb-4'>Lineage</h1>
 						<p className='text-xl text-white/90 max-w-2xl mx-auto'>
-							<em>Sòngshì Xíngyìquán</em>, <Hanzi>宋氏形意拳</Hanzi>
+							Tracing the authentic transmission of internal martial arts from
+							master to disciples
 						</p>
 					</motion.div>
 				</div>
 			</div>
-
-			{/* The plain statement and the line of transmission, as text */}
-			<section className='max-w-4xl mx-auto px-4 pt-12 text-lg text-gray-700 leading-relaxed'>
-				<PlainStatement className='mb-6' />
-				<h2 className='text-2xl font-bold text-gray-900 mb-3'>
-					Transmission from <Named name={SONG_SHIRONG} />
-				</h2>
-				<SongChain className='mb-6' />
-				<p className='text-base'>
-					<Link to='/lineage/raphael-smith' className='text-secondary-700 underline hover:text-secondary-800'>
-						Raphael "Ralph" Smith: biography, record and interviews
-					</Link>
-					{' · '}
-					<Link to='/classes' className='text-secondary-700 underline hover:text-secondary-800'>
-						Classes and courses
-					</Link>
-					{' · '}
-					<Link to={CHEN_LINEAGE_PATH} className='text-secondary-700 underline hover:text-secondary-800'>
-						Chen style Taijiquan Practical Method lineage
-					</Link>
-				</p>
-			</section>
 
 			{/* Main Content */}
 			<motion.div
