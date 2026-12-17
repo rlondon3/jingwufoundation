@@ -132,9 +132,9 @@ const ABOUT_TITLE = 'About the Jing Wu Foundation (京武派) | Mission & Leader
 const ABOUT_DESCRIPTION =
 	'The Jing Wu Foundation (Jing Wu Pai, 京武派) is a nonprofit led by Raphael Smith that preserves, researches and teaches Chinese internal martial arts.';
 
-const LINEAGE_TITLE = 'Song Style Xingyiquan Lineage: Song Shirong to Raphael Smith | Jing Wu Foundation';
+const LINEAGE_TITLE = 'Song Style Xingyiquan Lineage | Li Yujie Line | Jing Wu Pai';
 const LINEAGE_DESCRIPTION =
-	'The lineage of Song style Xingyiquan (宋氏形意拳) from its founder Song Shirong (宋世荣) to Raphael Smith, fifth generation, in Shasta Lake, California.';
+	'The Song style Xingyiquan lineage of Jing Wu Pai: Song Shirong to Li Yujie of Beijing to Raphael Smith, fifth generation, teaching in Shasta Lake, California.';
 
 const CHEN_LINEAGE_TITLE = 'Chen Style Taijiquan Practical Method Lineage | Jing Wu Foundation';
 const CHEN_LINEAGE_DESCRIPTION =
@@ -489,6 +489,13 @@ export const noindexSeo = (title = SITE_NAME): SeoData => ({
 });
 
 export const notFoundSeo = (): SeoData => noindexSeo(`Page not found | ${SITE_NAME}`);
+
+/** The e-learning entry: its own title and line, still noindex (members' area) */
+export const appSeo = (): SeoData => ({
+	...noindexSeo('Online Courses | Jing Wu Pai E-Learning'),
+	description:
+		'Online courses from the Jing Wu Foundation in Song style Xingyiquan, Chen style Taijiquan Practical Method and Neigong.',
+});
 
 /** An in-person class's syllabus or grading rubric page */
 export interface ClassDocumentLike {

@@ -26,6 +26,7 @@ import {
 	isIndexableResource,
 	isPrivatePath,
 	noindexSeo,
+	appSeo,
 	notFoundSeo,
 	shopResourceSeo,
 	classDocumentSeo,
@@ -193,6 +194,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	const fixed = STATIC_ROUTES[path];
 	if (fixed) return { status: 200, seo: fixed, body: await listingBody(path) };
 
+	if (path === '/app') return { status: 200, seo: appSeo() };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);
@@ -408,6 +410,8 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 			? publicationPath(oldItem[1])
 			: renamedTo
 				? renamedTo
+				: /^\/training\/?$/.test(path)
+					? '/classes'
 				: /^\/courses\/?$/.test(path)
 					? '/classes#online-courses'
 					: /^\/blog\/?$/.test(path)

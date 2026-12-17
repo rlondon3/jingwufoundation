@@ -104,6 +104,7 @@ export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntr
 				links: [{ label: 'Watch (YouTube)', href: 'https://www.youtube.com/watch?v=4jzBxvOJANg' }],
 			},
 			{
+				year: '2020',
 				text: 'American Film Maker Podcast, Ep 33: The Dao of Being an Internal Martial Artist Living in China.',
 				links: [{ label: 'Listen (Spotify)', href: 'https://open.spotify.com/episode/1C351vUiki3pV2yxHZh0q4' }],
 			},
