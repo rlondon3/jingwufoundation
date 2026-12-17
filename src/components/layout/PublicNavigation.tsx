@@ -107,7 +107,7 @@ const PublicNavigation = () => {
 						>
 							<motion.img
 								src={logo}
-								alt=''
+								alt='Jing Wu Foundation logo'
 								className='h-10 w-10 object-contain'
 								style={{ filter: 'none', boxShadow: 'none' }}
 								whileHover={{ rotate: 360 }}

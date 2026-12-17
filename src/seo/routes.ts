@@ -73,8 +73,21 @@ export const clip = (text: string, max = 160): string => {
 	return `${(lastSpace > 80 ? head.slice(0, lastSpace) : head).replace(/[,;:.\s]+$/, '')}…`;
 };
 
+/** Search engines cut titles past about 70 characters (Bing flags them). Over that,
+ * the ending "| Jing Wu Foundation" becomes "| Jing Wu Pai", and if it still
+ * doesn't fit, the page's own title stands alone. */
+export const TITLE_MAX = 70;
+export const fitTitle = (title: string): string => {
+	if (title.length <= TITLE_MAX) return title;
+	const suffix = ` | ${SITE_NAME}`;
+	if (!title.endsWith(suffix)) return title;
+	const own = title.slice(0, -suffix.length);
+	const short = `${own} | Jing Wu Pai`;
+	return short.length <= TITLE_MAX ? short : own;
+};
+
 const withSiteName = (title: string) =>
-	/jing\s?wu\s+foundation/i.test(title) ? title : `${title} | ${SITE_NAME}`;
+	fitTitle(/jing\s?wu\s+foundation/i.test(title) ? title : `${title} | ${SITE_NAME}`);
 
 const breadcrumbs = (trail: { name: string; path: string }[]): JsonLd => ({
 	'@context': 'https://schema.org',
@@ -114,6 +127,7 @@ const page = (
 	ogType: 'website',
 	image: DEFAULT_IMAGE,
 	...data,
+	title: fitTitle(data.title),
 	canonical: url(path),
 	robots: 'index',
 });
@@ -124,7 +138,7 @@ const page = (
 
 const HOME_TITLE = 'Jing Wu Foundation | Chinese Internal Martial Arts Education & Research';
 
-const CLASSES_TITLE = 'Internal Martial Arts Classes in Shasta Lake & Sacramento, CA and Online | Jing Wu Foundation';
+const CLASSES_TITLE = 'Classes in Shasta Lake & Sacramento, CA and Online | Jing Wu Pai';
 const CLASSES_DESCRIPTION =
 	'Song-style Xingyiquan and Chen-style Taijiquan Practical Method classes in Shasta Lake and Sacramento, CA, plus online courses. Call first: (916) 707-4373.';
 
@@ -175,7 +189,7 @@ export const SONG_SHIRONG_IMAGE =
 const SONG_SHIRONG_ID = `${SITE_URL}${SONG_SHIRONG_PATH}#person`;
 
 const RAPHAEL_PATH = '/lineage/raphael-smith';
-const RAPHAEL_TITLE = 'Raphael Smith (史乐飞), Song Style Xingyiquan Lineage Holder | Jing Wu Foundation';
+const RAPHAEL_TITLE = 'Raphael Smith (史乐飞) | Song Style Xingyiquan Lineage Holder';
 const RAPHAEL_DESCRIPTION =
 	'Raphael "Ralph" Smith (史乐飞) is a fifth-generation lineage holder of Song style Xingyiquan (宋氏形意拳) who teaches in Shasta Lake, California.';
 const RAPHAEL_IMAGE =

@@ -52,7 +52,7 @@ const PublicFooter = () => {
 							>
 								<img
 									src={logo}
-									alt=''
+									alt='Jing Wu Foundation logo'
 									className='w-12 h-12'
 								/>
 							</motion.div>
