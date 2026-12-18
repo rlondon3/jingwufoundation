@@ -13,6 +13,7 @@ import {
 	EyeOff,
 	Send,
 	Lock,
+	Copy,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -107,6 +108,21 @@ const AdminBlogPage = () => {
 	};
 
 	const [statusChanging, setStatusChanging] = useState<number | null>(null);
+
+	/** A private article's e-learning address, to paste into a playlist video or message */
+	const copyLink = async (post: BlogPost) => {
+		try {
+			await navigator.clipboard.writeText(window.location.origin + articlePath(post));
+			showToast(
+				post.status === 'published'
+					? 'Link copied'
+					: 'Link copied. It works once the article is published.',
+				'success'
+			);
+		} catch {
+			showToast('Could not copy the link.', 'error');
+		}
+	};
 
 	/** Take a post off the site (it stays as a draft) or put it back */
 	const togglePublished = async (post: BlogPost) => {
@@ -436,6 +452,25 @@ const AdminBlogPage = () => {
 													<div className='text-sm text-gray-500 max-w-xs truncate'>
 														{post.excerpt}
 													</div>
+													{post.visibility && post.visibility !== 'public' && (
+														<div className='mt-1.5 flex items-center gap-2 max-w-xs'>
+															<code
+																className='min-w-0 truncate text-xs text-gray-700 bg-gray-100 rounded px-1.5 py-0.5'
+																title={window.location.origin + articlePath(post)}
+															>
+																{articlePath(post)}
+															</code>
+															<button
+																type='button'
+																onClick={() => copyLink(post)}
+																className='shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded border border-gray-300 text-xs text-gray-700 hover:bg-gray-50'
+																aria-label={`Copy the e-learning link for ${post.title}`}
+															>
+																<Copy className='w-3 h-3' />
+																Copy link
+															</button>
+														</div>
+													)}
 												</div>
 											</td>
 											<td className='px-6 py-4 whitespace-nowrap'>
