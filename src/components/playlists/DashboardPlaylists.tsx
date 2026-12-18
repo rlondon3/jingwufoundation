@@ -11,7 +11,7 @@ import {
 	StudentPlaylist,
 } from '../../services/playlistService';
 import { youtubeEmbedUrl } from '../../content/media';
-import Linked, { linkProps } from '../common/LinkedText';
+import Linked from '../common/LinkedText';
 
 
 /** The video in the big player: an upload plays in place; YouTube loads when pressed */
@@ -338,7 +338,9 @@ export const FeaturedPlaylistVideo = ({
 				{video.link_url && (
 					<a
 						href={video.link_url}
-						{...linkProps(video.link_url)}
+						// Its own tab, so the video stays open behind it
+						target='_blank'
+						rel='noopener noreferrer'
 						className='mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'
 					>
 						{video.link_label || 'Read more'}
