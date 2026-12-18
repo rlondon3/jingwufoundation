@@ -308,7 +308,7 @@ const LineagePage = () => {
 								Why Lineage Matters
 							</h2>
 							<div className='space-y-6 text-gray-600'>
-								<p className='text-lg'>
+								<p>
 									Jing Wu Pai's lineage in Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>)
 									runs unbroken from its founder, Song Shirong (<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>), to Li
 									Yujie (<em>Lǐ Yǔjié</em>, <Zh>李雨洁</Zh>) of Beijing, fourth generation and lineage holder.
