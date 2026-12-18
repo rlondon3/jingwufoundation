@@ -504,6 +504,13 @@ export const noindexSeo = (title = SITE_NAME): SeoData => ({
 
 export const notFoundSeo = (): SeoData => noindexSeo(`Page not found | ${SITE_NAME}`);
 
+/** News from China naming Raphael Smith: served, but noindex and not in the sitemap */
+export const pressArchiveSeo = (): SeoData => ({
+	...noindexSeo('News from China | Raphael Smith (史乐飞) | Jing Wu Pai'),
+	description:
+		'Reports from the Chinese press that name Raphael Smith (史乐飞), with links to the originals and archived copies.',
+});
+
 /** The e-learning entry: its own title and line, still noindex (members' area) */
 export const appSeo = (): SeoData => ({
 	...noindexSeo('Online Courses | Jing Wu Pai E-Learning'),

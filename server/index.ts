@@ -27,6 +27,7 @@ import {
 	isPrivatePath,
 	noindexSeo,
 	appSeo,
+	pressArchiveSeo,
 	notFoundSeo,
 	shopResourceSeo,
 	classDocumentSeo,
@@ -37,6 +38,7 @@ import {
 	type SeoData,
 	type ShopResourceLike,
 } from '../src/seo/routes';
+import { PRESS_ARCHIVE_PATH } from '../src/content/pressArchive';
 import { SITE_URL } from '../src/seo/site';
 import { publicationIdFromParam, publicationPath } from '../src/seo/publications';
 import { coursePath, findCourseByParam } from '../src/seo/courses';
@@ -195,6 +197,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	if (fixed) return { status: 200, seo: fixed, body: await listingBody(path) };
 
 	if (path === '/app') return { status: 200, seo: appSeo() };
+	if (path === PRESS_ARCHIVE_PATH) return { status: 200, seo: pressArchiveSeo() };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);

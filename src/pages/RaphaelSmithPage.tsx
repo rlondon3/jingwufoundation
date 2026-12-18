@@ -25,8 +25,8 @@ const lineage2 =
 const H2 = ({ children }: { children: React.ReactNode }) => (
 	<h2 className='text-2xl md:text-3xl font-bold text-gray-900 mt-12 mb-4'>{children}</h2>
 );
-/** An article in a magazine issue sold online; opens in a new tab */
-const MagazineLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+/** A link in the text to an outside source; opens in a new tab */
+const ExternalTextLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
 	<a href={href} target='_blank' rel='noopener noreferrer' className='text-secondary-600 hover:underline'>
 		{children}
 	</a>
@@ -601,19 +601,24 @@ const RaphaelSmithPage = () => {
 				<P>
 					From 2006 to 2009 he took gold medals at the Dalian City Wushu Festival in Mizong
 					Quan, Taijiquan and Taiji weapons, and in 2009 at the Shenyang Provincial Wushu
-					Championship. In 2010 he competed for Team USA at the Cangzhou International Wushu
+					Championship. He was asked to perform at the opening ceremony of the{' '}
+					{/* Tianjian Net, 1 Oct 2009 (Dalian Library archive), naming 史乐飞 among the performers */}
+					<ExternalTextLink href='https://www.dl-library.net.cn/wenxian/dlnet/content.php?id=123296'>
+						4th Dalian International Wushu Culture Festival
+					</ExternalTextLink>
+					, on 30 September 2009, before city officials. In 2010 he competed for Team USA at the Cangzhou International Wushu
 					Festival, taking silver in Chen-style Taijiquan. His full record is listed below.
 				</P>
 				<P>
 					In these years he also wrote for <em>Kung Fu Tai Chi</em> magazine on both Xingyiquan
 					and Taijiquan, including{' '}
-					<MagazineLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2009-may-june'>
+					<ExternalTextLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2009-may-june'>
 						"Stance Work and Footwork Zhanfa and Bufa"
-					</MagazineLink>{' '}
+					</ExternalTextLink>{' '}
 					(May/June 2009) and{' '}
-					<MagazineLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2010-july-aug'>
+					<ExternalTextLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2010-july-aug'>
 						"Taiji versus Xingyi: The Power Behind Two Internal Martial Arts"
-					</MagazineLink>{' '}
+					</ExternalTextLink>{' '}
 					(July/August 2010).
 				</P>
 				<Photos photos={[PHOTOS.dalian2009, PHOTOS.cangzhou]} />
