@@ -181,12 +181,10 @@ const InternalArts = () => {
 														</li>
 													</ul>
 													<p>
-														Song-style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <span lang='zh'>宋氏形意拳</span>) is one of the most
-														refined and internally complete branches of Chinese
-														martial arts. It harmonizes philosophy, healing, combat
-														strategy, and classical tradition into a cohesive and
-														practical system, grounded in deep internal cultivation
-														and preserved through strict generational lineage.
+														Song-style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <span lang='zh'>宋氏形意拳</span>) is a method of advancing.
+														Force is taken from the ground and issued into an opponent until his root is severed, his
+														force conquered and his spirit broken. Training follows the Four Classics of Internal
+														Training, and skill is proven on a partner.
 													</p>
 													<Link to='/lineage' className='inline-block mt-4 text-secondary-700 font-medium underline hover:text-secondary-800'>
 														Song style Xingyiquan lineage
