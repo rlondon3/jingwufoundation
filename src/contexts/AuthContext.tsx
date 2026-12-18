@@ -25,6 +25,8 @@ export interface User {
 	martial_art?: string; // Note the snake_case from backend
 	martialArt?: string; // For frontend consistency
 	experience?: number;
+	/** "What would you like to learn?" (sign-up / the sign-in pop-up) */
+	learningInterest?: string | null;
 	avatar?: string;
 	current_courses?: any[]; // Array of course IDs user is enrolled in
 	currentCourse?: any;
@@ -188,6 +190,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			martial_art: apiUser.martial_art, // Preserve original snake_case
 			martialArt: apiUser.martial_art, // Add camelCase for frontend consistency
 			experience: apiUser.experience,
+			learningInterest: apiUser.learning_interest ?? null,
 			avatar: apiUser.avatar,
 
 			// Privacy settings

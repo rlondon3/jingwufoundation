@@ -650,7 +650,19 @@ const RaphaelSmithPage = () => {
 				</P>
 				<Photos photos={[PHOTOS.naga]} />
 
-				<H2>Tianjin Xingyiquan Research Association</H2>
+				{/* Sina blog report of the founding meeting (1 May 2013), naming 史乐飞 as Li Yujie's American disciple */}
+				<H2>
+					<a
+						href='https://blog.sina.com.cn/s/blog_137dda3f90102uzpj.html'
+						target='_blank'
+						rel='noopener noreferrer'
+						className='inline-flex items-center gap-2 hover:text-secondary-700 underline decoration-secondary-300 underline-offset-4 hover:decoration-secondary-600'
+						title='Report of the founding meeting (Chinese)'
+					>
+						Tianjin Xingyiquan Research Association
+						<ExternalLink className='w-5 h-5 shrink-0' aria-hidden='true' />
+					</a>
+				</H2>
 				<P>
 					In 2013 Raphael was invited as a distinguished guest to the founding of the Tianjin
 					Xingyiquan Research Association. Its members, impressed by his gold and silver

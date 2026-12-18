@@ -1,3 +1,4 @@
+import LearningInterestPrompt from './components/common/LearningInterestPrompt';
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
@@ -123,6 +124,7 @@ const AppLayout = () => {
 			<MessageProvider>
 				<BadgeProvider>
 					<TermsOfServiceGuard>
+						<LearningInterestPrompt />
 						<div className='min-h-screen bg-gray-50'>
 							<Sidebar
 								user={user}

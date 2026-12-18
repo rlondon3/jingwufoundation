@@ -8,7 +8,7 @@ import { AdminMembership, formatPrice, membershipError, membershipService } from
  * Admin dashboard card: the Series Pass's monthly price and whether it's open.
  * Who has a pass is shown on the Community list (pill + "Series Pass" filter).
  */
-const SeriesPassSettings = () => {
+const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 	const { showToast } = useToast();
 	const [data, setData] = useState<AdminMembership | null>(null);
 	const [price, setPrice] = useState('');
@@ -49,7 +49,7 @@ const SeriesPassSettings = () => {
 		: { text: 'Closed', className: 'bg-gray-100 text-gray-700' };
 
 	return (
-		<div className='bg-white rounded-xl shadow-lg p-6 mb-8'>
+		<div className={`bg-white rounded-xl shadow-lg p-6 ${className}`}>
 			<div className='flex flex-wrap items-center justify-between gap-4 mb-1'>
 				<div className='flex items-center gap-2'>
 					<Crown className='w-5 h-5 text-primary-600' />

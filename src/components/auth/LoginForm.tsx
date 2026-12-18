@@ -11,6 +11,7 @@ import passwordResetService, {
 } from '../../services/passwordResetService';
 import { playlistService } from '../../services/playlistService';
 import PasswordInput from '../common/PasswordInput';
+import { LEARNING_INTEREST_OPTIONS } from '../../services/learningInterestService';
 
 const LoginForm: React.FC = () => {
 	// /app/login?signup opens on the sign-up form (links from the newsletter cards)
@@ -24,7 +25,8 @@ const LoginForm: React.FC = () => {
 		name: '',
 		city: '',
 		country: '',
-		martial_art: '',
+		learning_interest: '',
+		experience: '',
 	});
 	// /app/login?signup&invite=CODE: a friend's invite to unlock a video series
 	const [inviteCode] = useState(() => new URLSearchParams(window.location.search).get('invite'));
@@ -122,8 +124,10 @@ const LoginForm: React.FC = () => {
 					password: formData.password,
 					city: formData.city,
 					country: formData.country,
-					martial_art: formData.martial_art,
-					experience: 0,
+					// Sign-up asks what they'd like to learn (not what they practice)
+					martial_art: '',
+					learning_interest: formData.learning_interest,
+					experience: Math.max(0, parseInt(formData.experience, 10) || 0),
 					is_admin: false,
 					current_courses: [],
 					privacy: {
@@ -306,22 +310,54 @@ const LoginForm: React.FC = () => {
 
 								<div>
 									<label
-										htmlFor='martial_art'
+										htmlFor='learning_interest'
 										className='sr-only'
 									>
-										Martial Art Interest
+										What would you like to learn?
+									</label>
+									<select
+										id='learning_interest'
+										name='learning_interest'
+										required
+										value={formData.learning_interest}
+										onChange={(e) =>
+											handleInputChange('learning_interest', e.target.value)
+										}
+										className={`appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90 ${formData.learning_interest ? '' : 'text-gray-500'}`}
+									>
+										<option value='' disabled>
+											What would you like to learn?
+										</option>
+										{LEARNING_INTEREST_OPTIONS.map(({ value, label }) => (
+											<option key={value} value={value} className='text-gray-900'>
+												{label}
+											</option>
+										))}
+									</select>
+								</div>
+
+								<div>
+									<label
+										htmlFor='experience'
+										className='sr-only'
+									>
+										Years of martial arts training
 									</label>
 									<input
-										id='martial_art'
-										name='martial_art'
-										type='text'
+										id='experience'
+										name='experience'
+										type='number'
+										min={0}
+										max={100}
+										step={1}
+										inputMode='numeric'
 										required
-										value={formData.martial_art}
+										value={formData.experience}
 										onChange={(e) =>
-											handleInputChange('martial_art', e.target.value)
+											handleInputChange('experience', e.target.value)
 										}
 										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
-										placeholder='Martial Art Interest (e.g., Wing Chun, Tai Chi)'
+										placeholder='Years of martial arts training (0 if none)'
 									/>
 								</div>
 								<div>

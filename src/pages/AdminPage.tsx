@@ -78,6 +78,7 @@ import ClassManagement from '../components/admin/ClassManagement';
 import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
+import LearningInterestCard from '../components/admin/LearningInterestCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1875,7 +1876,11 @@ const AdminPage = () => {
 							<ClassManagement />
 						</div>
 
-						<SeriesPassSettings />
+						{/* Series Pass and what members want to learn, side by side */}
+						<div className='grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8'>
+							<SeriesPassSettings className='h-full' />
+							<LearningInterestCard />
+						</div>
 
 						<NewsletterGiftSettings />
 
