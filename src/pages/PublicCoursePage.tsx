@@ -161,6 +161,8 @@ const PublicCoursePage: React.FC = () => {
 
 	const { course, record } = data;
 	const enrollPath = `/app/courses?enroll=${course.id}`;
+	const hasFeedback = !!feedback && feedback.questions.length > 0;
+
 	const handleEnroll = () => {
 		if (isAuthenticated) {
 			navigate(enrollPath);
@@ -315,8 +317,9 @@ const PublicCoursePage: React.FC = () => {
 							</section>
 						)}
 
-						{feedback && feedback.questions.length > 0 ? (
-							<section className='bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
+						{/* With reviews, wide screens show them in the sidebar under Enroll (always in view) */}
+						{hasFeedback ? (
+							<section className='lg:hidden bg-white rounded-xl shadow-sm border border-gray-200 p-6'>
 								<FeaturedFeedbackSection feedback={feedback} />
 							</section>
 						) : (
@@ -345,7 +348,10 @@ const PublicCoursePage: React.FC = () => {
 					</div>
 
 					<aside className='lg:col-span-1'>
-						<div className='bg-white rounded-xl shadow-lg border border-gray-200 p-6 lg:sticky lg:top-24 space-y-5'>
+						{/* Enroll and the reviews follow the page together; if both don't fit the
+						    screen, the reviews scroll inside their card */}
+						<div className='lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] flex flex-col gap-6'>
+						<div className='shrink-0 bg-white rounded-xl shadow-lg border border-gray-200 p-6 space-y-5'>
 							<div className='text-center'>
 								<div className='text-3xl font-bold text-secondary-600'>
 									{formatCoursePrice(
@@ -421,6 +427,12 @@ const PublicCoursePage: React.FC = () => {
 									You'll sign in or create a free account to enroll.
 								</p>
 							)}
+						</div>
+						{hasFeedback && (
+							<section className='hidden lg:block min-h-0 overflow-y-auto bg-white rounded-xl shadow-lg border border-gray-200 p-6'>
+								<FeaturedFeedbackSection feedback={feedback} compact />
+							</section>
+						)}
 						</div>
 					</aside>
 				</motion.div>
