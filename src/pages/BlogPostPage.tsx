@@ -4,7 +4,7 @@ import FocusImage from '../components/common/FocusImage';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Calendar, Tag, Share2, Lock, Crown, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { blogService, BlogPost, MembersArticleRefusal, articlePath } from '../services/blogService';
+import { blogService, BlogPost, MembersArticleRefusal } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
 import { trackEvent } from '../utils/analytics';
 import Seo from '../components/seo/Seo';
@@ -115,11 +115,12 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 
 	const getShareUrl = () => {
 		if (!post) return window.location.href;
-		// Private articles: their e-learning address (it asks the reader to sign in)
-		if (members) return window.location.origin + articlePath(post);
 		// The page itself now carries server-rendered Open Graph tags
 		return blogPostSeo(post).canonical ?? window.location.href;
 	};
+
+	// Only public articles can be shared; e-learning and Series Pass ones stay inside
+	const shareable = !post?.visibility || post.visibility === 'public';
 
 	const handleShare = async () => {
 		trackEvent('article_share', {
@@ -365,13 +366,15 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 									<Calendar className='w-5 h-5' />
 									<span>{formatDate(post.published_at || post.created_at)}</span>
 								</div>
-								<button
-									onClick={handleShare}
-									className='flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors'
-								>
-									<Share2 className='w-5 h-5' />
-									Share
-								</button>
+								{shareable && (
+									<button
+										onClick={handleShare}
+										className='flex items-center gap-2 text-primary-600 hover:text-primary-700 transition-colors'
+									>
+										<Share2 className='w-5 h-5' />
+										Share
+									</button>
+								)}
 							</div>
 
 							{/* Featured Image */}
@@ -443,13 +446,15 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 									)}
 								</div>
 
-								<button
-									onClick={handleShare}
-									className='flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
-								>
-									<Share2 className='w-4 h-4' />
-									Share Article
-								</button>
+								{shareable && (
+									<button
+										onClick={handleShare}
+										className='flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
+									>
+										<Share2 className='w-4 h-4' />
+										Share Article
+									</button>
+								)}
 							</div>
 						</footer>
 					</motion.div>
