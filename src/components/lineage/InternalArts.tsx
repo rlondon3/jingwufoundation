@@ -150,10 +150,11 @@ const InternalArts = () => {
 												{/* Lineage Description */}
 												<div className='text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
-														Our foundation preserves an unbroken transmission from
-														the originator of the system to the present day. The
-														curriculum passed down through Li Yujie (<em>Lǐ Yǔjié</em>, <span lang='zh'>李雨洁</span>)
-														reflects this authentic lineage and includes:
+														Our curriculum is passed down from Song Huchen (<em>Sòng Hǔchén</em>,{' '}
+														<span lang='zh'>宋虎臣</span>) through Li Xuzhou (<em>Lǐ Xùzhōu</em>, <span lang='zh'>李旭周</span>) and Xu
+														Fanzeng (<em>Xǔ Fánzēng</em>, <span lang='zh'>许繁曾</span>) to Li Yujie (<em>Lǐ Yǔjié</em>,{' '}
+														<span lang='zh'>李雨洁</span>), lineage holder, and her student
+														Raphael Smith (<em>Shǐ Lèfēi</em>, <span lang='zh'>史乐飞</span>). It includes:
 													</p>
 													<ul className='mb-4 space-y-2 text-sm'>
 														<li>
@@ -183,9 +184,9 @@ const InternalArts = () => {
 													<p>
 														Song-style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <span lang='zh'>宋氏形意拳</span>) is a method of advancing.
 														Force is taken from the ground and issued into an opponent until his root is severed, his
-														force conquered and his spirit broken. Training follows the Four Classics of Internal
+														force conquered and his spirit broken. It follows the Four Classics of Internal
 														Training, which set out what the body and its force must be (Neigong Jing, <span lang='zh'>内功经</span>),
-														the condition of each part of the body (Nagua Jing, <span lang='zh'>纳卦经</span>), how an opponent is
+														the condition of each body part (Nagua Jing, <span lang='zh'>纳卦经</span>), how an opponent is
 														struck (Shenyun Jing, <span lang='zh'>神运经</span>) and how to fight low (Dilong Jing,{' '}
 														<span lang='zh'>地龙经</span>). Skill is proven on a partner.
 													</p>
