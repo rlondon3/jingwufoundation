@@ -152,7 +152,7 @@ const LINEAGE_DESCRIPTION =
 
 const CHEN_LINEAGE_TITLE = 'Chen Style Taijiquan Practical Method Lineage | Jing Wu Foundation';
 const CHEN_LINEAGE_DESCRIPTION =
-	'The Jing Wu Foundation teaches Chen style Taijiquan Practical Method as passed down from Chen Fake through Hong Junsheng, Fan Dechen and Jeong Won-il.';
+	'The Jing Wu Foundation teaches Chen style Taijiquan Practical Method in the line of Fan Dechen, who has instructed Jeong Won-il for decades.';
 
 
 const LI_YUJIE_PATH = '/lineage/li-yujie';
