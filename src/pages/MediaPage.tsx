@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, Link2, Play, Share2, X } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import { Check, Link2, Play, Share2 } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import LinkedText from '../components/common/LinkedText';
+import VideoLightbox from '../components/media/VideoLightbox';
 import { mediaVideoSeo } from '../seo/routes';
 import { SITE_URL } from '../seo/site';
 import { mediaService, MediaVideo } from '../services/mediaService';
@@ -145,6 +146,7 @@ const ShareVideo = ({ video }: { video: MediaVideo }) => {
 	);
 };
 
+/** A Media video in the shared video window */
 const VideoModal = ({
 	videos,
 	index,
@@ -156,133 +158,59 @@ const VideoModal = ({
 	onIndex: (i: number) => void;
 	onClose: () => void;
 }) => {
-	const closeRef = useRef<HTMLButtonElement>(null);
 	const video = videos[index];
 	const many = videos.length > 1;
-	const step = useCallback(
-		(d: number) => onIndex((index + d + videos.length) % videos.length),
-		[index, onIndex, videos.length]
-	);
-
-	useEffect(() => {
-		closeRef.current?.focus();
-		const prev = document.body.style.overflow;
-		document.body.style.overflow = 'hidden';
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') onClose();
-			else if (many && e.key === 'ArrowRight') step(1);
-			else if (many && e.key === 'ArrowLeft') step(-1);
-		};
-		window.addEventListener('keydown', onKey);
-		return () => {
-			document.body.style.overflow = prev;
-			window.removeEventListener('keydown', onKey);
-		};
-	}, [many, onClose, step]);
-
-	const arrow =
-		'absolute top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 text-white hover:bg-white/25 hidden sm:block';
 
 	return (
-		<motion.div
-			role='dialog'
-			aria-modal='true'
-			aria-label={video.title}
-			initial={{ opacity: 0 }}
-			animate={{ opacity: 1 }}
-			exit={{ opacity: 0 }}
-			className='fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 sm:px-20'
-			onClick={onClose}
+		<VideoLightbox
+			label={video.title}
+			itemKey={video.id}
+			index={index}
+			count={videos.length}
+			onIndex={onIndex}
+			onClose={onClose}
+			player={
+				isUploadedVideo(video) ? (
+					<video
+						key={video.id}
+						src={cloudinaryPlayback(video.video_url!)}
+						poster={cloudinaryPoster(video.video_url!)}
+						title={video.title}
+						controls
+						autoPlay
+						playsInline
+						preload='metadata'
+						className='absolute inset-0 w-full h-full bg-black object-contain'
+					/>
+				) : (
+					<iframe
+						src={youtubeEmbedUrl(video.youtube_id ?? '')}
+						title={video.title}
+						className='absolute inset-0 w-full h-full'
+						allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+						referrerPolicy='strict-origin-when-cross-origin'
+						allowFullScreen
+					/>
+				)
+			}
 		>
-			<motion.div
-				key={video.id}
-				initial={{ scale: 0.96, opacity: 0 }}
-				animate={{ scale: 1, opacity: 1 }}
-				transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-				className='w-full max-w-5xl'
-				onClick={(e) => e.stopPropagation()}
-			>
-				{/* As wide as fits, but never taller than the screen leaves room for */}
-				<div className='relative w-full aspect-video max-h-[75vh] mx-auto bg-black rounded-lg overflow-hidden shadow-2xl' style={{ maxWidth: 'calc(75vh * 16 / 9)' }}>
-					{isUploadedVideo(video) ? (
-						<video
-							key={video.id}
-							src={cloudinaryPlayback(video.video_url!)}
-							poster={cloudinaryPoster(video.video_url!)}
-							title={video.title}
-							controls
-							autoPlay
-							playsInline
-							preload='metadata'
-							className='absolute inset-0 w-full h-full bg-black object-contain'
-						/>
-					) : (
-						<iframe
-							src={youtubeEmbedUrl(video.youtube_id ?? '')}
-							title={video.title}
-							className='absolute inset-0 w-full h-full'
-							allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
-							referrerPolicy='strict-origin-when-cross-origin'
-							allowFullScreen
-						/>
-					)}
-				</div>
-				<div className='mt-4 text-white text-center mx-auto max-w-3xl'>
-					<p className='text-xs uppercase tracking-wide text-secondary-400'>
-						{mediaCategoryLabel(video.category)}
-						{many && (
-							<span className='text-white/50'>
-								{' '}
-								· {index + 1} / {videos.length}
-							</span>
-						)}
-					</p>
-					<h2 className='mt-1 text-lg sm:text-xl font-bold'>{video.title}</h2>
-					{video.description && (
-						<p className='mt-2 text-sm sm:text-base text-white/80 whitespace-pre-line'>
-							<LinkedText text={video.description} linkClassName='text-secondary-300 underline break-all hover:text-white' />
-						</p>
-					)}
-					<ShareVideo video={video} />
-				</div>
-			</motion.div>
-
-			<button
-				ref={closeRef}
-				type='button'
-				onClick={onClose}
-				aria-label='Close video'
-				className='absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/25'
-			>
-				<X className='w-6 h-6' />
-			</button>
-			{many && (
-				<>
-					<button
-						type='button'
-						onClick={(e) => {
-							e.stopPropagation();
-							step(-1);
-						}}
-						aria-label='Previous video'
-						className={`${arrow} left-4`}
-					>
-						<ChevronLeft className='w-7 h-7' />
-					</button>
-					<button
-						type='button'
-						onClick={(e) => {
-							e.stopPropagation();
-							step(1);
-						}}
-						aria-label='Next video'
-						className={`${arrow} right-4`}
-					>
-						<ChevronRight className='w-7 h-7' />
-					</button>
-				</>
+			<p className='text-xs uppercase tracking-wide text-secondary-400'>
+				{mediaCategoryLabel(video.category)}
+				{many && (
+					<span className='text-white/50'>
+						{' '}
+						· {index + 1} / {videos.length}
+					</span>
+				)}
+			</p>
+			<h2 className='mt-1 text-lg sm:text-xl font-bold'>{video.title}</h2>
+			{video.description && (
+				<p className='mt-2 text-sm sm:text-base text-white/80 whitespace-pre-line'>
+					<LinkedText text={video.description} linkClassName='text-secondary-300 underline break-all hover:text-white' />
+				</p>
 			)}
-		</motion.div>
+			<ShareVideo video={video} />
+		</VideoLightbox>
 	);
 };
 

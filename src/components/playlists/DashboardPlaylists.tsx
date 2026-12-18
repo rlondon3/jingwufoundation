@@ -12,12 +12,17 @@ import {
 } from '../../services/playlistService';
 import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
+import VideoLightbox from '../media/VideoLightbox';
 
+
+/** "Dec 17, 2026" */
+const uploadedOn = (date: string) =>
+	new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** The video in the big player: an upload plays in place; YouTube loads when pressed */
-const Player = ({ video }: { video: PlaylistVideo }) => {
-	const [started, setStarted] = useState(false);
-	useEffect(() => setStarted(false), [video.id]);
+const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: boolean }) => {
+	const [started, setStarted] = useState(autoPlay);
+	useEffect(() => setStarted(autoPlay), [video.id, autoPlay]);
 
 	if (video.source === 'cloudinary' && video.play_url) {
 		// play_url is a private, expiring link from the server
@@ -28,6 +33,7 @@ const Player = ({ video }: { video: PlaylistVideo }) => {
 				controlsList='nodownload'
 				onContextMenu={(e) => e.preventDefault()}
 				playsInline
+				autoPlay={autoPlay}
 				preload='metadata'
 				poster={video.poster_url ?? undefined}
 				className='w-full h-full bg-black'
@@ -351,14 +357,7 @@ export const FeaturedPlaylistVideo = ({
 					{video.created_at && (
 						<>
 							{' · '}
-							<time dateTime={video.created_at}>
-								Uploaded{' '}
-								{new Date(video.created_at).toLocaleDateString('en-US', {
-									month: 'short',
-									day: 'numeric',
-									year: 'numeric',
-								})}
-							</time>
+							<time dateTime={video.created_at}>Uploaded {uploadedOn(video.created_at)}</time>
 						</>
 					)}
 				</p>
@@ -429,8 +428,12 @@ export const FeaturedPlaylistVideo = ({
 
 /** Side column: a card listing the playlists; pressing one opens its videos */
 export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
-	const { loaded, playlists, playlist: current, video: currentVideo, select, invite } = state;
+	const { loaded, playlists, playlist: current, video: currentVideo, invite } = state;
 	const [open, setOpen] = useState<number | null>(null);
+	// The video open in the video window: its playlist and place in it
+	const [viewing, setViewing] = useState<{ playlistId: number; index: number } | null>(null);
+	const closeViewer = useCallback(() => setViewing(null), []);
+	const setViewIndex = useCallback((i: number) => setViewing((v) => (v ? { ...v, index: i } : v)), []);
 	const opened = useRef(false);
 
 	// Start with the playing video's playlist open
@@ -443,14 +446,12 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 
 	if (!loaded || playlists.length === 0) return null;
 
-	const play = (p: StudentPlaylist, v: PlaylistVideo) => {
-		select(p, v);
-		const player = document.getElementById('featured-playlist-video');
-		if (player) {
-			const r = player.getBoundingClientRect();
-			if (r.top < 64 || r.top > window.innerHeight * 0.5) player.scrollIntoView({ behavior: 'smooth', block: 'start' });
-		}
-	};
+	// A video opens in the window over the page (the same one as the Media page),
+	// so the list stays where it is
+	const play = (p: StudentPlaylist, v: PlaylistVideo) =>
+		setViewing({ playlistId: p.id, index: p.videos.findIndex((x) => x.id === v.id) });
+	const viewingPlaylist = viewing ? playlists.find((p) => p.id === viewing.playlistId) : undefined;
+	const viewingVideo = viewingPlaylist?.videos[viewing!.index];
 
 	return (
 		<section className='mb-8' aria-labelledby='playlists-heading'>
@@ -571,6 +572,60 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 					);
 				})}
 			</div>
+			<AnimatePresence>
+				{viewingPlaylist && viewingVideo && (
+					<VideoLightbox
+						label={viewingVideo.title}
+						itemKey={viewingVideo.id}
+						index={viewing!.index}
+						count={viewingPlaylist.videos.length}
+						onIndex={setViewIndex}
+						onClose={closeViewer}
+						player={
+							<div className='absolute inset-0'>
+								{viewingVideo.locked ? (
+									<LockedPlayer
+										video={viewingVideo}
+										playlist={viewingPlaylist}
+										onInvite={() => {
+											closeViewer();
+											invite(viewingPlaylist);
+										}}
+									/>
+								) : (
+									<Player video={viewingVideo} autoPlay />
+								)}
+							</div>
+						}
+					>
+						<p className='m-0 text-xs uppercase tracking-wide text-secondary-400'>
+							{viewingPlaylist.title}
+							<span className='text-white/50'>
+								{' '}
+								· {viewing!.index + 1} / {viewingPlaylist.videos.length}
+								{viewingVideo.created_at && <> · Uploaded {uploadedOn(viewingVideo.created_at)}</>}
+							</span>
+						</p>
+						<h2 className='mt-1 mb-0 text-lg sm:text-xl font-bold'>{viewingVideo.title}</h2>
+						{viewingVideo.description && (
+							<p className='mt-2 mb-0 text-sm sm:text-base text-white/80 whitespace-pre-line'>
+								<Linked text={viewingVideo.description} linkClassName='text-secondary-300 underline break-all hover:text-white' />
+							</p>
+						)}
+						{viewingVideo.link_url && !viewingVideo.locked && (
+							<a
+								href={viewingVideo.link_url}
+								target='_blank'
+								rel='noopener noreferrer'
+								className='mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-medium no-underline'
+							>
+								{viewingVideo.link_label || 'Read more'}
+								<ArrowRight className='w-4 h-4' />
+							</a>
+						)}
+					</VideoLightbox>
+				)}
+			</AnimatePresence>
 		</section>
 	);
 };
