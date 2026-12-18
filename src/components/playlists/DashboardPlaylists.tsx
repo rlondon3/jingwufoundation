@@ -541,7 +541,15 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 																)}
 															</span>
 															<span className='min-w-0'>
-																<span className='block text-xs text-gray-500'>Video {i + 1}</span>
+																<span className='block text-xs text-gray-500'>
+																	Video {i + 1}
+																	{v.created_at && (
+																		<>
+																			{' · '}
+																			<time dateTime={v.created_at}>{uploadedOn(v.created_at)}</time>
+																		</>
+																	)}
+																</span>
 																<span
 																	className={`block text-sm leading-snug ${playing ? 'font-semibold text-gray-900' : 'text-gray-800'}`}
 																>
