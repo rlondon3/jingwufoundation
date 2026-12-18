@@ -1,3 +1,4 @@
+import { comingSoonLabel } from '../utils/releaseDate';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -369,7 +370,7 @@ const PublicCoursePage: React.FC = () => {
 							{comingSoon ? (
 								<div className='rounded-lg border border-secondary-200 bg-secondary-50 p-4'>
 									<p className='font-semibold text-secondary-700 mb-1'>
-										Coming soon
+										{comingSoonLabel(course.releaseDate)}
 									</p>
 									<ComingSoonSignup
 										courseId={course.id}

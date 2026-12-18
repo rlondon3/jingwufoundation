@@ -1,3 +1,4 @@
+import { comingSoonLabel } from '../utils/releaseDate';
 import React, { useState, useEffect } from 'react';
 import { Clock, Users, Star, X, Check, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -403,12 +404,12 @@ const CoursesPage = () => {
 											isEnrolled(course.id) || isCompleted(course.id)
 												? 'Purchased'
 												: isComingSoon(course)
-													? 'Coming soon'
+													? comingSoonLabel(course.releaseDate)
 													: undefined
 										}
 										badge={
 											isComingSoon(course) ? (
-												<ComingSoonBadge />
+												<ComingSoonBadge releaseDate={course.releaseDate} />
 											) : isAdmin ? (
 												<div className='bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs font-medium'>
 													Admin

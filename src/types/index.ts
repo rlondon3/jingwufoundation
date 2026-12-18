@@ -24,6 +24,8 @@ export interface ApiCourse {
 	is_published: boolean;
 	is_series: boolean;
 	coming_soon?: boolean;
+	/** When a Coming soon course is expected out ("YYYY-MM-DD") */
+	release_date?: string | null;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
 	thumbnail_focus?: string;
 	/** Admin only: discount code emailed to course-page newsletter sign-ups */
@@ -75,6 +77,8 @@ export interface Course {
 	isSeries?: boolean; // Added field to match backend's is_series
 	/** Unpublished but listed as "Coming soon" (not purchasable) */
 	comingSoon?: boolean;
+	/** When a Coming soon course is expected out ("YYYY-MM-DD"), shown instead of "Coming soon" */
+	releaseDate?: string | null;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
 	thumbnailFocus?: string;
 	/** Admin only: discount code emailed to course-page newsletter sign-ups */

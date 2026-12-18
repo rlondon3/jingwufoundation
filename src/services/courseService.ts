@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { releaseDateValue } from '../utils/releaseDate';
 import api, { ApiResponse } from './api';
 import {
 	ApiCourse,
@@ -155,6 +156,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
 		comingSoon: apiCourse.coming_soon || false,
+		releaseDate: releaseDateValue(apiCourse.release_date) || null,
 		thumbnailFocus: apiCourse.thumbnail_focus,
 		launchCode: apiCourse.launch_code ?? undefined,
 		hasLaunchCode: Boolean(apiCourse.launch_code || apiCourse.has_launch_code),
@@ -206,6 +208,7 @@ const transformFrontendCourseToApi = (course: Course): any => {
 		is_published: course.isPublished,
 		is_series: course.isSeries,
 		coming_soon: course.comingSoon || false,
+		...(course.releaseDate !== undefined && { release_date: course.releaseDate || null }),
 		...(course.thumbnailFocus && { thumbnail_focus: course.thumbnailFocus }),
 		// Only the editor sets this; other saves leave the code alone
 		...(course.launchCode !== undefined && { launch_code: course.launchCode }),

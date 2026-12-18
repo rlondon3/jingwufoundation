@@ -18,6 +18,7 @@ const companionLink = (id: number) => {
 	return c ? `<p>Companion to the <a href="${esc(c.path)}">${esc(c.label)}</a>.</p>` : '';
 };
 import { coursePath } from '../src/seo/courses';
+import { comingSoonLabel } from '../src/utils/releaseDate';
 import { clip } from '../src/seo/routes';
 import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/classes';
 import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
@@ -174,6 +175,7 @@ export interface CourseBody {
 	id: number;
 	title: string;
 	is_published?: boolean | null;
+	release_date?: string | null;
 	description?: string | null;
 	category?: string | null;
 	instructor_name?: string | null;
@@ -206,7 +208,7 @@ export const courseBody = (c: CourseBody, feedback?: FeedbackBody | null) => {
 <h1 class="text-3xl font-bold text-gray-900">${esc(c.title)}</h1>
 ${c.instructor_name ? `<p>Taught by ${esc(c.instructor_name)}</p>` : ''}
 <p><strong>${money(c.regular_price)}</strong>${c.skill_level ? ` · ${esc(c.skill_level)} level` : ''}${Number(c.estimated_hours) ? ` · ${Number(c.estimated_hours)} hours` : ''} · ${
-	c.is_published ? `<a href="/app/courses?enroll=${c.id}">Enroll</a>` : 'Coming soon'
+	c.is_published ? `<a href="/app/courses?enroll=${c.id}">Enroll</a>` : comingSoonLabel(c.release_date)
 }</p>
 <section>${
 	htmlToText(c.description || '') ? contentHtml(c.description || '') : '<p>This course page is under construction.</p>'
@@ -290,6 +292,7 @@ interface ListedCourse {
 	description?: string | null;
 	learning_objectives?: string | null;
 	regular_price?: string | number | null;
+	release_date?: string | null;
 }
 
 /** A course's opening lines for listings: its description, else its first objective */
@@ -344,7 +347,7 @@ ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
 			(c) => `<li><article>
 <h3><a href="${coursePath(c)}">${esc(c.title)}</a> (coming soon)</h3>
 ${courseSummary(c) ? `<p>${esc(courseSummary(c))}</p>` : ''}
-<p>Coming soon · <a href="${coursePath(c)}">Course details</a></p>
+<p>${comingSoonLabel(c.release_date)} · <a href="${coursePath(c)}">Course details</a></p>
 </article></li>`
 		)
 		.join('')}</ul>

@@ -1,3 +1,4 @@
+import { comingSoonLabel } from '../../utils/releaseDate';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -130,8 +131,8 @@ const OnlineCourses: React.FC = () => {
 									course={course}
 									showStudents={false}
 									showRating={false}
-									priceLabel='Coming soon'
-									badge={<ComingSoonBadge />}
+									priceLabel={comingSoonLabel(course.releaseDate)}
+									badge={<ComingSoonBadge releaseDate={course.releaseDate} />}
 								/>
 							)}
 						</Link>

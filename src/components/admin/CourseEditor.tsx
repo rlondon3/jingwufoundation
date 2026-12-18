@@ -1,3 +1,4 @@
+import { comingSoonLabel, releaseDateValue } from '../../utils/releaseDate';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
@@ -340,6 +341,7 @@ const CourseEditor = ({
 			isPublished: course.isPublished !== undefined ? course.isPublished : true,
 			isSeries: course.isSeries || false,
 			comingSoon: course.comingSoon || false,
+			releaseDate: course.releaseDate ?? null,
 			thumbnailFocus: course.thumbnailFocus,
 			launchCode: course.launchCode,
 			pricing: {
@@ -641,6 +643,36 @@ const CourseEditor = ({
 							</div>
 						)}
 					</div>
+
+					{course.comingSoon && !course.isPublished && (
+						<div>
+							<label htmlFor='release_date' className='block text-sm font-medium text-gray-700 mb-1'>
+								Release date
+							</label>
+							<div className='flex flex-wrap items-center gap-2'>
+								<input
+									type='date'
+									id='release_date'
+									value={releaseDateValue(course.releaseDate)}
+									onChange={(e) => setCourse({ ...course, releaseDate: e.target.value || null })}
+									className='w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+								/>
+								{course.releaseDate && (
+									<button
+										type='button'
+										onClick={() => setCourse({ ...course, releaseDate: null })}
+										className='text-sm text-gray-600 underline'
+									>
+										Clear
+									</button>
+								)}
+							</div>
+							<p className='text-xs text-gray-500 mt-1'>
+								Shown as "{comingSoonLabel(course.releaseDate)}" instead of "Coming soon". Optional; once
+								the date passes it reads "Coming soon" again until you publish.
+							</p>
+						</div>
+					)}
 
 					{(course.comingSoon || course.launchCode) && (
 						<div>

@@ -1,3 +1,4 @@
+import { comingSoonLabel } from '../../utils/releaseDate';
 import { htmlToText } from '../../seo/content';
 import React from 'react';
 import FocusImage from '../common/FocusImage';
@@ -26,9 +27,10 @@ const truncateText = (text: string, maxLength: number = 100) => {
 	return plain.substring(0, maxLength).trimEnd() + '...';
 };
 
-export const ComingSoonBadge = () => (
+/** "Coming soon", or "Coming Jan 15, 2027" when the course has a release date */
+export const ComingSoonBadge = ({ releaseDate }: { releaseDate?: string | null }) => (
 	<div className='bg-secondary-500 text-white px-2 py-1 rounded-full text-xs font-medium'>
-		Coming soon
+		{comingSoonLabel(releaseDate)}
 	</div>
 );
 
