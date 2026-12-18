@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useAlignRows } from '../utils/useAlignRows';
 import { AnimatePresence, motion } from 'framer-motion';
 import Seo from '../components/seo/Seo';
 import {
@@ -32,6 +33,8 @@ const visionImg =
 
 const ClassesPage: React.FC = () => {
 	const [classes, setClasses] = useState<Class[]>([]);
+	// Class cards side by side keep each section level (one class with fewer days keeps the space)
+	const classGridRef = useAlignRows();
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [flippedCards, setFlippedCards] = useState<Set<number>>(new Set());
@@ -264,12 +267,13 @@ const ClassesPage: React.FC = () => {
 									</div>
 								)
 							) : (
-								<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+								<div ref={classGridRef} className='grid grid-cols-1 md:grid-cols-2 gap-6'>
 									{REUNION_ENABLED && <ReunionCard />}
 									{classes.map((classItem) =>
 										classItem && classItem.id ? (
 											<div
 												key={classItem.id}
+												data-align-card
 												className='relative'
 											>
 												{!flippedCards.has(classItem.id) ? (
@@ -308,7 +312,7 @@ const ClassesPage: React.FC = () => {
 															<div className='p-4 flex-1 flex flex-col'>
 																<div className='space-y-3'>
 																	{/* Instructor */}
-																	<div className='flex items-center space-x-3'>
+																	<div data-align='instructor' className='flex items-center space-x-3'>
 																		<Star className='h-4 w-4 text-yellow-500' />
 																		<div>
 																			<p className='font-medium text-gray-900 text-sm'>
@@ -321,7 +325,7 @@ const ClassesPage: React.FC = () => {
 																	</div>
 
 																	{/* Sessions */}
-																	<div className='flex items-start space-x-3'>
+																	<div data-align='sessions' className='flex items-start space-x-3'>
 																		<Clock className='h-4 w-4 text-blue-500 mt-0.5' />
 																		<div className='flex-1'>
 																			{classItem.sessions &&
@@ -384,7 +388,7 @@ const ClassesPage: React.FC = () => {
 																	</p>
 
 																	{/* Location */}
-																	<div className='flex items-center space-x-3'>
+																	<div data-align='location' className='flex items-center space-x-3'>
 																		<MapPin className='h-4 w-4 text-green-500' />
 																		<div>
 																			<p className='font-medium text-gray-900 text-sm'>
@@ -397,7 +401,7 @@ const ClassesPage: React.FC = () => {
 																	</div>
 
 																	{/* Capacity */}
-																	<div className='flex items-center space-x-3'>
+																	<div data-align='capacity' className='flex items-center space-x-3'>
 																		<Users className='h-4 w-4 text-purple-500' />
 																		<div>
 																			<p className='font-medium text-gray-900 text-sm'>
@@ -414,7 +418,7 @@ const ClassesPage: React.FC = () => {
 																{/* Syllabus / grading rubric links, with the description (in a pop-up) below
 																    them; a class with neither document keeps the description dropdown */}
 																{CLASS_DOCUMENTS.some((d) => classItem[`has_${d.column}`]) ? (
-																	<div className='mt-4 pt-4 border-t border-gray-100 space-y-2'>
+																	<div data-align='documents' className='mt-4 pt-4 border-t border-gray-100 space-y-2'>
 																		<div className='flex flex-wrap gap-x-6 gap-y-2'>
 																			{CLASS_DOCUMENTS.filter((d) => classItem[`has_${d.column}`]).map((d) => (
 																				<Link
@@ -443,7 +447,7 @@ const ClassesPage: React.FC = () => {
 																		)}
 																	</div>
 																) : classItem.description && (
-																	<div className='mt-4 pt-4 border-t border-gray-100'>
+																	<div data-align='documents' className='mt-4 pt-4 border-t border-gray-100'>
 																		<button
 																			onClick={(e) => {
 																				e.stopPropagation();
@@ -509,7 +513,7 @@ const ClassesPage: React.FC = () => {
 
 																{/* Additional Info */}
 																<div className='mt-4 pt-4 border-t border-gray-100'>
-																	<div className='flex flex-wrap gap-2 mb-3'>
+																	<div data-align='tags' className='flex flex-wrap gap-2 mb-3'>
 																		{classItem.age_restrictions && (
 																			<span className='px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded'>
 																				{classItem.age_restrictions}
@@ -523,7 +527,7 @@ const ClassesPage: React.FC = () => {
 																	</div>
 
 																	{/* Action Buttons Row */}
-																	<div className='flex gap-2 mt-2'>
+																	<div data-align='actions' className='flex gap-2 mt-2'>
 																		{/* Media Button */}
 																		{classItem.video_embed_url && (
 																			<button

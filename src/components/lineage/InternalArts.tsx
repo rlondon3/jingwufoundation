@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Star, Trophy } from 'lucide-react';
 import { cardVariants, fadeInUp, staggerContainer } from './motionVariants';
+import { useAlignRows } from '../../utils/useAlignRows';
 
 /**
  * The two arts taught (Song style Xingyiquan and Chen style Taijiquan
@@ -12,6 +13,8 @@ import { cardVariants, fadeInUp, staggerContainer } from './motionVariants';
 const InternalArts = () => {
 	const [showSongLineage, setShowSongLineage] = useState(true);
 	const [showChenLineage, setShowChenLineage] = useState(true);
+	// Both cards always the same height, also when stacked on a phone
+	const gridRef = useAlignRows({ acrossRows: true });
 
 	return (
 		<div className='pb-16 px-2 sm:px-4 lg:px-6'>
@@ -33,6 +36,7 @@ const InternalArts = () => {
 							</motion.div>
 
 							<motion.div
+								ref={gridRef}
 								className='grid grid-cols-1 md:grid-cols-2 gap-12 max-w-7xl mx-auto'
 								initial='hidden'
 								whileInView='visible'
@@ -71,7 +75,9 @@ const InternalArts = () => {
 								].map((art, index) => (
 									<motion.div
 										key={index}
-										className='bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-all duration-300'
+										data-align-card
+										data-align='card'
+										className='flex flex-col bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition-all duration-300'
 										variants={cardVariants}
 										whileHover='hover'
 									>
@@ -101,7 +107,7 @@ const InternalArts = () => {
 											</p>
 										</div>
 										{art.title === 'Song Style Xingyiquan' && showSongLineage ? (
-											<div className='space-y-6'>
+											<div className='flex-1 flex flex-col space-y-6'>
 												{/* Avatar Images */}
 												<div className='flex justify-center space-x-8'>
 													<Link
@@ -148,12 +154,12 @@ const InternalArts = () => {
 												</div>
 
 												{/* Lineage Description */}
-												<div className='text-left text-gray-700 leading-relaxed'>
+												<div className='flex-1 flex flex-col text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
-														Our curriculum is passed down from Song Huchen (<em>Sòng Hǔchén</em>,{' '}
-														<span lang='zh'>宋虎臣</span>) through Li Xuzhou (<em>Lǐ Xùzhōu</em>, <span lang='zh'>李旭周</span>) and Xu
+														Our curriculum is passed down from Song Shirong (<em>Sòng Shìróng</em>, <span lang='zh'>宋世荣</span>) through
+														Song Huchen (<em>Sòng Hǔchén</em>, <span lang='zh'>宋虎臣</span>), Li Xuzhou (<em>Lǐ Xùzhōu</em>, <span lang='zh'>李旭周</span>) and Xu
 														Fanzeng (<em>Xǔ Fánzēng</em>, <span lang='zh'>许繁曾</span>) to Li Yujie (<em>Lǐ Yǔjié</em>,{' '}
-														<span lang='zh'>李雨洁</span>), lineage holder, and her student
+														<span lang='zh'>李雨洁</span>), and her student
 														Raphael Smith (<em>Shǐ Lèfēi</em>, <span lang='zh'>史乐飞</span>). It includes:
 													</p>
 													<ul className='mb-4 space-y-2 text-sm'>
@@ -190,13 +196,13 @@ const InternalArts = () => {
 														struck (Shenyun Jing, <span lang='zh'>神运经</span>) and how to fight low (Dilong Jing,{' '}
 														<span lang='zh'>地龙经</span>). Skill is proven on a partner.
 													</p>
-													<Link to='/lineage' className='inline-block mt-4 text-secondary-700 font-medium underline hover:text-secondary-800'>
+													<Link to='/lineage' className='self-start mt-auto pt-4 text-secondary-700 font-medium underline hover:text-secondary-800'>
 														Song style Xingyiquan lineage
 													</Link>
 												</div>
 											</div>
 										) : art.title === 'Chen Style Taijiquan' && showChenLineage ? (
-											<div className='space-y-6'>
+											<div className='flex-1 flex flex-col space-y-6'>
 												{/* Avatar Images */}
 												<div className='flex justify-center space-x-8'>
 													<Link
@@ -240,7 +246,7 @@ const InternalArts = () => {
 												</div>
 
 												{/* Lineage Description */}
-												<div className='text-left text-gray-700 leading-relaxed'>
+												<div className='flex-1 flex flex-col text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
 														Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陈式太极拳实用拳法</span>), as passed down from Chen Fake (<em>Chén Fākē</em>, <span lang='zh'>陈发科</span>) through Hong Junsheng (<em>Hóng Jūnshēng</em>, <span lang='zh'>洪均生</span>), and maintained in Korea by Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>), a direct student of Fan Dechen (<em>Fàn Déchén</em>, <span lang='zh'>范德臣</span>). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
 													</p>
@@ -266,7 +272,7 @@ const InternalArts = () => {
 													</p>
 													<Link
 														to='/lineage/chen-taijiquan-practical-method'
-														className='inline-block mt-4 text-secondary-700 font-medium underline hover:text-secondary-800'
+														className='self-start mt-auto pt-4 text-secondary-700 font-medium underline hover:text-secondary-800'
 													>
 														Chen style Taijiquan Practical Method lineage
 													</Link>
