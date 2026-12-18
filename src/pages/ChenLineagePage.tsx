@@ -40,7 +40,7 @@ const ChenLineagePage = () => {
 			<div className='relative overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${BANNER_IMAGE})`, backgroundPosition: 'center 35%' }}
+					style={{ backgroundImage: `url(${BANNER_IMAGE})`, backgroundPosition: 'center 20%' }}
 				/>
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div
