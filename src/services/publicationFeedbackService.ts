@@ -23,6 +23,9 @@ export interface PublicationQuestion {
 	display_order?: number;
 }
 
+/** A question in the ebook editor's draft (no id until saved) */
+export type DraftQuestion = Omit<PublicationQuestion, 'id'> & { id?: number };
+
 export interface ReaderForm {
 	resource_id: number;
 	title: string;
@@ -99,6 +102,43 @@ const publicationFeedbackService = {
 	updateQuestion: async (id: number, q: Partial<PublicationQuestion>) =>
 		(await api.put(`/admin/publication-feedback/questions/${id}`, q)).data as PublicationQuestion,
 	removeQuestion: async (id: number) => api.delete(`/admin/publication-feedback/questions/${id}`),
+
+	/**
+	 * Save the ebook editor's draft: remove dropped questions, add new ones,
+	 * update changed ones, and store the order shown.
+	 */
+	syncQuestions: async (resourceId: number, before: PublicationQuestion[], after: DraftQuestion[]) => {
+		const kept = new Set(after.filter((q) => q.id).map((q) => q.id));
+		for (const q of before) if (!kept.has(q.id)) await publicationFeedbackService.removeQuestion(q.id);
+		for (const [i, q] of after.entries()) {
+			const text = q.question_text.trim();
+			if (text.length < 3) continue;
+			if (!q.id) {
+				const created = await publicationFeedbackService.addQuestion(resourceId, {
+					question_text: text,
+					question_type: q.question_type,
+					is_required: q.is_required,
+				});
+				await publicationFeedbackService.updateQuestion(created.id, { display_order: i });
+				continue;
+			}
+			const old = before.find((b) => b.id === q.id);
+			if (
+				!old ||
+				old.question_text !== text ||
+				old.question_type !== q.question_type ||
+				old.is_required !== q.is_required ||
+				old.display_order !== i
+			) {
+				await publicationFeedbackService.updateQuestion(q.id, {
+					question_text: text,
+					question_type: q.question_type,
+					is_required: q.is_required,
+					display_order: i,
+				});
+			}
+		}
+	},
 
 	requests: async (resourceId: number): Promise<FeedbackRequest[]> =>
 		(await api.get(`/admin/resources/${resourceId}/feedback/requests`)).data,

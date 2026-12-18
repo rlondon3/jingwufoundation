@@ -79,7 +79,7 @@ import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
-import PublicationFeedbackCard from '../components/admin/PublicationFeedbackCard';
+import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
 import PeopleCard from '../components/admin/PeopleCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
@@ -1888,7 +1888,8 @@ const AdminPage = () => {
 
 						<ShopPurchases />
 
-						<PublicationFeedbackCard />
+						{/* Opens Reader feedback when Ask for feedback is clicked on a row */}
+						<ReaderFeedbackHost />
 
 						<PeopleCard />
 

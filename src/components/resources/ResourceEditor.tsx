@@ -5,10 +5,21 @@ import { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
 import { Course } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';
+import FeedbackQuestionsEditor from './FeedbackQuestionsEditor';
+import publicationFeedbackService, {
+	type DraftQuestion,
+	type PublicationQuestion,
+} from '../../services/publicationFeedbackService';
+
+/** Extra settings saved after the resource itself (they need its id) */
+export interface ResourceExtras {
+	/** Ebooks: reader feedback questions, as drafted */
+	feedbackQuestions?: { before: PublicationQuestion[]; after: DraftQuestion[] };
+}
 
 interface ResourceEditorProps {
 	resource?: Resource | null;
-	onSave: (resource: Partial<Resource>) => void;
+	onSave: (resource: Partial<Resource>, extras?: ResourceExtras) => void;
 	onClose: () => void;
 }
 
@@ -54,6 +65,22 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 	const [isUploadingPdf, setIsUploadingPdf] = useState(false);
 	const [alert, setAlert] = useState<AlertProps | null>(null);
 	const [showPreview, setShowPreview] = useState(false);
+	// Reader feedback questions (ebooks): the saved ones, and the draft being edited
+	const [savedQuestions, setSavedQuestions] = useState<PublicationQuestion[]>([]);
+	const [draftQuestions, setDraftQuestions] = useState<DraftQuestion[]>([]);
+	const [loadingQuestions, setLoadingQuestions] = useState(false);
+	useEffect(() => {
+		if (!resource?.id || resource.type !== 'manual') return;
+		setLoadingQuestions(true);
+		publicationFeedbackService
+			.questions(resource.id)
+			.then((q) => {
+				setSavedQuestions(q);
+				setDraftQuestions(q.map(({ id, question_text, question_type, is_required, display_order }) => ({ id, question_text, question_type, is_required, display_order })));
+			})
+			.catch(() => {})
+			.finally(() => setLoadingQuestions(false));
+	}, [resource?.id, resource?.type]);
 	const [formData, setFormData] = useState<FormData>({
 		type: 'blog' as const,
 		title: '',
@@ -178,7 +205,12 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			is_add_on: resourceData.type === 'pdf' ? false : resourceData.is_add_on,
 			price: resourceData.type === 'pdf' ? null : (price ? parseFloat(price) : undefined),
 		};
-		onSave(apiData);
+		onSave(
+			apiData,
+			formData.type === 'manual'
+				? { feedbackQuestions: { before: savedQuestions, after: draftQuestions } }
+				: undefined
+		);
 	};
 
 	const handleVideoUpload = () => {
@@ -886,6 +918,14 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 								Published (visible to users)
 							</label>
 						</div>
+					)}
+
+					{formData.type === 'manual' && (
+						<FeedbackQuestionsEditor
+							value={draftQuestions}
+							onChange={setDraftQuestions}
+							loading={loadingQuestions}
+						/>
 					)}
 
 					<div>

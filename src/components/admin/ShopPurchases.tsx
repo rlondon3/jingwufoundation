@@ -199,7 +199,7 @@ const ShopPurchases: React.FC = () => {
 										type='button'
 										onClick={() => requestReaderFeedback(p.resource_id, email.trim())}
 										disabled={!email.trim()}
-										title='Ask this reader for feedback (opens Reader feedback below)'
+										title='Ask this reader for feedback'
 										className='inline-flex items-center gap-1 px-3 py-2 border border-secondary-500 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors disabled:opacity-50 text-sm font-medium whitespace-nowrap'
 									>
 										<MessageSquareQuote className='w-4 h-4' />

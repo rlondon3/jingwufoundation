@@ -3,6 +3,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { 
   Plus, 
   Pencil, 
+  MessageSquareQuote,
   Trash2, 
   FileText, 
   Video, 
@@ -14,7 +15,9 @@ import {
   ChevronRight,
   Eye
 } from 'lucide-react';
-import ResourceEditor from '../../components/resources/ResourceEditor';
+import ResourceEditor, { type ResourceExtras } from '../../components/resources/ResourceEditor';
+import { ReaderFeedbackModal } from '../../components/admin/ReaderFeedbackModal';
+import publicationFeedbackService, { apiError } from '../../services/publicationFeedbackService';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Alert from '../../components/ui/Alert';
 import resourceService, { Resource } from '../../services/resourceService';
@@ -26,6 +29,8 @@ const AdminResourcesPage = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [showEditor, setShowEditor] = useState(false);
 	const [editingResource, setEditingResource] = useState<Resource | null>(null);
+	// Reader feedback window for one ebook (invite readers, choose answers)
+	const [feedbackFor, setFeedbackFor] = useState<Resource | null>(null);
 	
 	// Pagination
 	const [currentPage, setCurrentPage] = useState(1);
@@ -80,7 +85,21 @@ const AdminResourcesPage = () => {
 		}
 	};
 
-	const handleSave = async (resource: Partial<Resource>) => {
+	// Ebook questions are saved after the ebook itself (they need its id)
+	const saveExtras = async (resourceId: number, extras?: ResourceExtras) => {
+		if (!extras?.feedbackQuestions) return;
+		try {
+			await publicationFeedbackService.syncQuestions(
+				resourceId,
+				extras.feedbackQuestions.before,
+				extras.feedbackQuestions.after
+			);
+		} catch (err) {
+			showToast(apiError(err, 'The ebook was saved, but its reader feedback questions were not'), 'error');
+		}
+	};
+
+	const handleSave = async (resource: Partial<Resource>, extras?: ResourceExtras) => {
 		try {
 			if (editingResource) {
 				const updated = await resourceService.updateResource(
@@ -92,6 +111,7 @@ const AdminResourcesPage = () => {
 						? prevResources.map((r) => (r.id === updated.id ? updated : r))
 						: [updated]
 				);
+				await saveExtras(updated.id, extras);
 				showToast(`Resource "${updated.title}" updated successfully!`, 'success');
 			} else {
 				const created = await resourceService.createResource(
@@ -102,6 +122,7 @@ const AdminResourcesPage = () => {
 						? [...prevResources, created]
 						: [created]
 				);
+				await saveExtras(created.id, extras);
 				showToast(`Resource "${created.title}" created successfully!`, 'success');
 			}
 			setShowEditor(false);
@@ -452,6 +473,15 @@ const AdminResourcesPage = () => {
 												>
 													<Pencil className='w-4 h-4' />
 												</button>
+												{resource.type === 'manual' && (
+													<button
+														onClick={() => setFeedbackFor(resource)}
+														className='p-1 text-gray-400 hover:text-secondary-600 transition-colors'
+														title='Reader feedback'
+													>
+														<MessageSquareQuote className='w-4 h-4' />
+													</button>
+												)}
 												<button
 													onClick={() => handleDelete(resource)}
 													className='p-1 text-gray-400 hover:text-red-600 transition-colors'
@@ -562,6 +592,17 @@ const AdminResourcesPage = () => {
 			</div>
 
 			{/* Modals and Dialogs */}
+			{feedbackFor && (
+				<ReaderFeedbackModal
+					resourceId={feedbackFor.id}
+					onClose={() => setFeedbackFor(null)}
+					onEditQuestions={() => {
+						setEditingResource(feedbackFor);
+						setFeedbackFor(null);
+						setShowEditor(true);
+					}}
+				/>
+			)}
 			{showEditor && (
 				<ResourceEditor
 					resource={editingResource}

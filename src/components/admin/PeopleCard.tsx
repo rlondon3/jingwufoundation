@@ -220,7 +220,7 @@ const PeopleCard = () => {
 											key={b.resource_id}
 											type='button'
 											onClick={() => requestReaderFeedback(b.resource_id, p.email)}
-											title={`Ask about ${b.title || 'this book'} (opens Reader feedback)`}
+											title={`Ask about ${b.title || 'this book'}`}
 											className='inline-flex items-center gap-1 px-3 py-1.5 border border-secondary-500 text-secondary-700 rounded-lg hover:bg-secondary-50 text-xs font-medium text-left'
 										>
 											<MessageSquareQuote className='w-3.5 h-3.5 shrink-0' />
