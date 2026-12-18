@@ -364,6 +364,11 @@ function App() {
 										path='settings'
 										element={<SettingsPage />}
 									/>
+									{/* Articles inside the e-learning, including private ones */}
+									<Route
+										path='articles/:slug'
+										element={<BlogPostPage members />}
+									/>
 									<Route
 										path='news/:id'
 										element={<NewsPage />}

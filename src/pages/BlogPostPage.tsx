@@ -1,21 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
-import { useParams, Link } from 'react-router-dom';
-import { Calendar, Tag, Share2 } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Calendar, Tag, Share2, Lock, Crown, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { blogService, BlogPost } from '../services/blogService';
+import { blogService, BlogPost, MembersArticleRefusal, articlePath } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
 import { trackEvent } from '../utils/analytics';
 import Seo from '../components/seo/Seo';
 import { isSongStylePost } from '../content/songLineage';
-import { blogPostSeo, notFoundSeo } from '../seo/routes';
+import { blogPostSeo, notFoundSeo, noindexSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
-const BlogPostPage = () => {
+/**
+ * An article. `members`: the e-learning copy at /app/articles/:slug, which
+ * also opens private articles (signed in, or Series Pass members only).
+ */
+const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 	const { slug } = useParams<{ slug: string }>();
+	const navigate = useNavigate();
+	const [refusal, setRefusal] = useState<MembersArticleRefusal | null>(null);
 	const { showToast } = useToast();
 	const [post, setPost] = useState<BlogPost | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -29,9 +35,25 @@ const BlogPostPage = () => {
 
 			try {
 				setLoading(true);
-				const postData = await blogService.getPostBySlug(slug);
-				setPost(postData);
+				setRefusal(null);
+				setError(null);
+				if (members) {
+					const data = await blogService.getMembersPost(slug);
+					if ('moved' in data) {
+						navigate(`/app/articles/${data.moved}`, { replace: true });
+						return;
+					}
+					setPost(data);
+				} else {
+					setPost(await blogService.getPostBySlug(slug));
+				}
 			} catch (err) {
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				const data = (err as any)?.response?.data;
+				if (members && data?.needs === 'series_pass') {
+					setRefusal(data);
+					return;
+				}
 				console.error('Error fetching blog post:', err);
 				setError('Article not found');
 			} finally {
@@ -40,7 +62,7 @@ const BlogPostPage = () => {
 		};
 
 		fetchPost();
-	}, [slug]);
+	}, [slug, members, navigate]);
 
 	// Track article view when post loads
 	useEffect(() => {
@@ -93,6 +115,8 @@ const BlogPostPage = () => {
 
 	const getShareUrl = () => {
 		if (!post) return window.location.href;
+		// Private articles: their e-learning address (it asks the reader to sign in)
+		if (members) return window.location.origin + articlePath(post);
 		// The page itself now carries server-rendered Open Graph tags
 		return blogPostSeo(post).canonical ?? window.location.href;
 	};
@@ -219,6 +243,42 @@ const BlogPostPage = () => {
 		);
 	}
 
+	if (refusal) {
+		return (
+			<div className='min-h-screen bg-gray-50'>
+				<Seo data={noindexSeo(refusal.title)} />
+				<div className='max-w-3xl mx-auto px-4 sm:px-6 py-12'>
+					{refusal.banner_image && (
+						<div className='aspect-video md:aspect-[2/1] overflow-hidden rounded-lg mb-8'>
+							<FocusImage
+								src={refusal.banner_image}
+								alt={refusal.title}
+								className='w-full h-full object-cover'
+								focus={refusal.banner_focus}
+							/>
+						</div>
+					)}
+					<h1 className='text-3xl md:text-4xl font-bold text-gray-900 mb-4'>{refusal.title}</h1>
+					{refusal.excerpt && <p className='text-lg text-gray-700 mb-8'>{refusal.excerpt}</p>}
+					<div className='rounded-lg border border-primary-200 bg-primary-50 p-6'>
+						<p className='m-0 font-semibold text-primary-900 flex items-center gap-2'>
+							<Lock className='w-5 h-5' /> This article is for Series Pass members
+						</p>
+						<p className='mt-2 mb-4 text-gray-700'>
+							The Series Pass gives you every Series and the members' articles that go with them.
+						</p>
+						<Link
+							to='/app/series'
+							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium no-underline'
+						>
+							<Crown className='w-4 h-4' /> Get the Series Pass <ArrowRight className='w-4 h-4' />
+						</Link>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
 	if (error || !post) {
 		return (
 			<div className='min-h-screen bg-gray-50'>
@@ -232,10 +292,10 @@ const BlogPostPage = () => {
 							The article you're looking for doesn't exist.
 						</p>
 						<Link
-							to='/articles'
+							to={members ? '/app' : '/articles'}
 							className='px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
 						>
-							Back to Articles
+							{members ? 'Back to the dashboard' : 'Back to Articles'}
 						</Link>
 					</div>
 				</div>
@@ -245,11 +305,17 @@ const BlogPostPage = () => {
 
 	return (
 		<>
-			<Seo data={blogPostSeo(post)} />
+			<Seo data={members && post.visibility !== 'public' ? noindexSeo(post.title) : blogPostSeo(post)} />
 			
 			<div className='min-h-screen bg-gray-50'>
 				{/* Article, with the newsletter card in a sticky sidebar on wide screens */}
-				<div className='max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'>
+				<div
+					className={
+						members
+							? 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12'
+							: 'max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-12'
+					}
+				>
 				<article className='min-w-0' ref={contentRef}>
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
@@ -258,6 +324,13 @@ const BlogPostPage = () => {
 					>
 						{/* Header */}
 						<header className='mb-8'>
+							{members && post.visibility && post.visibility !== 'public' && (
+								<p className='mt-6 mb-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800'>
+									<Lock className='w-3.5 h-3.5' />
+									{post.visibility === 'series_pass' ? 'Series Pass members' : 'Members only'}
+								</p>
+							)}
+
 							{/* Tags */}
 							{post.tags && post.tags.length > 0 && (
 								<div className='flex flex-wrap gap-2 mb-6 mt-6'>
@@ -349,9 +422,11 @@ const BlogPostPage = () => {
 
 						{/* Newsletter card after the article on phones and tablets; on wide
 						    screens it sits in the sticky sidebar instead */}
-						<div className='lg:hidden mt-10'>
-							<NewsletterCard source={`article-${post.id}`} />
-						</div>
+						{!members && (
+							<div className='lg:hidden mt-10'>
+								<NewsletterCard source={`article-${post.id}`} />
+							</div>
+						)}
 
 						{/* Footer */}
 						<footer className='mt-12 pt-8 border-t border-gray-200'>
@@ -380,11 +455,13 @@ const BlogPostPage = () => {
 					</motion.div>
 				</article>
 
-				<aside aria-label='Newsletter' className='hidden lg:block'>
-					<div className='sticky top-24'>
-						<NewsletterCard source={`article-${post.id}`} />
-					</div>
-				</aside>
+				{!members && (
+					<aside aria-label='Newsletter' className='hidden lg:block'>
+						<div className='sticky top-24'>
+							<NewsletterCard source={`article-${post.id}`} />
+						</div>
+					</aside>
+				)}
 				</div>
 			</div>
 		</>

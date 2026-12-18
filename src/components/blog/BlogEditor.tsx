@@ -20,6 +20,9 @@ import {
 	BlogPost,
 	CreateBlogPost,
 	MediaItem,
+	ArticleVisibility,
+	VISIBILITY_LABELS,
+	articlePath,
 } from '../../services/blogService';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteCloudinaryImage } from '../../utils/cloudinaryUtils';
@@ -46,6 +49,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 		banner_image: '',
 		meta_description: '',
 		status: 'draft',
+		visibility: 'public',
 		tags: [],
 		media: [],
 	});
@@ -72,6 +76,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				banner_focus: post.banner_focus,
 				meta_description: post.meta_description || '',
 				status: post.status,
+				visibility: post.visibility || 'public',
 				tags: post.tags || [],
 				media:
 					post.media_urls?.map((url, index) => ({
@@ -117,6 +122,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				...(formData.banner_focus && { banner_focus: formData.banner_focus }),
 				meta_description: formData.meta_description || '',
 				status,
+				visibility: formData.visibility || 'public',
 				tags: formData.tags || [],
 				media: (formData.media || []).map((m) => ({
 					url: m.url,
@@ -640,6 +646,63 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 								<p className='text-gray-500 text-center py-8'>
 									No media added yet
 								</p>
+							)}
+						</div>
+
+						{/* Who can read it */}
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-1'>Who can read it</h2>
+							<p className='text-sm text-gray-600 mb-4'>
+								Private articles are only inside the e-learning: never listed, searchable or in the sitemap on the
+								public website.
+							</p>
+							<div className='space-y-2'>
+								{(Object.keys(VISIBILITY_LABELS) as ArticleVisibility[]).map((v) => (
+									<label key={v} className='flex items-start gap-2 cursor-pointer'>
+										<input
+											type='radio'
+											name='visibility'
+											value={v}
+											checked={(formData.visibility || 'public') === v}
+											onChange={() => setFormData((f) => ({ ...f, visibility: v }))}
+											className='mt-1'
+										/>
+										<span>
+											<span className='font-medium text-gray-900'>{VISIBILITY_LABELS[v]}</span>
+											<span className='block text-sm text-gray-600'>
+												{v === 'public'
+													? 'Listed on the Articles page, searchable, shared with a public link.'
+													: v === 'signed_in'
+														? 'Anyone with an e-learning account, e.g. an article linked from a playlist video.'
+														: 'Only students with an active Series Pass (others are offered the pass).'}
+											</span>
+										</span>
+									</label>
+								))}
+							</div>
+							{post?.slug && (formData.visibility || 'public') !== 'public' && (
+								<div className='mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm'>
+									<span className='text-gray-700'>Link for the e-learning:</span>
+									<code className='break-all text-gray-900'>
+										{window.location.origin}
+										{articlePath({ slug: post.slug, visibility: formData.visibility })}
+									</code>
+									<button
+										type='button'
+										onClick={async () => {
+											await navigator.clipboard.writeText(
+												window.location.origin + articlePath({ slug: post.slug, visibility: formData.visibility })
+											);
+											showToast('Link copied', 'success');
+										}}
+										className='px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-100'
+									>
+										Copy
+									</button>
+									<span className='basis-full text-xs text-gray-500'>
+										Works once the article is published{post.visibility !== formData.visibility ? ' and this change is saved' : ''}.
+									</span>
+								</div>
 							)}
 						</div>
 

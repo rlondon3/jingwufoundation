@@ -14,12 +14,39 @@ export interface BlogPost {
 	slug: string;
 	meta_description?: string;
 	status: 'draft' | 'published';
+	/** Who can read it once published: the public site, or only inside the e-learning */
+	visibility?: ArticleVisibility;
 	tags?: string[];
 	media_urls?: string[];
 	media_types?: string[];
 	published_at?: string;
 	created_at: string;
 	updated_at: string;
+}
+
+/**
+ * public: the public website. signed_in: anyone signed in to the e-learning.
+ * series_pass: Series Pass members only. Private articles open at /app/articles/<slug>.
+ */
+export type ArticleVisibility = 'public' | 'signed_in' | 'series_pass';
+
+export const VISIBILITY_LABELS: Record<ArticleVisibility, string> = {
+	public: 'Everyone (public website)',
+	signed_in: 'Signed-in students (e-learning only)',
+	series_pass: 'Series Pass members (e-learning only)',
+};
+
+/** The address to share for an article: private ones live inside the e-learning */
+export const articlePath = (post: Pick<BlogPost, 'slug' | 'visibility'>) =>
+	!post.visibility || post.visibility === 'public' ? `/articles/${post.slug}` : `/app/articles/${post.slug}`;
+
+/** What the members' route answers when the reader can't open the article */
+export interface MembersArticleRefusal {
+	needs: 'series_pass';
+	title: string;
+	excerpt: string;
+	banner_image?: string;
+	banner_focus?: string;
 }
 
 export interface BlogTag {
@@ -37,6 +64,7 @@ export interface CreateBlogPost {
 	banner_focus?: string;
 	meta_description?: string;
 	status?: 'draft' | 'published';
+	visibility?: ArticleVisibility;
 	tags?: string[];
 	media?: MediaItem[];
 }
@@ -77,6 +105,10 @@ export const blogService = {
 		const response = await api.get(`/blog/post/${slug}`);
 		return response.data;
 	},
+
+	/** An article inside the e-learning (signed in). { moved } when the slug changed. */
+	getMembersPost: async (slug: string): Promise<BlogPost | { moved: string }> =>
+		(await api.get(`/members/articles/${encodeURIComponent(slug)}`)).data,
 
 	getAllTags: async (): Promise<BlogTag[]> => {
 		const response = await api.get('/blog/tags');

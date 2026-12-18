@@ -12,10 +12,11 @@ import {
 	ExternalLink,
 	EyeOff,
 	Send,
+	Lock,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { blogService, BlogPost, BlogTag } from '../services/blogService';
+import { blogService, BlogPost, BlogTag, articlePath, VISIBILITY_LABELS } from '../services/blogService';
 import BlogEditor from '../components/blog/BlogEditor';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
@@ -445,6 +446,15 @@ const AdminBlogPage = () => {
 												>
 													{post.status}
 												</span>
+												{post.visibility && post.visibility !== 'public' && (
+													<span
+														className='ml-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800'
+														title={VISIBILITY_LABELS[post.visibility]}
+													>
+														<Lock className='w-3 h-3' />
+														{post.visibility === 'series_pass' ? 'Series Pass' : 'Signed in'}
+													</span>
+												)}
 											</td>
 											<td className='px-6 py-4 whitespace-nowrap'>
 												<div className='flex items-center'>
@@ -482,11 +492,15 @@ const AdminBlogPage = () => {
 												<div className='flex justify-end gap-2'>
 													{post.status === 'published' && (
 														<Link
-															to={`/articles/${post.slug}`}
+															to={articlePath(post)}
 															target='_blank'
 															rel='noopener noreferrer'
 															className='text-gray-500 hover:text-blue-500'
-															title='View public post'
+															title={
+																post.visibility && post.visibility !== 'public'
+																	? 'View in the e-learning'
+																	: 'View public post'
+															}
 														>
 															<Eye className='w-4 h-4' />
 														</Link>
