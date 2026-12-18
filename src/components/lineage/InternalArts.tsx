@@ -184,7 +184,10 @@ const InternalArts = () => {
 														Song-style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <span lang='zh'>宋氏形意拳</span>) is a method of advancing.
 														Force is taken from the ground and issued into an opponent until his root is severed, his
 														force conquered and his spirit broken. Training follows the Four Classics of Internal
-														Training, and skill is proven on a partner.
+														Training, which set out what the body and its force must be (Neigong Jing, <span lang='zh'>内功经</span>),
+														the condition of each part of the body (Nagua Jing, <span lang='zh'>纳卦经</span>), how an opponent is
+														struck (Shenyun Jing, <span lang='zh'>神运经</span>) and how to fight low (Dilong Jing,{' '}
+														<span lang='zh'>地龙经</span>). Skill is proven on a partner.
 													</p>
 													<Link to='/lineage' className='inline-block mt-4 text-secondary-700 font-medium underline hover:text-secondary-800'>
 														Song style Xingyiquan lineage
