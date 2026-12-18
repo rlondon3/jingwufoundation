@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Class } from '../../services/classService';
 import bookingService from '../../services/bookingService';
@@ -32,10 +32,8 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [isSuccess, setIsSuccess] = useState(false);
-	const [showCalendar, setShowCalendar] = useState(false);
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-	const formRef = useRef<HTMLFormElement>(null);
 
 	// Calendar navigation
 	const currentMonth = currentDate.getMonth();
@@ -72,65 +70,62 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 		return classItem.day_of_week === dayOfWeek;
 	};
 
-	// Handle date selection and booking creation
-	const handleDateClick = async (day: number) => {
-		console.log('Date clicked:', day, 'ClassItem:', classItem, 'Submitting:', isSubmitting);
-		
-		if (!classItem || isSubmitting) {
-			console.log('Blocked: missing classItem or currently submitting');
-			return;
-		}
-		
-		const selectedDateObj = new Date(currentYear, currentMonth, day);
-		const isPast = selectedDateObj < today;
-		const hasClass = hasClassOnDate(day);
-		
-		console.log('Date validation:', { selectedDateObj, isPast, hasClass, today });
-		
-		if (isPast || !hasClass) {
-			console.log('Date blocked: isPast or no class');
-			return;
-		}
+	/** The class's times on a given date: that day's session, else the class's one time */
+	const timesOn = (date: Date) => {
+		const weekday = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+		const session = classItem?.sessions?.find((x) => x && x.day_of_week === weekday);
+		return {
+			start: session?.start_time || classItem?.start_time || null,
+			end: session?.end_time || classItem?.end_time || null,
+		};
+	};
+	/** "18:30:00" → "6:30 PM" */
+	const clock = (time: string) => {
+		const [h, m] = time.split(':').map(Number);
+		return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+	};
 
-		// The calendar is open from the start: a date booked before the name and
-		// email were filled in was refused by the server with a bare 400
-		if (!formData.name.trim() || !formData.email.trim() || !formRef.current?.checkValidity()) {
-			formRef.current?.reportValidity();
-			setError('Enter your name and email first, then choose a date.');
+	// Choosing a date only selects it; the Book button sends the form
+	const handleDateClick = (day: number) => {
+		if (!classItem || isSubmitting) return;
+		const date = new Date(currentYear, currentMonth, day);
+		if (date < today || !hasClassOnDate(day)) return;
+		setSelectedDate(date);
+		setError(null);
+	};
+
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!classItem || isSubmitting) return;
+		setError(null);
+		if (!selectedDate) {
+			setError('Choose a date for your free class on the calendar.');
 			return;
 		}
 
 		setIsSubmitting(true);
-		setError(null);
-
 		try {
 			// Check if user has already booked a free class
 			try {
 				const { hasFreeClass } = await bookingService.checkFreeClassExists(formData.email);
-
 				if (hasFreeClass) {
 					setError("You've previously booked a free class. Were you looking to sign up for regular classes instead?");
-					setIsSubmitting(false);
 					return;
 				}
 			} catch (checkError) {
 				console.warn('Could not check existing free class, proceeding with booking:', checkError);
-				// Continue with booking if we can't check existing bookings
 			}
-			// That day's session times (classes list them per day); older classes
-			// have one time; 10:00 for an hour if neither is set
-			const weekday = selectedDateObj.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-			const session = classItem.sessions?.find((x) => x && x.day_of_week === weekday);
-			const startTime = session?.start_time || classItem.start_time || '10:00';
-			const endTime = session?.end_time || classItem.end_time;
+
+			// That day's class time; 10:00 for an hour if the class has none
+			const { start, end } = timesOn(selectedDate);
 			const at = (time: string) => {
 				const [h, m] = time.split(':');
-				const d = new Date(selectedDateObj);
+				const d = new Date(selectedDate);
 				d.setHours(parseInt(h), parseInt(m), 0, 0);
 				return d;
 			};
-			const startDateTime = at(startTime);
-			let endDateTime = endTime ? at(endTime) : new Date(startDateTime.getTime() + 60 * 60 * 1000);
+			const startDateTime = at(start || '10:00');
+			let endDateTime = end ? at(end) : new Date(startDateTime.getTime() + 60 * 60 * 1000);
 			if (endDateTime <= startDateTime) endDateTime = new Date(startDateTime.getTime() + 60 * 60 * 1000);
 
 			const bookingData: CreateBookingData = {
@@ -145,17 +140,14 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 			};
 
 			await bookingService.createBooking(bookingData);
-			
-			setSelectedDate(selectedDateObj);
+
 			setIsSuccess(true);
 			setTimeout(() => {
 				onClose();
 				setIsSuccess(false);
-				setShowCalendar(false);
 				setSelectedDate(null);
 				setFormData({ name: user?.name || '', email: user?.email || '', phone: '' });
 			}, 2000);
-
 		} catch (error: any) {
 			console.error('Error creating booking:', error);
 			setError(error.response?.data?.error || error.message || 'Failed to book class. Please try again.');
@@ -164,24 +156,11 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 		}
 	};
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		setError(null);
-
-		// Show calendar for date selection
-		if (!showCalendar) {
-			console.log('Setting showCalendar to true');
-			setShowCalendar(true);
-			return;
-		}
-	};
-
 	const handleClose = () => {
 		onClose();
 		setFormData({ name: user?.name || '', email: user?.email || '', phone: '' });
 		setError(null);
 		setIsSuccess(false);
-		setShowCalendar(false);
 		setSelectedDate(null);
 	};
 
@@ -214,14 +193,19 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 			const isPast = date < today;
 			const hasClass = hasClassOnDate(day);
 			const isClickable = !isPast && hasClass;
+			const isSelected = !!selectedDate && date.toDateString() === selectedDate.toDateString();
 
 			days.push(
 				<motion.div
 					key={day}
 					whileHover={isClickable ? { scale: 1.05 } : {}}
+					role={isClickable ? 'button' : undefined}
+					aria-pressed={isClickable ? isSelected : undefined}
 					className={`h-12 border border-gray-200 rounded-lg cursor-pointer relative p-1 transition-all flex items-center justify-center ${
 						isPast
 							? 'bg-gray-100 cursor-not-allowed'
+							: isSelected
+							? 'bg-primary-600 border-primary-700 [&_*]:!text-white'
 							: hasClass
 							? 'bg-primary-50 hover:bg-primary-100 border-primary-300'
 							: 'bg-gray-50 cursor-not-allowed'
@@ -314,7 +298,6 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 							)}
 
 							<form
-								ref={formRef}
 								onSubmit={handleSubmit}
 								className='space-y-4'
 							>
@@ -430,6 +413,35 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 									</div>
 								</div>
 
+								<div>
+									<label htmlFor='free-class-date' className='block text-sm font-medium text-gray-700 mb-2'>
+										Your Class Date *
+									</label>
+									<input
+										id='free-class-date'
+										type='text'
+										readOnly
+										value={
+											selectedDate
+												? selectedDate.toLocaleDateString('en-US', {
+														weekday: 'long',
+														month: 'long',
+														day: 'numeric',
+														year: 'numeric',
+												  })
+												: ''
+										}
+										placeholder='Choose a date on the calendar'
+										className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-900'
+									/>
+									{selectedDate && timesOn(selectedDate).start && (
+										<p className='mt-1 text-sm text-gray-600'>
+											Class time: {clock(timesOn(selectedDate).start!)}
+											{timesOn(selectedDate).end && <> – {clock(timesOn(selectedDate).end!)}</>} (Pacific)
+										</p>
+									)}
+								</div>
+
 								<div className='flex gap-3 pt-4'>
 									<button
 										type='button'
@@ -439,11 +451,14 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 									>
 										Cancel
 									</button>
+									<button
+										type='submit'
+										className='flex-1 px-4 py-2 bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-60'
+										disabled={isSubmitting}
+									>
+										{isSubmitting ? 'Booking…' : 'Book Free Class'}
+									</button>
 								</div>
-								
-								<p className='text-sm text-gray-600 mt-4 text-center'>
-									Click on an available date above to complete your signup
-								</p>
 							</form>
 						</>
 					)}
