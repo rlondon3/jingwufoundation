@@ -25,6 +25,12 @@ const lineage2 =
 const H2 = ({ children }: { children: React.ReactNode }) => (
 	<h2 className='text-2xl md:text-3xl font-bold text-gray-900 mt-12 mb-4'>{children}</h2>
 );
+/** An article in a magazine issue sold online; opens in a new tab */
+const MagazineLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+	<a href={href} target='_blank' rel='noopener noreferrer' className='text-secondary-600 hover:underline'>
+		{children}
+	</a>
+);
 const P = ({ children }: { children: React.ReactNode }) => (
 	<p className='mb-4'>{children}</p>
 );
@@ -598,6 +604,18 @@ const RaphaelSmithPage = () => {
 					Championship. In 2010 he competed for Team USA at the Cangzhou International Wushu
 					Festival, taking silver in Chen-style Taijiquan. His full record is listed below.
 				</P>
+				<P>
+					In these years he also wrote for <em>Kung Fu Tai Chi</em> magazine on both Xingyiquan
+					and Taijiquan, including{' '}
+					<MagazineLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2009-may-june'>
+						"Stance Work and Footwork Zhanfa and Bufa"
+					</MagazineLink>{' '}
+					(May/June 2009) and{' '}
+					<MagazineLink href='https://martialartsmart.com/products/kung-fu-tai-chi-2010-july-aug'>
+						"Taiji versus Xingyi: The Power Behind Two Internal Martial Arts"
+					</MagazineLink>{' '}
+					(July/August 2010).
+				</P>
 				<Photos photos={[PHOTOS.dalian2009, PHOTOS.cangzhou]} />
 
 				<H2>The Beijing Xingyiquan Team</H2>
@@ -650,14 +668,15 @@ const RaphaelSmithPage = () => {
 				</P>
 				<Photos photos={[PHOTOS.naga]} />
 
-				{/* Sina blog report of the founding meeting (1 May 2013), naming 史乐飞 as Li Yujie's American disciple */}
+				{/* Global Kung Fu Network's report of the founding meeting (held 1 May 2013,
+				    published 2 May), naming 史乐飞 as Li Yujie's American disciple */}
 				<H2>
 					<a
-						href='https://blog.sina.com.cn/s/blog_137dda3f90102uzpj.html'
+						href='http://www.qqgfw.com/News_1Info.aspx?News_1TypeID=22&News_1ID=17750'
 						target='_blank'
 						rel='noopener noreferrer'
 						className='inline-flex items-center gap-2 hover:text-secondary-700 underline decoration-secondary-300 underline-offset-4 hover:decoration-secondary-600'
-						title='Report of the founding meeting (Chinese)'
+						title='Global Kung Fu Network (全球功夫网): report of the founding meeting, 2 May 2013 (Chinese)'
 					>
 						Tianjin Xingyiquan Research Association
 						<ExternalLink className='w-5 h-5 shrink-0' aria-hidden='true' />
@@ -738,6 +757,10 @@ const RaphaelSmithPage = () => {
 						Publications
 					</Link>
 					.
+				</P>
+				<P>
+					In addition to teaching courses at the Jing Wu Foundation, he periodically hosts
+					Chinese language and Xingyiquan classes at Shasta College.
 				</P>
 
 				{RAPHAEL_RECORD.map(({ heading, id, entries, quote }) => (
