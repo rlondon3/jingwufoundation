@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Class } from '../../services/classService';
 import bookingService from '../../services/bookingService';
@@ -35,6 +35,7 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 	const [showCalendar, setShowCalendar] = useState(false);
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+	const formRef = useRef<HTMLFormElement>(null);
 
 	// Calendar navigation
 	const currentMonth = currentDate.getMonth();
@@ -91,6 +92,14 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 			return;
 		}
 
+		// The calendar is open from the start: a date booked before the name and
+		// email were filled in was refused by the server with a bare 400
+		if (!formData.name.trim() || !formData.email.trim() || !formRef.current?.checkValidity()) {
+			formRef.current?.reportValidity();
+			setError('Enter your name and email first, then choose a date.');
+			return;
+		}
+
 		setIsSubmitting(true);
 		setError(null);
 
@@ -108,15 +117,21 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 				console.warn('Could not check existing free class, proceeding with booking:', checkError);
 				// Continue with booking if we can't check existing bookings
 			}
-			// Get class start time (default to 10:00 AM if not specified)
-			const startTime = classItem.start_time || '10:00';
-			const [hours, minutes] = startTime.split(':');
-			
-			const startDateTime = new Date(selectedDateObj);
-			startDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-			
-			const endDateTime = new Date(startDateTime);
-			endDateTime.setHours(startDateTime.getHours() + 1); // 1 hour class
+			// That day's session times (classes list them per day); older classes
+			// have one time; 10:00 for an hour if neither is set
+			const weekday = selectedDateObj.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+			const session = classItem.sessions?.find((x) => x && x.day_of_week === weekday);
+			const startTime = session?.start_time || classItem.start_time || '10:00';
+			const endTime = session?.end_time || classItem.end_time;
+			const at = (time: string) => {
+				const [h, m] = time.split(':');
+				const d = new Date(selectedDateObj);
+				d.setHours(parseInt(h), parseInt(m), 0, 0);
+				return d;
+			};
+			const startDateTime = at(startTime);
+			let endDateTime = endTime ? at(endTime) : new Date(startDateTime.getTime() + 60 * 60 * 1000);
+			if (endDateTime <= startDateTime) endDateTime = new Date(startDateTime.getTime() + 60 * 60 * 1000);
 
 			const bookingData: CreateBookingData = {
 				appointment_type: 'free_class',
@@ -143,7 +158,7 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 
 		} catch (error: any) {
 			console.error('Error creating booking:', error);
-			setError(error.message || 'Failed to book class. Please try again.');
+			setError(error.response?.data?.error || error.message || 'Failed to book class. Please try again.');
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -299,6 +314,7 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 							)}
 
 							<form
+								ref={formRef}
 								onSubmit={handleSubmit}
 								className='space-y-4'
 							>
