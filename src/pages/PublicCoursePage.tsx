@@ -429,7 +429,7 @@ const PublicCoursePage: React.FC = () => {
 							)}
 						</div>
 						{hasFeedback && (
-							<section className='hidden lg:block min-h-0 overflow-y-auto bg-white rounded-xl shadow-lg border border-gray-200 p-6'>
+							<section className='hidden lg:block min-h-0 overflow-y-auto bg-white rounded-xl shadow-lg border border-gray-200 px-6 pb-6'>
 								<FeaturedFeedbackSection feedback={feedback} compact />
 							</section>
 						)}
