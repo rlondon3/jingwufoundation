@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import resourceService, { Resource } from '../services/resourceService';
 import ShopEmailDialog from '../components/payments/ShopEmailDialog';
+import FeaturedFeedbackSection from '../components/courses/FeaturedFeedback';
+import publicationFeedbackService, {
+	DEFAULT_PUBLICATION_HEADING,
+	type PublicationFeatured,
+} from '../services/publicationFeedbackService';
 import GiftClaim from '../components/newsletter/GiftClaim';
 import { useToast } from '../contexts/ToastContext';
 import Seo from '../components/seo/Seo';
@@ -32,6 +37,21 @@ const ShopResourcePage: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [checkoutMethod, setCheckoutMethod] = useState<'stripe' | 'paypal' | null>(null);
+	// Readers' answers: nothing at all until someone has answered
+	const [feedback, setFeedback] = useState<PublicationFeatured | null>(null);
+	useEffect(() => {
+		if (!resource) return;
+		let cancelled = false;
+		publicationFeedbackService
+			.featured(resource.id)
+			.then((data) => {
+				if (!cancelled) setFeedback(data);
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [resource]);
 
 	useEffect(() => {
 		const fetchResource = async () => {
@@ -334,6 +354,23 @@ const ShopResourcePage: React.FC = () => {
 							</div>
 						</div>
 					</motion.div>
+
+					{/* What readers have said (hidden until a reader has answered) */}
+					{feedback?.has_feedback && (
+						<motion.section
+							initial={{ opacity: 0, y: 20 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8, delay: 0.15 }}
+							className='mt-16 bg-white rounded-xl shadow-lg p-8'
+							aria-label='Reader reviews'
+						>
+							<FeaturedFeedbackSection
+								feedback={feedback}
+								defaultHeading={DEFAULT_PUBLICATION_HEADING}
+								emptyText='No reviews at this time.'
+							/>
+						</motion.section>
+					)}
 
 					{/* About Section */}
 					<motion.div

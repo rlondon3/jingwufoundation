@@ -895,4 +895,5 @@ export const isPrivatePath = (path: string) =>
 	path.startsWith('/app/') ||
 	path.startsWith('/payment/') ||
 	path === '/download-success' ||
+	path.startsWith('/reader-feedback/') ||
 	path === '/class-payment-success';

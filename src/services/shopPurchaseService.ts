@@ -1,7 +1,8 @@
 import api from './api';
 
 export interface ShopPurchase {
-	provider: 'stripe' | 'paypal' | 'gift';
+	/** member: an add-on bought inside a course, with the member's account email */
+	provider: 'stripe' | 'paypal' | 'gift' | 'member';
 	id: number;
 	order_ref: string;
 	resource_id: number;

@@ -79,6 +79,8 @@ import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
+import PublicationFeedbackCard from '../components/admin/PublicationFeedbackCard';
+import PeopleCard from '../components/admin/PeopleCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1885,6 +1887,10 @@ const AdminPage = () => {
 						<NewsletterGiftSettings />
 
 						<ShopPurchases />
+
+						<PublicationFeedbackCard />
+
+						<PeopleCard />
 
 						{/* Three Column Layout */}
 						<div className='grid grid-cols-3 gap-6 mb-8'>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Send, CheckCircle, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Mail, Send, CheckCircle, AlertCircle, ShoppingBag, MessageSquareQuote } from 'lucide-react';
+import { requestReaderFeedback } from '../../services/publicationFeedbackService';
 import shopPurchaseService, { ShopPurchase } from '../../services/shopPurchaseService';
 import resourceService, { Resource } from '../../services/resourceService';
 import { useToast } from '../../contexts/ToastContext';
@@ -60,7 +61,9 @@ const ShopPurchases: React.FC = () => {
 		const key = purchaseKey(purchase);
 		setSendingKey(key);
 		try {
-			await shopPurchaseService.resend(purchase, emails[key].trim());
+			// Member add-ons have no shop order to resend: send the copy directly
+			if (purchase.provider === 'member') await shopPurchaseService.sendCopy(purchase.resource_id, emails[key].trim());
+			else await shopPurchaseService.resend(purchase, emails[key].trim());
 			showToast(`PDF sent to ${emails[key].trim()}`, 'success');
 		} catch (error) {
 			showToast(errorMessage(error, 'Failed to send PDF'), 'error');
@@ -152,7 +155,13 @@ const ShopPurchases: React.FC = () => {
 									</p>
 									<p className='text-xs text-gray-500'>
 										{formatDate(p.created_at)} · ${p.amount} {p.currency} ·{' '}
-										{p.provider === 'paypal' ? 'PayPal' : p.provider === 'gift' ? 'Newsletter gift' : 'Card'}
+										{p.provider === 'paypal'
+											? 'PayPal'
+											: p.provider === 'gift'
+											? 'Newsletter gift'
+											: p.provider === 'member'
+											? 'Member (course add-on)'
+											: 'Card'}
 									</p>
 									{p.emailed_at ? (
 										<p className='flex items-center gap-1 text-xs text-green-700 mt-1'>
@@ -164,7 +173,7 @@ const ShopPurchases: React.FC = () => {
 											<AlertCircle className='w-3 h-3 mt-0.5 shrink-0' />
 											<span className='break-words'>Not sent: {p.email_error}</span>
 										</p>
-									) : (
+									) : p.provider === 'member' ? null : (
 										<p className='text-xs text-gray-500 mt-1'>Not emailed yet</p>
 									)}
 								</div>
@@ -185,6 +194,16 @@ const ShopPurchases: React.FC = () => {
 										className='px-4 py-2 border border-primary-600 text-primary-700 rounded-lg hover:bg-primary-50 transition-colors disabled:opacity-50 text-sm font-medium whitespace-nowrap'
 									>
 										{sendingKey === key ? 'Sending…' : p.emailed_at ? 'Resend' : 'Send'}
+									</button>
+									<button
+										type='button'
+										onClick={() => requestReaderFeedback(p.resource_id, email.trim())}
+										disabled={!email.trim()}
+										title='Ask this reader for feedback (opens Reader feedback below)'
+										className='inline-flex items-center gap-1 px-3 py-2 border border-secondary-500 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors disabled:opacity-50 text-sm font-medium whitespace-nowrap'
+									>
+										<MessageSquareQuote className='w-4 h-4' />
+										Ask for feedback
 									</button>
 								</div>
 							</div>

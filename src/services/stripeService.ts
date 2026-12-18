@@ -277,7 +277,8 @@ class StripeService {
     resourceId: number,
     resourcePrice: number,
     buyerEmail: string,
-    newsletterOptIn: boolean
+    newsletterOptIn: boolean,
+    couponCode?: string
   ): Promise<void> {
     try {
       const baseUrl = window.location.origin;
@@ -286,6 +287,7 @@ class StripeService {
         resource_price: resourcePrice,
         buyer_email: buyerEmail,
         newsletter_opt_in: newsletterOptIn,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
         success_url: `${baseUrl}/download-success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/publications`,
         mode: 'payment'

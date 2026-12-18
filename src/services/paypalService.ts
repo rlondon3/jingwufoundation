@@ -191,7 +191,8 @@ class PayPalService {
     resourceId: number,
     resourcePrice: number,
     buyerEmail: string,
-    newsletterOptIn: boolean
+    newsletterOptIn: boolean,
+    couponCode?: string
   ): Promise<void> {
     try {
       const checkoutData = {
@@ -199,6 +200,7 @@ class PayPalService {
         resource_price: resourcePrice,
         buyer_email: buyerEmail,
         newsletter_opt_in: newsletterOptIn,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
       };
 
       // Use the public shop checkout endpoint

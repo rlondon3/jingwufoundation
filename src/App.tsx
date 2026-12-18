@@ -42,6 +42,7 @@ import LiYujiePage from './pages/LiYujiePage';
 import SongShirongPage from './pages/SongShirongPage';
 import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import PressArchivePage from './pages/PressArchivePage';
+import ReaderFeedbackPage from './pages/ReaderFeedbackPage';
 import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
 import ShopResourcePage from './pages/ShopResourcePage';
@@ -247,6 +248,10 @@ function App() {
 								<Route
 									path='publications/:id'
 									element={<ShopResourcePage />}
+								/>
+								<Route
+									path='reader-feedback/:token'
+									element={<ReaderFeedbackPage />}
 								/>
 								{/* Old shop URLs (the server also 301s these) */}
 								<Route

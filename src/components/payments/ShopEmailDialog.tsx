@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Mail, X } from 'lucide-react';
+import { Mail, Tag, X } from 'lucide-react';
+import couponService from '../../services/couponService';
 import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { Resource } from '../../services/resourceService';
@@ -23,6 +24,35 @@ const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onC
 	const [submitting, setSubmitting] = useState(false);
 	const isValid = EMAIL_PATTERN.test(email.trim());
 
+	// Optional discount code (e.g. a reader's thank-you code); the server
+	// checks it again at checkout
+	const [showCode, setShowCode] = useState(false);
+	const [code, setCode] = useState('');
+	const [applied, setApplied] = useState<{ code: string; price: number } | null>(null);
+	const [codeError, setCodeError] = useState('');
+	const [checking, setChecking] = useState(false);
+	const price = Number(resource.price) || 0;
+
+	const applyCode = async () => {
+		const typed = code.trim().toUpperCase();
+		if (!typed) return;
+		setChecking(true);
+		setCodeError('');
+		try {
+			const result = await couponService.validateCoupon(typed);
+			if (!result?.valid) throw new Error('invalid');
+			let due = price;
+			if (result.percent_off) due = price * (1 - result.percent_off / 100);
+			else if (result.amount_off) due = Math.max(0, price - result.amount_off / 100);
+			setApplied({ code: typed, price: Math.round(due * 100) / 100 });
+		} catch {
+			setApplied(null);
+			setCodeError('That code is not valid or has expired.');
+		} finally {
+			setChecking(false);
+		}
+	};
+
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (!isValid || !resource.price) return;
@@ -33,21 +63,24 @@ const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onC
 					resource.id,
 					resource.price,
 					email.trim(),
-					newsletterOptIn
+					newsletterOptIn,
+					applied?.code
 				);
 			} else {
 				await stripeService.purchaseResourcePublic(
 					resource.id,
 					resource.price,
 					email.trim(),
-					newsletterOptIn
+					newsletterOptIn,
+					applied?.code
 				);
 			}
 			// The page redirects to checkout; stay in the submitting state until it does
 		} catch (error) {
 			console.error(`Failed to purchase resource via ${method}:`, error);
+			const message = error instanceof Error && /code|free/i.test(error.message) ? error.message : null;
 			showToast(
-				`Failed to initiate ${method === 'paypal' ? 'PayPal' : 'card'} purchase. Please try again.`,
+				message || `Failed to initiate ${method === 'paypal' ? 'PayPal' : 'card'} purchase. Please try again.`,
 				'error'
 			);
 			setSubmitting(false);
@@ -95,6 +128,66 @@ const ShopEmailDialog: React.FC<ShopEmailDialogProps> = ({ resource, method, onC
 						placeholder='you@example.com'
 						className='w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent'
 					/>
+				</div>
+
+				<div className='mt-4'>
+					{!showCode && !applied ? (
+						<button
+							type='button'
+							onClick={() => setShowCode(true)}
+							className='inline-flex items-center gap-1 text-sm text-primary-700 hover:underline'
+						>
+							<Tag className='w-4 h-4' /> Have a discount code?
+						</button>
+					) : applied ? (
+						<div className='flex items-center justify-between rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm'>
+							<span className='text-green-800'>
+								<strong>{applied.code}</strong> applied: ${applied.price.toFixed(2)}{' '}
+								<span className='line-through text-gray-500'>${price.toFixed(2)}</span>
+							</span>
+							<button
+								type='button'
+								onClick={() => {
+									setApplied(null);
+									setCode('');
+								}}
+								className='text-gray-500 hover:text-gray-700'
+							>
+								Remove
+							</button>
+						</div>
+					) : (
+						<>
+							<label htmlFor='shop-code' className='block text-sm font-medium text-gray-700 mb-1'>
+								Discount code
+							</label>
+							<div className='flex gap-2'>
+								<input
+									id='shop-code'
+									type='text'
+									value={code}
+									onChange={(e) => setCode(e.target.value)}
+									onKeyDown={(e) => {
+										if (e.key === 'Enter') {
+											e.preventDefault();
+											applyCode();
+										}
+									}}
+									autoComplete='off'
+									className='flex-1 px-3 py-2 border border-gray-300 rounded-lg text-gray-900 uppercase focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+								/>
+								<button
+									type='button'
+									onClick={applyCode}
+									disabled={!code.trim() || checking}
+									className='px-4 py-2 rounded-lg border border-primary-600 text-primary-700 font-medium hover:bg-primary-50 disabled:opacity-50'
+								>
+									{checking ? 'Checking…' : 'Apply'}
+								</button>
+							</div>
+							{codeError && <p className='mt-1 text-sm text-red-600'>{codeError}</p>}
+						</>
+					)}
 				</div>
 
 				<label className='mt-4 flex items-start gap-2 text-sm text-gray-700 cursor-pointer'>
