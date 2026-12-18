@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Search, LogOut, Settings, ChevronLeft } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Bell, Search, LogOut, Settings, ChevronLeft, PlayCircle, MessageSquare } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import resourceService, { Resource } from '../../services/resourceService';
 import newsService, { NewsItem } from '../../services/newsService';
 import courseService from '../../services/courseService';
+import { playlistService, NewVideo } from '../../services/playlistService';
 import type { Course } from '../../types';
 
 interface HeaderProps {
@@ -40,13 +41,55 @@ const Header = ({
 	const [resourcesData, setResourcesData] = useState<Resource[]>([]);
 	const [coursesData, setCoursesData] = useState<Course[]>([]);
 	const [notificationDismissed, setNotificationDismissed] = useState(false);
+	// The bell: new playlist videos (for students) plus unread messages
+	const [newVideos, setNewVideos] = useState<{ count: number; videos: NewVideo[] }>({ count: 0, videos: [] });
+	const [showBell, setShowBell] = useState(false);
+	const bellRef = useRef<HTMLDivElement>(null);
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLDivElement>(null);
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const { unreadCount } = useMessages();
 	const { user: authUser } = useAuth();
+	const isStudent = !!authUser && !authUser.isAdmin;
 
-	const notificationCount = notificationDismissed ? 0 : unreadCount;
+	// Opening the bell clears its number (the list stays until it closes)
+	const notificationCount = (notificationDismissed ? 0 : unreadCount) + (showBell ? 0 : newVideos.count);
+
+	// New videos: checked on each page change and every few minutes (students only;
+	// admins upload them). The bell keeps the list while it is open.
+	useEffect(() => {
+		if (!isStudent || showBell) return;
+		let cancelled = false;
+		const check = () =>
+			playlistService
+				.newVideos()
+				.then((data) => !cancelled && setNewVideos(data))
+				.catch(() => {});
+		check();
+		const timer = window.setInterval(check, 5 * 60 * 1000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [isStudent, pathname, showBell]);
+
+	const openBell = () => {
+		const opening = !showBell;
+		setShowBell(opening);
+		if (!opening) {
+			setNewVideos({ count: 0, videos: [] });
+			return;
+		}
+		setNotificationDismissed(true);
+		// Seen once the student has looked at the list
+		if (newVideos.count > 0) playlistService.markVideosSeen().catch(() => {});
+	};
+
+	const closeBell = () => {
+		setShowBell(false);
+		setNewVideos({ count: 0, videos: [] });
+	};
 
 	// Load news, resources, and courses data on component mount
 	useEffect(() => {
@@ -80,6 +123,12 @@ const Header = ({
 				!searchRef.current.contains(event.target as Node)
 			) {
 				setShowResults(false);
+			}
+			if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
+				setShowBell((open) => {
+					if (open) setNewVideos({ count: 0, videos: [] });
+					return false;
+				});
 			}
 		};
 
@@ -345,21 +394,89 @@ const Header = ({
 			</div>
 
 			<div className='flex items-center gap-4'>
-				<button
-					onClick={() => setNotificationDismissed(true)}
-					className='relative'
-				>
-					<Bell
-						className={`w-6 h-6 text-white/80 hover:text-white transition-colors ${
-							notificationCount > 0 ? 'animate-shake' : ''
-						}`}
-					/>
-					{notificationCount > 0 && (
-						<span className='absolute -top-1 -right-1 w-4 h-4 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center animate-pulse'>
-							{notificationCount}
-						</span>
+				<div className='relative' ref={bellRef}>
+					<button
+						onClick={openBell}
+						className='relative'
+						aria-label={notificationCount > 0 ? `Notifications: ${notificationCount} new` : 'Notifications'}
+						aria-expanded={showBell}
+					>
+						<Bell
+							className={`w-6 h-6 text-white/80 hover:text-white transition-colors ${
+								notificationCount > 0 ? 'animate-shake' : ''
+							}`}
+						/>
+						{notificationCount > 0 && (
+							<span className='absolute -top-1 -right-1 min-w-4 h-4 px-0.5 bg-secondary-500 rounded-full text-white text-xs flex items-center justify-center animate-pulse'>
+								{notificationCount > 9 ? '9+' : notificationCount}
+							</span>
+						)}
+					</button>
+
+					{showBell && (
+						<div className='absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg border border-gray-200 z-50 overflow-hidden'>
+							<p className='m-0 px-4 py-2.5 text-sm font-semibold text-gray-900 border-b border-gray-100'>Notifications</p>
+							<ul className='list-none m-0 p-0 max-h-96 overflow-y-auto divide-y divide-gray-100'>
+								{newVideos.videos.map((v) => (
+									<li key={v.id}>
+										<button
+											type='button'
+											onClick={() => {
+												closeBell();
+												navigate(`/app?video=${v.id}`);
+											}}
+											className='w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50'
+										>
+											<PlayCircle className='w-5 h-5 mt-0.5 shrink-0 text-secondary-600' />
+											<span className='min-w-0'>
+												<span className='block text-sm font-medium text-gray-900'>New video: {v.title}</span>
+												<span className='block text-xs text-gray-500'>
+													{v.playlist_title} ·{' '}
+													{new Date(v.uploaded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+												</span>
+											</span>
+										</button>
+									</li>
+								))}
+								{newVideos.count > newVideos.videos.length && (
+									<li>
+										<button
+											type='button'
+											onClick={() => {
+												closeBell();
+												navigate('/app');
+											}}
+											className='w-full px-4 py-2.5 text-left text-sm text-primary-700 hover:bg-gray-50'
+										>
+											and {newVideos.count - newVideos.videos.length} more new{' '}
+											{newVideos.count - newVideos.videos.length === 1 ? 'video' : 'videos'} on your dashboard
+										</button>
+									</li>
+								)}
+								{unreadCount > 0 && (
+									<li>
+										<button
+											type='button'
+											onClick={() => {
+												closeBell();
+												navigate('/app/messages');
+											}}
+											className='w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50'
+										>
+											<MessageSquare className='w-5 h-5 shrink-0 text-primary-600' />
+											<span className='text-sm text-gray-900'>
+												{unreadCount} unread {unreadCount === 1 ? 'message' : 'messages'}
+											</span>
+										</button>
+									</li>
+								)}
+								{newVideos.videos.length === 0 && unreadCount === 0 && (
+									<li className='px-4 py-6 text-center text-sm text-gray-500'>You're all caught up.</li>
+								)}
+							</ul>
+						</div>
 					)}
-				</button>
+				</div>
 
 				<div
 					className='relative'

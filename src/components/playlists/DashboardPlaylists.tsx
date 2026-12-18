@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, Copy, Crown, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { formatPrice, MembershipInfo } from '../../services/membershipService';
 import {
@@ -280,6 +280,31 @@ export const usePlaylists = () => {
 		setPlaylistId(p.id);
 		setVideoId(v.id);
 	}, []);
+
+	// /app?video=12 (from the bell): open that video in the player. A video
+	// uploaded after the dashboard loaded needs one reload to be found.
+	const [params, setParams] = useSearchParams();
+	const wanted = Number(params.get('video')) || null;
+	const reloadedFor = useRef<number | null>(null);
+	useEffect(() => {
+		if (!wanted || !loaded) return;
+		const p = playlists.find((x) => x.videos.some((v) => v.id === wanted));
+		if (!p && reloadedFor.current !== wanted) {
+			reloadedFor.current = wanted;
+			load();
+			return;
+		}
+		if (p) {
+			setPlaylistId(p.id);
+			setVideoId(wanted);
+			requestAnimationFrame(() =>
+				document.getElementById('featured-playlist-video')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+			);
+		}
+		const next = new URLSearchParams(params);
+		next.delete('video');
+		setParams(next, { replace: true });
+	}, [wanted, loaded, playlists, load, params, setParams]);
 	const closeInvite = useCallback(() => {
 		setInviting(null);
 		load(); // pick up a friend who signed up meanwhile
@@ -323,6 +348,19 @@ export const FeaturedPlaylistVideo = ({
 			<div className='mt-4'>
 				<p className='m-0 text-sm text-gray-500'>
 					Video {index + 1} of {playlist.videos.length}
+					{video.created_at && (
+						<>
+							{' · '}
+							<time dateTime={video.created_at}>
+								Uploaded{' '}
+								{new Date(video.created_at).toLocaleDateString('en-US', {
+									month: 'short',
+									day: 'numeric',
+									year: 'numeric',
+								})}
+							</time>
+						</>
+					)}
 				</p>
 				<h3 className='m-0 text-lg font-semibold text-gray-900'>{video.title}</h3>
 				{playlist.description && (

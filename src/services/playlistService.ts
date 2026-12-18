@@ -64,6 +64,15 @@ export interface NewPlaylistVideo {
 	link_label?: string;
 }
 
+/** A video uploaded since the student last opened the bell */
+export interface NewVideo {
+	id: number;
+	title: string;
+	playlist_id: number;
+	playlist_title: string;
+	uploaded_at: string;
+}
+
 export interface InviteStatus {
 	needs_confirmation: boolean;
 	email: string;
@@ -80,6 +89,12 @@ export const playlistService = {
 			for (const v of p.videos) if (v.thumbnail_url.startsWith('/')) v.thumbnail_url = base + v.thumbnail_url;
 		}
 		return data;
+	},
+	/** New videos for the bell: how many, and the newest few */
+	newVideos: async (): Promise<{ count: number; videos: NewVideo[] }> => (await api.get('/playlists/new')).data,
+	/** The student opened the bell */
+	markVideosSeen: async (): Promise<void> => {
+		await api.post('/playlists/seen');
 	},
 	getInvite: async (playlistId: number): Promise<{ code: string; url: string }> =>
 		(await api.post(`/playlists/${playlistId}/invite`)).data,
