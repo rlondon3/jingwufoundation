@@ -12,8 +12,8 @@ import { CHEN_LINEAGE_PATH } from '../content/songLineage';
  * lineage holder.
  */
 
-const lineage2 =
-	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
+const BANNER_IMAGE =
+	'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,w_2000/v1797553150/SAM_1672_fhr91j.jpg';
 const FAN_DECHEN_IMAGE =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753241102/IMG_4579_vxt6ll.jpg';
 
@@ -40,7 +40,7 @@ const ChenLineagePage = () => {
 			<div className='relative overflow-hidden'>
 				<div
 					className='absolute inset-0 bg-cover bg-no-repeat'
-					style={{ backgroundImage: `url(${lineage2})`, backgroundPosition: 'center 33%' }}
+					style={{ backgroundImage: `url(${BANNER_IMAGE})`, backgroundPosition: 'center' }}
 				/>
 				<div className='absolute inset-0 bg-black/70' />
 				<motion.div
