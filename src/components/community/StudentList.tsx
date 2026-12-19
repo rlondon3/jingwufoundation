@@ -26,6 +26,7 @@ import ChatWindow from './ChatWindow';
 import { termsOfServiceService } from '../../services/termsOfServiceService';
 import { userService } from '../../services/userService';
 import { useToast } from '../../contexts/ToastContext';
+import { LEARNING_INTEREST_OPTIONS, type LearningInterest } from '../../services/learningInterestService';
 import { NewsletterSubscriber } from '../../services/newsletterService';
 
 interface EnrolledCourseDetails {
@@ -75,6 +76,8 @@ interface Student {
 	is_active?: boolean;
 	deletion_requested?: boolean;
 	newsletter_unsubscribed_at?: string | null;
+	/** Their answer to "What would you like to learn?" (shown to admins) */
+	learning_interest?: LearningInterest | null;
 	/** Admin only: playlists this person unlocked (by inviting a friend, or as that friend) */
 	unlocked_playlists?: {
 		id: number;
@@ -640,6 +643,20 @@ const StudentList = ({
 									{student.unlocked_playlists.length === 1
 										? `Unlocked: ${student.unlocked_playlists[0].title}`
 										: `Unlocked ${student.unlocked_playlists.length} playlists`}
+								</span>
+							</motion.div>
+						)}
+						{/* What they want to learn - Only visible to admins */}
+						{isAdminView && student.learning_interest && (
+							<motion.div
+								className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium"
+								title='Their answer to "What would you like to learn?"'
+								whileHover={{ scale: 1.05 }}
+							>
+								<span>
+									Wants:{' '}
+									{LEARNING_INTEREST_OPTIONS.find((o) => o.value === student.learning_interest)?.label ??
+										student.learning_interest}
 								</span>
 							</motion.div>
 						)}
