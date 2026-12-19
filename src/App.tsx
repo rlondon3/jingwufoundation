@@ -49,6 +49,7 @@ import ShopResourcePage from './pages/ShopResourcePage';
 import PublicLayout from './components/layout/PublicLayout';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import Heartbeat from './components/common/Heartbeat';
 import { ReviewProvider } from './contexts/ReviewContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { BadgeProvider } from './contexts/BadgeContext';
@@ -171,6 +172,7 @@ function App() {
 			<BrowserRouter>
 				<RouteTracker />
 				<AuthProvider>
+					<Heartbeat />
 					<ToastProvider>
 						<Routes>
 							{/* Landing page with its own built-in navigation/footer */}

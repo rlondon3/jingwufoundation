@@ -10,7 +10,9 @@ import {
 	Trash2,
 	Eye,
 	Filter,
+	Users,
 } from 'lucide-react';
+import { presenceService, Presence } from '../../services/presenceService';
 import { motion, AnimatePresence } from 'framer-motion';
 import bookingService, {
 	Booking,
@@ -37,6 +39,24 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 	>('all');
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [bookingToDelete, setBookingToDelete] = useState<Booking | null>(null);
+	// Members online now / today; the list shown under the counts when one is clicked
+	const [presence, setPresence] = useState<Presence | null>(null);
+	const [showing, setShowing] = useState<'online' | 'today' | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		const load = () =>
+			presenceService
+				.get()
+				.then((p) => !cancelled && setPresence(p))
+				.catch(() => {});
+		load();
+		const timer = window.setInterval(load, 60 * 1000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, []);
 
 	const [formData, setFormData] = useState<CreateBookingData>({
 		appointment_type: 'workshop',
@@ -181,6 +201,76 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 					<Plus className='w-4 h-4' />
 					New Booking
 				</button>
+			</div>
+
+			{/* Members online: click a number to see who */}
+			<div className='mb-6'>
+				<div className='grid grid-cols-2 gap-3'>
+					{(
+						[
+							['online', 'Active Online', 'Members on the site right now'],
+							['today', 'Online Today', 'Members on the site since midnight (Pacific)'],
+						] as const
+					).map(([key, label, hint]) => {
+						const count = presence ? presence[key].length : null;
+						const open = showing === key;
+						return (
+							<button
+								key={key}
+								type='button'
+								title={hint}
+								onClick={() => setShowing(open ? null : key)}
+								aria-expanded={open}
+								aria-controls='presence-list'
+								className={`text-left rounded-lg border px-4 py-3 transition-colors ${
+									open ? 'border-primary-400 bg-primary-50' : 'border-gray-200 hover:bg-gray-50'
+								}`}
+							>
+								<span className='flex items-center gap-2 text-sm text-gray-600'>
+									{key === 'online' ? (
+										<span className='w-2.5 h-2.5 rounded-full bg-green-500' aria-hidden='true' />
+									) : (
+										<Users className='w-4 h-4 text-gray-400' />
+									)}
+									{label}
+								</span>
+								<span className='block text-2xl font-bold text-gray-900 underline decoration-dotted underline-offset-4'>
+									{count ?? '–'}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+				{showing && presence && (
+					<div id='presence-list' className='mt-3 border border-gray-200 rounded-lg max-h-64 overflow-y-auto'>
+						{presence[showing].length === 0 ? (
+							<p className='m-0 px-4 py-3 text-sm text-gray-500'>
+								{showing === 'online' ? 'No members online right now.' : 'No members on the site yet today.'}
+							</p>
+						) : (
+							<ul className='divide-y divide-gray-100'>
+								{presence[showing].map((m) => {
+									const mins = Math.round((Date.now() - new Date(m.last_seen_at).getTime()) / 60000);
+									return (
+										<li key={m.id} className='flex items-center justify-between gap-3 px-4 py-2 text-sm'>
+											<span className='min-w-0'>
+												<span className='block font-medium text-gray-900 truncate'>{m.name || m.username}</span>
+												<span className='block text-gray-500 truncate'>{m.email}</span>
+											</span>
+											<span className='shrink-0 text-gray-500'>
+												{mins < presence.online_minutes
+													? 'Online now'
+													: mins < 60
+													? `${mins} min ago`
+													: new Date(m.last_seen_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+											</span>
+										</li>
+									);
+								})}
+							</ul>
+						)}
+					</div>
+				)}
 			</div>
 
 			{/* Filter */}
