@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
 	Users,
@@ -27,6 +27,7 @@ import { termsOfServiceService } from '../../services/termsOfServiceService';
 import { userService } from '../../services/userService';
 import { useToast } from '../../contexts/ToastContext';
 import { LEARNING_INTEREST_OPTIONS, type LearningInterest } from '../../services/learningInterestService';
+import peopleService, { type Person } from '../../services/peopleService';
 import { NewsletterSubscriber } from '../../services/newsletterService';
 
 interface EnrolledCourseDetails {
@@ -99,6 +100,39 @@ interface Student {
 	signup_date?: string;
 }
 
+const EBOOK_HOW: Record<string, string> = { stripe: 'card', paypal: 'PayPal', gift: 'gift', member: 'in a course' };
+const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '');
+
+/** Admin: what a person bought, their classes and bookings, and other emails merged into them */
+const PersonActivity = ({ person }: { person: Person | undefined }) => {
+	if (!person) return null;
+	const rows: [string, string][] = [];
+	if (person.ebooks.length)
+		rows.push(['Ebooks', person.ebooks.map((e) => `${e.title || `#${e.resource_id}`} (${EBOOK_HOW[e.how] || e.how}, ${shortDate(e.at)})`).join('; ')]);
+	if (person.classes.length) rows.push(['Classes', person.classes.map((c) => `${c.title} (${c.status})`).join('; ')]);
+	if (person.bookings.length)
+		rows.push(['Bookings', person.bookings.map((b) => `${b.type.replace(/_/g, ' ')} ${shortDate(b.at)}`).join('; ')]);
+	const others = person.emails.filter((e) => e !== person.email);
+	if (others.length) rows.push(['Other emails', others.join(', ')]);
+	return (
+		<div>
+			<h4 className='font-medium text-gray-900 mb-2'>Purchases &amp; activity</h4>
+			{rows.length ? (
+				<dl className='space-y-1 text-sm'>
+					{rows.map(([label, value]) => (
+						<div key={label} className='flex gap-3'>
+							<dt className='text-gray-600 shrink-0 w-28'>{label}:</dt>
+							<dd className='m-0 text-gray-900'>{value}</dd>
+						</div>
+					))}
+				</dl>
+			) : (
+				<p className='m-0 text-sm text-gray-500'>No ebooks, classes or bookings.</p>
+			)}
+		</div>
+	);
+};
+
 interface StudentListProps {
 	students: Student[];
 	/** Admin only: website newsletter sign-ups without an account */
@@ -154,6 +188,21 @@ const StudentList = ({
 		searchParams.get('show') === 'series_pass' ? 'series_pass' : 'all'
 	);
 	const { showToast } = useToast();
+
+	// Admin: everyone's purchases, classes and bookings, merged by email
+	const [people, setPeople] = useState<Person[]>([]);
+	useEffect(() => {
+		if (!isAdminView) return;
+		peopleService.list().then(setPeople).catch(() => {});
+	}, [isAdminView]);
+	const personByMember = useMemo(
+		() => new Map(people.filter((p) => p.member).map((p) => [String(p.member!.id), p])),
+		[people]
+	);
+	const personByEmail = (email: string) => {
+		const e = email.trim().toLowerCase();
+		return people.find((p) => p.emails.includes(e));
+	};
 
 	// Fetch terms of service status for all students
 	useEffect(() => {
@@ -472,6 +521,26 @@ const StudentList = ({
 					</p>
 				</div>
 				<div className='flex flex-wrap items-center gap-2 ml-auto'>
+					{/* What they bought (newsletter sign-ups matching a member are already left out of this list) */}
+					{(() => {
+						const person = personByEmail(subscriber.email);
+						if (!person) return null;
+						const bought = person.ebooks.filter((e) => e.how !== 'gift');
+						return (
+							<>
+								{bought.length > 0 && (
+									<span
+										className='flex items-center gap-1 px-2 py-1 bg-green-50 text-green-800 rounded-full text-xs font-medium'
+										title={bought.map((e) => `${e.title || `#${e.resource_id}`} (${shortDate(e.at)})`).join('\n')}
+									>
+										<span>
+											{bought.length === 1 ? `Bought: ${bought[0].title || 'an ebook'}` : `Bought ${bought.length} ebooks`}
+										</span>
+									</span>
+								)}
+							</>
+						);
+					})()}
 					{subscriber.gift_claimed_at ? (
 						<span
 							className='flex items-center gap-1 px-2 py-1 bg-secondary-100 text-primary-800 rounded-full text-xs font-medium'
@@ -776,6 +845,7 @@ const StudentList = ({
 						>
 							<div className='space-y-4'>
 								{isAdminView ? (
+									<>
 									<div className='grid grid-cols-2 gap-4'>
 										<div>
 											<h4 className='font-medium text-gray-900 mb-2'>
@@ -956,6 +1026,8 @@ const StudentList = ({
 											</div>
 										</div>
 									</div>
+									<PersonActivity person={personByMember.get(String(student.id))} />
+									</>
 								) : (
 									<div className='text-center'>
 										<h4 className='font-medium text-gray-900 mb-2'>

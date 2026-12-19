@@ -80,7 +80,6 @@ import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
-import PeopleCard from '../components/admin/PeopleCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1891,7 +1890,6 @@ const AdminPage = () => {
 						{/* Opens Reader feedback when Ask for feedback is clicked on a row */}
 						<ReaderFeedbackHost />
 
-						<PeopleCard />
 
 						{/* Three Column Layout */}
 						<div className='grid grid-cols-3 gap-6 mb-8'>
