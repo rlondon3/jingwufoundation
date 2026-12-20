@@ -26,11 +26,21 @@ export const useMembership = () => {
 	return { info, reload: load, setMembership };
 };
 
-const JoinButtons = ({ busy, join }: { busy: string | null; join: (p: 'stripe' | 'paypal') => void }) => (
+type Plan = 'monthly' | 'yearly';
+
+const JoinButtons = ({
+	busy,
+	join,
+	plan = 'monthly',
+}: {
+	busy: string | null;
+	join: (p: 'stripe' | 'paypal', plan: Plan) => void;
+	plan?: Plan;
+}) => (
 	<div className='flex flex-wrap gap-2'>
 		<button
 			type='button'
-			onClick={() => join('stripe')}
+			onClick={() => join('stripe', plan)}
 			disabled={busy !== null}
 			className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:opacity-60'
 		>
@@ -39,7 +49,7 @@ const JoinButtons = ({ busy, join }: { busy: string | null; join: (p: 'stripe' |
 		</button>
 		<button
 			type='button'
-			onClick={() => join('paypal')}
+			onClick={() => join('paypal', plan)}
 			disabled={busy !== null}
 			className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:opacity-60'
 		>
@@ -65,16 +75,18 @@ const MembershipPanel = ({
 	const { showToast } = useToast();
 	const [busy, setBusy] = useState<string | null>(null);
 	const [confirmCancel, setConfirmCancel] = useState(false);
+	const [confirmYearly, setConfirmYearly] = useState(false);
 
 	if (!info) return null;
 	const m = info.membership;
 	const member = m?.has_access;
-	if (!member && (variant === 'dashboard' || !info.available)) return null;
+	const anyOpen = info.available || info.yearly_available;
+	if (!member && (variant === 'dashboard' || !anyOpen)) return null;
 
-	const join = async (provider: 'stripe' | 'paypal') => {
+	const join = async (provider: 'stripe' | 'paypal', plan: Plan = 'monthly') => {
 		setBusy(provider);
 		try {
-			await membershipService.checkout(provider);
+			await membershipService.checkout(provider, plan);
 		} catch (err) {
 			showToast(membershipError(err, 'Could not open the payment page.'), 'error');
 			setBusy(null);
@@ -104,15 +116,45 @@ const MembershipPanel = ({
 		// Given by the admin: no payment, nothing to cancel or renew
 		const given = m.status === 'granted';
 		const ending = !given && (m.cancel_at_period_end || m.status === 'cancelled');
+		const yearly = m.plan === 'yearly';
+		const course = info.courses?.choices.find((c) => c.is_current);
 		return (
 			<section className='rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
 				<div className='flex flex-wrap items-start justify-between gap-4'>
 					<div>
 						<p className='m-0 flex items-center gap-2 font-semibold text-primary-900'>
 							<Crown className='w-5 h-5 text-secondary-600' />
-							Series Pass
+							{yearly ? 'Yearly' : 'Monthly'} Series Pass
 						</p>
-						<p className='m-0 mt-1 text-gray-700'>Every Series is included{variant === 'dashboard' ? '' : ': open any of them below'}.</p>
+						<p className='m-0 mt-1 text-gray-700'>
+							{yearly
+								? 'Every playlist, Series, course and ebook is open to you.'
+								: 'Every playlist and Series is open to you, plus one course of your choice, a module a month.'}
+						</p>
+						{!yearly && (
+							<p className='m-0 mt-1 text-sm text-gray-700'>
+								{course ? (
+									<>
+										Your course:{' '}
+										<Link to={`/app/course/${course.course_id}`} className='font-medium text-primary-700 hover:underline'>
+											{course.title}
+										</Link>{' '}
+										· {Math.min(course.released_modules, course.module_count)} of {course.module_count} modules open
+										{course.next_release_at && course.released_modules < course.module_count
+											? ` · next on ${formatDate(course.next_release_at)}`
+											: ''}
+									</>
+								) : (
+									<>
+										Choose your course from{' '}
+										<Link to='/app/courses' className='font-medium text-primary-700 hover:underline'>
+											Courses
+										</Link>
+										.
+									</>
+								)}
+							</p>
+						)}
 						<p className='m-0 mt-1 text-sm text-gray-600 flex items-center gap-1.5'>
 							<CalendarClock className='w-4 h-4' />
 							{given
@@ -121,7 +163,7 @@ const MembershipPanel = ({
 								? `Ends ${formatDate(m.current_period_end)}: it won't renew.`
 								: m.status === 'past_due'
 									? `Your last payment didn't go through. Please update your payment method.`
-									: `Renews ${formatDate(m.current_period_end)} · ${formatPrice(m.price_cents)}/month`}
+									: `Renews ${formatDate(m.current_period_end)} · ${formatPrice(m.price_cents)}/${yearly ? 'year' : 'month'}`}
 						</p>
 					</div>
 					<div className='flex flex-wrap items-center gap-2'>
@@ -129,6 +171,17 @@ const MembershipPanel = ({
 							<Link to='/app/series' className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'>
 								Go to Series
 							</Link>
+						)}
+						{!yearly && info.yearly_available && (
+							<button
+								type='button'
+								onClick={() => setConfirmYearly(true)}
+								disabled={busy !== null}
+								className='inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-medium disabled:opacity-60'
+							>
+								<Crown className='w-4 h-4' />
+								Go yearly · {formatPrice(info.yearly_price_cents)}
+							</button>
 						)}
 						{ending && m.provider === 'stripe' && m.status !== 'cancelled' ? (
 							<button
@@ -157,34 +210,73 @@ const MembershipPanel = ({
 				<ConfirmDialog
 					isOpen={confirmCancel}
 					title='Cancel your Series Pass?'
-					message={`It won't renew. You keep every Series until ${formatDate(m.current_period_end)}, and your progress is saved if you come back.`}
+					message={`It won't renew. You keep your access until ${formatDate(m.current_period_end)}, and your progress is saved if you come back.`}
 					confirmText={busy === 'cancel' ? 'Cancelling…' : 'Cancel Series Pass'}
 					cancelText='Keep it'
 					variant='danger'
 					onConfirm={() => act('cancel')}
 					onCancel={() => setConfirmCancel(false)}
 				/>
+				{confirmYearly && (
+					<div className='mt-4 rounded-lg border border-secondary-200 bg-white p-4'>
+						<p className='m-0 font-medium text-gray-900'>
+							Move to the yearly Pass, {formatPrice(info.yearly_price_cents)} a year?
+						</p>
+						<p className='m-0 mt-1 mb-3 text-sm text-gray-600'>
+							Every course and ebook opens at once. Your monthly Pass stops when the yearly payment goes through.
+						</p>
+						<div className='flex flex-wrap items-center gap-3'>
+							<JoinButtons busy={busy} join={join} plan='yearly' />
+							<button type='button' onClick={() => setConfirmYearly(false)} className='text-sm text-gray-600 hover:underline'>
+								Not now
+							</button>
+						</div>
+					</div>
+				)}
 			</section>
 		);
 	}
 
+	const plans: { plan: Plan; title: string; price: string; text: string }[] = [
+		...(info.available
+			? [
+					{
+						plan: 'monthly' as Plan,
+						title: 'Monthly',
+						price: `${formatPrice(info.price_cents)} a month`,
+						text: 'Every playlist and Series, plus one course of your choice, a module a month. Cancel anytime; you keep access to the end of the month you paid for.',
+					},
+				]
+			: []),
+		...(info.yearly_available
+			? [
+					{
+						plan: 'yearly' as Plan,
+						title: 'Yearly',
+						price: `${formatPrice(info.yearly_price_cents)} a year`,
+						text: 'Everything in Monthly, with every course and ebook open at once. Cancel anytime; you keep access to the end of the year you paid for.',
+					},
+				]
+			: []),
+	];
 	return (
 		<section className='rounded-xl border border-secondary-200 bg-gradient-to-br from-secondary-50 to-white p-6 shadow-sm'>
-			<div className='flex flex-wrap items-center justify-between gap-5'>
-				<div className='max-w-xl'>
-					<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
-						<Crown className='w-4 h-4' />
-						Series Pass
-					</p>
-					<h2 className='m-0 mt-1 text-2xl font-bold text-gray-900'>
-						Every Series, {formatPrice(info.price_cents)} a month
-					</h2>
-					<p className='m-0 mt-1 text-gray-700'>
-						Watch all of them, including new Series as they come out. Cancel anytime; you keep access to the end of
-						the month you paid for.
-					</p>
-				</div>
-				<JoinButtons busy={busy} join={join} />
+			<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
+				<Crown className='w-4 h-4' />
+				Series Pass
+			</p>
+			<div className={`mt-3 grid gap-4 ${plans.length > 1 ? 'md:grid-cols-2' : ''}`}>
+				{plans.map((p) => (
+					<div key={p.plan} className='rounded-lg border border-gray-200 bg-white p-4 flex flex-col'>
+						<h2 className='m-0 text-xl font-bold text-gray-900'>
+							{p.title} · {p.price}
+						</h2>
+						<p className='m-0 mt-1 mb-4 text-gray-700'>{p.text}</p>
+						<div className='mt-auto'>
+							<JoinButtons busy={busy} join={join} plan={p.plan} />
+						</div>
+					</div>
+				))}
 			</div>
 		</section>
 	);

@@ -10,13 +10,34 @@ export interface Membership {
 	/** Cancelled: no more renewals; access lasts until current_period_end */
 	cancel_at_period_end: boolean;
 	price_cents: number;
+	plan: 'monthly' | 'yearly';
+}
+
+/** A course a monthly member chose: it opens a module a month while it's current */
+export interface PassCourseChoice {
+	course_id: number;
+	title: string;
+	released_modules: number;
+	module_count: number;
+	next_release_at: string | null;
+	is_current: boolean;
+}
+
+export interface PassCourses {
+	choices: PassCourseChoice[];
+	switches_left: number;
+	next_switch_at: string | null;
 }
 
 export interface MembershipInfo {
-	/** Open to new members (enabled, with a price) */
+	/** Monthly plan open to new members (enabled, with a price) */
 	available: boolean;
 	price_cents: number;
+	yearly_available: boolean;
+	yearly_price_cents: number;
 	membership: Membership | null;
+	/** Monthly members only */
+	courses: PassCourses | null;
 }
 
 export interface AdminMember {
@@ -36,6 +57,8 @@ export interface AdminMembership {
 	enabled: boolean;
 	price_cents: number;
 	available: boolean;
+	yearly_price_cents: number;
+	yearly_available: boolean;
 	members: AdminMember[];
 }
 
@@ -53,14 +76,17 @@ export const membershipError = (err: unknown, fallback: string) =>
 export const membershipService = {
 	get: async (): Promise<MembershipInfo> => (await api.get('/membership')).data,
 	/** Opens the provider's payment page */
-	checkout: async (provider: 'stripe' | 'paypal'): Promise<void> => {
-		const { url } = (await api.post('/membership/checkout', { provider })).data;
+	checkout: async (provider: 'stripe' | 'paypal', plan: 'monthly' | 'yearly' = 'monthly'): Promise<void> => {
+		const { url } = (await api.post('/membership/checkout', { provider, plan })).data;
 		window.location.href = url;
 	},
 	confirm: async (params: { session_id?: string; subscription_id?: string }): Promise<Membership | null> =>
 		(await api.post('/membership/confirm', params)).data.membership,
 	cancel: async (): Promise<Membership | null> => (await api.post('/membership/cancel')).data.membership,
 	resume: async (): Promise<Membership | null> => (await api.post('/membership/resume')).data.membership,
+	/** Monthly: choose (or switch to) the course the Pass opens a module a month */
+	chooseCourse: async (courseId: number): Promise<PassCourses> =>
+		(await api.post('/membership/courses', { course_id: courseId })).data,
 	/** Admin: give a member a Monthly Pass until a day (YYYY-MM-DD), no payment */
 	give: async (userId: number, until: string): Promise<Membership> =>
 		(await api.post('/admin/membership/grant', { user_id: userId, until })).data.membership,
@@ -70,6 +96,6 @@ export const membershipService = {
 	},
 
 	adminGet: async (): Promise<AdminMembership> => (await api.get('/admin/membership')).data,
-	adminSave: async (changes: { enabled?: boolean; price_cents?: number }): Promise<AdminMembership> =>
+	adminSave: async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number }): Promise<AdminMembership> =>
 		(await api.put('/admin/membership', changes)).data,
 };

@@ -101,6 +101,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 						id: module.id.toString(),
 						title: module.title,
 						description: module.description || '',
+						locked: !!module.locked,
 						lessons:
 							module.lessons && Array.isArray(module.lessons)
 								? module.lessons
@@ -116,6 +117,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 												? `${lesson.duration_minutes} min`
 												: '0 min',
 											completed: false,
+											locked: !!lesson.locked,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
 												videoUrl: lesson.content_url || '',

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play, ExternalLink } from 'lucide-react';
+import { Clock, Users, Star, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import guidedFeedbackService, {
@@ -20,6 +20,9 @@ import AiSifu from '../components/ai/AiSifu';
 import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import BookQAModal from '../components/modals/BookQAModal';
+import { useMembership } from '../components/membership/MembershipPanel';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { formatDate, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type {
@@ -298,7 +301,8 @@ const CoursePage = () => {
 				const lessons: Lesson[] = [];
 				courseData.modules.forEach((module: any) => {
 					if (module.lessons) {
-						lessons.push(...module.lessons);
+						// Lessons not released yet (monthly Pass) can't be opened
+						lessons.push(...module.lessons.filter((l: Lesson) => !l.locked));
 					}
 				});
 				setAllLessons(lessons);
@@ -360,7 +364,65 @@ const CoursePage = () => {
 		}
 	};
 
+	// Monthly Series Pass: take this course as the member's chosen course
+	const membership = useMembership();
+	const passCourses = membership.info?.courses;
+	const currentChoice = passCourses?.choices.find((c) => c.is_current);
+	const [choosing, setChoosing] = useState(false);
+	const [confirmSwitch, setConfirmSwitch] = useState(false);
+	const chooseWithPass = async () => {
+		if (!courseId) return;
+		setChoosing(true);
+		try {
+			await membershipService.chooseCourse(Number(courseId));
+			showToast('Your first module is open. A new one opens each month.', 'success');
+			membership.reload();
+			await fetchCourse();
+		} catch (err) {
+			showToast(membershipError(err, 'Could not choose this course.'), 'error');
+		} finally {
+			setChoosing(false);
+			setConfirmSwitch(false);
+		}
+	};
+
+	const thisChoice = passCourses?.choices.find((c) => String(c.course_id) === String(courseId));
+	const passChooser = passCourses && course?.isPublished && !course?.comingSoon && (
+										<div className='mt-3'>
+											<button
+												type='button'
+												onClick={() => (currentChoice ? setConfirmSwitch(true) : chooseWithPass())}
+												disabled={choosing || (!!currentChoice && passCourses.switches_left <= 0)}
+												className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-primary-300 bg-white text-primary-800 font-medium hover:bg-primary-50 disabled:opacity-60'
+											>
+												<Crown className='w-4 h-4 text-secondary-600' />
+												{currentChoice
+													? thisChoice
+														? 'Continue this course with my Pass'
+														: 'Switch to this course with my Pass'
+													: 'Take this course with my Pass'}
+											</button>
+											<p className='m-0 mt-1 text-xs text-gray-500'>
+												{currentChoice
+													? passCourses.switches_left > 0
+														? `${passCourses.switches_left} of 3 switches left this year`
+														: `No switches left until ${passCourses.next_switch_at ? formatDate(passCourses.next_switch_at) : 'later'}`
+													: 'One module now, a new one each month'}
+											</p>
+											<ConfirmDialog
+												isOpen={confirmSwitch}
+												title='Switch your Pass course?'
+												message={`${currentChoice?.title} keeps the ${currentChoice?.released_modules} module${currentChoice?.released_modules === 1 ? '' : 's'} you have, but stops opening new ones. ${thisChoice ? `This course picks up at its ${thisChoice.released_modules} released modules.` : 'This course starts with its first module.'} You have ${passCourses.switches_left} of 3 switches left this year.`}
+												confirmText={choosing ? 'Switching…' : 'Switch course'}
+												cancelText='Keep my course'
+												onConfirm={chooseWithPass}
+												onCancel={() => setConfirmSwitch(false)}
+											/>
+										</div>
+	);
+
 	const handleLessonClick = (lesson: Lesson) => {
+		if (lesson.locked) return;
 		setCurrentLesson(lesson);
 		// Update URL with lesson parameter
 		const newSearchParams = new URLSearchParams(searchParams);
@@ -782,6 +844,7 @@ const CoursePage = () => {
 								</div>
 							) : isEnrolled ? (
 								<div className='text-center space-y-3'>
+									{thisChoice && !thisChoice.is_current && passChooser}
 									<button
 										onClick={() => setShowQAModal(true)}
 										className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
@@ -816,6 +879,7 @@ const CoursePage = () => {
 									>
 										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
 									</button>
+									{!thisChoice && passChooser}
 								</div>
 							)}
 						</div>
@@ -911,7 +975,8 @@ const CoursePage = () => {
 											className='border border-gray-200 rounded-lg overflow-hidden'
 										>
 											<div className='p-4 bg-gray-50 flex items-center justify-between'>
-												<h3 className='font-medium'>
+												<h3 className='font-medium flex items-center gap-2'>
+													{module.locked && <Lock className='w-4 h-4 text-gray-400' aria-label='Not open yet' />}
 													Module {index + 1}: {module.title}
 												</h3>
 												<span className='text-sm text-gray-500'>
@@ -928,9 +993,13 @@ const CoursePage = () => {
 														<div
 															key={lesson.id}
 															onClick={() => handleLessonClick(lesson)}
-															className='p-4 flex items-center gap-4 hover:bg-gray-50 cursor-pointer transition-colors'
+															className={`p-4 flex items-center gap-4 transition-colors ${
+																lesson.locked ? 'opacity-60 cursor-default' : 'hover:bg-gray-50 cursor-pointer'
+															}`}
 														>
-															{lesson.completed ? (
+															{lesson.locked ? (
+																<Lock className='w-5 h-5 text-gray-400' />
+															) : lesson.completed ? (
 																<CheckCircle className='w-5 h-5 text-green-500' />
 															) : (
 																<Play className='w-5 h-5 text-gray-400' />

@@ -120,6 +120,8 @@ export interface Module {
 	title: string;
 	description: string;
 	lessons: Lesson[];
+	/** Monthly Series Pass: not released to this member yet */
+	locked?: boolean;
 }
 
 export interface Question {
@@ -137,6 +139,8 @@ export interface Lesson {
 	duration: string;
 	completed: boolean;
 	order_sequence?: number; // Add order sequence from backend
+	/** Monthly Series Pass: its module isn't released yet (no content sent) */
+	locked?: boolean;
 	content: {
 		videoUrl?: string;
 		description?: string;

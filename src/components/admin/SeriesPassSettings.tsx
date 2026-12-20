@@ -12,6 +12,7 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 	const { showToast } = useToast();
 	const [data, setData] = useState<AdminMembership | null>(null);
 	const [price, setPrice] = useState('');
+	const [yearlyPrice, setYearlyPrice] = useState('');
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -20,13 +21,14 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 			.then((d) => {
 				setData(d);
 				setPrice(d.price_cents ? String(d.price_cents / 100) : '');
+				setYearlyPrice(d.yearly_price_cents ? String(d.yearly_price_cents / 100) : '');
 			})
 			.catch(() => {
 				/* card stays hidden if it can't load */
 			});
 	}, []);
 
-	const save = async (changes: { enabled?: boolean; price_cents?: number }) => {
+	const save = async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number }) => {
 		setSaving(true);
 		try {
 			const saved = await membershipService.adminSave(changes);
@@ -43,8 +45,10 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 
 	const cents = Math.round(Number(price) * 100);
 	const priceValid = Number.isFinite(cents) && cents >= 100 && cents <= 100000;
+	const yearlyCents = Math.round(Number(yearlyPrice) * 100);
+	const yearlyValid = Number.isFinite(yearlyCents) && yearlyCents >= 100 && yearlyCents <= 1000000;
 	const holders = data.members.filter((m) => m.has_access).length;
-	const status = data.available
+	const status = data.available || data.yearly_available
 		? { text: 'Open', className: 'bg-green-100 text-green-800' }
 		: { text: 'Closed', className: 'bg-gray-100 text-gray-700' };
 
@@ -63,8 +67,8 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 						role='switch'
 						aria-checked={data.enabled}
 						aria-label='Open the Series Pass to new students'
-						disabled={saving || (!data.enabled && !data.price_cents)}
-						title={!data.enabled && !data.price_cents ? 'Set a price first' : undefined}
+						disabled={saving || (!data.enabled && !data.price_cents && !data.yearly_price_cents)}
+						title={!data.enabled && !data.price_cents && !data.yearly_price_cents ? 'Set a price first' : undefined}
 						onClick={() => save({ enabled: !data.enabled })}
 						className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-60 ${
 							data.enabled ? 'bg-primary-600' : 'bg-gray-300'
@@ -79,8 +83,9 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 				</label>
 			</div>
 			<p className='text-sm text-gray-600 mb-4'>
-				One monthly payment (card or PayPal) opens every published Series, including new ones. When a pass ends, those
-				Series pause and progress is kept. A new price applies to new passes only.
+				Monthly: every playlist and Series, plus one course of the member's choice, a module a month (3 course switches
+				a year). Yearly: all of that, with every course and ebook open. Card or PayPal. When a pass ends, access
+				pauses and progress is kept. A new price applies to new passes only; a plan with no price isn't offered.
 			</p>
 			<div className='flex flex-wrap items-end gap-3'>
 				<label className='block'>
@@ -106,14 +111,42 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 				>
 					Save price
 				</button>
+				<label className='block'>
+					<span className='block text-sm font-medium text-gray-700 mb-1'>Yearly price (USD)</span>
+					<div className='flex items-center gap-1'>
+						<span className='text-gray-600'>$</span>
+						<input
+							type='number'
+							min={1}
+							step={0.01}
+							value={yearlyPrice}
+							onChange={(e) => setYearlyPrice(e.target.value)}
+							placeholder='599.99'
+							className='w-28 px-3 py-2 border border-gray-300 rounded-lg'
+						/>
+					</div>
+				</label>
+				<button
+					type='button'
+					onClick={() => save({ yearly_price_cents: yearlyCents })}
+					disabled={saving || !yearlyValid || yearlyCents === data.yearly_price_cents}
+					className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-40'
+				>
+					Save yearly price
+				</button>
 				<Link to='/app/community?show=series_pass' className='ml-auto text-sm font-medium text-primary-700 hover:underline'>
 					{holders} {holders === 1 ? 'student has' : 'students have'} a pass →
 				</Link>
 			</div>
 			<p className='mt-2 mb-0 text-sm text-gray-500'>
-				{data.available
-					? `Students see "Every Series, ${formatPrice(data.price_cents)} a month" on the Series page.`
-					: data.price_cents
+				{data.available || data.yearly_available
+					? `Students see ${[
+							data.available && `Monthly, ${formatPrice(data.price_cents)} a month`,
+							data.yearly_available && `Yearly, ${formatPrice(data.yearly_price_cents)} a year`,
+						]
+							.filter(Boolean)
+							.join(' and ')} on the Series page.`
+					: data.price_cents || data.yearly_price_cents
 						? 'Closed: students don’t see the offer. Current passes keep working.'
 						: 'Set a price, then switch it on.'}
 			</p>
