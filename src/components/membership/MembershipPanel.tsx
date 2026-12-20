@@ -174,7 +174,7 @@ const MembershipPanel = ({
 								Go to Series
 							</Link>
 						)}
-						{!yearly && info.yearly_available && (
+						{!yearly && !given && !ending && info.yearly_available && (
 							<button
 								type='button'
 								onClick={() => setConfirmYearly(true)}
@@ -219,6 +219,27 @@ const MembershipPanel = ({
 					onConfirm={() => act('cancel')}
 					onCancel={() => setConfirmCancel(false)}
 				/>
+				{/* A given Pass, or a cancelled one that can't be resumed: subscribe to keep going */}
+				{(given || (ending && !(m.provider === 'stripe' && m.status !== 'cancelled'))) &&
+					(info.available || info.yearly_available) && (
+						<div className='mt-4 rounded-lg border border-gray-200 bg-white p-4'>
+							<p className='m-0 font-medium text-gray-900'>Keep your Pass after {formatDate(m.current_period_end)}</p>
+							<div className='mt-3 flex flex-wrap gap-x-6 gap-y-3'>
+								{info.available && (
+									<div>
+										<p className='m-0 mb-2 text-sm text-gray-600'>Monthly · {formatPrice(info.price_cents)} a month</p>
+										<JoinButtons busy={busy} join={join} plan='monthly' />
+									</div>
+								)}
+								{info.yearly_available && (
+									<div>
+										<p className='m-0 mb-2 text-sm text-gray-600'>Yearly · {formatPrice(info.yearly_price_cents)} a year</p>
+										<JoinButtons busy={busy} join={join} plan='yearly' />
+									</div>
+								)}
+							</div>
+						</div>
+					)}
 				{confirmYearly && (
 					<div className='mt-4 rounded-lg border border-secondary-200 bg-white p-4'>
 						<p className='m-0 font-medium text-gray-900'>

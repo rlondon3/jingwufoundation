@@ -72,11 +72,11 @@ const MembershipWelcomePage = () => {
 							Your Series Pass is ready
 						</h1>
 						<p className='text-gray-700'>
-							Every Series is open to you now. Your pass renews on {formatDate(membership.current_period_end)};
+							Your Series Pass is open to you now. It renews on {formatDate(membership.current_period_end)};
 							you can cancel anytime from your dashboard.
 						</p>
 						<Link
-							to='/app/series'
+							to='/app'
 							className='mt-4 inline-block px-6 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold no-underline'
 						>
 							Start watching
@@ -88,7 +88,7 @@ const MembershipWelcomePage = () => {
 						<Clock className='w-10 h-10 mx-auto text-secondary-600' />
 						<h1 className='mt-4 text-2xl font-bold text-gray-900'>Your payment is on its way</h1>
 						<p className='text-gray-700'>
-							The payment hasn't cleared yet. The Series open as soon as it does; we'll take care of it, there's
+							The payment hasn't cleared yet. Your Pass opens as soon as it does; we'll take care of it, there's
 							nothing more you need to do.
 						</p>
 						<Link to='/app' className='mt-4 inline-block text-primary-700 underline'>
@@ -103,8 +103,8 @@ const MembershipWelcomePage = () => {
 						<p className='text-gray-600 text-sm'>
 							If you were charged, your Series Pass will still start; contact us through Support if it doesn't.
 						</p>
-						<Link to='/app/series' className='mt-2 inline-block text-primary-700 underline'>
-							Back to the Series
+						<Link to='/app' className='mt-2 inline-block text-primary-700 underline'>
+							Back to the dashboard
 						</Link>
 					</>
 				)}

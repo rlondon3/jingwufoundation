@@ -96,6 +96,7 @@ interface Student {
 		until: string | null;
 		provider: 'stripe' | 'paypal' | 'granted';
 		price_cents: number | null;
+		plan?: 'monthly' | 'yearly';
 	} | null;
 	created_at?: string;
 	signup_date?: string;
@@ -156,12 +157,12 @@ const passDate = (d: string | null) =>
 /** Hover text for the Series Pass pill */
 const seriesPassTitle = (pass: NonNullable<Student['series_pass']>) => {
 	const paid = `${pass.provider === 'paypal' ? 'PayPal' : 'Card'}${
-		pass.price_cents ? `, $${(pass.price_cents / 100).toFixed(2)}/month` : ''
+		pass.price_cents ? `, $${(pass.price_cents / 100).toFixed(2)}/${pass.plan === 'yearly' ? 'year' : 'month'}` : ''
 	}`;
 	if (pass.state === 'given') return `Series Pass given by you, until ${passDate(pass.until)}`;
 	if (pass.state === 'payment_failing') return `Series Pass: last payment failed, retrying (${paid})`;
 	if (pass.state === 'ending') return `Series Pass: cancelled, access until ${passDate(pass.until)} (${paid})`;
-	return `Series Pass: renews ${passDate(pass.until)} (${paid})`;
+	return `${pass.plan === 'yearly' ? 'Yearly' : 'Monthly'} Series Pass: renews ${passDate(pass.until)} (${paid})`;
 };
 
 const StudentList = ({

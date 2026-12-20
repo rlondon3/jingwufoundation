@@ -844,6 +844,18 @@ const CoursePage = () => {
 							) : isEnrolled ? (
 								<div className='text-center space-y-3'>
 									{thisChoice && !thisChoice.is_current && passChooser}
+									{/* Partly open with the monthly Pass: buy the whole course now */}
+									{course.membershipModules != null && (
+										<div>
+											<button
+												onClick={handleEnrollment}
+												className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
+											>
+												Buy the whole course · ${course.regular_price || ''}
+											</button>
+											<p className='m-0 mt-1 text-xs text-gray-500'>Every module opens at once, and it's yours to keep.</p>
+										</div>
+									)}
 									{/* Series Pass members: the monthly Q&A session */}
 									<PassQAButton className='px-6 py-3' />
 									{course.isPublished &&

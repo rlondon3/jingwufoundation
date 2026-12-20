@@ -158,6 +158,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
 		comingSoon: apiCourse.coming_soon || false,
+		membershipModules: apiCourse.membership_modules ?? null,
 		releaseDate: releaseDateValue(apiCourse.release_date) || null,
 		thumbnailFocus: apiCourse.thumbnail_focus,
 		launchCode: apiCourse.launch_code ?? undefined,

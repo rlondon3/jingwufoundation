@@ -77,6 +77,8 @@ export interface Course {
 	isSeries?: boolean; // Added field to match backend's is_series
 	/** Unpublished but listed as "Coming soon" (not purchasable) */
 	comingSoon?: boolean;
+	/** Monthly Series Pass: modules open so far (the course is only partly open) */
+	membershipModules?: number | null;
 	/** When a Coming soon course is expected out ("YYYY-MM-DD"), shown instead of "Coming soon" */
 	releaseDate?: string | null;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
