@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, ChevronDown, Copy, Crown, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Copy, Crown, FileText, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { formatPrice, MembershipInfo } from '../../services/membershipService';
@@ -14,7 +14,6 @@ import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
 import VideoLightbox from '../media/VideoLightbox';
-import LinkedArticles from '../blog/LinkedArticles';
 
 
 /** "Dec 17, 2026" */
@@ -425,7 +424,29 @@ export const FeaturedPlaylistVideo = ({
 				</div>
 			)}
 
-			<LinkedArticles to={{ playlist: playlist.id }} className='mt-5' />
+			{/* The playlist's article(s) placed right after this video */}
+			{(playlist.articles ?? [])
+				.filter((a) => a.after_video_id === video.id)
+				.map((a) => (
+					<Link
+						key={a.id}
+						to={`/app/articles/${a.slug}`}
+						className='mt-4 flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 no-underline hover:border-secondary-400 hover:shadow-sm'
+					>
+						{a.locked ? (
+							<Lock className='w-5 h-5 shrink-0 text-amber-600' aria-label='Series Pass members' />
+						) : (
+							<FileText className='w-5 h-5 shrink-0 text-secondary-600' />
+						)}
+						<span className='min-w-0 flex-1'>
+							<span className='block text-xs font-semibold uppercase tracking-wider text-secondary-600'>
+								Next in this playlist: article
+							</span>
+							<span className='block font-medium text-gray-900'>{a.title}</span>
+						</span>
+						<ArrowRight className='w-4 h-4 shrink-0 text-gray-400' />
+					</Link>
+				))}
 
 			{membership?.available && !membership.membership?.has_access && (
 				<Link
@@ -446,6 +467,31 @@ export const FeaturedPlaylistVideo = ({
 		</section>
 	);
 };
+
+/** A playlist's articles placed after a video (or at the start: null), as rows among its videos */
+const articlesAfter = (p: StudentPlaylist, videoId: number | null) =>
+	(p.articles ?? [])
+		.filter((a) => a.after_video_id === videoId)
+		.map((a) => (
+			<li key={`a${a.id}`}>
+				<Link
+					to={`/app/articles/${a.slug}`}
+					className='w-full flex items-center gap-3 p-2 rounded-lg text-left no-underline hover:bg-gray-50'
+				>
+					<span className='shrink-0 w-24 aspect-video rounded flex items-center justify-center bg-secondary-50 border border-secondary-100'>
+						{a.locked ? (
+							<Lock className='w-5 h-5 text-amber-600' aria-label='Series Pass members' />
+						) : (
+							<FileText className='w-5 h-5 text-secondary-600' />
+						)}
+					</span>
+					<span className='min-w-0'>
+						<span className='block text-xs text-gray-500'>Article{a.locked ? ' · Series Pass' : ''}</span>
+						<span className='block text-sm leading-snug text-gray-800'>{a.title}</span>
+					</span>
+				</Link>
+			</li>
+		));
 
 /** Side column: a card listing the playlists; pressing one opens its videos */
 export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
@@ -565,6 +611,12 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 									<span className='block font-medium text-gray-900'>{p.title}</span>
 									<span className='flex items-center gap-1 text-xs text-gray-500 mt-0.5'>
 										{p.videos.length} {p.videos.length === 1 ? 'video' : 'videos'}
+										{!!p.articles?.length && (
+											<>
+												{' · '}
+												{p.articles.length} {p.articles.length === 1 ? 'article' : 'articles'}
+											</>
+										)}
 										{' · '}
 										{lockedCount > 0 ? (
 											<>
@@ -589,7 +641,8 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 										transition={{ duration: 0.2 }}
 										className='overflow-hidden'
 									>
-										<ol className='list-none m-0 px-2 pb-3 space-y-1' aria-label={`${p.title} videos`}>
+										<ol className='list-none m-0 px-2 pb-3 space-y-1' aria-label={`${p.title} videos and articles`}>
+											{articlesAfter(p, null)}
 											{p.videos.map((v, i) => {
 												const playing = current?.id === p.id && currentVideo?.id === v.id;
 												return (
@@ -640,7 +693,7 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 														</button>
 													</li>
 												);
-											})}
+											}).flatMap((row, i) => [row, ...articlesAfter(p, p.videos[i].id)])}
 										</ol>
 										{lockedCount > 0 && (
 											<div className='px-4 pb-4'>

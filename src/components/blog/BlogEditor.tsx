@@ -89,6 +89,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				visibility: post.visibility || 'public',
 				linked_playlist_id: post.linked_playlist_id ?? null,
 				linked_course_id: post.linked_course_id ?? null,
+				playlist_after_video_id: post.playlist_after_video_id ?? null,
 				tags: post.tags || [],
 				media:
 					post.media_urls?.map((url, index) => ({
@@ -137,6 +138,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				visibility: formData.visibility || 'public',
 				linked_playlist_id: formData.linked_playlist_id ?? null,
 				linked_course_id: formData.linked_course_id ?? null,
+				playlist_after_video_id: formData.linked_playlist_id ? (formData.playlist_after_video_id ?? null) : null,
 				tags: formData.tags || [],
 				media: (formData.media || []).map((m) => ({
 					url: m.url,
@@ -724,7 +726,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
 							<h2 className='text-lg font-semibold text-gray-900 mb-1'>Link to a playlist or Series</h2>
 							<p className='text-sm text-gray-600 mb-4'>
-								Optional. A linked article is listed with that playlist or Series, and links back to it.
+								Optional. In a playlist, the article sits among the videos where you place it; a Series lists it on its
+								page. Either way, the article links back.
 							</p>
 							{(() => {
 								const none = linkOptions && linkOptions.playlists.length + linkOptions.series.length === 0;
@@ -741,10 +744,14 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 											disabled={!linkOptions || !!none}
 											onChange={(e) => {
 												const v = e.target.value;
+												const pl = v.startsWith('p') ? Number(v.slice(1)) : null;
+												// A newly chosen playlist: the article goes at the end, after its last video
+												const videos = linkOptions?.playlists.find((o) => o.id === pl)?.videos ?? [];
 												setFormData((f) => ({
 													...f,
-													linked_playlist_id: v.startsWith('p') ? Number(v.slice(1)) : null,
+													linked_playlist_id: pl,
 													linked_course_id: v.startsWith('s') ? Number(v.slice(1)) : null,
+													playlist_after_video_id: pl ? (videos[videos.length - 1]?.id ?? null) : null,
 												}));
 											}}
 											className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white disabled:bg-gray-100 disabled:text-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent'
@@ -774,6 +781,35 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 												There are no playlists or Series yet. Create one to link this article to it.
 											</p>
 										)}
+										{formData.linked_playlist_id && (() => {
+											const videos =
+												linkOptions?.playlists.find((o) => o.id === formData.linked_playlist_id)?.videos ?? [];
+											return (
+												<label className='block mt-4'>
+													<span className='block text-sm font-medium text-gray-900 mb-1'>Place in the playlist</span>
+													<select
+														value={formData.playlist_after_video_id ?? ''}
+														onChange={(e) =>
+															setFormData((f) => ({
+																...f,
+																playlist_after_video_id: e.target.value ? Number(e.target.value) : null,
+															}))
+														}
+														className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+													>
+														<option value=''>At the start, before the first video</option>
+														{videos.map((v, i) => (
+															<option key={v.id} value={v.id}>
+																After video {i + 1}: {v.title}
+															</option>
+														))}
+													</select>
+													<span className='block mt-1 text-xs text-gray-500'>
+														It moves with that video if you reorder the playlist.
+													</span>
+												</label>
+											);
+										})()}
 									</>
 								);
 							})()}

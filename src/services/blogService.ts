@@ -19,6 +19,8 @@ export interface BlogPost {
 	/** Optional: the playlist or Series the article belongs to (one at most) */
 	linked_playlist_id?: number | null;
 	linked_course_id?: number | null;
+	/** Its place in the playlist: after this video (null: at the start) */
+	playlist_after_video_id?: number | null;
 	/** Members' route: what it's linked to, to link back */
 	linked?: ArticleLink | null;
 	tags?: string[];
@@ -60,6 +62,8 @@ export interface LinkOption {
 	id: number;
 	title: string;
 	published: boolean;
+	/** A playlist's videos, in order: to choose the article's place among them */
+	videos?: { id: number; title: string }[];
 }
 
 /** An article listed under its playlist or Series */
@@ -112,6 +116,7 @@ export interface CreateBlogPost {
 	visibility?: ArticleVisibility;
 	linked_playlist_id?: number | null;
 	linked_course_id?: number | null;
+	playlist_after_video_id?: number | null;
 	tags?: string[];
 	media?: MediaItem[];
 }

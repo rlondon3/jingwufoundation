@@ -38,6 +38,19 @@ export interface StudentPlaylist {
 	/** Friends who signed up through this student's link but haven't confirmed yet */
 	pending_invites: number;
 	videos: PlaylistVideo[];
+	/** Articles placed in the playlist, each after a video (null: at the start) */
+	articles: PlaylistArticle[];
+}
+
+/** An article in a playlist, among its videos */
+export interface PlaylistArticle {
+	id: number;
+	title: string;
+	slug: string;
+	excerpt: string;
+	after_video_id: number | null;
+	/** A Series Pass article, for a student without the Pass */
+	locked: boolean;
 }
 
 export interface AdminPlaylist {
