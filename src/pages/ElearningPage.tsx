@@ -43,11 +43,7 @@ const ElearningPage = () => {
 				<PlanCards />
 			</div>
 
-			<div className='border-t border-gray-200 bg-white'>
-				<div className='mx-auto max-w-6xl px-4 py-16'>
-					<PlatformReviewsSection />
-				</div>
-			</div>
+			<PlatformReviewsSection />
 		</div>
 	);
 };

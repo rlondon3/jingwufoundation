@@ -19,6 +19,7 @@ import subscriptionService, {
 } from '../services/subscriptionService';
 import coursePreviewService, { CoursePreview } from '../services/coursePreviewService';
 import VideoFeedback from '../components/membership/VideoFeedback';
+import PlatformReviewPrompt from '../components/elearning/PlatformReviewPrompt';
 import couponService, { Coupon } from '../services/couponService';
 
 // Utility functions for video URL handling
@@ -382,6 +383,8 @@ const StudentPage = () => {
 						)}
 						{/* Yearly Series Pass: video feedback (nothing for others) */}
 						<VideoFeedback />
+						{/* Asked for a review of the platform (trigger or admin request) */}
+						<PlatformReviewPrompt />
 
 						{/* Active Subscriptions Section */}
 						{userSubscriptions.length > 0 && (

@@ -28,10 +28,15 @@ const Tier = ({
 	accent?: boolean;
 }) => (
 	<div
-		className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${
+		className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${
 			accent ? 'border-secondary-400 ring-2 ring-secondary-200' : 'border-gray-200'
 		}`}
 	>
+		{accent && (
+			<span className='absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-secondary-500 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white shadow'>
+				Recommended
+			</span>
+		)}
 		<p className='m-0 flex items-center gap-2 text-lg font-semibold text-gray-900'>
 			{icon}
 			{name}
