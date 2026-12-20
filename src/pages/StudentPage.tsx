@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import CourseCard from '../components/dashboard/CourseCard';
 import { FeaturedPlaylistVideo, PlaylistsCard, usePlaylists } from '../components/playlists/DashboardPlaylists';
 import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
@@ -345,7 +345,13 @@ const StudentPage = () => {
 			<div className='max-w-6xl mx-auto'>
 				<div className='mb-8'>
 					<h1 className='text-3xl font-bold mb-2'>Welcome, {user?.name}</h1>
-					<p className='text-gray-600'>Logged in at {formatDate(loginTime)}</p>
+					<p className='text-gray-600 mb-1'>Logged in at {formatDate(loginTime)}</p>
+					<p className='text-sm text-gray-500'>
+						Having issues?{' '}
+						<Link to='/app/support' className='font-medium text-primary-700 hover:underline'>
+							Contact us
+						</Link>
+					</p>
 				</div>
 
 				<ConfirmEmailBanner />
