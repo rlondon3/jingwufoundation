@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
+import ElearningIntro from './ElearningIntro';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 // Cloudinary picks the format and quality and caps the width (~118 KB instead of ~458 KB)
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,w_1920/v1753240644/bannerImg_evpbgm.jpg';
@@ -201,7 +202,8 @@ const LoginForm: React.FC = () => {
 				))}
 			</div>
 
-			<div className='relative w-full max-w-md mx-4'>
+			<div className='relative mx-4 my-20 flex w-full max-w-6xl flex-col items-center gap-10 lg:flex-row lg:items-center lg:justify-between'>
+			<div className='relative w-full max-w-md lg:order-last'>
 				<Link
 					to='/'
 					className='absolute top-0 -translate-y-16 text-white hover:text-secondary-200 transition-colors flex items-center gap-2'
@@ -447,7 +449,7 @@ const LoginForm: React.FC = () => {
 
 						{isLogin && (
 							<>
-								<div className='flex justify-between items-center'>
+								<div className='flex justify-between items-center gap-3'>
 									<button
 										type='button'
 										onClick={() => setIsLogin(!isLogin)}
@@ -530,6 +532,8 @@ const LoginForm: React.FC = () => {
 						</div>
 					</form>
 				</div>
+			</div>
+			<ElearningIntro />
 			</div>
 
 			<PasswordResetModal
