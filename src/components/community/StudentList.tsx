@@ -28,6 +28,7 @@ import { userService } from '../../services/userService';
 import { useToast } from '../../contexts/ToastContext';
 import { LEARNING_INTEREST_OPTIONS, type LearningInterest } from '../../services/learningInterestService';
 import peopleService, { type Person } from '../../services/peopleService';
+import { membershipService } from '../../services/membershipService';
 import { NewsletterSubscriber } from '../../services/newsletterService';
 
 interface EnrolledCourseDetails {
@@ -91,9 +92,9 @@ interface Student {
 	}[];
 	/** Admin only: their Series Pass, if it gives access now */
 	series_pass?: {
-		state: 'active' | 'ending' | 'payment_failing';
+		state: 'active' | 'ending' | 'payment_failing' | 'given';
 		until: string | null;
-		provider: 'stripe' | 'paypal';
+		provider: 'stripe' | 'paypal' | 'granted';
 		price_cents: number | null;
 	} | null;
 	created_at?: string;
@@ -157,6 +158,7 @@ const seriesPassTitle = (pass: NonNullable<Student['series_pass']>) => {
 	const paid = `${pass.provider === 'paypal' ? 'PayPal' : 'Card'}${
 		pass.price_cents ? `, $${(pass.price_cents / 100).toFixed(2)}/month` : ''
 	}`;
+	if (pass.state === 'given') return `Series Pass given by you, until ${passDate(pass.until)}`;
 	if (pass.state === 'payment_failing') return `Series Pass: last payment failed, retrying (${paid})`;
 	if (pass.state === 'ending') return `Series Pass: cancelled, access until ${passDate(pass.until)} (${paid})`;
 	return `Series Pass: renews ${passDate(pass.until)} (${paid})`;
@@ -188,6 +190,44 @@ const StudentList = ({
 		searchParams.get('show') === 'series_pass' ? 'series_pass' : 'all'
 	);
 	const { showToast } = useToast();
+
+	// Admin: Passes given or removed here, shown before the list reloads
+	const [passChanges, setPassChanges] = useState<Record<string, Student['series_pass']>>({});
+	const passOf = (student: Student) =>
+		student.id in passChanges ? passChanges[student.id] : student.series_pass;
+	const [giveUntil, setGiveUntil] = useState(() => {
+		const d = new Date();
+		d.setMonth(d.getMonth() + 1);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	});
+	const [passBusy, setPassBusy] = useState<string | null>(null);
+	const givePass = async (student: Student) => {
+		setPassBusy(student.id);
+		try {
+			const membership = await membershipService.give(Number(student.id), giveUntil);
+			setPassChanges((c) => ({
+				...c,
+				[student.id]: { state: 'given', until: membership.current_period_end, provider: 'granted', price_cents: 0 },
+			}));
+			showToast(`Monthly Pass given to ${student.name} until ${passDate(membership.current_period_end)}`, 'success');
+		} catch (err: any) {
+			showToast(err?.response?.data?.error || 'Could not give the Pass', 'error');
+		} finally {
+			setPassBusy(null);
+		}
+	};
+	const removePass = async (student: Student) => {
+		setPassBusy(student.id);
+		try {
+			await membershipService.removeGiven(Number(student.id));
+			setPassChanges((c) => ({ ...c, [student.id]: null }));
+			showToast(`Pass removed from ${student.name}`, 'success');
+		} catch (err: any) {
+			showToast(err?.response?.data?.error || 'Could not remove the Pass', 'error');
+		} finally {
+			setPassBusy(null);
+		}
+	};
 
 	// Admin: everyone's purchases, classes and bookings, merged by email
 	const [people, setPeople] = useState<Person[]>([]);
@@ -396,7 +436,7 @@ const StudentList = ({
 	const regularStudents = students
 		.filter((student) => student.role !== 'admin')
 		.sort((a, b) => getSignupDate(b).getTime() - getSignupDate(a).getTime());
-	const passHolders = regularStudents.filter((student) => student.series_pass);
+	const passHolders = regularStudents.filter((student) => passOf(student));
 
 	const container = {
 		hidden: { opacity: 0 },
@@ -676,25 +716,27 @@ const StudentList = ({
 							</motion.div>
 						)}
 						{/* Series Pass - Only visible to admins */}
-						{isAdminView && student.series_pass && (
+						{isAdminView && passOf(student) && (
 							<motion.div
 								className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-									student.series_pass.state === 'payment_failing'
+									passOf(student)!.state === 'payment_failing'
 										? 'bg-amber-100 text-amber-800'
-										: student.series_pass.state === 'ending'
+										: passOf(student)!.state === 'ending'
 											? 'bg-gray-100 text-gray-700'
 											: 'bg-primary-100 text-primary-800'
 								}`}
-								title={seriesPassTitle(student.series_pass)}
+								title={seriesPassTitle(passOf(student)!)}
 								whileHover={{ scale: 1.05 }}
 							>
 								<Crown className="w-3 h-3" />
 								<span>
-									{student.series_pass.state === 'payment_failing'
+									{passOf(student)!.state === 'payment_failing'
 										? 'Series Pass · payment failing'
-										: student.series_pass.state === 'ending'
+										: passOf(student)!.state === 'ending'
 											? 'Series Pass · ending'
-											: 'Series Pass'}
+											: passOf(student)!.state === 'given'
+												? 'Series Pass · given'
+												: 'Series Pass'}
 								</span>
 							</motion.div>
 						)}
@@ -1027,6 +1069,48 @@ const StudentList = ({
 										</div>
 									</div>
 									<PersonActivity person={personByMember.get(String(student.id))} />
+									{student.role !== 'admin' && (
+										<div>
+											<h4 className='font-medium text-gray-900 mb-2'>Series Pass</h4>
+											{passOf(student)?.state === 'given' ? (
+												<div className='flex flex-wrap items-center gap-3 text-sm'>
+													<span className='text-gray-700'>Given by you, until {passDate(passOf(student)!.until)}</span>
+													<button
+														type='button'
+														onClick={() => removePass(student)}
+														disabled={passBusy === student.id}
+														className='px-3 py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-60'
+													>
+														Remove
+													</button>
+												</div>
+											) : passOf(student) ? (
+												<p className='m-0 text-sm text-gray-700'>{seriesPassTitle(passOf(student)!)}</p>
+											) : (
+												<div className='flex flex-wrap items-center gap-2 text-sm'>
+													<label htmlFor={`give-until-${student.id}`} className='text-gray-600'>
+														Until
+													</label>
+													<input
+														id={`give-until-${student.id}`}
+														type='date'
+														value={giveUntil}
+														onChange={(e) => setGiveUntil(e.target.value)}
+														className='px-2 py-1 border border-gray-300 rounded-lg'
+													/>
+													<button
+														type='button'
+														onClick={() => givePass(student)}
+														disabled={passBusy === student.id || !giveUntil}
+														className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-60'
+													>
+														<Crown className='w-4 h-4' />
+														Give Monthly Pass
+													</button>
+												</div>
+											)}
+										</div>
+									)}
 									</>
 								) : (
 									<div className='text-center'>

@@ -5,7 +5,7 @@ export interface Membership {
 	status: string;
 	/** Can watch every Series right now (paying, or cancelled with paid time left) */
 	has_access: boolean;
-	provider: 'stripe' | 'paypal';
+	provider: 'stripe' | 'paypal' | 'granted';
 	current_period_end: string;
 	/** Cancelled: no more renewals; access lasts until current_period_end */
 	cancel_at_period_end: boolean;
@@ -24,7 +24,7 @@ export interface AdminMember {
 	name: string;
 	email: string;
 	status: string;
-	provider: 'stripe' | 'paypal';
+	provider: 'stripe' | 'paypal' | 'granted';
 	current_period_end: string;
 	cancel_at_period_end: boolean;
 	price_cents: number;
@@ -61,6 +61,13 @@ export const membershipService = {
 		(await api.post('/membership/confirm', params)).data.membership,
 	cancel: async (): Promise<Membership | null> => (await api.post('/membership/cancel')).data.membership,
 	resume: async (): Promise<Membership | null> => (await api.post('/membership/resume')).data.membership,
+	/** Admin: give a member a Monthly Pass until a day (YYYY-MM-DD), no payment */
+	give: async (userId: number, until: string): Promise<Membership> =>
+		(await api.post('/admin/membership/grant', { user_id: userId, until })).data.membership,
+	/** Admin: end a Pass they gave */
+	removeGiven: async (userId: number): Promise<void> => {
+		await api.delete(`/admin/membership/grant/${userId}`);
+	},
 
 	adminGet: async (): Promise<AdminMembership> => (await api.get('/admin/membership')).data,
 	adminSave: async (changes: { enabled?: boolean; price_cents?: number }): Promise<AdminMembership> =>

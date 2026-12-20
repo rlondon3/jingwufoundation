@@ -434,6 +434,21 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 	const [viewing, setViewing] = useState<{ playlistId: number; index: number } | null>(null);
 	const closeViewer = useCallback(() => setViewing(null), []);
 	const setViewIndex = useCallback((i: number) => setViewing((v) => (v ? { ...v, index: i } : v)), []);
+	// "Invite a friend" in the heading: choose which locked playlist the invite unlocks
+	const [choosing, setChoosing] = useState(false);
+	const chooserRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!choosing) return;
+		const close = (e: MouseEvent | KeyboardEvent) => {
+			if (e instanceof KeyboardEvent ? e.key === 'Escape' : !chooserRef.current?.contains(e.target as Node)) setChoosing(false);
+		};
+		document.addEventListener('mousedown', close);
+		document.addEventListener('keydown', close);
+		return () => {
+			document.removeEventListener('mousedown', close);
+			document.removeEventListener('keydown', close);
+		};
+	}, [choosing]);
 	const opened = useRef(false);
 
 	// Start with the playing video's playlist open
@@ -443,6 +458,8 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 			setOpen(current.id);
 		}
 	}, [current]);
+
+	const lockedPlaylists = playlists.filter((p) => p.locked_count > 0);
 
 	if (!loaded || playlists.length === 0) return null;
 
@@ -460,6 +477,49 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 					<ListVideo className='w-5 h-5 text-primary-600' />
 					Playlists
 				</h2>
+				{/* Anytime: a friend who joins unlocks the playlist of their choice for both (only while one is locked) */}
+				{lockedPlaylists.length > 0 && (
+					<div ref={chooserRef} className='relative'>
+						<button
+							type='button'
+							onClick={() => setChoosing((o) => !o)}
+							aria-expanded={choosing}
+							aria-haspopup='menu'
+							className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold'
+						>
+							<UserPlus className='w-4 h-4' />
+							Invite a friend
+						</button>
+						{choosing && (
+							<div
+								role='menu'
+								aria-label='Choose a playlist to unlock'
+								className='absolute right-0 top-full mt-2 z-30 w-72 bg-white border border-gray-200 rounded-lg shadow-lg p-2'
+							>
+								<p className='m-0 px-2 pt-1 pb-2 text-xs text-gray-500'>
+									Choose the playlist to unlock. When your friend joins, it unlocks for you both.
+								</p>
+								{lockedPlaylists.map((p) => (
+									<button
+										key={p.id}
+										type='button'
+										role='menuitem'
+										onClick={() => {
+											setChoosing(false);
+											invite(p);
+										}}
+										className='w-full flex items-center justify-between gap-2 px-2 py-2 rounded-md text-left text-sm hover:bg-gray-50'
+									>
+										<span className='font-medium text-gray-900'>{p.title}</span>
+										<span className='shrink-0 flex items-center gap-1 text-xs text-gray-500'>
+											<Lock className='w-3 h-3' /> {p.locked_count}
+										</span>
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+				)}
 			</div>
 			{/* A fixed height: more playlists scroll inside the card instead of lengthening the page */}
 			<div

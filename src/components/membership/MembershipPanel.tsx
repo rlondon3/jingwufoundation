@@ -101,7 +101,9 @@ const MembershipPanel = ({
 	};
 
 	if (member && m) {
-		const ending = m.cancel_at_period_end || m.status === 'cancelled';
+		// Given by the admin: no payment, nothing to cancel or renew
+		const given = m.status === 'granted';
+		const ending = !given && (m.cancel_at_period_end || m.status === 'cancelled');
 		return (
 			<section className='rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
 				<div className='flex flex-wrap items-start justify-between gap-4'>
@@ -113,7 +115,9 @@ const MembershipPanel = ({
 						<p className='m-0 mt-1 text-gray-700'>Every Series is included{variant === 'dashboard' ? '' : ': open any of them below'}.</p>
 						<p className='m-0 mt-1 text-sm text-gray-600 flex items-center gap-1.5'>
 							<CalendarClock className='w-4 h-4' />
-							{ending
+							{given
+								? `Given to you, until ${formatDate(m.current_period_end)}.`
+								: ending
 								? `Ends ${formatDate(m.current_period_end)}: it won't renew.`
 								: m.status === 'past_due'
 									? `Your last payment didn't go through. Please update your payment method.`
@@ -137,7 +141,7 @@ const MembershipPanel = ({
 								Keep my Series Pass
 							</button>
 						) : (
-							!ending && (
+							!ending && !given && (
 								<button
 									type='button'
 									onClick={() => setConfirmCancel(true)}
