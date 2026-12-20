@@ -12,7 +12,7 @@ const NAV_LINKS = [
 	{ to: '/publications', label: 'Publications' },
 	{ to: '/articles', label: 'Articles' },
 	{ to: '/media', label: 'Media' },
-	{ to: '/app', label: 'E-Learning' },
+	{ to: '/elearning', label: 'E-Learning' },
 ];
 
 const PublicNavigation = () => {

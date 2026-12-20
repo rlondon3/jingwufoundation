@@ -376,7 +376,7 @@ const StudentPage = () => {
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
 					<div className='lg:col-span-2'>
 						{/* Series Pass: the member's Pass, or the offer to join (under the quote) */}
-						{(membership.info?.membership?.has_access || membership.info?.available || membership.info?.yearly_available) && (
+						{(membership.info?.membership?.has_access || (membership.info?.price_cents ?? 0) > 0 || (membership.info?.yearly_price_cents ?? 0) > 0) && (
 							<div className='mb-8'>
 								<MembershipPanel info={membership.info} onMembership={membership.setMembership} variant='dashboard' />
 							</div>

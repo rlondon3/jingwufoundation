@@ -249,7 +249,7 @@ const LandingPage = () => {
 
 						<div className='flex justify-center gap-4 mb-8'>
 							<Link
-								to='/app'
+								to='/elearning'
 								className='bg-secondary-500 text-white px-6 py-3 rounded-lg hover:bg-secondary-600 transition-colors flex items-center gap-2'
 								onClick={() => trackEvent('e_learning_click', { location: 'hero_section' })}
 							>

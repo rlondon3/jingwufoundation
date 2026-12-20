@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Crown } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
-import { AdminMembership, formatPrice, membershipError, membershipService } from '../../services/membershipService';
+import { AdminMembership, formatPrice, membershipError, membershipService, SIGNUPS_CLOSED_NOTE } from '../../services/membershipService';
 
 /**
  * Admin dashboard card: the Series Pass's monthly price and whether it's open.
@@ -49,8 +49,8 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 	const yearlyValid = Number.isFinite(yearlyCents) && yearlyCents >= 100 && yearlyCents <= 1000000;
 	const holders = data.members.filter((m) => m.has_access).length;
 	const status = data.available || data.yearly_available
-		? { text: 'Open', className: 'bg-green-100 text-green-800' }
-		: { text: 'Closed', className: 'bg-gray-100 text-gray-700' };
+		? { text: 'Sign-ups open', className: 'bg-green-100 text-green-800' }
+		: { text: 'Sign-ups closed', className: 'bg-gray-100 text-gray-700' };
 
 	return (
 		<div className={`bg-white rounded-xl shadow-lg p-6 ${className}`}>
@@ -61,12 +61,12 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 					<span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-medium ${status.className}`}>{status.text}</span>
 				</div>
 				<label className='flex items-center gap-3 cursor-pointer select-none'>
-					<span className='text-sm text-gray-700'>{data.enabled ? 'On' : 'Off'}</span>
+					<span className='text-sm text-gray-700'>Sign-ups {data.enabled ? 'on' : 'off'}</span>
 					<button
 						type='button'
 						role='switch'
 						aria-checked={data.enabled}
-						aria-label='Open the Series Pass to new students'
+						aria-label='Series Pass sign-ups'
 						disabled={saving || (!data.enabled && !data.price_cents && !data.yearly_price_cents)}
 						title={!data.enabled && !data.price_cents && !data.yearly_price_cents ? 'Set a price first' : undefined}
 						onClick={() => save({ enabled: !data.enabled })}
@@ -146,9 +146,9 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 							data.yearly_available && `Yearly, ${formatPrice(data.yearly_price_cents)} a year`,
 						]
 							.filter(Boolean)
-							.join(' and ')} on the Series page.`
+							.join(' and ')} on /elearning and their dashboard, and can sign up straight away.`
 					: data.price_cents || data.yearly_price_cents
-						? 'Closed: students don’t see the offer. Current passes keep working.'
+						? `Sign-ups closed: the plans show with their buttons switched off and “${SIGNUPS_CLOSED_NOTE}” Current passes keep working.`
 						: 'Set a price, then switch it on.'}
 			</p>
 		</div>

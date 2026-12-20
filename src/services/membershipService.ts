@@ -63,6 +63,11 @@ export interface AdminMembership {
 }
 
 /** "$29" or "$29.50" */
+export { SIGNUPS_CLOSED_NOTE } from '../content/seriesPass';
+
+/** A plan picked on /elearning before signing up: the dashboard opens on it, ready to pay */
+export const PENDING_JOIN_KEY = 'passJoin';
+
 export const formatPrice = (cents: number) =>
 	`$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 

@@ -1,13 +1,23 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Check, Crown, Users } from 'lucide-react';
 import api from '../../services/api';
-import { formatPrice } from '../../services/membershipService';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+import { JoinButtons } from '../membership/MembershipPanel';
+import {
+	formatPrice,
+	membershipError,
+	membershipService,
+	PENDING_JOIN_KEY,
+	SIGNUPS_CLOSED_NOTE,
+} from '../../services/membershipService';
 
 type Offer = { available: boolean; price_cents: number; yearly_available: boolean; yearly_price_cents: number };
 
 /** "2 months free": what the yearly price saves against twelve monthly payments */
 const monthsFree = (o: Offer) => {
-	if (!o.available || !o.price_cents) return undefined;
+	if (!o.price_cents || !o.yearly_price_cents) return undefined;
 	const months = Math.round((o.price_cents * 12 - o.yearly_price_cents) / o.price_cents);
 	return months >= 1 ? `${months} month${months === 1 ? '' : 's'} free` : undefined;
 };
@@ -19,6 +29,7 @@ const Tier = ({
 	note,
 	items,
 	accent,
+	children,
 }: {
 	icon: React.ReactNode;
 	name: string;
@@ -26,6 +37,7 @@ const Tier = ({
 	note?: string;
 	items: string[];
 	accent?: boolean;
+	children?: React.ReactNode;
 }) => (
 	<div
 		className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${
@@ -51,12 +63,33 @@ const Tier = ({
 				</li>
 			))}
 		</ul>
+		{children && <div className='mt-auto pt-6'>{children}</div>}
 	</div>
 );
 
 /** The free account and the Series Pass plans, with the prices set in the admin */
 const PlanCards = () => {
 	const [offer, setOffer] = useState<Offer | null>(null);
+	const [busy, setBusy] = useState<string | null>(null);
+	const { isAuthenticated } = useAuth();
+	const { showToast } = useToast();
+	const navigate = useNavigate();
+
+	// Not signed in: create the account first; their dashboard then opens on this plan, ready to pay
+	const signUp = (plan: 'monthly' | 'yearly') => {
+		localStorage.setItem(PENDING_JOIN_KEY, JSON.stringify({ plan }));
+		navigate('/app/login?signup');
+	};
+	// Signed in: straight to payment
+	const join = async (provider: 'stripe' | 'paypal', plan: 'monthly' | 'yearly') => {
+		setBusy(provider);
+		try {
+			await membershipService.checkout(provider, plan);
+		} catch (err) {
+			showToast(membershipError(err, 'Could not open the payment page.'), 'error');
+			setBusy(null);
+		}
+	};
 	useEffect(() => {
 		api
 			.get('/membership')
@@ -64,17 +97,46 @@ const PlanCards = () => {
 			.catch(() => setOffer(null));
 	}, []);
 	const perMonth = (c: number) => formatPrice(c).replace(/\.00$/, '');
+	const monthly = !!offer && offer.price_cents > 0;
+	const yearly = !!offer && offer.yearly_price_cents > 0;
+	const closed = !!offer && !offer.available && !offer.yearly_available;
+	const buttons = (plan: 'monthly' | 'yearly', off: boolean) =>
+		isAuthenticated ? (
+			<JoinButtons busy={busy} join={join} plan={plan} stacked closed={off} />
+		) : (
+			<button
+				type='button'
+				onClick={() => signUp(plan)}
+				disabled={off}
+				className='w-full rounded-lg bg-secondary-500 px-5 py-2.5 font-semibold text-white hover:bg-secondary-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-secondary-500'
+			>
+				Sign up
+			</button>
+		);
 
 	return (
 		<div>
-			<div className={`grid gap-5 ${offer?.yearly_available ? 'md:grid-cols-3' : offer?.available ? 'md:grid-cols-2' : ''}`}>
+			<div className={`grid gap-5 ${monthly && yearly ? 'md:grid-cols-3' : monthly || yearly ? 'md:grid-cols-2' : ''}`}>
 				<Tier
 					icon={<Users className='h-5 w-5 text-secondary-600' />}
 					name='Free account'
 					price='Free'
 					items={['Free video playlists', 'The community', 'Our newsletter, with discounts and occasional giveaways*']}
-				/>
-				{offer?.available && (
+				>
+					{!isAuthenticated && (
+						<button
+							type='button'
+							onClick={() => {
+								localStorage.removeItem(PENDING_JOIN_KEY);
+								navigate('/app/login?signup');
+							}}
+							className='w-full rounded-lg bg-secondary-500 px-5 py-2.5 font-semibold text-white hover:bg-secondary-600'
+						>
+							Sign up
+						</button>
+					)}
+				</Tier>
+				{offer && monthly && (
 					<Tier
 						icon={<Crown className='h-5 w-5 text-secondary-600' />}
 						name='Monthly Series Pass'
@@ -86,19 +148,24 @@ const PlanCards = () => {
 							'The first chapters of every ebook',
 							'One course of your choice, a module a month',
 						]}
-					/>
+					>
+						{buttons('monthly', !offer.available)}
+					</Tier>
 				)}
-				{offer?.yearly_available && (
+				{offer && yearly && (
 					<Tier
 						accent
 						icon={<Crown className='h-5 w-5 text-secondary-600' />}
 						name='Yearly Series Pass'
 						price={`${perMonth(offer.yearly_price_cents)}/year`}
 						note={monthsFree(offer)}
-						items={['Everything in Monthly', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
-					/>
+						items={[monthly ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
+					>
+						{buttons('yearly', !offer.yearly_available)}
+					</Tier>
 				)}
 			</div>
+			{closed && <p className='m-0 mt-6 text-center text-lg font-medium text-gray-800'>{SIGNUPS_CLOSED_NOTE}</p>}
 			<p className='m-0 mt-4 text-sm text-gray-500'>*Giveaways are offered from time to time while available, one per person.</p>
 		</div>
 	);

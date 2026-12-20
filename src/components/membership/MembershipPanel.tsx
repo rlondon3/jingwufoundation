@@ -11,6 +11,8 @@ import {
 	membershipError,
 	MembershipInfo,
 	membershipService,
+	PENDING_JOIN_KEY,
+	SIGNUPS_CLOSED_NOTE,
 } from '../../services/membershipService';
 
 /** The membership offer and the student's membership, loaded once per page */
@@ -29,23 +31,26 @@ export const useMembership = () => {
 
 type Plan = 'monthly' | 'yearly';
 
-const JoinButtons = ({
+export const JoinButtons = ({
 	busy,
 	join,
 	plan = 'monthly',
 	stacked = false,
+	closed = false,
 }: {
 	busy: string | null;
 	join: (p: 'stripe' | 'paypal', plan: Plan) => void;
 	plan?: Plan;
 	stacked?: boolean;
+	/** Sign-ups switched off in the admin: shown, but can't be pressed */
+	closed?: boolean;
 }) => (
 	<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
 		<button
 			type='button'
 			onClick={() => join('stripe', plan)}
-			disabled={busy !== null}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:opacity-60'
+			disabled={busy !== null || closed}
+			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary-600'
 		>
 			{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
 			Join with card
@@ -53,8 +58,8 @@ const JoinButtons = ({
 		<button
 			type='button'
 			onClick={() => join('paypal', plan)}
-			disabled={busy !== null}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:opacity-60'
+			disabled={busy !== null || closed}
+			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#ffc439]'
 		>
 			{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
 			Join with PayPal
@@ -79,12 +84,31 @@ const MembershipPanel = ({
 	const [busy, setBusy] = useState<string | null>(null);
 	const [confirmCancel, setConfirmCancel] = useState(false);
 	const [confirmYearly, setConfirmYearly] = useState(false);
+	// A plan picked on /elearning before signing up: shown first, ready to pay
+	const [chosen, setChosen] = useState<Plan | null>(null);
+
+	useEffect(() => {
+		if (!info || info.membership?.has_access) return;
+		let pending: { plan?: Plan } | null = null;
+		try {
+			pending = JSON.parse(localStorage.getItem(PENDING_JOIN_KEY) || 'null');
+		} catch {
+			pending = null;
+		}
+		if (!pending?.plan) return;
+		localStorage.removeItem(PENDING_JOIN_KEY);
+		if (!(pending.plan === 'yearly' ? info.yearly_available : info.available)) return;
+		setChosen(pending.plan);
+		setTimeout(() => document.getElementById(`pass-plan-${pending?.plan}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+	}, [info]);
 
 	if (!info) return null;
 	const m = info.membership;
 	const member = m?.has_access;
 	const anyOpen = info.available || info.yearly_available;
-	if (!member && !anyOpen) return null;
+	// Sign-ups off: the plans still show (buttons off) as long as they have a price
+	const priced = info.price_cents > 0 || info.yearly_price_cents > 0;
+	if (!member && !anyOpen && !priced) return null;
 
 	const join = async (provider: 'stripe' | 'paypal', plan: Plan = 'monthly') => {
 		setBusy(provider);
@@ -250,9 +274,9 @@ const MembershipPanel = ({
 
 	const perPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 	// Yearly against twelve monthly payments
-	const saving = info.available && info.yearly_available ? info.price_cents * 12 - info.yearly_price_cents : 0;
+	const saving = info.price_cents > 0 && info.yearly_price_cents > 0 ? info.price_cents * 12 - info.yearly_price_cents : 0;
 	const plans = [
-		info.available && {
+		info.price_cents > 0 && {
 			plan: 'monthly' as Plan,
 			name: 'Monthly',
 			price: perPrice(info.price_cents),
@@ -266,13 +290,13 @@ const MembershipPanel = ({
 				'One course of your choice, a module a month',
 			],
 		},
-		info.yearly_available && {
+		info.yearly_price_cents > 0 && {
 			plan: 'yearly' as Plan,
 			name: 'Yearly',
 			price: perPrice(info.yearly_price_cents),
 			per: 'year',
 			note: `About ${perPrice(Math.round(info.yearly_price_cents / 12))} a month`,
-			perks: [info.available ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
+			perks: [info.price_cents > 0 ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
 		},
 	].filter(Boolean) as { plan: Plan; name: string; price: string; per: string; note: string | null; perks: string[] }[];
 
@@ -288,9 +312,10 @@ const MembershipPanel = ({
 					return (
 						<div
 							key={p.plan}
+							id={`pass-plan-${p.plan}`}
 							className={`relative flex flex-col rounded-xl p-5 ${
 								featured ? 'border-2 border-secondary-500 bg-secondary-50/40' : 'border border-gray-200 bg-white'
-							}`}
+							} ${chosen === p.plan ? 'ring-4 ring-secondary-300' : ''}`}
 						>
 							{featured && saving > 0 && (
 								<span className='absolute -top-3 right-4 rounded-full bg-secondary-600 px-3 py-1 text-xs font-semibold text-white shadow-sm'>
@@ -309,20 +334,33 @@ const MembershipPanel = ({
 										<Check
 											className={`mt-0.5 h-5 w-5 shrink-0 ${featured ? 'text-secondary-600' : 'text-primary-600'}`}
 										/>
-										<span className={featured && i === 0 && info.available ? 'font-medium text-gray-900' : ''}>{perk}</span>
+										<span className={featured && i === 0 && info.price_cents > 0 ? 'font-medium text-gray-900' : ''}>{perk}</span>
 									</li>
 								))}
 							</ul>
 							<div className='mt-auto'>
-								<JoinButtons busy={busy} join={join} plan={p.plan} stacked />
+								{chosen === p.plan && (
+									<p className='m-0 mb-2 text-sm font-medium text-secondary-800'>Your account is ready. Finish joining:</p>
+								)}
+								<JoinButtons
+									busy={busy}
+									join={join}
+									plan={p.plan}
+									stacked
+									closed={!(p.plan === 'yearly' ? info.yearly_available : info.available)}
+								/>
 							</div>
 						</div>
 					);
 				})}
 			</div>
-			<p className='m-0 mt-4 text-center text-sm text-gray-500'>
-				Cancel anytime. You keep access to the end of the month or year you paid for.
-			</p>
+			{anyOpen ? (
+				<p className='m-0 mt-4 text-center text-sm text-gray-500'>
+					Cancel anytime. You keep access to the end of the month or year you paid for.
+				</p>
+			) : (
+				<p className='m-0 mt-4 text-center font-medium text-gray-700'>{SIGNUPS_CLOSED_NOTE}</p>
+			)}
 		</section>
 	);
 };

@@ -732,7 +732,7 @@ const AboutPage: React.FC = () => {
 								</Link>
 
 								<Link
-									to='/app'
+									to='/elearning'
 									className='block p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors'
 								>
 									<h4 className='font-medium text-gray-900'>E-Learning</h4>

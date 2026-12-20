@@ -6,6 +6,7 @@
  */
 import { htmlToText, stripDocumentHead } from '../src/seo/content';
 import { toRichHtml } from '../src/utils/richText';
+import { SIGNUPS_CLOSED_NOTE } from '../src/content/seriesPass';
 import {
 	PUBLICATION_FORMAT,
 	publicationCompanion,
@@ -102,17 +103,21 @@ const cents = (c: number) => `$${(c / 100).toFixed(c % 100 === 0 ? 0 : 2)}`;
 export const elearningBody = (offer: ElearningOffer | null, reviews: PlatformReviewBody[]) =>
 	page(`<h1 class="text-3xl font-bold text-gray-900">Jing Wu Pai E-Learning</h1>
 <p>Train with us online. Start free, and open everything with the Series Pass.</p>
-<p><a href="/app/login">Sign in</a> · <a href="/app/login?signup">Create a free account</a></p>
+<h2>Traditional internal martial arts, taught online</h2>
+<p>Learn Xingyiquan, Taijiquan and Neigong with Raphael Smith and the Jing Wu Foundation, wherever you are. Study at your own pace, and get real feedback from your instructor along the way.</p>
+<ul><li>Structured courses, organized into modules and lessons</li><li>Video Series and playlists</li><li>The Jing Wu Pai ebooks, read online</li><li>Feedback from your instructor: questions and practice video reviews</li></ul>
+<p><a href="/app/login">Sign in</a> · <a href="/app/login?signup">Sign up</a></p>
 <section><h2>Free account</h2><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
 ${
-	offer?.available
+	offer && offer.price_cents > 0
 		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>Every playlist and Series</li><li>Series Pass articles</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
 		: ''
 }${
-	offer?.yearly_available
+	offer && offer.yearly_price_cents > 0
 		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
 		: ''
 }
+${offer && !offer.available && !offer.yearly_available ? `<p>${SIGNUPS_CLOSED_NOTE}</p>` : ''}
 <p>*Giveaways are offered from time to time while available, one per person.</p>
 ${
 	reviews.length

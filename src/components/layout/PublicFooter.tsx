@@ -103,7 +103,7 @@ const PublicFooter = () => {
 							</li>
 							<li>
 								<Link
-									to='/app'
+									to='/elearning'
 									className='text-white/60 hover:text-white transition-colors'
 								>
 									E-Learning
