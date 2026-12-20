@@ -40,6 +40,19 @@ export const VISIBILITY_LABELS: Record<ArticleVisibility, string> = {
 export const articlePath = (post: Pick<BlogPost, 'slug' | 'visibility'>) =>
 	!post.visibility || post.visibility === 'public' ? `/articles/${post.slug}` : `/app/articles/${post.slug}`;
 
+/** An article in the e-learning's Articles list */
+export interface MembersArticle {
+	id: number;
+	title: string;
+	slug: string;
+	excerpt: string;
+	banner_image: string | null;
+	banner_focus: string | null;
+	visibility: 'signed_in' | 'series_pass';
+	published_at: string | null;
+	created_at: string;
+}
+
 /** What the members' route answers when the reader can't open the article */
 export interface MembersArticleRefusal {
 	needs: 'series_pass';
@@ -105,6 +118,10 @@ export const blogService = {
 		const response = await api.get(`/blog/post/${slug}`);
 		return response.data;
 	},
+
+	/** The e-learning's own articles: members' ones, and Series Pass ones for Pass holders */
+	getMembersArticles: async (): Promise<{ articles: MembersArticle[]; has_pass: boolean }> =>
+		(await api.get('/members/articles')).data,
 
 	/** An article inside the e-learning (signed in). { moved } when the slug changed. */
 	getMembersPost: async (slug: string): Promise<BlogPost | { moved: string }> =>

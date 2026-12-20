@@ -8,6 +8,7 @@ import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
+import MembersArticles from '../../components/resources/MembersArticles';
 import { trackEvent } from '../../utils/analytics';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -838,6 +839,9 @@ const StudentResourcesPage = () => {
             </div>
           </motion.div>
         )}
+
+        {/* Articles for members (and Series Pass holders) */}
+        <MembersArticles />
 
         {/* Resource Modal */}
         <AnimatePresence>
