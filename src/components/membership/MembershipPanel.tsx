@@ -32,17 +32,19 @@ const JoinButtons = ({
 	busy,
 	join,
 	plan = 'monthly',
+	stacked = false,
 }: {
 	busy: string | null;
 	join: (p: 'stripe' | 'paypal', plan: Plan) => void;
 	plan?: Plan;
+	stacked?: boolean;
 }) => (
-	<div className='flex flex-wrap gap-2'>
+	<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
 		<button
 			type='button'
 			onClick={() => join('stripe', plan)}
 			disabled={busy !== null}
-			className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:opacity-60'
+			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:opacity-60'
 		>
 			{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
 			Join with card
@@ -51,7 +53,7 @@ const JoinButtons = ({
 			type='button'
 			onClick={() => join('paypal', plan)}
 			disabled={busy !== null}
-			className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:opacity-60'
+			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:opacity-60'
 		>
 			{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
 			Join with PayPal
@@ -237,47 +239,81 @@ const MembershipPanel = ({
 		);
 	}
 
-	const plans: { plan: Plan; title: string; price: string; text: string }[] = [
-		...(info.available
-			? [
-					{
-						plan: 'monthly' as Plan,
-						title: 'Monthly',
-						price: `${formatPrice(info.price_cents)} a month`,
-						text: 'Every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month. Cancel anytime; you keep access to the end of the month you paid for.',
-					},
-				]
-			: []),
-		...(info.yearly_available
-			? [
-					{
-						plan: 'yearly' as Plan,
-						title: 'Yearly',
-						price: `${formatPrice(info.yearly_price_cents)} a year`,
-						text: 'Everything in Monthly, with every course and every ebook open in full, and one video review a month. Cancel anytime; you keep access to the end of the year you paid for.',
-					},
-				]
-			: []),
-	];
+	const perPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+	// Yearly against twelve monthly payments
+	const saving = info.available && info.yearly_available ? info.price_cents * 12 - info.yearly_price_cents : 0;
+	const plans = [
+		info.available && {
+			plan: 'monthly' as Plan,
+			name: 'Monthly',
+			price: perPrice(info.price_cents),
+			per: 'month',
+			note: null as string | null,
+			perks: [
+				'Every playlist and Series',
+				'Series Pass articles',
+				'One Q&A session a month',
+				'The first chapters of every ebook',
+				'One course of your choice, a module a month',
+			],
+		},
+		info.yearly_available && {
+			plan: 'yearly' as Plan,
+			name: 'Yearly',
+			price: perPrice(info.yearly_price_cents),
+			per: 'year',
+			note: `About ${perPrice(Math.round(info.yearly_price_cents / 12))} a month`,
+			perks: [info.available ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
+		},
+	].filter(Boolean) as { plan: Plan; name: string; price: string; per: string; note: string | null; perks: string[] }[];
+
 	return (
-		<section className='rounded-xl border border-secondary-200 bg-gradient-to-br from-secondary-50 to-white p-6 shadow-sm'>
+		<section className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
 			<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
 				<Crown className='w-4 h-4' />
 				Series Pass
 			</p>
-			<div className={`mt-3 grid gap-4 ${plans.length > 1 ? 'md:grid-cols-2' : ''}`}>
-				{plans.map((p) => (
-					<div key={p.plan} className='rounded-lg border border-gray-200 bg-white p-4 flex flex-col'>
-						<h2 className='m-0 text-xl font-bold text-gray-900'>
-							{p.title} · {p.price}
-						</h2>
-						<p className='m-0 mt-1 mb-4 text-gray-700'>{p.text}</p>
-						<div className='mt-auto'>
-							<JoinButtons busy={busy} join={join} plan={p.plan} />
+			<div className={`mt-4 grid gap-5 ${plans.length > 1 ? 'md:grid-cols-2' : 'max-w-md'}`}>
+				{plans.map((p) => {
+					const featured = p.plan === 'yearly';
+					return (
+						<div
+							key={p.plan}
+							className={`relative flex flex-col rounded-xl p-5 ${
+								featured ? 'border-2 border-secondary-500 bg-secondary-50/40' : 'border border-gray-200 bg-white'
+							}`}
+						>
+							{featured && saving > 0 && (
+								<span className='absolute -top-3 right-4 rounded-full bg-secondary-600 px-3 py-1 text-xs font-semibold text-white shadow-sm'>
+									Save {perPrice(saving)}
+								</span>
+							)}
+							<p className='m-0 text-sm font-semibold uppercase tracking-wide text-gray-500'>{p.name}</p>
+							<p className='m-0 mt-2 flex items-baseline gap-1'>
+								<span className='text-4xl font-bold text-gray-900'>{p.price}</span>
+								<span className='text-gray-500'>/{p.per}</span>
+							</p>
+							<p className='m-0 mt-1 h-5 text-sm text-gray-500'>{p.note}</p>
+							<ul className='m-0 mt-4 mb-6 list-none space-y-2.5 p-0'>
+								{p.perks.map((perk, i) => (
+									<li key={perk} className='flex items-start gap-2.5 text-gray-700'>
+										<Check
+											className={`mt-0.5 h-5 w-5 shrink-0 ${featured ? 'text-secondary-600' : 'text-primary-600'}`}
+										/>
+										<span className={featured && i === 0 && info.available ? 'font-medium text-gray-900' : ''}>{perk}</span>
+									</li>
+								))}
+							</ul>
+							<div className='mt-auto'>
+								<JoinButtons busy={busy} join={join} plan={p.plan} stacked />
+							</div>
 						</div>
-					</div>
-				))}
+					);
+				})}
 			</div>
+			<p className='m-0 mt-4 text-center text-sm text-gray-500'>
+				Cancel anytime. You keep access to the end of the month or year you paid for.
+			</p>
 		</section>
 	);
 };
