@@ -418,22 +418,23 @@ const AdminBlogPage = () => {
 							<table className='min-w-full divide-y divide-gray-200'>
 								<thead className='bg-gray-50'>
 									<tr>
-										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										<th className='px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Title
 										</th>
-										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										<th className='px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Status
 										</th>
-										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										<th className='px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Author
 										</th>
-										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										<th className='px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Date
 										</th>
-										<th className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										<th className='px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>
 											Tags
 										</th>
-										<th className='px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider'>
+										{/* Pinned to the right edge: the buttons stay in view however wide the table gets */}
+										<th className='sticky right-0 z-10 bg-gray-50 px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]'>
 											Actions
 										</th>
 									</tr>
@@ -442,9 +443,9 @@ const AdminBlogPage = () => {
 									{posts.map((post) => (
 										<tr
 											key={post.id}
-											className='hover:bg-gray-50'
+											className='group hover:bg-gray-50'
 										>
-											<td className='px-6 py-4'>
+											<td className='px-3 py-4'>
 												<div>
 													<div className='text-sm font-medium text-gray-900 max-w-xs truncate'>
 														{post.title}
@@ -473,7 +474,7 @@ const AdminBlogPage = () => {
 													)}
 												</div>
 											</td>
-											<td className='px-6 py-4 whitespace-nowrap'>
+											<td className='px-3 py-4'>
 												<span
 													className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
 														post.status
@@ -483,7 +484,7 @@ const AdminBlogPage = () => {
 												</span>
 												{post.visibility && post.visibility !== 'public' && (
 													<span
-														className='ml-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800'
+														className='ml-1 mt-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 whitespace-nowrap'
 														title={VISIBILITY_LABELS[post.visibility]}
 													>
 														<Lock className='w-3 h-3' />
@@ -491,7 +492,7 @@ const AdminBlogPage = () => {
 													</span>
 												)}
 											</td>
-											<td className='px-6 py-4 whitespace-nowrap'>
+											<td className='px-3 py-4 whitespace-nowrap'>
 												<div className='flex items-center'>
 													<User className='w-4 h-4 text-gray-400 mr-2' />
 													<span className='text-sm text-gray-900'>
@@ -499,13 +500,13 @@ const AdminBlogPage = () => {
 													</span>
 												</div>
 											</td>
-											<td className='px-6 py-4 whitespace-nowrap'>
+											<td className='px-3 py-4 whitespace-nowrap'>
 												<div className='flex items-center text-sm text-gray-500'>
 													<Calendar className='w-4 h-4 mr-2' />
 													{formatDate(post.published_at || post.created_at)}
 												</div>
 											</td>
-											<td className='px-6 py-4'>
+											<td className='px-3 py-4'>
 												<div className='flex flex-wrap gap-1'>
 													{post.tags?.slice(0, 2).map((tag) => (
 														<span
@@ -523,7 +524,7 @@ const AdminBlogPage = () => {
 													)}
 												</div>
 											</td>
-											<td className='px-6 py-4 whitespace-nowrap text-right text-sm font-medium'>
+											<td className='sticky right-0 bg-white group-hover:bg-gray-50 px-3 py-4 whitespace-nowrap text-right text-sm font-medium shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)]'>
 												<div className='flex justify-end gap-2'>
 													{post.status === 'published' && (
 														<Link
