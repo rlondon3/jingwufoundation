@@ -21,6 +21,10 @@ export interface Resource {
 	updated_at: string;
 	related_courses?: number[];
 	user_has_access?: boolean; // Added by backend when user is logged in
+	/** Paid ebook not bought: read online with the Series Pass, whole (yearly) or the first chapters (monthly) */
+	pass_access?: 'full' | 'preview' | null;
+	/** Ebooks: chapters the Monthly Series Pass may read */
+	free_chapters?: number;
 	
 	// PDF-specific fields for AI Sifu management
 	file_path?: string; // Path/URL to PDF file (local or Cloudinary)

@@ -10,6 +10,8 @@ import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
 import MembersArticles from '../../components/resources/MembersArticles';
 import { recordOpened } from '../../components/membership/ContinueLearning';
+import { Link } from 'react-router-dom';
+import EbookReader from '../../components/resources/EbookReader';
 import { trackEvent } from '../../utils/analytics';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -21,6 +23,8 @@ const StudentResourcesPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [resourcesPerPage] = useState(4);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  // Paid ebook read online with the Series Pass
+  const [reading, setReading] = useState<Resource | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [purchasingResource, setPurchasingResource] = useState<{resourceId: number, method: string} | null>(null);
   const [expandedDescription, setExpandedDescription] = useState<number | null>(null);
@@ -40,7 +44,9 @@ const StudentResourcesPage = () => {
         // ?open=<id>: open that resource (from the Series Pass card)
         const openId = new URLSearchParams(window.location.search).get('open');
         const toOpen = openId && resourcesData.find((r: Resource) => r.id.toString() === openId);
-        if (toOpen && (!toOpen.is_add_on || toOpen.user_has_access)) {
+        if (toOpen && toOpen.is_add_on && !toOpen.user_has_access && toOpen.pass_access) {
+          setReading(toOpen);
+        } else if (toOpen && (!toOpen.is_add_on || toOpen.user_has_access)) {
           setSelectedResource(toOpen);
           setShowModal(true);
           if (toOpen.type === 'manual') recordOpened('ebook', toOpen.id);
@@ -107,6 +113,11 @@ const StudentResourcesPage = () => {
   };
 
   const openResourceModal = (resource: Resource) => {
+    // Series Pass: paid ebooks open in the protected reader
+    if (resource.is_add_on && !resource.user_has_access && resource.pass_access) {
+      setReading(resource);
+      return;
+    }
     // Only open modal if user has access to the resource
     if (!resource.is_add_on || resource.user_has_access) {
       // Track resource view
@@ -711,8 +722,31 @@ const StudentResourcesPage = () => {
 
                     {/* Footer - Price or Access Button - Always at bottom */}
                     <div className="pt-4 border-t border-white/20 mt-auto">
-                      {resource.is_add_on && !resource.user_has_access ? (
+                      {resource.is_add_on && !resource.user_has_access && resource.pass_access === 'full' ? (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReading(resource);
+                          }}
+                          className="w-full flex items-center justify-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
+                        >
+                          <BookOpen className="w-4 h-4 mr-2" />
+                          Read with your Pass
+                        </button>
+                      ) : resource.is_add_on && !resource.user_has_access ? (
                         <>
+                          {resource.type === 'manual' && resource.pass_access === 'preview' && (resource.free_chapters ?? 2) > 0 && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReading(resource);
+                              }}
+                              className="w-full mb-3 flex items-center justify-center px-4 py-2 bg-white/90 text-primary-800 rounded-lg hover:bg-white transition-colors font-medium text-sm"
+                            >
+                              <BookOpen className="w-4 h-4 mr-2" />
+                              Read the first {resource.free_chapters ?? 2} chapter{(resource.free_chapters ?? 2) === 1 ? '' : 's'}
+                            </button>
+                          )}
                           <div className="flex items-center justify-center mb-4">
                             <span className="text-2xl font-bold text-white">
                               ${resource.price}
@@ -756,6 +790,15 @@ const StudentResourcesPage = () => {
                               )}
                             </button>
                           </div>
+                          {resource.type === 'manual' && !resource.pass_access && (resource.free_chapters ?? 2) > 0 && (
+                            <Link
+                              to="/app"
+                              onClick={(e) => e.stopPropagation()}
+                              className="mt-2 block text-center text-xs text-white/85 underline hover:text-white"
+                            >
+                              Read the first chapters free with the Monthly Pass
+                            </Link>
+                          )}
                         </>
                       ) : (
                         <button
@@ -857,6 +900,14 @@ const StudentResourcesPage = () => {
 
         {/* Resource Modal */}
         <AnimatePresence>
+          {reading && (
+            <EbookReader
+              id={reading.id}
+              onClose={() => setReading(null)}
+              onBuy={reading.pass_access === 'preview' ? (method) => handlePurchaseAddOn(reading, method) : undefined}
+            />
+          )}
+
           {showModal && selectedResource && (
             <motion.div
               className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"

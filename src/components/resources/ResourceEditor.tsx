@@ -6,6 +6,7 @@ import courseService from '../../services/courseService';
 import { Course } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';
 import FeedbackQuestionsEditor from './FeedbackQuestionsEditor';
+import MonthlyChapters from './MonthlyChapters';
 import publicationFeedbackService, {
 	type DraftQuestion,
 	type PublicationQuestion,
@@ -38,6 +39,8 @@ interface FormData {
 	is_published: boolean;
 	is_add_on: boolean;
 	price: string;
+	/** Ebooks: chapters the Monthly Series Pass may read */
+	free_chapters?: number;
 	relatedCourses: string[];
 	// Include other resource fields when editing
 	id?: number;
@@ -896,6 +899,15 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 										required={formData.is_add_on}
 									/>
 								</div>
+							)}
+
+							{formData.is_add_on && formData.type === 'manual' && (
+								<MonthlyChapters
+									content={formData.content}
+									title={formData.title}
+									value={formData.free_chapters ?? 2}
+									onChange={(free_chapters) => setFormData({ ...formData, free_chapters })}
+								/>
 							)}
 						</>
 					)}
