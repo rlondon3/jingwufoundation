@@ -83,8 +83,9 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 				</label>
 			</div>
 			<p className='text-sm text-gray-600 mb-4'>
-				Monthly: every playlist and Series, plus one course of the member's choice, a module a month (3 course switches
-				a year). Yearly: all of that, with every course and ebook open. Card or PayPal. When a pass ends, access
+				Monthly: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every
+				ebook, and one course of the member's choice, a module a month (3 course switches a year). Yearly: all of that,
+				with every course and ebook in full and one video review a month. Card or PayPal. When a pass ends, access
 				pauses and progress is kept. A new price applies to new passes only; a plan with no price isn't offered.
 			</p>
 			<div className='flex flex-wrap items-end gap-3'>

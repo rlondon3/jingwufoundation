@@ -81,7 +81,7 @@ const MembershipPanel = ({
 	const m = info.membership;
 	const member = m?.has_access;
 	const anyOpen = info.available || info.yearly_available;
-	if (!member && (variant === 'dashboard' || !anyOpen)) return null;
+	if (!member && !anyOpen) return null;
 
 	const join = async (provider: 'stripe' | 'paypal', plan: Plan = 'monthly') => {
 		setBusy(provider);
@@ -128,8 +128,8 @@ const MembershipPanel = ({
 						</p>
 						<p className='m-0 mt-1 text-gray-700'>
 							{yearly
-								? 'Every playlist, Series, course and ebook is open to you.'
-								: 'Every playlist and Series is open to you, plus one course of your choice, a module a month.'}
+								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
+								: 'Open to you: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
 						{!yearly && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
@@ -244,7 +244,7 @@ const MembershipPanel = ({
 						plan: 'monthly' as Plan,
 						title: 'Monthly',
 						price: `${formatPrice(info.price_cents)} a month`,
-						text: 'Every playlist and Series, plus one course of your choice, a module a month. Cancel anytime; you keep access to the end of the month you paid for.',
+						text: 'Every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month. Cancel anytime; you keep access to the end of the month you paid for.',
 					},
 				]
 			: []),
@@ -254,7 +254,7 @@ const MembershipPanel = ({
 						plan: 'yearly' as Plan,
 						title: 'Yearly',
 						price: `${formatPrice(info.yearly_price_cents)} a year`,
-						text: 'Everything in Monthly, with every course and ebook open at once. Cancel anytime; you keep access to the end of the year you paid for.',
+						text: 'Everything in Monthly, with every course and every ebook open in full, and one video review a month. Cancel anytime; you keep access to the end of the year you paid for.',
 					},
 				]
 			: []),
