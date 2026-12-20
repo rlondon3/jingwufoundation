@@ -208,6 +208,10 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			is_add_on: resourceData.type === 'pdf' ? false : resourceData.is_add_on,
 			price: resourceData.type === 'pdf' ? null : (price ? parseFloat(price) : undefined),
 		};
+		// Read-only here: set elsewhere (the feedback heading) or about the viewer
+		for (const key of ['featured_feedback_heading', 'user_has_access', 'pass_access']) {
+			delete (apiData as Record<string, unknown>)[key];
+		}
 		onSave(
 			apiData,
 			formData.type === 'manual'
