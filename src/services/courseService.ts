@@ -121,6 +121,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
 												videoUrl: lesson.content_url || '',
+												playUrl: lesson.play_url || undefined,
 												description:
 													lesson.lesson_type === 'video'
 														? lesson.content_text || ''

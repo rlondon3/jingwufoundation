@@ -2,6 +2,7 @@ import { comingSoonLabel, releaseDateValue } from '../../utils/releaseDate';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course, SelectedFeature } from '../../types';
+import { AdminPlaylist, playlistService } from '../../services/playlistService';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 import RichTextEditor from '../common/LazyRichTextEditor';
 
@@ -305,6 +306,18 @@ const CourseEditor = ({
 		}));
 	};
 
+	// "Start from a playlist": playlists not in a Series yet, and the one following this Series
+	const [playlists, setPlaylists] = useState<AdminPlaylist[] | null>(null);
+	const [fromPlaylistId, setFromPlaylistId] = useState<number | null>(null);
+	useEffect(() => {
+		playlistService
+			.getAll()
+			.then(setPlaylists)
+			.catch(() => setPlaylists([]));
+	}, []);
+	const ownPlaylist = playlists?.find((p) => p.course_id != null && String(p.course_id) === String(course.id));
+	const freePlaylists = (playlists ?? []).filter((p) => p.course_id == null);
+
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 
@@ -340,6 +353,7 @@ const CourseEditor = ({
 			enrolledStudents: course.enrolledStudents || 0,
 			isPublished: course.isPublished !== undefined ? course.isPublished : true,
 			isSeries: course.isSeries || false,
+			fromPlaylistId: course.isSeries ? (fromPlaylistId ?? null) : null,
 			comingSoon: course.comingSoon || false,
 			releaseDate: course.releaseDate ?? null,
 			thumbnailFocus: course.thumbnailFocus,
@@ -617,6 +631,40 @@ const CourseEditor = ({
 								This is a Series
 							</label>
 						</div>
+
+						{course.isSeries && (
+							<div className='rounded-lg border border-gray-200 bg-gray-50 p-3'>
+								{ownPlaylist ? (
+									<p className='m-0 text-sm text-gray-700'>
+										Playlist: <span className='font-medium'>{ownPlaylist.title}</span>. It shows this Series&apos; videos,
+										in order. Add and edit them here.
+									</p>
+								) : (
+									<label className='block'>
+										<span className='block text-sm font-medium text-gray-700 mb-1'>Start from a playlist</span>
+										<select
+											value={fromPlaylistId ?? ''}
+											onChange={(e) => setFromPlaylistId(e.target.value ? Number(e.target.value) : null)}
+											disabled={!playlists || freePlaylists.length === 0}
+											className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white disabled:bg-gray-100 disabled:text-gray-500'
+										>
+											<option value=''>
+												{!playlists ? 'Loading…' : freePlaylists.length ? 'No playlist' : 'No playlists to start from'}
+											</option>
+											{freePlaylists.map((p) => (
+												<option key={p.id} value={p.id}>
+													{p.title} ({p.videos.length} {p.videos.length === 1 ? 'video' : 'videos'})
+												</option>
+											))}
+										</select>
+										<span className='block mt-1 text-xs text-gray-500'>
+											Its videos become this Series&apos; lessons, in a new module named after the playlist. From then
+											on the playlist shows this Series&apos; videos: you add and edit them here.
+										</span>
+									</label>
+								)}
+							</div>
+						)}
 
 						{/* Only meaningful while unpublished; publishing replaces it */}
 						{!course.isPublished && (

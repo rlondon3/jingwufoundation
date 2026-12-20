@@ -567,7 +567,7 @@ const PlaylistEditor = ({
 	onChange: (p: AdminPlaylist) => void;
 	onDeleted: () => void;
 	onFeatured: (videoId: number | null) => void;
-	allPlaylists: { id: number; title: string }[];
+	allPlaylists: { id: number; title: string; course_id?: number | null }[];
 	/** A video was saved into another playlist */
 	onVideoMoved: (v: PlaylistVideo) => void;
 }) => {
@@ -759,6 +759,8 @@ const PlaylistEditor = ({
 	};
 
 	const published = playlist.status === 'published';
+	// Its videos come from a Series: changed there, not here
+	const fromSeries = playlist.course_id != null;
 
 	return (
 		<div className='bg-white rounded-lg shadow-sm'>
@@ -838,6 +840,18 @@ const PlaylistEditor = ({
 						student. The rest unlock when the student invites a friend who signs up and confirms their email.
 					</p>
 
+					{fromSeries && (
+						<p className='mt-4 mb-0 rounded-lg border border-secondary-200 bg-secondary-50 px-3 py-2 text-sm text-gray-800'>
+							<ListVideo className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+							These are the videos of the Series <span className='font-semibold'>{playlist.series_title}</span>, in
+							its order. Add, edit and arrange them in the Series (
+							<Link to='/app/admin' className='text-primary-700 hover:underline'>
+								Courses
+							</Link>
+							); this playlist follows. Only the Series Pass opens the Series itself.
+						</p>
+					)}
+
 					<ol className='mt-5 space-y-2 list-none p-0'>
 						{articleRows(null)}
 						{playlist.videos.map((v, i) => {
@@ -874,48 +888,51 @@ const PlaylistEditor = ({
 										<Star className='w-4 h-4' fill={v.is_featured ? 'currentColor' : 'none'} />
 										{v.is_featured ? 'Featured' : 'Feature'}
 									</button>
-									<div className='flex'>
-										<button
-											type='button'
-											onClick={() => move(i, -1)}
-											disabled={i === 0}
-											aria-label='Move up'
-											className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
-										>
-											<ArrowUp className='w-4 h-4' />
-										</button>
-										<button
-											type='button'
-											onClick={() => move(i, 1)}
-											disabled={i === playlist.videos.length - 1}
-											aria-label='Move down'
-											className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
-										>
-											<ArrowDown className='w-4 h-4' />
-										</button>
-										<button
-											type='button'
-											onClick={() => setEditingVideo(editingVideo === v.id ? null : v.id)}
-											aria-label='Edit video'
-											aria-expanded={editingVideo === v.id}
-											title='Edit title, description, video, playlist and thumbnail'
-											className={`p-2 rounded hover:bg-gray-100 ${editingVideo === v.id ? 'text-primary-700 bg-primary-50' : 'text-gray-600'}`}
-										>
-											<Pencil className='w-4 h-4' />
-										</button>
-										<button
-											type='button'
-											onClick={() => removeVideo(v)}
-											aria-label='Remove from playlist'
-											className='p-2 rounded text-red-600 hover:bg-red-50'
-										>
-											<Trash2 className='w-4 h-4' />
-										</button>
-									</div>
+									{!fromSeries && (
+										<div className='flex'>
+											<button
+												type='button'
+												onClick={() => move(i, -1)}
+												disabled={i === 0}
+												aria-label='Move up'
+												className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
+											>
+												<ArrowUp className='w-4 h-4' />
+											</button>
+											<button
+												type='button'
+												onClick={() => move(i, 1)}
+												disabled={i === playlist.videos.length - 1}
+												aria-label='Move down'
+												className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
+											>
+												<ArrowDown className='w-4 h-4' />
+											</button>
+											<button
+												type='button'
+												onClick={() => setEditingVideo(editingVideo === v.id ? null : v.id)}
+												aria-label='Edit video'
+												aria-expanded={editingVideo === v.id}
+												title='Edit title, description, video, playlist and thumbnail'
+												className={`p-2 rounded hover:bg-gray-100 ${editingVideo === v.id ? 'text-primary-700 bg-primary-50' : 'text-gray-600'}`}
+											>
+												<Pencil className='w-4 h-4' />
+											</button>
+											<button
+												type='button'
+												onClick={() => removeVideo(v)}
+												aria-label='Remove from playlist'
+												className='p-2 rounded text-red-600 hover:bg-red-50'
+											>
+												<Trash2 className='w-4 h-4' />
+											</button>
+										</div>
+									)}
 									{editingVideo === v.id && (
 										<VideoEditor
 											video={v}
-											playlists={allPlaylists}
+											// Videos can't be moved into a Series playlist: it follows its Series
+											playlists={allPlaylists.filter((x) => x.course_id == null)}
 											onSaved={videoSaved}
 											onClose={() => setEditingVideo(null)}
 										/>
@@ -925,10 +942,12 @@ const PlaylistEditor = ({
 						}).flatMap((row, i) => [row, ...articleRows(playlist.videos[i].id)])}
 					</ol>
 
-					<AddVideo
-						playlistId={playlist.id}
-						onAdded={(v) => onChange({ ...playlist, videos: [...playlist.videos, v] })}
-					/>
+					{!fromSeries && (
+						<AddVideo
+							playlistId={playlist.id}
+							onAdded={(v) => onChange({ ...playlist, videos: [...playlist.videos, v] })}
+						/>
+					)}
 				</div>
 			)}
 		</div>

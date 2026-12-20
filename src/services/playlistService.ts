@@ -61,6 +61,9 @@ export interface AdminPlaylist {
 	status: 'draft' | 'published';
 	unlock_count: number;
 	videos: PlaylistVideo[];
+	/** The Series it belongs to: its videos come from that Series' video lessons */
+	course_id?: number | null;
+	series_title?: string | null;
 	/** Articles placed in the playlist (written in Articles), each after a video or at the start */
 	articles?: AdminPlaylistArticle[];
 	created_at?: string;
@@ -159,6 +162,9 @@ export const playlistService = {
 	unlinkArticle: async (playlistId: number, articleId: number): Promise<void> => {
 		await api.delete(`/admin/playlists/${playlistId}/articles/${articleId}`);
 	},
+	/** "Start from a playlist": its videos become lessons of the Series, which it then follows */
+	toSeries: async (playlistId: number, courseId: number | string): Promise<{ module_id: number; lessons: number }> =>
+		(await api.post(`/admin/playlists/${playlistId}/series`, { course_id: Number(courseId) })).data,
 	reorder: async (playlistId: number, order: number[]): Promise<void> => {
 		await api.put(`/admin/playlists/${playlistId}/order`, { order });
 	},

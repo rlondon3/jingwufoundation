@@ -75,6 +75,8 @@ export interface Course {
 	enrollmentData?: any[]; // Array of enrolled student data
 	isPublished?: boolean; // Added field to match backend's is_published
 	isSeries?: boolean; // Added field to match backend's is_series
+	/** Course editor only: "Start from a playlist", done after the Series is saved */
+	fromPlaylistId?: number | null;
 	/** Unpublished but listed as "Coming soon" (not purchasable) */
 	comingSoon?: boolean;
 	/** Monthly Series Pass: modules open so far (the course is only partly open) */
@@ -145,6 +147,8 @@ export interface Lesson {
 	locked?: boolean;
 	content: {
 		videoUrl?: string;
+		/** Admins: a play link when the video exists only as its private copy */
+		playUrl?: string;
 		description?: string;
 		text?: string;
 		questions?: Question[];

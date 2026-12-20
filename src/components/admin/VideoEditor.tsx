@@ -124,7 +124,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 						}}
 						onBlur={handleVideoUrlBlur}
 						className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
-						placeholder='https://example.com/video.mp4 or upload video'
+						placeholder='A YouTube link, or upload a video'
 					/>
 					<div className='relative'>
 						<button

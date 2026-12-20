@@ -86,6 +86,7 @@ import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
+import { playlistError, playlistService } from '../services/playlistService';
 import { useToast } from '../contexts/ToastContext';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
@@ -1134,13 +1135,28 @@ const AdminPage = () => {
 
 	const handleSaveCourse = async (course: Course) => {
 		try {
+			let savedId: string | number = course.id;
 			if (editingCourse) {
 				// Update existing course via API
 				await courseService.updateCourse(course.id, course);
 				setEditingCourse(null);
 			} else {
 				// Create new course via API
-				await courseService.createCourse(course);
+				savedId = (await courseService.createCourse(course)).id;
+			}
+			// "Start from a playlist": its videos become the Series' lessons
+			if (course.isSeries && course.fromPlaylistId) {
+				try {
+					const made = await playlistService.toSeries(course.fromPlaylistId, savedId);
+					setAlert({
+						isOpen: true,
+						type: 'success',
+						title: 'Series started from the playlist',
+						message: `${made.lessons} ${made.lessons === 1 ? 'video is' : 'videos are'} now lessons of "${course.title}". The playlist follows this Series from now on.`,
+					});
+				} catch (err) {
+					showError('Playlist not added', playlistError(err, 'The Series was saved, but its playlist could not be added.'));
+				}
 			}
 
 			setShowCourseModal(false);

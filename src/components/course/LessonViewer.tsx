@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
+import { youtubeIdFrom } from '../../content/media';
 import courseService from '../../services/courseService';
 
 // Component to handle both HTML and plain text content for articles
@@ -221,7 +222,17 @@ const LessonViewer = ({
 			case 'video':
 				return (
 					<div className='space-y-4'>
-						{lesson.content.videoUrl ? (
+						{youtubeIdFrom(lesson.content.videoUrl) ? (
+							<div className='aspect-video bg-black rounded-lg overflow-hidden'>
+								<iframe
+									src={`https://www.youtube-nocookie.com/embed/${youtubeIdFrom(lesson.content.videoUrl)}?rel=0&modestbranding=1`}
+									title={lesson.title}
+									allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+									allowFullScreen
+									className='w-full h-full border-0'
+								/>
+							</div>
+						) : lesson.content.videoUrl ? (
 							<div className='aspect-video bg-black rounded-lg overflow-hidden'>
 								<video
 									controls
@@ -230,7 +241,7 @@ const LessonViewer = ({
 									controlsList='nodownload'
 									onContextMenu={(e) => e.preventDefault()}
 									className='w-full h-full'
-									src={lesson.content.videoUrl}
+									src={lesson.content.playUrl || lesson.content.videoUrl}
 								>
 									Your browser does not support the video tag.
 								</video>

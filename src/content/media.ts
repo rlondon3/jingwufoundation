@@ -33,6 +33,15 @@ export const isMediaCategory = (slug: unknown): slug is MediaCategory =>
 /** YouTube's still for a video; hqdefault exists for every video, maxres doesn't */
 export const youtubeThumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 export const youtubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+/** The video id in a YouTube link (watch, youtu.be, shorts, embed or live), or null */
+export const youtubeIdFrom = (url?: string | null): string | null => {
+	if (!url) return null;
+	const m = url.match(
+		/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+	);
+	return m ? m[1] : null;
+};
+
 /** The privacy-enhanced player: no YouTube cookies until the visitor presses play */
 export const youtubeEmbedUrl = (id: string) =>
 	`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`;
