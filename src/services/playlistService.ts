@@ -61,7 +61,18 @@ export interface AdminPlaylist {
 	status: 'draft' | 'published';
 	unlock_count: number;
 	videos: PlaylistVideo[];
+	/** Articles placed in the playlist (written in Articles), each after a video or at the start */
+	articles?: AdminPlaylistArticle[];
 	created_at?: string;
+}
+
+export interface AdminPlaylistArticle {
+	id: number;
+	title: string;
+	slug: string;
+	status: 'draft' | 'published';
+	visibility: 'public' | 'signed_in' | 'series_pass';
+	after_video_id: number | null;
 }
 
 export interface NewPlaylistVideo {
@@ -139,6 +150,14 @@ export const playlistService = {
 		(await api.put(`/admin/playlist-videos/${id}`, changes)).data,
 	removeVideo: async (id: number): Promise<void> => {
 		await api.delete(`/admin/playlist-videos/${id}`);
+	},
+	/** An article's place among the playlist's videos: after this video, or at the start (null) */
+	placeArticle: async (playlistId: number, articleId: number, afterVideoId: number | null): Promise<void> => {
+		await api.put(`/admin/playlists/${playlistId}/articles/${articleId}`, { after_video_id: afterVideoId });
+	},
+	/** Take an article out of the playlist; the article itself is kept */
+	unlinkArticle: async (playlistId: number, articleId: number): Promise<void> => {
+		await api.delete(`/admin/playlists/${playlistId}/articles/${articleId}`);
 	},
 	reorder: async (playlistId: number, order: number[]): Promise<void> => {
 		await api.put(`/admin/playlists/${playlistId}/order`, { order });

@@ -6,6 +6,7 @@ import {
 	ChevronRight,
 	Eye,
 	EyeOff,
+	FileText,
 	Link2,
 	ListVideo,
 	Loader2,
@@ -18,7 +19,8 @@ import {
 	Youtube,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
-import { AdminPlaylist, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
+import { Link } from 'react-router-dom';
+import { AdminPlaylist, AdminPlaylistArticle, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
 
 const inputClass =
 	'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
@@ -644,19 +646,115 @@ const PlaylistEditor = ({
 		}
 	};
 
+	const articles = playlist.articles ?? [];
+	/** A video left the playlist: its articles now follow the video before it (or go to the start) */
+	const articlesWithout = (videoId: number) => {
+		const i = playlist.videos.findIndex((x) => x.id === videoId);
+		const before = i > 0 ? playlist.videos[i - 1].id : null;
+		return articles.map((a) => (a.after_video_id === videoId ? { ...a, after_video_id: before } : a));
+	};
+
+	/** Move an article one step: past the video before it (up) or after it (down) */
+	const moveArticle = async (a: AdminPlaylistArticle, delta: -1 | 1) => {
+		const i = a.after_video_id == null ? -1 : playlist.videos.findIndex((x) => x.id === a.after_video_id);
+		const target = i + delta;
+		if (target < -1 || target >= playlist.videos.length) return;
+		const after = target === -1 ? null : playlist.videos[target].id;
+		const next = articles.map((x) => (x.id === a.id ? { ...x, after_video_id: after } : x));
+		onChange({ ...playlist, articles: next });
+		try {
+			await playlistService.placeArticle(playlist.id, a.id, after);
+		} catch (err) {
+			onChange(playlist);
+			showToast(playlistError(err, 'Could not move the article.'), 'error');
+		}
+	};
+
+	const unlinkArticle = async (a: AdminPlaylistArticle) => {
+		if (!window.confirm(`Take "${a.title}" out of this playlist? The article itself is kept in Articles.`)) return;
+		try {
+			await playlistService.unlinkArticle(playlist.id, a.id);
+			onChange({ ...playlist, articles: articles.filter((x) => x.id !== a.id) });
+		} catch (err) {
+			showToast(playlistError(err, 'Could not take the article out.'), 'error');
+		}
+	};
+
+	/** The playlist's articles placed after a video (or at the start: null), as rows among its videos */
+	const articleRows = (videoId: number | null) =>
+		articles
+			.filter((a) => a.after_video_id === videoId)
+			.map((a) => {
+				const at = videoId == null ? -1 : playlist.videos.findIndex((x) => x.id === videoId);
+				return (
+					<li
+						key={`a${a.id}`}
+						className='flex flex-wrap items-center gap-3 min-w-0 rounded-lg border border-secondary-200 bg-secondary-50/40 p-2'
+					>
+						<span className='w-6' />
+						<span className='w-28 aspect-video rounded flex items-center justify-center bg-white border border-secondary-100'>
+							<FileText className='w-6 h-6 text-secondary-600' />
+						</span>
+						<div className='flex-1 min-w-[10rem]'>
+							<p className='m-0 font-medium text-gray-900'>{a.title}</p>
+							<p className='m-0 mt-0.5 text-xs text-gray-500'>
+								Article · {a.status === 'published' ? 'Published' : 'Draft (students see it once published)'}
+								{a.visibility === 'series_pass' && ' · Series Pass members'}
+								{' · '}
+								<Link to='/app/admin/blog' className='text-primary-700 hover:underline'>
+									Edit in Articles
+								</Link>
+							</p>
+						</div>
+						<div className='flex'>
+							<button
+								type='button'
+								onClick={() => moveArticle(a, -1)}
+								disabled={at === -1}
+								aria-label='Move up'
+								className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
+							>
+								<ArrowUp className='w-4 h-4' />
+							</button>
+							<button
+								type='button'
+								onClick={() => moveArticle(a, 1)}
+								disabled={at === playlist.videos.length - 1}
+								aria-label='Move down'
+								className='p-2 rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30'
+							>
+								<ArrowDown className='w-4 h-4' />
+							</button>
+							<button
+								type='button'
+								onClick={() => unlinkArticle(a)}
+								aria-label='Take out of the playlist'
+								title='Take out of the playlist (the article is kept)'
+								className='p-2 rounded text-red-600 hover:bg-red-50'
+							>
+								<Trash2 className='w-4 h-4' />
+							</button>
+						</div>
+					</li>
+				);
+			});
+
 	const removeVideo = async (v: PlaylistVideo) => {
 		const note = v.source === 'cloudinary' ? ' Its private copy is deleted too.' : '';
 		if (!window.confirm(`Remove "${v.title}" from this playlist?${note}`)) return;
 		try {
 			await playlistService.removeVideo(v.id);
-			onChange({ ...playlist, videos: playlist.videos.filter((x) => x.id !== v.id) });
+			onChange({ ...playlist, videos: playlist.videos.filter((x) => x.id !== v.id), articles: articlesWithout(v.id) });
 		} catch (err) {
 			showToast(playlistError(err, 'Could not remove the video.'), 'error');
 		}
 	};
 
 	const videoSaved = (updated: PlaylistVideo) => {
-		if (updated.playlist_id !== playlist.id) onVideoMoved(updated);
+		if (updated.playlist_id !== playlist.id) {
+			onChange({ ...playlist, articles: articlesWithout(updated.id) });
+			onVideoMoved(updated);
+		}
 		else onChange({ ...playlist, videos: playlist.videos.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) });
 	};
 
@@ -682,7 +780,9 @@ const PlaylistEditor = ({
 					{published ? 'Published' : 'Draft'}
 				</span>
 				<span className='text-sm text-gray-600'>
-					{playlist.videos.length} {playlist.videos.length === 1 ? 'video' : 'videos'} · {playlist.free_count} free ·{' '}
+					{playlist.videos.length} {playlist.videos.length === 1 ? 'video' : 'videos'}
+					{articles.length > 0 && ` · ${articles.length} ${articles.length === 1 ? 'article' : 'articles'}`} ·{' '}
+					{playlist.free_count} free ·{' '}
 					{playlist.unlock_count} {playlist.unlock_count === 1 ? 'unlock' : 'unlocks'}
 				</span>
 				<button
@@ -739,6 +839,7 @@ const PlaylistEditor = ({
 					</p>
 
 					<ol className='mt-5 space-y-2 list-none p-0'>
+						{articleRows(null)}
 						{playlist.videos.map((v, i) => {
 							const free = i < playlist.free_count;
 							return (
@@ -821,7 +922,7 @@ const PlaylistEditor = ({
 									)}
 								</li>
 							);
-						})}
+						}).flatMap((row, i) => [row, ...articleRows(playlist.videos[i].id)])}
 					</ol>
 
 					<AddVideo
