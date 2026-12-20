@@ -40,7 +40,7 @@ const Tier = ({
 	children?: React.ReactNode;
 }) => (
 	<div
-		className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${
+		className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm md:w-[calc((100%-2.5rem)/3)] md:flex-none ${
 			accent ? 'border-secondary-400 ring-2 ring-secondary-200' : 'border-gray-200'
 		}`}
 	>
@@ -116,7 +116,8 @@ const PlanCards = () => {
 
 	return (
 		<div>
-			<div className={`grid gap-5 ${monthly && yearly ? 'md:grid-cols-3' : monthly || yearly ? 'md:grid-cols-2' : ''}`}>
+			{/* Each card a third of the row, centered: one or two cards keep the same size */}
+			<div className='flex flex-col gap-5 md:flex-row md:justify-center'>
 				<Tier
 					icon={<Users className='h-5 w-5 text-secondary-600' />}
 					name='Free account'

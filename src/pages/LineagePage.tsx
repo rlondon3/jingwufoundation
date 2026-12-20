@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import LineageChart from '../components/lineage/LineageChart';
 
+import { Hanzi } from '../components/common/Named';
+import { isPinyinName } from '../utils/pinyin';
 import Seo from '../components/seo/Seo';
 const lineage2 =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1797274101/lineage_bg_gnsfee.jpg';
@@ -409,14 +411,16 @@ const LineagePage = () => {
 								>
 									<div className='text-center mb-6'>
 										<h2 className='text-2xl font-bold text-gray-900 mb-2'>
-											{image.name}
+											{isPinyinName(image.name, image.pinyin) ? image.pinyin : image.name}
 										</h2>
 										<p className='text-lg text-gray-600 mb-1'>
-											(<em>{image.pinyin}</em>,{' '}
-											<span lang='zh' className='font-chinese text-xl'>
-												{image.chineseName}
-											</span>
-											)
+											{isPinyinName(image.name, image.pinyin) ? (
+												<Hanzi className='text-xl'>{image.chineseName}</Hanzi>
+											) : (
+												<>
+													(<em>{image.pinyin}</em>, <Hanzi className='text-xl'>{image.chineseName}</Hanzi>)
+												</>
+											)}
 										</p>
 										<p className='text-gray-500'>{image.years}</p>
 									</div>

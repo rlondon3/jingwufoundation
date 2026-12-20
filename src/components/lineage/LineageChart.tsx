@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CardName } from '../common/Named';
 import { motion, MotionConfig } from 'framer-motion';
 
 interface Ancestor {
@@ -206,16 +207,14 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 									}`}
 								/>
 								<div className='text-left min-w-0'>
-									<p className='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'>
-										{a.name}
-									</p>
-									<p className='text-sm sm:text-base text-gray-700 leading-tight'>
-										(<em>{a.pinyin}</em>,{' '}
-										<span lang='zh' className='font-chinese text-xl sm:text-2xl'>
-											{a.chineseName}
-										</span>
-										)
-									</p>
+									<CardName
+										en={a.name}
+										py={a.pinyin}
+										zh={a.chineseName}
+										nameClass='text-lg sm:text-xl font-semibold text-gray-900 leading-tight'
+										subClass='text-sm sm:text-base text-gray-700 leading-tight'
+										zhClass='text-xl sm:text-2xl'
+									/>
 									<p className='text-xs sm:text-sm uppercase tracking-wide text-secondary-600'>
 										{a.generation}
 									</p>
@@ -297,18 +296,14 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 										: ''
 								} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-white shadow-sm min-h-[4.5rem]`}
 							>
-								<p className='text-sm font-medium text-gray-900 leading-snug'>
-									{s.name}
-								</p>
-								{s.chineseName && (
-									<p className='text-xs text-gray-700'>
-										(<em>{s.pinyin}</em>,{' '}
-										<span lang='zh' className='font-chinese text-sm'>
-											{s.chineseName}
-										</span>
-										)
-									</p>
-								)}
+								<CardName
+									en={s.name}
+									py={s.pinyin}
+									zh={s.chineseName}
+									nameClass='text-sm font-medium text-gray-900 leading-snug'
+									subClass='text-xs text-gray-700'
+									zhClass='text-sm'
+								/>
 								<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>
 									{s.focus}
 								</p>
