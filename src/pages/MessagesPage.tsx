@@ -16,6 +16,7 @@ import {
 import { Message, Conversation } from '../services/messageService';
 import { userService } from '../services/userService';
 import courseService from '../services/courseService';
+import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 
 const MessagesPage = () => {
@@ -372,6 +373,8 @@ const MessagesPage = () => {
 						<Plus className='w-4 h-4' />
 						<span>New Conversation</span>
 					</button>
+					{/* Series Pass members: the monthly Q&A session, answered here */}
+					<PassQAButton className='w-full mt-2' />
 				</div>
 
 				{/* Conversations */}

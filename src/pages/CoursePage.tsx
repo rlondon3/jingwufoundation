@@ -19,7 +19,7 @@ import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
 import AiSifu from '../components/ai/AiSifu';
 import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
-import BookQAModal from '../components/modals/BookQAModal';
+import PassQAButton from '../components/membership/PassQA';
 import { useMembership } from '../components/membership/MembershipPanel';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { formatDate, membershipError, membershipService } from '../services/membershipService';
@@ -71,7 +71,6 @@ const CoursePage = () => {
 	const [hasUserReviewed, setHasUserReviewed] = useState<boolean>(false);
 	const [showReviewModal, setShowReviewModal] = useState<boolean>(false);
 	const [userReviewText, setUserReviewText] = useState<string>('');
-	const [showQAModal, setShowQAModal] = useState<boolean>(false);
 	const [showCongratulationsModal, setShowCongratulationsModal] = useState<boolean>(false);
 
 	// Guided feedback state
@@ -845,12 +844,8 @@ const CoursePage = () => {
 							) : isEnrolled ? (
 								<div className='text-center space-y-3'>
 									{thisChoice && !thisChoice.is_current && passChooser}
-									<button
-										onClick={() => setShowQAModal(true)}
-										className='px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-									>
-										Book Q&A Session
-									</button>
+									{/* Series Pass members: the monthly Q&A session */}
+									<PassQAButton className='px-6 py-3' />
 									{course.isPublished &&
 										!isAdmin &&
 										hasModules &&
@@ -880,6 +875,9 @@ const CoursePage = () => {
 										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
 									</button>
 									{!thisChoice && passChooser}
+									<div className='mt-3'>
+										<PassQAButton />
+									</div>
 								</div>
 							)}
 						</div>
@@ -1218,24 +1216,12 @@ const CoursePage = () => {
 				hasModules &&
 				totalLessons > 0 && <AiSifu />}
 
-			{/* Book Q&A Modal */}
-			<BookQAModal
-				isOpen={showQAModal}
-				onClose={() => setShowQAModal(false)}
-				courseId={courseId}
-				onSuccess={() => {
-					// Optionally refresh course data or show a success message
-					showToast('Q&A session booked successfully!', 'success');
-				}}
-			/>
-
 			{/* Course Completion Congratulations Modal */}
 			<CourseCompletionModal
 				isOpen={showCongratulationsModal}
 				onClose={() => setShowCongratulationsModal(false)}
 				courseTitle={course?.title || ''}
 				studentName={user?.name || user?.email || 'Student'}
-				onBookConsultation={() => setShowQAModal(true)}
 			/>
 		</div>
 	);

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Star, Calendar, Users, Award, Sparkles } from 'lucide-react';
+import { X, Star, Users, Award, Sparkles } from 'lucide-react';
+import PassQAButton, { usePassQa } from '../membership/PassQA';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface CourseCompletionModalProps {
@@ -7,7 +8,6 @@ interface CourseCompletionModalProps {
 	onClose: () => void;
 	courseTitle: string;
 	studentName: string;
-	onBookConsultation?: () => void;
 }
 
 const CourseCompletionModal = ({ 
@@ -15,9 +15,9 @@ const CourseCompletionModal = ({
 	onClose, 
 	courseTitle, 
 	studentName,
-	onBookConsultation 
 }: CourseCompletionModalProps) => {
 	const [showAnimation, setShowAnimation] = useState(false);
+	const qa = usePassQa();
 
 	useEffect(() => {
 		if (isOpen) {
@@ -28,13 +28,6 @@ const CourseCompletionModal = ({
 			setShowAnimation(false);
 		}
 	}, [isOpen]);
-
-	const handleConsultationClick = () => {
-		if (onBookConsultation) {
-			onBookConsultation();
-		}
-		onClose();
-	};
 
 	const handleContinueClick = () => {
 		// Navigate to dashboard
@@ -193,7 +186,8 @@ const CourseCompletionModal = ({
 								</div>
 							</motion.div>
 
-							{/* Next Steps Section */}
+							{/* Next Steps Section: Series Pass members' monthly Q&A session */}
+							{qa.status?.eligible && (
 							<motion.div variants={itemVariants} className='mb-8'>
 								<div className='bg-blue-50 rounded-lg p-6 border-l-4 border-blue-500'>
 									<h3 className='text-lg font-semibold text-blue-800 mb-3 flex items-center gap-2'>
@@ -211,18 +205,10 @@ const CourseCompletionModal = ({
 										<li>• Maintain motivation and consistent progress</li>
 									</ul>
 									
-									<button
-										onClick={handleConsultationClick}
-										className='bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center gap-2 mx-auto'
-									>
-										<Calendar className='w-4 h-4' />
-										Book Q&A Session
-									</button>
-									<p className='text-xs text-blue-600 mt-2'>
-										Take your practice to the next level with personalized guidance
-									</p>
+									<PassQAButton className='px-6 py-3' />
 								</div>
 							</motion.div>
+							)}
 
 							{/* Action Buttons */}
 							<motion.div variants={itemVariants} className='flex gap-4 justify-center'>

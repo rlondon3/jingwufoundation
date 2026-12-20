@@ -12,6 +12,7 @@ import {
 } from '../../services/playlistService';
 import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
+import PassQAButton from '../membership/PassQA';
 import VideoLightbox from '../media/VideoLightbox';
 
 
@@ -691,6 +692,10 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 								<ArrowRight className='w-4 h-4' />
 							</a>
 						)}
+						{/* Series Pass members: ask about what they're watching */}
+						<div className='mt-4'>
+							<PassQAButton className='text-sm' />
+						</div>
 					</VideoLightbox>
 				)}
 			</AnimatePresence>
