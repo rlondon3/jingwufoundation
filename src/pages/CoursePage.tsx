@@ -20,6 +20,7 @@ import AiSifu from '../components/ai/AiSifu';
 import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import PassQAButton from '../components/membership/PassQA';
+import LinkedArticles from '../components/blog/LinkedArticles';
 import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -914,6 +915,9 @@ const CoursePage = () => {
 								<p className='text-gray-600'>{course.lastUpdated}</p>
 							</div>
 						</div>
+
+						{/* A Series: the articles linked to it */}
+						{course.isSeries && <LinkedArticles to={{ series: Number(courseId) }} className='mb-8' />}
 
 						{/* Course Resources Section */}
 						{courseResources.length > 0 && (

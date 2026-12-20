@@ -14,6 +14,7 @@ import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
 import VideoLightbox from '../media/VideoLightbox';
+import LinkedArticles from '../blog/LinkedArticles';
 
 
 /** "Dec 17, 2026" */
@@ -292,6 +293,23 @@ export const usePlaylists = () => {
 	// uploaded after the dashboard loaded needs one reload to be found.
 	const [params, setParams] = useSearchParams();
 	const wanted = Number(params.get('video')) || null;
+
+	// /app?playlist=3 (back from one of its articles): open that playlist in the player
+	const wantedPlaylist = Number(params.get('playlist')) || null;
+	useEffect(() => {
+		if (!wantedPlaylist || !loaded) return;
+		const p = playlists.find((x) => x.id === wantedPlaylist);
+		if (p) {
+			setPlaylistId(p.id);
+			setVideoId(p.videos[0]?.id ?? null);
+			requestAnimationFrame(() =>
+				document.getElementById('featured-playlist-video')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+			);
+		}
+		const next = new URLSearchParams(params);
+		next.delete('playlist');
+		setParams(next, { replace: true });
+	}, [wantedPlaylist, loaded, playlists, params, setParams]);
 	const reloadedFor = useRef<number | null>(null);
 	useEffect(() => {
 		if (!wanted || !loaded) return;
@@ -406,6 +424,8 @@ export const FeaturedPlaylistVideo = ({
 					</button>
 				</div>
 			)}
+
+			<LinkedArticles to={{ playlist: playlist.id }} className='mt-5' />
 
 			{membership?.available && !membership.membership?.has_access && (
 				<Link

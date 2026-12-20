@@ -23,6 +23,7 @@ import {
 	ArticleVisibility,
 	VISIBILITY_LABELS,
 	articlePath,
+	LinkOption,
 } from '../../services/blogService';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteCloudinaryImage } from '../../utils/cloudinaryUtils';
@@ -54,6 +55,15 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 		media: [],
 	});
 
+	// The playlists and Series this article can be linked to (null while loading)
+	const [linkOptions, setLinkOptions] = useState<{ playlists: LinkOption[]; series: LinkOption[] } | null>(null);
+	useEffect(() => {
+		blogService
+			.getLinkOptions()
+			.then(setLinkOptions)
+			.catch(() => setLinkOptions({ playlists: [], series: [] }));
+	}, []);
+
 	const [isLoading, setIsLoading] = useState(false);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -77,6 +87,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				meta_description: post.meta_description || '',
 				status: post.status,
 				visibility: post.visibility || 'public',
+				linked_playlist_id: post.linked_playlist_id ?? null,
+				linked_course_id: post.linked_course_id ?? null,
 				tags: post.tags || [],
 				media:
 					post.media_urls?.map((url, index) => ({
@@ -123,6 +135,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				meta_description: formData.meta_description || '',
 				status,
 				visibility: formData.visibility || 'public',
+				linked_playlist_id: formData.linked_playlist_id ?? null,
+				linked_course_id: formData.linked_course_id ?? null,
 				tags: formData.tags || [],
 				media: (formData.media || []).map((m) => ({
 					url: m.url,
@@ -704,6 +718,65 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 									</span>
 								</div>
 							)}
+						</div>
+
+						{/* Optional: the playlist or Series it belongs to */}
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-1'>Link to a playlist or Series</h2>
+							<p className='text-sm text-gray-600 mb-4'>
+								Optional. A linked article is listed with that playlist or Series, and links back to it.
+							</p>
+							{(() => {
+								const none = linkOptions && linkOptions.playlists.length + linkOptions.series.length === 0;
+								const value = formData.linked_playlist_id
+									? `p${formData.linked_playlist_id}`
+									: formData.linked_course_id
+										? `s${formData.linked_course_id}`
+										: '';
+								const label = (o: LinkOption) => (o.published ? o.title : `${o.title} (draft)`);
+								return (
+									<>
+										<select
+											value={value}
+											disabled={!linkOptions || !!none}
+											onChange={(e) => {
+												const v = e.target.value;
+												setFormData((f) => ({
+													...f,
+													linked_playlist_id: v.startsWith('p') ? Number(v.slice(1)) : null,
+													linked_course_id: v.startsWith('s') ? Number(v.slice(1)) : null,
+												}));
+											}}
+											className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white disabled:bg-gray-100 disabled:text-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+										>
+											<option value=''>{!linkOptions ? 'Loading…' : 'Not linked'}</option>
+											{!!linkOptions?.playlists.length && (
+												<optgroup label='Playlists'>
+													{linkOptions.playlists.map((o) => (
+														<option key={`p${o.id}`} value={`p${o.id}`}>
+															{label(o)}
+														</option>
+													))}
+												</optgroup>
+											)}
+											{!!linkOptions?.series.length && (
+												<optgroup label='Series'>
+													{linkOptions.series.map((o) => (
+														<option key={`s${o.id}`} value={`s${o.id}`}>
+															{label(o)}
+														</option>
+													))}
+												</optgroup>
+											)}
+										</select>
+										{none && (
+											<p className='mt-2 text-xs text-gray-500'>
+												There are no playlists or Series yet. Create one to link this article to it.
+											</p>
+										)}
+									</>
+								);
+							})()}
 						</div>
 
 						{/* Tags */}

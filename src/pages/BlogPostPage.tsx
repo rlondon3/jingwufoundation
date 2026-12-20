@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Calendar, Tag, Share2, Lock, Crown, ArrowRight } from 'lucide-react';
+import { Calendar, Tag, Share2, Lock, Crown, ArrowRight, ListVideo } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { blogService, BlogPost, MembersArticleRefusal } from '../services/blogService';
+import { blogService, BlogPost, MembersArticleRefusal, linkPath } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
 import { trackEvent } from '../utils/analytics';
 import Seo from '../components/seo/Seo';
@@ -329,6 +329,15 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 								<p className='mt-6 mb-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800'>
 									<Lock className='w-3.5 h-3.5' />
 									{post.visibility === 'series_pass' ? 'Series Pass members' : 'Members only'}
+								</p>
+							)}
+							{members && post.linked && (
+								<p className='mt-4 mb-0 text-sm text-gray-600'>
+									<ListVideo className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+									Part of the {post.linked.kind === 'playlist' ? 'playlist' : 'Series'}{' '}
+									<Link to={linkPath(post.linked)} className='font-medium text-primary-700 hover:underline'>
+										{post.linked.title}
+									</Link>
 								</p>
 							)}
 

@@ -16,6 +16,11 @@ export interface BlogPost {
 	status: 'draft' | 'published';
 	/** Who can read it once published: the public site, or only inside the e-learning */
 	visibility?: ArticleVisibility;
+	/** Optional: the playlist or Series the article belongs to (one at most) */
+	linked_playlist_id?: number | null;
+	linked_course_id?: number | null;
+	/** Members' route: what it's linked to, to link back */
+	linked?: ArticleLink | null;
 	tags?: string[];
 	media_urls?: string[];
 	media_types?: string[];
@@ -39,6 +44,33 @@ export const VISIBILITY_LABELS: Record<ArticleVisibility, string> = {
 /** The address to share for an article: private ones live inside the e-learning */
 export const articlePath = (post: Pick<BlogPost, 'slug' | 'visibility'>) =>
 	!post.visibility || post.visibility === 'public' ? `/articles/${post.slug}` : `/app/articles/${post.slug}`;
+
+/** What an article belongs to: a playlist or a Series */
+export interface ArticleLink {
+	kind: 'playlist' | 'series';
+	id: number;
+	title: string;
+}
+
+/** Where to go back to from an article */
+export const linkPath = (l: ArticleLink) => (l.kind === 'playlist' ? `/app?playlist=${l.id}` : `/app/course/${l.id}`);
+
+/** A playlist or Series the editor can link an article to */
+export interface LinkOption {
+	id: number;
+	title: string;
+	published: boolean;
+}
+
+/** An article listed under its playlist or Series */
+export interface LinkedArticle {
+	id: number;
+	title: string;
+	slug: string;
+	excerpt: string;
+	visibility: ArticleVisibility;
+	locked: boolean;
+}
 
 /** An article in the e-learning's Articles list */
 export interface MembersArticle {
@@ -78,6 +110,8 @@ export interface CreateBlogPost {
 	meta_description?: string;
 	status?: 'draft' | 'published';
 	visibility?: ArticleVisibility;
+	linked_playlist_id?: number | null;
+	linked_course_id?: number | null;
 	tags?: string[];
 	media?: MediaItem[];
 }
@@ -126,6 +160,14 @@ export const blogService = {
 	/** An article inside the e-learning (signed in). { moved } when the slug changed. */
 	getMembersPost: async (slug: string): Promise<BlogPost | { moved: string }> =>
 		(await api.get(`/members/articles/${encodeURIComponent(slug)}`)).data,
+
+	/** Admin: the playlists and Series an article can be linked to */
+	getLinkOptions: async (): Promise<{ playlists: LinkOption[]; series: LinkOption[] }> =>
+		(await api.get('/admin/blog/link-options')).data,
+
+	/** The articles linked to a playlist or a Series */
+	getLinkedArticles: async (to: { playlist: number } | { series: number }): Promise<LinkedArticle[]> =>
+		(await api.get('/members/articles/linked', { params: to })).data.articles,
 
 	getAllTags: async (): Promise<BlogTag[]> => {
 		const response = await api.get('/blog/tags');
