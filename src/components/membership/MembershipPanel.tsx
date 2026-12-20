@@ -219,6 +219,12 @@ const MembershipPanel = ({
 					onConfirm={() => act('cancel')}
 					onCancel={() => setConfirmCancel(false)}
 				/>
+				<p className='m-0 mt-3 text-sm text-gray-500'>
+					Having issues?{' '}
+					<Link to='/app/support' className='font-medium text-primary-700 hover:underline'>
+						Contact us
+					</Link>
+				</p>
 				{confirmYearly && (
 					<div className='mt-4 rounded-lg border border-secondary-200 bg-white p-4'>
 						<p className='m-0 font-medium text-gray-900'>
@@ -313,6 +319,12 @@ const MembershipPanel = ({
 			</div>
 			<p className='m-0 mt-4 text-center text-sm text-gray-500'>
 				Cancel anytime. You keep access to the end of the month or year you paid for.
+			</p>
+			<p className='m-0 mt-1 text-center text-sm text-gray-500'>
+				Having issues?{' '}
+				<Link to='/app/support' className='font-medium text-primary-700 hover:underline'>
+					Contact us
+				</Link>
 			</p>
 		</section>
 	);
