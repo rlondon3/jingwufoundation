@@ -314,7 +314,8 @@ const SeriesPage = () => {
 					)}
 				</div>
 
-				{!isAdmin && (
+				{/* Members see their Pass here; the offer to join is on the dashboard */}
+				{!isAdmin && membership.info?.membership?.has_access && (
 					<div className='mb-8'>
 						<MembershipPanel info={membership.info} onMembership={membership.setMembership} />
 					</div>
