@@ -18,6 +18,7 @@ import subscriptionService, {
 	SubscriptionInfo,
 } from '../services/subscriptionService';
 import coursePreviewService, { CoursePreview } from '../services/coursePreviewService';
+import VideoFeedback from '../components/membership/VideoFeedback';
 import couponService, { Coupon } from '../services/couponService';
 
 // Utility functions for video URL handling
@@ -379,6 +380,8 @@ const StudentPage = () => {
 								<MembershipPanel info={membership.info} onMembership={membership.setMembership} variant='dashboard' />
 							</div>
 						)}
+						{/* Yearly Series Pass: video feedback (nothing for others) */}
+						<VideoFeedback />
 
 						{/* Active Subscriptions Section */}
 						{userSubscriptions.length > 0 && (

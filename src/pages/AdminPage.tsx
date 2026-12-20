@@ -78,6 +78,7 @@ import ClassManagement from '../components/admin/ClassManagement';
 import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
+import VideoFeedbackCard from '../components/admin/VideoFeedbackCard';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
@@ -1882,6 +1883,9 @@ const AdminPage = () => {
 							<SeriesPassSettings className='h-full' />
 							<LearningInterestCard />
 						</div>
+
+						{/* Yearly members' practice videos */}
+						<VideoFeedbackCard />
 
 						<NewsletterGiftSettings />
 
