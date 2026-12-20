@@ -80,6 +80,54 @@ export const injectBody = (template: string, body: string): string =>
 		.replace('<div id="root"></div>', `<div id="root"><div data-ssr>${body}</div></div>`);
 
 // ---------------------------------------------------------------------------
+// E-Learning
+// ---------------------------------------------------------------------------
+
+export interface ElearningOffer {
+	available: boolean;
+	price_cents: number;
+	yearly_available: boolean;
+	yearly_price_cents: number;
+}
+export interface PlatformReviewBody {
+	name: string;
+	location: string | null;
+	rating: number;
+	text: string;
+	created_at: string;
+}
+
+const cents = (c: number) => `$${(c / 100).toFixed(c % 100 === 0 ? 0 : 2)}`;
+
+export const elearningBody = (offer: ElearningOffer | null, reviews: PlatformReviewBody[]) =>
+	page(`<h1 class="text-3xl font-bold text-gray-900">Jing Wu Pai E-Learning</h1>
+<p>Train with us online. Start free, and open everything with the Series Pass.</p>
+<p><a href="/app/login">Sign in</a> · <a href="/app/login?signup">Create a free account</a></p>
+<section><h2>Free account</h2><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
+${
+	offer?.available
+		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>Every playlist and Series</li><li>Series Pass articles</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
+		: ''
+}${
+	offer?.yearly_available
+		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
+		: ''
+}
+<p>*Giveaways are offered from time to time while available, one per person.</p>
+${
+	reviews.length
+		? `<section><h2>What members say</h2>${reviews
+				.map(
+					(r) =>
+						`<figure><p>${r.rating} out of 5 stars</p><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
+							r.location ? ` · ${esc(r.location)}` : ''
+						} · ${date(r.created_at)}</figcaption></figure>`
+				)
+				.join('')}</section>`
+		: ''
+}`);
+
+// ---------------------------------------------------------------------------
 // Articles
 // ---------------------------------------------------------------------------
 

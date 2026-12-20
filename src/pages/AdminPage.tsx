@@ -79,6 +79,7 @@ import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import VideoFeedbackCard from '../components/admin/VideoFeedbackCard';
+import PlatformReviewsCard from '../components/admin/PlatformReviewsCard';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
@@ -1886,6 +1887,9 @@ const AdminPage = () => {
 
 						{/* Yearly members' practice videos */}
 						<VideoFeedbackCard />
+
+						{/* Members' reviews of the platform, for /elearning */}
+						<PlatformReviewsCard />
 
 						<NewsletterGiftSettings />
 

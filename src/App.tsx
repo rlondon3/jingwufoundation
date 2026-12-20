@@ -47,6 +47,7 @@ import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
 import ShopResourcePage from './pages/ShopResourcePage';
 import PublicLayout from './components/layout/PublicLayout';
+import ElearningPage from './pages/ElearningPage';
 import { MessageProvider } from './contexts/MessageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Heartbeat from './components/common/Heartbeat';
@@ -217,6 +218,10 @@ function App() {
 								<Route
 									path='classes'
 									element={<ClassesPage />}
+								/>
+								<Route
+									path='elearning'
+									element={<ElearningPage />}
 								/>
 								<Route
 									path='classes/:id/syllabus'

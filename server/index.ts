@@ -47,6 +47,9 @@ import { mediaVideoIdFromParam, mediaVideoPath } from '../src/content/media';
 import {
 	articleBody,
 	articlesBody,
+	elearningBody,
+	type ElearningOffer,
+	type PlatformReviewBody,
 	mediaBody,
 	mediaVideoBody,
 	type VideoBody,
@@ -173,6 +176,13 @@ const inShell = (content: string) =>
 const listingBody = async (path: string): Promise<string | undefined> => {
 	try {
 		if (path === '/articles') return inShell(articlesBody(await listPosts()));
+		if (path === '/elearning') {
+			const [offer, reviews] = await Promise.all([
+				apiGet<ElearningOffer>('/membership'),
+				apiGet<{ reviews: PlatformReviewBody[] }>('/platform-reviews'),
+			]);
+			return inShell(elearningBody(offer, reviews?.reviews ?? []));
+		}
 		if (path === '/media') return inShell(mediaBody((await apiGet<VideoBody[]>('/media/videos')) ?? []));
 		if (path === '/publications')
 			return inShell(publicationsBody((await listResources()).filter(isIndexableResource)));

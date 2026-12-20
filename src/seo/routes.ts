@@ -162,6 +162,10 @@ const LI_YUJIE_DESCRIPTION =
 export const LI_YUJIE_IMAGE =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753329439/liyujie_ldckn4.jpg';
 
+const ELEARNING_TITLE = 'Jing Wu Pai E-Learning | Online Internal Martial Arts Training';
+const ELEARNING_DESCRIPTION =
+	'Train Xingyiquan, Taijiquan and Neigong online with Jing Wu Pai. Start with a free account, or open every course, Series and ebook with the Series Pass.';
+
 const WORKSHOPS_TITLE = 'Workshops & Private Lessons | Jing Wu Foundation';
 const WORKSHOPS_DESCRIPTION =
 	'Book workshops and private lessons in traditional Chinese internal martial arts with Jing Wu Foundation instructors.';
@@ -433,6 +437,19 @@ export const STATIC_ROUTES: Record<string, SeoData> = {
 			breadcrumbs([
 				{ name: 'Home', path: '/' },
 				{ name: 'Classes', path: '/classes' },
+			]),
+		],
+	}),
+	'/elearning': page('/elearning', {
+		title: ELEARNING_TITLE,
+		description: ELEARNING_DESCRIPTION,
+		keywords:
+			'online martial arts training, online Xingyiquan, online Taijiquan, Neigong course, internal martial arts membership, Jing Wu Pai',
+		jsonLd: [
+			webPage('WebPage', '/elearning', ELEARNING_TITLE, ELEARNING_DESCRIPTION),
+			breadcrumbs([
+				{ name: 'Home', path: '/' },
+				{ name: 'E-Learning', path: '/elearning' },
 			]),
 		],
 	}),
