@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarClock, Check, CreditCard, Crown, Loader2 } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import ContinueLearning from './ContinueLearning';
 import {
 	formatDate,
 	formatPrice,
@@ -133,28 +134,13 @@ const MembershipPanel = ({
 								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
 								: 'Open to you: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
-						{!yearly && (
+						{!yearly && !course && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
-								{course ? (
-									<>
-										Your course:{' '}
-										<Link to={`/app/course/${course.course_id}`} className='font-medium text-primary-700 hover:underline'>
-											{course.title}
-										</Link>{' '}
-										· {Math.min(course.released_modules, course.module_count)} of {course.module_count} modules open
-										{course.next_release_at && course.released_modules < course.module_count
-											? ` · next on ${formatDate(course.next_release_at)}`
-											: ''}
-									</>
-								) : (
-									<>
-										Choose your course from{' '}
-										<Link to='/app/courses' className='font-medium text-primary-700 hover:underline'>
-											Courses
-										</Link>
-										.
-									</>
-								)}
+								Choose your course from{' '}
+								<Link to='/app/courses' className='font-medium text-primary-700 hover:underline'>
+									Courses
+								</Link>
+								.
 							</p>
 						)}
 						<p className='m-0 mt-1 text-sm text-gray-600 flex items-center gap-1.5'>
@@ -209,6 +195,8 @@ const MembershipPanel = ({
 						)}
 					</div>
 				</div>
+				{/* Quick navigation: where to pick up */}
+				<ContinueLearning monthlyCourse={yearly ? undefined : course} />
 				<ConfirmDialog
 					isOpen={confirmCancel}
 					title='Cancel your Series Pass?'

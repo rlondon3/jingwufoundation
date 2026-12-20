@@ -21,6 +21,7 @@ import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import PassQAButton from '../components/membership/PassQA';
 import { useMembership } from '../components/membership/MembershipPanel';
+import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { formatDate, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
@@ -362,6 +363,11 @@ const CoursePage = () => {
 			setLoading(false);
 		}
 	};
+
+	// Remember the lesson they opened (the Series Pass card's "pick up where you left off")
+	useEffect(() => {
+		if (currentLesson && !currentLesson.locked && user?.id && !user?.isAdmin) recordOpened('lesson', currentLesson.id);
+	}, [currentLesson?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Monthly Series Pass: take this course as the member's chosen course
 	const membership = useMembership();

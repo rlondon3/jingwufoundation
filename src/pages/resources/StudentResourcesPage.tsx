@@ -9,6 +9,7 @@ import paypalService from '../../services/paypalService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
 import MembersArticles from '../../components/resources/MembersArticles';
+import { recordOpened } from '../../components/membership/ContinueLearning';
 import { trackEvent } from '../../utils/analytics';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -36,6 +37,15 @@ const StudentResourcesPage = () => {
         setResources(resourcesData);
         setCourses(coursesData);
         
+        // ?open=<id>: open that resource (from the Series Pass card)
+        const openId = new URLSearchParams(window.location.search).get('open');
+        const toOpen = openId && resourcesData.find((r: Resource) => r.id.toString() === openId);
+        if (toOpen && (!toOpen.is_add_on || toOpen.user_has_access)) {
+          setSelectedResource(toOpen);
+          setShowModal(true);
+          if (toOpen.type === 'manual') recordOpened('ebook', toOpen.id);
+        }
+
         // Check if we need to auto-open a resource after purchase (both Stripe and PayPal flows)
         const autoOpenResourceId = localStorage.getItem('autoOpenResourceId');
         if (autoOpenResourceId) {
@@ -108,6 +118,8 @@ const StudentResourcesPage = () => {
 
       setSelectedResource(resource);
       setShowModal(true);
+      // Remember the ebook (the Series Pass card's "pick up where you left off")
+      if (resource.type === 'manual') recordOpened('ebook', resource.id);
     }
   };
 
