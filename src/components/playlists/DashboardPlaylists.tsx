@@ -71,18 +71,64 @@ const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: 
 	return null;
 };
 
+/** The Series Pass is open to new members (either plan) */
+const passOpen = (m?: MembershipInfo | null) => !!(m && (m.available || m.yearly_available));
+
+/** Where a student gets the Series Pass */
+const PASS_PATH = '/app/series';
+
 /** A locked video in the big player: its still, dimmed, with the way to unlock it */
 const LockedPlayer = ({
 	video,
 	playlist,
 	onInvite,
+	membership,
 }: {
 	video: PlaylistVideo;
 	playlist: StudentPlaylist;
 	onInvite: () => void;
+	membership?: MembershipInfo | null;
 }) => (
 	<div className='relative w-full h-full'>
 		<img src={video.thumbnail_url} alt='' className='w-full h-full object-cover blur-[2px] scale-105' />
+		{!playlist.invites ? (
+			// A preview of the Series: the rest is in the Series Pass
+			<div className='absolute inset-0 bg-gray-900/70 flex flex-col items-center justify-center text-center px-6'>
+				<span className='flex items-center justify-center w-14 h-14 rounded-full bg-white/15 text-white mb-4'>
+					<Crown className='w-6 h-6' />
+				</span>
+				<p className='m-0 text-white text-lg sm:text-xl font-semibold'>Continue in the Series</p>
+				<p className='mt-2 mb-5 text-white/80 text-sm sm:text-base max-w-md'>
+					{playlist.series ? (
+						<>
+							This video continues in <span className='font-semibold text-white'>{playlist.series.title}</span>, with
+							the Series Pass.
+						</>
+					) : (
+						'This video continues with the Series Pass.'
+					)}
+				</p>
+				<div className='flex flex-wrap justify-center gap-2'>
+					{passOpen(membership) && (
+						<Link
+							to={PASS_PATH}
+							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white font-semibold no-underline'
+						>
+							<Crown className='w-5 h-5' />
+							Get the Series Pass
+						</Link>
+					)}
+					{playlist.series && (
+						<Link
+							to={`/app/course/${playlist.series.id}`}
+							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold no-underline'
+						>
+							See the Series
+						</Link>
+					)}
+				</div>
+			</div>
+		) : (
 		<div className='absolute inset-0 bg-gray-900/70 flex flex-col items-center justify-center text-center px-6'>
 			<span className='flex items-center justify-center w-14 h-14 rounded-full bg-white/15 text-white mb-4'>
 				<Lock className='w-6 h-6' />
@@ -101,6 +147,7 @@ const LockedPlayer = ({
 				Invite a friend to unlock
 			</button>
 		</div>
+		)}
 	</div>
 );
 
@@ -363,7 +410,7 @@ export const FeaturedPlaylistVideo = ({
 
 			<div className='rounded-xl overflow-hidden bg-black shadow-lg aspect-video'>
 				{video.locked ? (
-					<LockedPlayer video={video} playlist={playlist} onInvite={() => invite(playlist)} />
+					<LockedPlayer video={video} playlist={playlist} onInvite={() => invite(playlist)} membership={membership} />
 				) : (
 					<Player video={video} />
 				)}
@@ -404,7 +451,37 @@ export const FeaturedPlaylistVideo = ({
 				)}
 			</div>
 
-			{!playlist.unlocked && playlist.locked_count > 0 && (
+			{!playlist.unlocked && playlist.locked_count > 0 && !playlist.invites && (
+				<div className='mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-secondary-200 bg-secondary-50 px-4 py-3'>
+					<p className='m-0 text-sm text-gray-800'>
+						<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+						That&apos;s the preview. {playlist.locked_count} more{' '}
+						{playlist.locked_count === 1 ? 'video continues' : 'videos continue'}
+						{playlist.series && (
+							<>
+								{' '}
+								in{' '}
+								<Link to={`/app/course/${playlist.series.id}`} className='font-medium text-primary-700 hover:underline'>
+									{playlist.series.title}
+								</Link>
+								,
+							</>
+						)}{' '}
+						with the Series Pass.
+					</p>
+					{passOpen(membership) && (
+						<Link
+							to={PASS_PATH}
+							className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
+						>
+							<Crown className='w-4 h-4' />
+							Get the Series Pass
+						</Link>
+					)}
+				</div>
+			)}
+
+			{!playlist.unlocked && playlist.locked_count > 0 && playlist.invites && (
 				<div className='mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-secondary-200 bg-secondary-50 px-4 py-3'>
 					<p className='m-0 text-sm text-gray-800'>
 						<Lock className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
@@ -448,7 +525,9 @@ export const FeaturedPlaylistVideo = ({
 					</Link>
 				))}
 
-			{membership?.available && !membership.membership?.has_access && (
+			{membership?.available &&
+				!membership.membership?.has_access &&
+				!(!playlist.invites && !playlist.unlocked && playlist.locked_count > 0) && (
 				<Link
 					to='/app/series'
 					className='mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900 no-underline hover:bg-primary-100'
@@ -494,7 +573,14 @@ const articlesAfter = (p: StudentPlaylist, videoId: number | null) =>
 		));
 
 /** Side column: a card listing the playlists; pressing one opens its videos */
-export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
+export const PlaylistsCard = ({
+	state,
+	membership,
+}: {
+	state: PlaylistsState;
+	/** The Series Pass offer: where a preview playlist's locked videos point */
+	membership?: MembershipInfo | null;
+}) => {
 	const { loaded, playlists, playlist: current, video: currentVideo, invite } = state;
 	const [open, setOpen] = useState<number | null>(null);
 	// The video open in the video window: its playlist and place in it
@@ -526,7 +612,8 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 		}
 	}, [current]);
 
-	const lockedPlaylists = playlists.filter((p) => p.locked_count > 0);
+	// Only playlists that still unlock by invitation (the others preview the Series Pass)
+	const lockedPlaylists = playlists.filter((p) => p.locked_count > 0 && p.invites);
 
 	if (!loaded || playlists.length === 0) return null;
 
@@ -695,7 +782,18 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 												);
 											}).flatMap((row, i) => [row, ...articlesAfter(p, p.videos[i].id)])}
 										</ol>
-										{lockedCount > 0 && (
+										{lockedCount > 0 && !p.invites && passOpen(membership) && (
+											<div className='px-4 pb-4'>
+												<Link
+													to={PASS_PATH}
+													className='w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
+												>
+													<Crown className='w-4 h-4' />
+													Continue with the Series Pass
+												</Link>
+											</div>
+										)}
+										{lockedCount > 0 && p.invites && (
 											<div className='px-4 pb-4'>
 												<button
 													type='button'
@@ -729,6 +827,7 @@ export const PlaylistsCard = ({ state }: { state: PlaylistsState }) => {
 									<LockedPlayer
 										video={viewingVideo}
 										playlist={viewingPlaylist}
+										membership={membership}
 										onInvite={() => {
 											closeViewer();
 											invite(viewingPlaylist);

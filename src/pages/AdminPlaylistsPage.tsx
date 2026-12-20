@@ -576,13 +576,16 @@ const PlaylistEditor = ({
 	const [title, setTitle] = useState(playlist.title);
 	const [description, setDescription] = useState(playlist.description ?? '');
 	const [freeCount, setFreeCount] = useState(String(playlist.free_count));
+	// After the free videos: invite a friend to unlock, or a preview of the Series Pass
+	const [invites, setInvites] = useState(!!playlist.invites_enabled);
 	const [editingVideo, setEditingVideo] = useState<number | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	const dirty =
 		title.trim() !== playlist.title ||
 		description.trim() !== (playlist.description ?? '') ||
-		Number(freeCount) !== playlist.free_count;
+		Number(freeCount) !== playlist.free_count ||
+		invites !== !!playlist.invites_enabled;
 
 	const saveSettings = async () => {
 		const free = Number(freeCount);
@@ -596,6 +599,7 @@ const PlaylistEditor = ({
 				title: title.trim(),
 				description: description.trim(),
 				free_count: free,
+				invites_enabled: invites,
 			});
 			onChange({ ...playlist, ...updated, videos: playlist.videos });
 			showToast('Playlist saved', 'success');
@@ -807,7 +811,7 @@ const PlaylistEditor = ({
 
 			{open && (
 				<div className='border-t border-gray-100 p-4'>
-					<div className='grid gap-3 md:grid-cols-[1fr_1fr_10rem_auto] items-end'>
+					<div className='grid gap-3 md:grid-cols-[1fr_1fr_8rem_15rem_auto] items-end'>
 						<label className='block'>
 							<span className='block text-sm font-medium text-gray-700 mb-1'>Title</span>
 							<input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
@@ -826,6 +830,17 @@ const PlaylistEditor = ({
 								className={inputClass}
 							/>
 						</label>
+						<label className='block'>
+							<span className='block text-sm font-medium text-gray-700 mb-1'>After the free videos</span>
+							<select
+								value={invites ? 'invites' : 'pass'}
+								onChange={(e) => setInvites(e.target.value === 'invites')}
+								className={`${inputClass} bg-white`}
+							>
+								<option value='pass'>Series Pass preview</option>
+								<option value='invites'>Invite to unlock</option>
+							</select>
+						</label>
 						<button
 							type='button'
 							onClick={saveSettings}
@@ -837,7 +852,10 @@ const PlaylistEditor = ({
 					</div>
 					<p className='mt-2 mb-0 text-sm text-gray-500'>
 						The first {playlist.free_count} {playlist.free_count === 1 ? 'video plays' : 'videos play'} for every
-						student. The rest unlock when the student invites a friend who signs up and confirms their email.
+						student.{' '}
+						{playlist.invites_enabled
+							? 'The rest unlock when the student invites a friend who signs up and confirms their email (or with the Series Pass).'
+							: "The playlist is a preview: the rest open with the Series Pass. Students who already unlocked it by invitation keep it."}
 					</p>
 
 					{fromSeries && (

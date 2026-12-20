@@ -37,6 +37,10 @@ export interface StudentPlaylist {
 	locked_count: number;
 	/** Friends who signed up through this student's link but haven't confirmed yet */
 	pending_invites: number;
+	/** After the free videos: invite a friend to unlock (true), or a preview of the Series Pass (false) */
+	invites: boolean;
+	/** The published Series this playlist previews, if any */
+	series: { id: number; title: string } | null;
 	videos: PlaylistVideo[];
 	/** Articles placed in the playlist, each after a video (null: at the start) */
 	articles: PlaylistArticle[];
@@ -60,6 +64,8 @@ export interface AdminPlaylist {
 	free_count: number;
 	status: 'draft' | 'published';
 	unlock_count: number;
+	/** After the free videos: invite a friend to unlock (true), or a preview of the Series Pass (false) */
+	invites_enabled: boolean;
 	videos: PlaylistVideo[];
 	/** The Series it belongs to: its videos come from that Series' video lessons */
 	course_id?: number | null;
@@ -139,7 +145,7 @@ export const playlistService = {
 		(await api.post('/admin/playlists', p)).data,
 	update: async (
 		id: number,
-		changes: Partial<Pick<AdminPlaylist, 'title' | 'description' | 'free_count' | 'status'>>
+		changes: Partial<Pick<AdminPlaylist, 'title' | 'description' | 'free_count' | 'status' | 'invites_enabled'>>
 	): Promise<AdminPlaylist> => (await api.put(`/admin/playlists/${id}`, changes)).data,
 	remove: async (id: number): Promise<void> => {
 		await api.delete(`/admin/playlists/${id}`);

@@ -576,7 +576,7 @@ const StudentPage = () => {
 					</div>
 
 					<div>
-						<PlaylistsCard state={playlists} />
+						<PlaylistsCard state={playlists} membership={membership.info} />
 
 						<div className='flex items-center justify-between mb-6'>
 							<h2 className='text-xl font-semibold'>News & Updates</h2>
