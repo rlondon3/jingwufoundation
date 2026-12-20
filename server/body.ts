@@ -107,7 +107,7 @@ export const elearningBody = (offer: ElearningOffer | null, reviews: PlatformRev
 <p>Learn Xingyiquan, Taijiquan and Neigong with Raphael Smith and the Jing Wu Foundation, wherever you are. Study at your own pace, and get real feedback from your instructor along the way.</p>
 <ul><li>Structured courses, organized into modules and lessons</li><li>Video Series and playlists</li><li>The Jing Wu Pai ebooks, read online</li><li>Feedback from your instructor: questions and practice video reviews</li></ul>
 <p><a href="/app/login">Sign in</a> · <a href="/app/login?signup">Sign up</a></p>
-<section><h2>Free account</h2><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
+<section><h2>Free account</h2><p>No card needed.</p><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
 ${
 	offer && offer.price_cents > 0
 		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>Every playlist and Series</li><li>Series Pass articles</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`

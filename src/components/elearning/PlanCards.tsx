@@ -121,6 +121,7 @@ const PlanCards = () => {
 					icon={<Users className='h-5 w-5 text-secondary-600' />}
 					name='Free account'
 					price='Free'
+					note='No card needed'
 					items={['Free video playlists', 'The community', 'Our newsletter, with discounts and occasional giveaways*']}
 				>
 					{!isAuthenticated && (
