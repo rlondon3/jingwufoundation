@@ -716,8 +716,10 @@ const CourseEditor = ({
 								)}
 							</div>
 							<p className='text-xs text-gray-500 mt-1'>
-								Shown as "{comingSoonLabel(course.releaseDate)}" instead of "Coming soon". Optional; once
-								the date passes it reads "Coming soon" again until you publish.
+								Shown as "{comingSoonLabel(course.releaseDate)}" instead of "Coming soon".{' '}
+								{course.releaseDate
+									? 'It publishes automatically at midnight (Pacific time) on that date.'
+									: 'Optional: with a date, it publishes automatically at midnight (Pacific time) that day.'}
 							</p>
 						</div>
 					)}
