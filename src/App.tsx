@@ -7,6 +7,7 @@ import AdminPage from './pages/AdminPage';
 import StudentPage from './pages/StudentPage';
 import CoursesPage from './pages/CoursesPage';
 import PublicCoursePage from './pages/PublicCoursePage';
+import CourseReviewsPage from './pages/CourseReviewsPage';
 import SeriesPage from './pages/SeriesPage';
 import MembershipWelcomePage from './pages/MembershipWelcomePage';
 import CoursePage from './pages/CoursePage';
@@ -234,6 +235,10 @@ function App() {
 								<Route
 									path='courses/:id'
 									element={<PublicCoursePage />}
+								/>
+								<Route
+									path='courses/:id/reviews'
+									element={<CourseReviewsPage />}
 								/>
 								<Route
 									path='courses'

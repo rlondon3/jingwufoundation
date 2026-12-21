@@ -252,6 +252,16 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 		return { status: 200, seo: mediaVideoSeo(v), body: inShell(mediaVideoBody(v)) };
 	}
 
+	// One course's reviews (opened from the rating on its card): not indexed
+	const reviews = /^\/courses\/([^/]+)\/reviews$/.exec(path);
+	if (reviews) {
+		const c = findCourseByParam(await listCourses(), reviews[1]);
+		if (!c || !c.is_published) return { status: 404, seo: notFoundSeo() };
+		const own = `${coursePath(c)}/reviews`;
+		if (own !== path) return { status: 301, seo: notFoundSeo(), redirect: own };
+		return { status: 200, seo: noindexSeo(`Reviews: ${c.title} | Jing Wu Pai`) };
+	}
+
 	const course = /^\/courses\/([^/]+)$/.exec(path);
 	if (course) {
 		const c = findCourseByParam(await listCourses(), course[1]);

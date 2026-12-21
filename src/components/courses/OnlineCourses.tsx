@@ -123,6 +123,7 @@ const OnlineCourses: React.FC = () => {
 								<CourseCard
 									course={course}
 									averageRating={ratings[course.id]}
+									reviewsHref={`${coursePath(course)}/reviews`}
 									showStudents={false}
 								/>
 							) : (

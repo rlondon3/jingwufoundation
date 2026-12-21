@@ -1,6 +1,7 @@
 import { comingSoonLabel } from '../../utils/releaseDate';
 import { htmlToText } from '../../seo/content';
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import FocusImage from '../common/FocusImage';
 import { Clock, Users, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -48,6 +49,8 @@ interface CourseCardProps {
 	clickable?: boolean;
 	/** Coming soon courses have no reviews yet */
 	showRating?: boolean;
+	/** The rating opens this page (the course's reviews) */
+	reviewsHref?: string;
 	onClick?: () => void;
 }
 
@@ -63,8 +66,19 @@ const CourseCard: React.FC<CourseCardProps> = ({
 	showStudents = true,
 	clickable = true,
 	showRating = true,
+	reviewsHref,
 	onClick,
-}) => (
+}) => {
+	const navigate = useNavigate();
+	const rating = (
+		<>
+			<Star className='w-3 h-3 text-yellow-400 fill-current' />
+			<span className='text-xs font-medium'>
+				{averageRating ? Number(averageRating).toFixed(1) : 'N/A'}
+			</span>
+		</>
+	);
+	return (
 	<motion.div
 		id={`course-${course.id}`}
 		variants={{
@@ -91,12 +105,26 @@ const CourseCard: React.FC<CourseCardProps> = ({
 			/>
 			{showRating && (
 				<div className='absolute top-2 right-2'>
-					<div className='flex items-center gap-1 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1'>
-						<Star className='w-3 h-3 text-yellow-400 fill-current' />
-						<span className='text-xs font-medium'>
-							{averageRating ? Number(averageRating).toFixed(1) : 'N/A'}
-						</span>
-					</div>
+					{reviewsHref ? (
+						// Inside the card's own link: a button, so it opens the reviews instead
+						<button
+							type='button'
+							aria-label={`Reviews of ${course.title}`}
+							title='See the reviews'
+							onClick={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								navigate(reviewsHref);
+							}}
+							className='flex items-center gap-1 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1 hover:bg-white hover:ring-2 hover:ring-yellow-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500'
+						>
+							{rating}
+						</button>
+					) : (
+						<div className='flex items-center gap-1 bg-white/90 backdrop-blur-sm rounded-full px-2 py-1'>
+							{rating}
+						</div>
+					)}
 				</div>
 			)}
 			{badge && <div className='absolute top-2 left-2'>{badge}</div>}
@@ -159,6 +187,7 @@ const CourseCard: React.FC<CourseCardProps> = ({
 			</div>
 		</div>
 	</motion.div>
-);
+	);
+};
 
 export default CourseCard;
