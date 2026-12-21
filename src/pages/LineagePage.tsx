@@ -42,7 +42,7 @@ const LineagePage = () => {
 			pinyin: 'Lǐ Xùzhōu',
 			years: '1903–1962',
 			description:
-				'A disciple by Song Huchen. Known locally as the "Hero of Hedong" (Jīnmén Hédōng dàxiá, 津门河东大侠) or "Zhendongwa" (Zhèndōngwā, 镇东洼), reflecting his martial prowess and reputation in the community.',
+				'A disciple by Song Huchen. Known locally as the "Hero of Hedong" (Jīnmén Hédōng dàxiá, 津门河东大侠) or "Zhèndōngwā" (镇东洼), reflecting his martial prowess and reputation in the community.',
 		},
 		{
 			id: 3,
@@ -312,12 +312,11 @@ const LineagePage = () => {
 							<div className='space-y-6 text-gray-600'>
 								<p>
 									Jing Wu Pai's lineage in Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>)
-									runs unbroken from its founder, Song Shirong (<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>), to Li
-									Yujie (<em>Lǐ Yǔjié</em>, <Zh>李雨洁</Zh>) of Beijing, fourth generation and lineage holder.
+									runs unbroken from its founder, Sòng Shìróng (<Zh>宋世荣</Zh>), to Lǐ Yǔjié (<Zh>李雨洁</Zh>) of Beijing, fourth generation and lineage holder.
 								</p>
 								<p>
 									Outside of China, the Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>)
-									of Li Yujie (<em>Lǐ Yǔjié</em>, <Zh>李雨洁</Zh>) is taught only in Shasta Lake, California,
+									of Lǐ Yǔjié (<Zh>李雨洁</Zh>) is taught only in Shasta Lake, California,
 									by Raphael "Ralph" Smith (<em>Shǐ Lèfēi</em>, <Zh>史乐飞</Zh>), fifth generation and lineage
 									holder. He extends her lineage to the sixth generation, with
 									disciples in both Beijing and the United States.

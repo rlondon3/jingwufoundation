@@ -123,7 +123,7 @@ const InternalArts = () => {
 															/>
 														</div>
 														<p className='text-sm font-semibold text-gray-900 group-hover:text-secondary-600'>
-															Song Shirong (<em>Sòng Shìróng</em>, <span lang='zh'>宋世荣</span>)
+															Sòng Shìróng (<span lang='zh'>宋世荣</span>)
 														</p>
 														<p className='text-xs text-gray-600'>
 															(1849–1927) founder
@@ -142,7 +142,7 @@ const InternalArts = () => {
 															/>
 														</div>
 														<p className='text-sm font-semibold text-gray-900 group-hover:text-secondary-600'>
-															Li Yujie (<em>Lǐ Yǔjié</em>, <span lang='zh'>李雨洁</span>)
+															Lǐ Yǔjié (<span lang='zh'>李雨洁</span>)
 														</p>
 														<p className='text-xs text-gray-600'>
 															(1973 – ) Fourth-Generation Inheritor
@@ -156,10 +156,8 @@ const InternalArts = () => {
 												{/* Lineage Description */}
 												<div className='flex-1 flex flex-col text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
-														Our curriculum is passed down from Song Shirong (<em>Sòng Shìróng</em>, <span lang='zh'>宋世荣</span>) through
-														Song Huchen (<em>Sòng Hǔchén</em>, <span lang='zh'>宋虎臣</span>), Li Xuzhou (<em>Lǐ Xùzhōu</em>, <span lang='zh'>李旭周</span>) and Xu
-														Fanzeng (<em>Xǔ Fánzēng</em>, <span lang='zh'>许繁曾</span>) to Li Yujie (<em>Lǐ Yǔjié</em>,{' '}
-														<span lang='zh'>李雨洁</span>), and her student
+														Our curriculum is passed down from Sòng Shìróng (<span lang='zh'>宋世荣</span>) through
+														Sòng Hǔchén (<span lang='zh'>宋虎臣</span>), Lǐ Xùzhōu (<span lang='zh'>李旭周</span>) and Xǔ Fánzēng (<span lang='zh'>许繁曾</span>) to Lǐ Yǔjié (<span lang='zh'>李雨洁</span>), and her student
 														Raphael Smith (<em>Shǐ Lèfēi</em>, <span lang='zh'>史乐飞</span>). It includes:
 													</p>
 													<ul className='mb-4 space-y-2 text-sm'>
@@ -218,7 +216,7 @@ const InternalArts = () => {
 															/>
 														</div>
 														<p className='text-sm font-semibold text-gray-900'>
-															Chen Wangting (<em>Chén Wángtíng</em>, <span lang='zh'>陈王廷</span>)
+															Chén Wángtíng (<span lang='zh'>陈王廷</span>)
 														</p>
 														<p className='text-xs text-gray-600'>
 															(1580–1660) founder
@@ -240,7 +238,7 @@ const InternalArts = () => {
 															Jeong Won-il (<span lang='ko'>정원일</span>)
 														</p>
 														<p className='text-xs text-gray-600'>
-															Chinese name Zheng Yuanyi (<em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>). Direct student of Fan Dechen
+															Chinese name Zhèng Yuǎnyī (<span lang='zh'>郑远一</span>). Direct student of Fan Dechen
 														</p>
 													</Link>
 												</div>
@@ -248,7 +246,7 @@ const InternalArts = () => {
 												{/* Lineage Description */}
 												<div className='flex-1 flex flex-col text-left text-gray-700 leading-relaxed'>
 													<p className='mb-4'>
-														Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陈式太极拳实用拳法</span>), as passed down from Chen Fake (<em>Chén Fākē</em>, <span lang='zh'>陈发科</span>) through Hong Junsheng (<em>Hóng Jūnshēng</em>, <span lang='zh'>洪均生</span>), and maintained in Korea by Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>), a direct student of Fan Dechen (<em>Fàn Déchén</em>, <span lang='zh'>范德臣</span>). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
+														Our foundation has been given permission to teach Chen-style Taijiquan Practical Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陈式太极拳实用拳法</span>), as passed down from Chén Fākē (<span lang='zh'>陈发科</span>) through Hóng Jūnshēng (<span lang='zh'>洪均生</span>), and maintained in Korea by Jeong Won-il (<span lang='ko'>정원일</span>; <em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>), a direct student of Fàn Déchén (<span lang='zh'>范德臣</span>). This system preserves the original martial mechanics and internal logic of classical Chen Taiji and includes:
 													</p>
 													<ul className='mb-4 space-y-2 text-sm'>
 														<li>

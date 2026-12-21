@@ -19,8 +19,8 @@ export const DISCIPLE_COUNT_AS_OF = 2026;
 /** Key credentials, shown on his card and at the top of his page */
 export const RAPHAEL_CREDENTIALS = [
 	'5th Duan, Chinese Wushu Association (Zhōngguó Wǔshù Xiéhuì, 中国武术协会), 2012',
-	'Fifth-generation Song Style Xingyiquan Lineage Holder (Sòngshì Xíngyìquán, 宋氏形意拳)',
-	'Third disciple (lǎo sān, 老三) of Master Li Yujie (Lǐ Yǔjié, 李雨洁), accepted 2011',
+	'Fifth-generation Song Style Xingyiquan Lineage Holder (Sòngshì Xíngyìquán Dì Wǔ Dài Chuánrén, 宋氏形意拳第五代传人)',
+	'Third disciple (lǎo sān, 老三) of Master Lǐ Yǔjié (李雨洁), accepted 2011',
 	"Granted permission to open his own door and accept disciples (kāi mén shōu tú, 开门收徒), 2019: so far the only one of Master Li's disciples to extend the lineage to the sixth generation",
 	'Multiple international, provincial and city wushu championship medals',
 ];
@@ -122,7 +122,7 @@ export const RAPHAEL_RECORD: { heading: string; id?: string; entries: RecordEntr
 		entries: [
 			{
 				year: '2023',
-				text: 'Reviewed and endorsed Dragon Body, Tiger Spirit: A Translation and Explanation of the Classic Texts of Xingyi Quan by Byron Jacobs (2023) for its treatment of Xingyiquan (Xíngyìquán, 形意拳) history, classical texts and biographies.',
+				text: 'Reviewed and endorsed Dragon Body, Tiger Spirit: A Translation and Explanation of the Classic Texts of Xingyi Quan by Byron Jacobs (2023) for its treatment of Xíngyìquán (形意拳) history, classical texts and biographies.',
 			},
 			{ year: '2007–2019', text: 'Model for Feiyue martial arts shoes' },
 			{ year: '2007–2012', text: 'Published writer for Kung Fu Tai Chi magazine' },

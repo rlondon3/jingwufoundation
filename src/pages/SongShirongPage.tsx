@@ -84,9 +84,9 @@ const SongShirongPage = () => {
 					/>
 					<div className='text-center md:text-left'>
 						<h1 className='text-4xl md:text-5xl font-bold mb-2'>
-							Song Shirong{' '}
+							Sòng Shìróng{' '}
 							<span className='whitespace-nowrap'>
-								(<em>Sòng Shìróng</em>, <span lang='zh' className='font-chinese'>宋世荣</span>)
+								(<span lang='zh' className='font-chinese'>宋世荣</span>)
 							</span>
 						</h1>
 						<p className='text-lg md:text-xl text-white/90'>
@@ -108,7 +108,7 @@ const SongShirongPage = () => {
 				<H2>The Man and His Martial Attainment</H2>
 				<P>
 					Song Shirong (1849–1927) was a prominent master of Xingyiquan and a
-					disciple of Li Luoneng (<em>Lǐ Luònéng</em>, <span lang='zh'>李洛能</span>). Recognized as
+					disciple of Lǐ Luònéng (<span lang='zh'>李洛能</span>). Recognized as
 					the founding figure of Song Style Xingyiquan, he distinguished himself
 					among the Xingyiquan masters of his generation through his cultivation
 					of softness, his profound understanding of internal training, and his
@@ -116,14 +116,14 @@ const SongShirongPage = () => {
 				</P>
 				<P>
 					Historical accounts portray Song as a man whose martial attainment was
-					matched by his personal character. Wu Xingu (<em>Wú Xīngǔ</em>, <span lang='zh'>吴心谷</span>) described him as
+					matched by his personal character. Wú Xīngǔ (<span lang='zh'>吴心谷</span>) described him as
 					possessing <Term en='lofty virtue and extraordinary artistry' zh='德高艺绝' py='dé gāo yì jué' />. His reputation rested not only upon his
 					technical accomplishments but also upon his character as a teacher and
 					an exemplar of the martial tradition.
 				</P>
 				<P>
 					Among his peers, Song was particularly distinguished by his attainment
-					of softness. Liu Weixiang (<em>Liú Wěixiáng</em>, <span lang='zh'>刘纬祥</span>), who
+					of softness. Liú Wěixiáng (<span lang='zh'>刘纬祥</span>), who
 					received instruction from Guo Yunshen, Song Shirong, and Bai Xiyuan,
 					is credited with characterizing the three masters through their
 					respective strengths:
@@ -142,7 +142,7 @@ const SongShirongPage = () => {
 				</blockquote>
 				<P>
 					This distinction was echoed in later assessments of Xingyiquan.
-					Writing in 1935, Tian Zhenfeng (<em>Tián Zhènfēng</em>, <span lang='zh'>田镇峰</span>)
+					Writing in 1935, Tián Zhènfēng (<span lang='zh'>田镇峰</span>)
 					regarded Song as a benchmark for the attainment of soft Jin (<em>róujìn</em>,{' '}
 					<span lang='zh'>柔劲</span>), identifying Sun Lutang as foremost
 					among those who attained this quality after Song.
@@ -160,7 +160,7 @@ const SongShirongPage = () => {
 					organization.
 				</P>
 				<P>
-					Sun Lutang (<em>Sūn Lùtáng</em>, <span lang='zh'>孙禄堂</span>), in his work{' '}
+					Sūn Lùtáng (<span lang='zh'>孙禄堂</span>), in his work{' '}
 					<em>Quanyi Shuzhen</em> (<em>Quányì Shùzhēn</em>, <span lang='zh'>《拳意述真》</span>),
 					recorded accounts of Song's extraordinary physical and martial
 					abilities. His descriptions of Song's Snake, Swallow, and Wildcat

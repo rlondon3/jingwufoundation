@@ -1,3 +1,5 @@
+import { isPinyinName } from '../utils/pinyin';
+
 /**
  * The Song style Xingyiquan lineage as stated on the site: the plain
  * statement and the line of transmission, shown on /lineage and
@@ -20,8 +22,12 @@ export const SONG_SHIRONG: ChineseName = { en: 'Song Shirong', py: 'Sòng Shìr�
 export const RAPHAEL: ChineseName = { en: 'Raphael "Ralph" Smith', py: 'Shǐ Lèfēi', zh: '史乐飞' };
 export const LI_YUJIE: ChineseName = { en: 'Li Yujie', py: 'Lǐ Yǔjié', zh: '李雨洁' };
 
-/** "Song Shirong (Sòng Shìróng, 宋世荣)", as plain text */
-export const named = (n: ChineseName) => `${n.en} (${n.py}, ${n.zh})`;
+/**
+ * As plain text: "Sòng Shìróng (宋世荣)" for a Chinese name (the English is
+ * just the pinyin), "Raphael Smith (Shǐ Lèfēi, 史乐飞)" for an English one.
+ */
+export const named = (n: ChineseName) =>
+	isPinyinName(n.en, n.py) ? `${n.py} (${n.zh})` : `${n.en} (${n.py}, ${n.zh})`;
 
 export const CHEN_LINEAGE_PATH = '/lineage/chen-taijiquan-practical-method';
 

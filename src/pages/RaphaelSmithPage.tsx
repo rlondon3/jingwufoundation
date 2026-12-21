@@ -566,13 +566,10 @@ const RaphaelSmithPage = () => {
 				</nav>
 
 				<P>
-					Raphael "Ralph" Smith, known in Chinese as Shi Lefei (<em>Shǐ Lèfēi</em>, <Zh>史乐飞</Zh>), is
+					Raphael "Ralph" Smith, known in Chinese as Shǐ Lèfēi (<Zh>史乐飞</Zh>), is
 					the founder and director of the Jing Wu Foundation (<em>Jīng Wǔ Pài</em>, <Zh>京武派</Zh>) and
 					a fifth-generation lineage holder of Song style Xingyiquan (<em>Sòngshì Xíngyìquán</em>,{' '}
-					<Zh>宋氏形意拳</Zh>). His lineage runs unbroken to the style's founder, Song Shirong (
-					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>), through his teacher Li Yujie (<em>Lǐ Yǔjié</em>,{' '}
-					<Zh>李雨洁</Zh>), her teacher Xu Fanzeng (<em>Xǔ Fánzēng</em>, <Zh>许繁曾</Zh>), Li Xuzhou (
-					<em>Lǐ Xùzhōu</em>, <Zh>李旭周</Zh>) and Song Huchen (<em>Sòng Hǔchén</em>, <Zh>宋虎臣</Zh>). He
+					<Zh>宋氏形意拳</Zh>). His lineage runs unbroken to the style's founder, Sòng Shìróng (<Zh>宋世荣</Zh>), through his teacher Lǐ Yǔjié (<Zh>李雨洁</Zh>), her teacher Xǔ Fánzēng (<Zh>许繁曾</Zh>), Lǐ Xùzhōu (<Zh>李旭周</Zh>) and Sòng Hǔchén (<Zh>宋虎臣</Zh>). He
 					began his formal martial arts training in {TRAINING_SINCE}, and his path since then spans{' '}
 					{YEARS_TRAINING} years across China, Korea and the United States.
 				</P>
@@ -591,10 +588,10 @@ const RaphaelSmithPage = () => {
 							Chen-style Taijiquan (<em>Chénshì Tàijíquán</em>, <Zh>陈氏太极拳</Zh>)
 						</>,
 						<>
-							Dongbei Mizong Quan (<em>Dōngběi Mízōng Quán</em>, <Zh>东北秘踪拳</Zh>)
+							Dōngběi Mízōng Quán (<Zh>东北秘踪拳</Zh>)
 						</>,
 						<>
-							Xingyiquan (<em>Xíngyìquán</em>, <Zh>形意拳</Zh>)
+							Xíngyìquán (<Zh>形意拳</Zh>)
 						</>,
 					]}
 				/>
@@ -637,11 +634,11 @@ const RaphaelSmithPage = () => {
 					In 2011, after years of committed training, he was formally accepted as the third
 					disciple (<em>lǎo sān</em>, <Zh>老三</Zh>) of{' '}
 					<Link to='/lineage/li-yujie' className='text-secondary-600 hover:underline'>
-						Master Li Yujie (<em>Lǐ Yǔjié</em>, <Zh>李雨洁</Zh>)
+						Master Lǐ Yǔjié (<Zh>李雨洁</Zh>)
 					</Link>{' '}
 					in Beijing. This direct transmission placed him in the unbroken lineage of Song-style
 					Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>), founded by Song Shirong (
-					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>, 1849–1927) in Taigu (<em>Tàigǔ</em>, <Zh>太谷</Zh>),
+					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>, 1849–1927) in Tàigǔ (<Zh>太谷</Zh>),
 					Shanxi, and
 					known for pairing its boxing with the Four Classics of Internal Work.
 				</P>
@@ -709,14 +706,14 @@ const RaphaelSmithPage = () => {
 				<H2>Return to Beijing</H2>
 				<P>
 					From 2018 to 2021, he returned to China to continue his studies with Master Li,
-					going deep into Song-style Xingyiquan's internal system, Pan Gen (<em>pán gēn</em>, <Zh>盘根</Zh>), and
+					going deep into Song-style Xingyiquan's internal system, pán gēn (<Zh>盘根</Zh>), and
 					weapon training in the Big Spear (<em>dà qiāng</em>, <Zh>大枪</Zh>) and Lin-horn Sabers (
 					<em>línjiǎo dāo</em>, <Zh>麟角刀</Zh>).
 				</P>
 				<P>
 					During this time he began visiting prominent masters of Xingyiquan and Taijiquan to
 					understand the oral traditions and handed-down curricula of lineages that preserved
-					practical neigong (<em>nèigōng</em>, <Zh>内功</Zh>): the internal training methods that teach the body
+					practical nèigōng (<Zh>内功</Zh>): the internal training methods that teach the body
 					to stay connected under pressure and to receive and redirect an opponent's force.
 				</P>
 

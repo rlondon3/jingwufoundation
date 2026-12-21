@@ -1,6 +1,9 @@
 /**
  * Chinese on the site is written English (pinyin, characters):
- * "Three-Body Posture (sān tǐ shì, 三体式)", "Song Shirong (Sòng Shìróng, 宋世荣)".
+ * "Three-Body Posture (sān tǐ shì, 三体式)", "Raphael Smith (Shǐ Lèfēi, 史乐飞)".
+ * When the English is just the pinyin without tone marks (most names of
+ * people, places and arts) the pinyin is the name: "Sòng Shìróng (宋世荣)".
+ * Jing Wu Pai keeps its own spelling: "Jing Wu Pai (京武派)".
  * The pinyin is italic; the characters are marked as Chinese for screen
  * readers and drawn in the site's Chinese font.
  */
@@ -58,11 +61,16 @@ export const CardName = ({
 		</>
 	);
 
-/** "English (pinyin, 汉字)" */
-const Named = ({ name, en }: { name: ChineseName; en?: string }) => (
-	<>
-		{en ?? name.en} <PinyinHanzi py={name.py} zh={name.zh} />
-	</>
-);
+/** "English (pinyin, 汉字)", or "pinyin (汉字)" when the English is just the pinyin */
+const Named = ({ name, en }: { name: ChineseName; en?: string }) =>
+	isPinyinName(en ?? name.en, name.py) ? (
+		<>
+			{name.py} (<Hanzi>{name.zh}</Hanzi>)
+		</>
+	) : (
+		<>
+			{en ?? name.en} <PinyinHanzi py={name.py} zh={name.zh} />
+		</>
+	);
 
 export default Named;

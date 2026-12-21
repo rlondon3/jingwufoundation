@@ -76,8 +76,7 @@ const ChenLineagePage = () => {
 				<P>
 					The Jing Wu Foundation has been given permission to teach Chen style Taijiquan Practical
 					Method (<em>Chénshì Tàijíquán Shíyòng Quánfǎ</em>, <span lang='zh'>陈式太极拳实用拳法</span>).
-					This line of the Practical Method comes through Fan Dechen (<em>Fàn Déchén</em>,{' '}
-					<span lang='zh'>范德臣</span>), who has instructed Jeong Won-il (<span lang='ko'>정원일</span>;{' '}
+					This line of the Practical Method comes through Fàn Déchén (<span lang='zh'>范德臣</span>), who has instructed Jeong Won-il (<span lang='ko'>정원일</span>;{' '}
 					<em>Zhèng Yuǎnyī</em>, <span lang='zh'>郑远一</span>) for decades.
 				</P>
 				<P>
