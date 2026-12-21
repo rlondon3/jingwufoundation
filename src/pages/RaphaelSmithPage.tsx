@@ -637,8 +637,8 @@ const RaphaelSmithPage = () => {
 						Master Lǐ Yǔjié (<Zh>李雨洁</Zh>)
 					</Link>{' '}
 					in Beijing. This direct transmission placed him in the unbroken lineage of Song-style
-					Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>), founded by Song Shirong (
-					<em>Sòng Shìróng</em>, <Zh>宋世荣</Zh>, 1849–1927) in Tàigǔ (<Zh>太谷</Zh>),
+					Xingyiquan (<em>Sòngshì Xíngyìquán</em>, <Zh>宋氏形意拳</Zh>), founded by Sòng Shìróng (<Zh>宋世荣</Zh>,
+					1849–1927) in Tàigǔ (<Zh>太谷</Zh>),
 					Shanxi, and
 					known for pairing its boxing with the Four Classics of Internal Work.
 				</P>
