@@ -18,6 +18,7 @@ import { userService } from '../services/userService';
 import courseService from '../services/courseService';
 import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
+import api from '../services/api';
 
 const MessagesPage = () => {
 	const {
@@ -32,6 +33,8 @@ const MessagesPage = () => {
 		getOrCreateConversation,
 	} = useMessages();
 	const { user } = useAuth();
+	// Admin: read receipts on your own messages (message id -> read time, or '' if read before times were kept)
+	const [seen, setSeen] = useState<Record<number, string>>({});
 	const [selectedConversation, setSelectedConversation] =
 		useState<Conversation | null>(null);
 	const [messages, setMessages] = useState<Message[]>([]);
@@ -222,6 +225,35 @@ const MessagesPage = () => {
 			});
 		}
 	}, [selectedConversation, loadMessages]); // Removed markConversationRead from dependencies to prevent infinite loop
+
+	// Read receipts: check now and every 20 seconds while a conversation is open (admins only)
+	useEffect(() => {
+		if (!user?.isAdmin || !selectedConversation?.id) {
+			setSeen({});
+			return;
+		}
+		let cancelled = false;
+		const check = async () => {
+			if (document.visibilityState !== 'visible') return;
+			try {
+				const { data } = await api.get(`/conversations/${selectedConversation.id}/read-status`);
+				if (cancelled) return;
+				const next: Record<number, string> = {};
+				for (const m of data as { id: number; message_status: string; read_at: string | null }[]) {
+					if (m.message_status === 'read') next[m.id] = m.read_at || '';
+				}
+				setSeen(next);
+			} catch {
+				/* receipts are a nicety: keep what we have */
+			}
+		};
+		check();
+		const timer = window.setInterval(check, 20000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [user?.isAdmin, selectedConversation?.id, messages.length]);
 
 	// Auto-scroll to bottom when messages change
 	useEffect(() => {
@@ -604,6 +636,16 @@ const MessagesPage = () => {
 												}`}
 											>
 												{formatTime(message.sent_at)}
+												{user?.isAdmin && message.sender_id === user?.id && typeof message.id === 'number' && (
+													<>
+														{' · '}
+														{message.id in seen
+															? seen[message.id]
+																? `Seen ${formatTime(seen[message.id])}`
+																: 'Seen'
+															: 'Not seen yet'}
+													</>
+												)}
 											</p>
 										</div>
 									</div>
