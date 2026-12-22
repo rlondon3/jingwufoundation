@@ -12,6 +12,7 @@ import {
 	ChevronDown,
 	Plus,
 	X,
+	Reply,
 } from 'lucide-react';
 import { Message, Conversation } from '../services/messageService';
 import { userService } from '../services/userService';
@@ -19,6 +20,13 @@ import courseService from '../services/courseService';
 import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 import api from '../services/api';
+import { usePassQa } from '../components/membership/PassQA';
+import {
+	FeedbackFlagControl,
+	FeedbackFlagNotice,
+	FeedbackFlagStatus,
+	FlagFields,
+} from '../components/messages/FeedbackFlagNotice';
 
 const MessagesPage = () => {
 	const {
@@ -39,6 +47,23 @@ const MessagesPage = () => {
 		useState<Conversation | null>(null);
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [messageText, setMessageText] = useState('');
+	// The message being replied to (shown above the box until sent or cancelled)
+	const [replyTo, setReplyTo] = useState<Message | null>(null);
+	// Members: their Series Pass Q&A, for notices under messages flagged as feedback requests
+	const { status: passQa, setStatus: setPassQa } = usePassQa();
+	const updateMessage = (id: number, fields: Partial<FlagFields>) =>
+		setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...fields } : m)));
+	const composerRef = React.useRef<HTMLTextAreaElement>(null);
+	useEffect(() => setReplyTo(null), [selectedConversation?.id]);
+	const senderLabel = (senderId?: number | null, name?: string | null) =>
+		senderId === user?.id ? 'You' : name || selectedConversation?.other_user?.name || 'Them';
+	const jumpTo = (id?: number | null) => {
+		const el = id ? document.getElementById(`msg-${id}`) : null;
+		if (!el) return;
+		el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		el.classList.add('ring-2', 'ring-secondary-400');
+		window.setTimeout(() => el.classList.remove('ring-2', 'ring-secondary-400'), 1500);
+	};
 	const [loadingMessages, setLoadingMessages] = useState(false);
 	const [searchQuery, setSearchQuery] = useState('');
 	const [showHideAlert, setShowHideAlert] = useState(false);
@@ -274,10 +299,12 @@ const MessagesPage = () => {
 		try {
 			const newMessage = await sendMessage(
 				selectedConversation.other_user.id,
-				messageText.trim()
+				messageText.trim(),
+				replyTo?.id
 			);
 			setMessages((prev) => [...prev, newMessage]);
 			setMessageText('');
+			setReplyTo(null);
 		} catch (error) {
 			console.error('Failed to send message:', error);
 			setErrorMessage('Failed to send message. Please try again.');
@@ -618,12 +645,36 @@ const MessagesPage = () => {
 											</p>
 										</div>
 										<div
-											className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+											className={`flex items-center gap-1 ${
+												message.sender_id === user?.id ? 'flex-row-reverse' : ''
+											}`}
+										>
+										<div
+											id={`msg-${message.id}`}
+											className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg transition-shadow ${
 												message.sender_id === user?.id
 													? 'bg-primary-600 text-white'
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
+											{message.reply_to_id && (
+												<button
+													type='button'
+													onClick={() => jumpTo(message.reply_to_id)}
+													className={`block w-full text-left mb-1.5 pl-2 border-l-2 text-xs rounded-sm ${
+														message.sender_id === user?.id
+															? 'border-white/60 text-blue-100'
+															: 'border-gray-500 text-gray-600'
+													}`}
+												>
+													<span className='font-medium'>
+														{senderLabel(message.reply_to_sender_id, message.reply_to_sender_name)}
+													</span>
+													<span className='block line-clamp-2'>
+														{message.reply_to_text ?? 'Message deleted'}
+													</span>
+												</button>
+											)}
 											<FormattedMessage
 												text={message.text}
 												className='text-sm'
@@ -648,6 +699,37 @@ const MessagesPage = () => {
 												)}
 											</p>
 										</div>
+										{typeof message.id === 'number' && (
+											<button
+												type='button'
+												onClick={() => {
+													setReplyTo(message);
+													composerRef.current?.focus();
+												}}
+												className='p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100'
+												title='Reply to this message'
+												aria-label='Reply to this message'
+											>
+												<Reply className='w-4 h-4' />
+											</button>
+										)}
+										{user?.isAdmin && message.sender_id !== user?.id && typeof message.id === 'number' && (
+											<FeedbackFlagControl message={message} onUpdate={(f) => updateMessage(message.id, f)} />
+										)}
+										</div>
+										{user?.isAdmin ? (
+											<FeedbackFlagStatus message={message} onUpdate={(f) => updateMessage(message.id, f)} />
+										) : (
+											message.sender_id === user?.id &&
+											message.feedback_flagged_at && (
+												<FeedbackFlagNotice
+													message={message}
+													qa={passQa}
+													onQaSent={setPassQa}
+													onUpdate={(f) => updateMessage(message.id, f)}
+												/>
+											)
+										)}
 									</div>
 								))
 							)}
@@ -656,9 +738,28 @@ const MessagesPage = () => {
 
 						{/* Message Input */}
 						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+							{replyTo && (
+								<div className='flex items-start gap-2 mb-2 pl-3 pr-1 py-1.5 border-l-4 border-secondary-500 bg-gray-50 rounded-r-lg text-sm'>
+									<button type='button' onClick={() => jumpTo(replyTo.id)} className='flex-1 min-w-0 text-left'>
+										<span className='text-xs font-medium text-secondary-700'>
+											Replying to {senderLabel(replyTo.sender_id, replyTo.sender_name)}
+										</span>
+										<span className='block text-gray-600 truncate'>{replyTo.text}</span>
+									</button>
+									<button
+										type='button'
+										onClick={() => setReplyTo(null)}
+										className='p-1 text-gray-400 hover:text-gray-700'
+										aria-label='Cancel reply'
+									>
+										<X className='w-4 h-4' />
+									</button>
+								</div>
+							)}
 							<div className='flex items-end space-x-2'>
 								<div className='flex-1'>
 									<textarea
+										ref={composerRef}
 										value={messageText}
 										onChange={(e) => setMessageText(e.target.value)}
 										onKeyDown={handleKeyPress}

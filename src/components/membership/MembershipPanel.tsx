@@ -87,6 +87,13 @@ const MembershipPanel = ({
 	// A plan picked on /elearning before signing up: shown first, ready to pay
 	const [chosen, setChosen] = useState<Plan | null>(null);
 
+	// Linked as /app#series-pass (e.g. from a Messages notice): bring the Pass into view once it loads
+	useEffect(() => {
+		if (info && window.location.hash === '#series-pass') {
+			window.setTimeout(() => document.getElementById('series-pass')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+		}
+	}, [!!info]);
+
 	useEffect(() => {
 		if (!info || info.membership?.has_access) return;
 		let pending: { plan?: Plan } | null = null;
@@ -146,7 +153,7 @@ const MembershipPanel = ({
 		const yearly = m.plan === 'yearly';
 		const course = info.courses?.choices.find((c) => c.is_current);
 		return (
-			<section className='rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
+			<section id='series-pass' className='scroll-mt-24 rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
 				<div className='flex flex-wrap items-start justify-between gap-4'>
 					<div>
 						<p className='m-0 flex items-center gap-2 font-semibold text-primary-900'>
@@ -301,7 +308,7 @@ const MembershipPanel = ({
 	].filter(Boolean) as { plan: Plan; name: string; price: string; per: string; note: string | null; perks: string[] }[];
 
 	return (
-		<section className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
+		<section id='series-pass' className='scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
 			<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
 				<Crown className='w-4 h-4' />
 				Series Pass

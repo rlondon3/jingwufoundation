@@ -12,6 +12,18 @@ export interface Message {
 	sender_avatar?: string;
 	recipient_name?: string;
 	recipient_avatar?: string;
+	// Reply to a specific message
+	reply_to_id?: number | null;
+	reply_to_text?: string | null;
+	reply_to_sender_id?: number | null;
+	reply_to_sender_name?: string | null;
+	// Admin flagged it as a request for personal feedback (the member sees an automated notice)
+	feedback_flagged_at?: string | null;
+	feedback_flag_case?: 'free_period' | 'no_pass' | 'offer_qa' | 'quota_used' | null;
+	feedback_flag_plan?: string | null;
+	feedback_flag_renews_on?: string | null;
+	feedback_flag_response?: 'used_qa' | 'declined' | null;
+	feedback_flag_responded_at?: string | null;
 }
 
 export interface Conversation {
@@ -110,11 +122,12 @@ class MessageService {
 	/**
 	 * Send a new message
 	 */
-	async sendMessage(recipientId: number, text: string): Promise<Message> {
+	async sendMessage(recipientId: number, text: string, replyToId?: number | null): Promise<Message> {
 		try {
 			const response = await api.post('/messages', {
 				recipient_id: recipientId,
-				text: text
+				text: text,
+				...(replyToId ? { reply_to_id: replyToId } : {}),
 			});
 			return response.data;
 		} catch (error) {

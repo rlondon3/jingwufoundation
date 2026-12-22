@@ -10,7 +10,7 @@ interface MessageContextType {
 	conversations: Conversation[];
 	unreadCount: number;
 	loading: boolean;
-	sendMessage: (recipientId: number, text: string) => Promise<Message>;
+	sendMessage: (recipientId: number, text: string, replyToId?: number | null) => Promise<Message>;
 	getConversation: (conversationId: number) => Promise<Message[]>;
 	getOrCreateConversation: (
 		user1Id: number,
@@ -77,7 +77,8 @@ export const MessageProvider = ({
 	// Send a new message with optimistic updates
 	const sendMessage = async (
 		recipientId: number,
-		text: string
+		text: string,
+		replyToId?: number | null
 	): Promise<Message> => {
 		// Optimistic update - immediately add message to UI
 		const optimisticMessage: Message = {
@@ -100,7 +101,7 @@ export const MessageProvider = ({
 		}));
 
 		try {
-			const message = await messageService.sendMessage(recipientId, text);
+			const message = await messageService.sendMessage(recipientId, text, replyToId);
 			
 			// Update with real message from server
 			setConversations(prev => prev.map(c => {
