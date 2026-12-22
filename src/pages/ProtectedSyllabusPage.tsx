@@ -5,6 +5,7 @@ import Seo from '../components/seo/Seo';
 import { noindexSeo } from '../seo/routes';
 import curriculumService, {
 	CURRICULUM_PATH,
+	codeLocked,
 	curriculumError,
 	stageKeyFromSlug,
 	type ProtectedSyllabus,
@@ -22,6 +23,8 @@ const ProtectedSyllabusPage = () => {
 	const [code, setCode] = useState('');
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
+	// Today's tries for the code are used up (5 wrong codes per IP per day)
+	const [locked, setLocked] = useState(false);
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -30,7 +33,10 @@ const ProtectedSyllabusPage = () => {
 		setChecking(true);
 		curriculumService
 			.openSaved(key)
-			.then(setSyllabus)
+			.then(async (s) => {
+				setSyllabus(s);
+				if (!s) setLocked(await curriculumService.attempts().then((a) => a.locked).catch(() => false));
+			})
 			.catch(() => setError('The syllabus could not be loaded. Please try again later.'))
 			.finally(() => setChecking(false));
 	}, [key]);
@@ -44,6 +50,7 @@ const ProtectedSyllabusPage = () => {
 			setSyllabus(await curriculumService.unlock(key, code.trim()));
 		} catch (err) {
 			setError(curriculumError(err, 'That did not work. Please try again.'));
+			if (codeLocked(err)) setLocked(true);
 		} finally {
 			setBusy(false);
 		}
@@ -76,6 +83,14 @@ const ProtectedSyllabusPage = () => {
 							Last updated {new Date(syllabus.updated_at).toLocaleDateString()}
 						</p>
 					</>
+				) : locked ? (
+					<div className='max-w-sm mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center'>
+						<Lock className='w-8 h-8 mx-auto text-gray-400 mb-3' />
+						<h1 className='text-xl font-semibold text-gray-900 mb-1'>For disciples</h1>
+						<p className='text-sm text-gray-600'>
+							You've used today's tries for the access code. You can try again tomorrow.
+						</p>
+					</div>
 				) : (
 					<form onSubmit={submit} className='max-w-sm mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center'>
 						<Lock className='w-8 h-8 mx-auto text-amber-600 mb-3' />

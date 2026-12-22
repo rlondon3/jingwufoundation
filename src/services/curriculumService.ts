@@ -66,6 +66,10 @@ const saveAccess = (key: StageKey, token: string | null) => {
 export const curriculumError = (error: unknown, fallback: string) =>
 	(error as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback;
 
+/** True when the server says today's tries for the access code are used up */
+export const codeLocked = (error: unknown) =>
+	!!(error as { response?: { data?: { locked?: boolean } } })?.response?.data?.locked;
+
 const curriculumService = {
 	async stages(): Promise<CurriculumStage[]> {
 		return (await api.get('/curriculum')).data;
@@ -84,6 +88,11 @@ const curriculumService = {
 			}
 			throw error;
 		}
+	},
+
+	/** Wrong access codes allowed per IP per day: how many are left today */
+	async attempts(): Promise<{ tries_left: number; locked: boolean }> {
+		return (await api.get('/curriculum/attempts')).data;
 	},
 
 	/** Check the code, remember access on this device, return the syllabus */
