@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Lock } from 'lucide-react';
 import Seo from '../components/seo/Seo';
@@ -11,52 +11,53 @@ import curriculumService, {
 
 /**
  * The curriculum as a diagram: Basics → Level 1 Neigong, which branches into
- * Taijiquan and Xingyiquan; completing either leads to the focus tracks
- * (Neigong, Song-style Xingyiquan), whose syllabi open with a code.
+ * Taijiquan and Xingyiquan. Level 1 Neigong leads on to both focus tracks
+ * (Neigong, Song-style Xingyiquan); Xingyiquan also leads to Song-style.
+ * The focus tracks' syllabi open with a code.
  * Text and links come from the admin dashboard (Curriculum card).
  */
 
-/** A vertical connector between rows */
-const Down = () => <div className='mx-auto h-8 w-px bg-secondary-300' aria-hidden='true' />;
+/** Where the boxes are, relative to the diagram, to draw the lines between them */
+type Box = { cx: number; top: number; bottom: number };
 
-/** Connector from one box to two: down, across between the column centres, down */
-const Split = () => (
-	<div aria-hidden='true'>
-		<div className='mx-auto h-6 w-px bg-secondary-300' />
-		<div className='mx-[25%] h-px bg-secondary-300' />
-		<div className='grid grid-cols-2'>
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-		</div>
-	</div>
-);
-
-/** Two boxes to two: down from each, joined across, down to each */
-const Join = ({ label }: { label: string }) => (
-	<div aria-hidden='true'>
-		<div className='grid grid-cols-2'>
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-		</div>
-		<div className='relative mx-[25%] h-px bg-secondary-300'>
-			<span className='absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gray-50 px-3 text-xs sm:text-sm text-gray-500 whitespace-nowrap'>
-				{label}
-			</span>
-		</div>
-		<div className='grid grid-cols-2'>
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-			<div className='mx-auto h-6 w-px bg-secondary-300' />
-		</div>
-	</div>
-);
+/**
+ * The lines: Basics → Level 1 Neigong → Taijiquan and Xingyiquan; Level 1
+ * Neigong also runs down the middle to both focus tracks; Xingyiquan runs
+ * down to Song-style. Taijiquan has nothing below it.
+ */
+const Lines = ({ boxes, width, height }: { boxes: Record<string, Box>; width: number; height: number }) => {
+	const { basics, neigong_1: n1, taijiquan: tj, xingyiquan: xy, focus_neigong: fn, focus_song_xingyiquan: fs } = boxes;
+	if (!basics || !n1 || !tj || !xy || !fn || !fs) return null;
+	const mid = n1.cx;
+	const y1 = (n1.bottom + Math.min(tj.top, xy.top)) / 2;
+	const y2 = (Math.max(tj.bottom, xy.bottom) + Math.min(fn.top, fs.top)) / 2;
+	const paths = [
+		`M${basics.cx},${basics.bottom} V${n1.top}`,
+		// Level 1 Neigong to Taijiquan and Xingyiquan
+		`M${mid},${n1.bottom} V${y1} M${tj.cx},${y1} H${xy.cx} M${tj.cx},${y1} V${tj.top} M${xy.cx},${y1} V${xy.top}`,
+		// Level 1 Neigong down the middle to both focus tracks
+		`M${mid},${y1} V${y2} M${fn.cx},${y2} H${fs.cx} M${fn.cx},${y2} V${fn.top} M${fs.cx},${y2} V${fs.top}`,
+		// Xingyiquan to Song-style Xingyiquan
+		`M${xy.cx},${xy.bottom} V${y2}`,
+	];
+	return (
+		<svg className='absolute inset-0 pointer-events-none' width={width} height={height} aria-hidden='true'>
+			{paths.map((d) => (
+				<path key={d} d={d} fill='none' className='stroke-secondary-300' strokeWidth={1.5} />
+			))}
+		</svg>
+	);
+};
 
 const StageBox = ({ stage }: { stage?: CurriculumStage }) => {
 	if (!stage) return <div className='rounded-xl bg-white/60 border border-dashed border-gray-300 min-h-[5rem]' />;
+	// (relative + bg: the box sits above the lines drawn behind it)
 	const internal = stage.link_url?.startsWith('/');
 	const linkText = stage.link_label || 'View syllabus';
 	return (
 		<section
-			className={`h-full rounded-xl bg-white shadow-sm border p-4 sm:p-5 text-left ${
+			data-stage={stage.stage_key}
+			className={`relative rounded-xl bg-white shadow-sm border p-4 sm:p-5 text-left ${
 				stage.is_protected ? 'border-amber-300' : 'border-gray-200'
 			}`}
 		>
@@ -118,10 +119,44 @@ const CurriculumPage = () => {
 
 	const by = (key: StageKey) => stages?.find((s) => s.stage_key === key);
 
+	// Measure the boxes (on load and whenever the layout changes) to draw the lines
+	const diagram = useRef<HTMLDivElement>(null);
+	const [boxes, setBoxes] = useState<Record<string, Box>>({});
+	const [size, setSize] = useState({ w: 0, h: 0 });
+	useLayoutEffect(() => {
+		const el = diagram.current;
+		if (!el) return;
+		const measure = () => {
+			const origin = el.getBoundingClientRect();
+			const next: Record<string, Box> = {};
+			el.querySelectorAll<HTMLElement>('[data-stage]').forEach((node) => {
+				const r = node.getBoundingClientRect();
+				next[node.dataset.stage!] = {
+					cx: r.left - origin.left + r.width / 2,
+					top: r.top - origin.top,
+					bottom: r.bottom - origin.top,
+				};
+			});
+			setBoxes(next);
+			setSize({ w: origin.width, h: origin.height });
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		el.querySelectorAll('[data-stage]').forEach((node) => observer.observe(node));
+		// Also after a window resize or once the fonts have loaded (text can rewrap)
+		window.addEventListener('resize', measure);
+		document.fonts?.ready.then(measure).catch(() => {});
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('resize', measure);
+		};
+	}, [stages]);
+
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo data={curriculumSeo()} />
-			<div className='max-w-4xl mx-auto px-3 sm:px-6 py-12'>
+			<div className='max-w-4xl mx-auto px-3 sm:px-6 pt-24 md:pt-12 pb-12'>
 				<h1 className='text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center'>Curriculum</h1>
 
 				{error ? (
@@ -129,21 +164,19 @@ const CurriculumPage = () => {
 				) : !stages ? (
 					<p className='text-center text-gray-500'>Loading…</p>
 				) : (
-					<div className='text-gray-700'>
+					<div ref={diagram} className='relative text-gray-700'>
+						<Lines boxes={boxes} width={size.w} height={size.h} />
 						<div className='mx-auto max-w-md'>
 							<StageBox stage={by('basics')} />
 						</div>
-						<Down />
-						<div className='mx-auto max-w-md'>
+						<div className='mx-auto max-w-md mt-10'>
 							<StageBox stage={by('neigong_1')} />
 						</div>
-						<Split />
-						<div className='grid grid-cols-2 gap-3 sm:gap-6'>
+						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-start'>
 							<StageBox stage={by('taijiquan')} />
 							<StageBox stage={by('xingyiquan')} />
 						</div>
-						<Join label='On completing either' />
-						<div className='grid grid-cols-2 gap-3 sm:gap-6'>
+						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-start'>
 							<StageBox stage={by('focus_neigong')} />
 							<StageBox stage={by('focus_song_xingyiquan')} />
 						</div>
