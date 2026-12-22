@@ -82,6 +82,7 @@ import VideoFeedbackCard from '../components/admin/VideoFeedbackCard';
 import PlatformReviewsCard from '../components/admin/PlatformReviewsCard';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
+import CurriculumCard from '../components/admin/CurriculumCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import testimonialService from '../services/testimonialService';
@@ -1913,6 +1914,9 @@ const AdminPage = () => {
 
 						{/* Opens Reader feedback when Ask for feedback is clicked on a row */}
 						<ReaderFeedbackHost />
+
+						{/* The /curriculum diagram: text, links, disciples' syllabi and codes */}
+						<CurriculumCard />
 
 
 						{/* Three Column Layout */}

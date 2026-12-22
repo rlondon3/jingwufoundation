@@ -28,6 +28,7 @@ import {
 	noindexSeo,
 	appSeo,
 	pressArchiveSeo,
+	curriculumSeo,
 	notFoundSeo,
 	shopResourceSeo,
 	classDocumentSeo,
@@ -208,6 +209,8 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 
 	if (path === '/app') return { status: 200, seo: appSeo() };
 	if (path === PRESS_ARCHIVE_PATH) return { status: 200, seo: pressArchiveSeo() };
+	if (path === '/curriculum') return { status: 200, seo: curriculumSeo() };
+	if (/^\/curriculum\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Curriculum | Jing Wu Pai') };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);

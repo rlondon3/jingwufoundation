@@ -528,6 +528,13 @@ export const pressArchiveSeo = (): SeoData => ({
 		'Reports from the Chinese press that name Raphael Smith (史乐飞), with links to the originals and archived copies.',
 });
 
+/** The curriculum diagram: noindex until it is linked from the site */
+export const curriculumSeo = (): SeoData => ({
+	...noindexSeo('Curriculum | Jing Wu Pai'),
+	description:
+		'The Jing Wu Foundation curriculum: basics, Level 1 Neigong, then Taijiquan or Xingyiquan, leading to focused study in Neigong or Song-style Xingyiquan.',
+});
+
 /** The e-learning entry: its own title and line, still noindex (members' area) */
 export const appSeo = (): SeoData => ({
 	...noindexSeo('Online Courses | Jing Wu Pai E-Learning'),

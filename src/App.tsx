@@ -43,6 +43,8 @@ import LiYujiePage from './pages/LiYujiePage';
 import SongShirongPage from './pages/SongShirongPage';
 import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import PressArchivePage from './pages/PressArchivePage';
+import CurriculumPage from './pages/CurriculumPage';
+import ProtectedSyllabusPage from './pages/ProtectedSyllabusPage';
 import ReaderFeedbackPage from './pages/ReaderFeedbackPage';
 import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
@@ -211,6 +213,14 @@ function App() {
 								<Route
 									path='lineage/raphael-smith/press'
 									element={<PressArchivePage />}
+								/>
+								<Route
+									path='curriculum'
+									element={<CurriculumPage />}
+								/>
+								<Route
+									path='curriculum/:stage'
+									element={<ProtectedSyllabusPage />}
 								/>
 								<Route
 									path='lineage/chen-taijiquan-practical-method'
