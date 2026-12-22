@@ -156,7 +156,7 @@ const CurriculumPage = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo data={curriculumSeo()} />
-			<div className='max-w-4xl mx-auto px-3 sm:px-6 pt-24 md:pt-12 pb-12'>
+			<div className='max-w-4xl mx-auto px-3 sm:px-6 pt-24 pb-12'>
 				<h1 className='text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center'>Curriculum</h1>
 
 				{error ? (

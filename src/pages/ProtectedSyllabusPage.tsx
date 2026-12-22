@@ -52,7 +52,7 @@ const ProtectedSyllabusPage = () => {
 	return (
 		<div className='min-h-screen bg-gray-50'>
 			<Seo data={noindexSeo(syllabus ? `${syllabus.title} | Jing Wu Pai` : 'Curriculum | Jing Wu Pai')} />
-			<div className='max-w-3xl mx-auto px-4 sm:px-6 pt-24 md:pt-12 pb-12'>
+			<div className='max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-12'>
 				<Link to={CURRICULUM_PATH} className='inline-flex items-center gap-1 text-sm text-secondary-600 hover:underline mb-8'>
 					<ArrowLeft className='w-4 h-4' /> Curriculum
 				</Link>
