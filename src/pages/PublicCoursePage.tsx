@@ -22,6 +22,7 @@ import guidedFeedbackService, {
 	type FeaturedFeedback,
 } from '../services/guidedFeedbackService';
 import FeaturedFeedbackSection from '../components/courses/FeaturedFeedback';
+import CourseTestimonials from '../components/feedbackLicense/CourseTestimonials';
 import ComingSoonSignup from '../components/courses/ComingSoonSignup';
 import { htmlToText } from '../seo/content';
 const logo =
@@ -317,6 +318,9 @@ const PublicCoursePage: React.FC = () => {
 								</ol>
 							</section>
 						)}
+
+						{/* Testimonials the admin placed on this course (nothing until one is) */}
+						{courseId && <CourseTestimonials courseId={parseInt(courseId)} />}
 
 						{/* With reviews, wide screens show them in the sidebar under Enroll (always in view) */}
 						{hasFeedback ? (

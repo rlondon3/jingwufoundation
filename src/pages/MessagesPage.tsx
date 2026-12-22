@@ -19,6 +19,9 @@ import courseService from '../services/courseService';
 import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 
+import FeedbackNotice from '../components/feedbackLicense/FeedbackNotice';
+import MessageTestimonialBar from '../components/feedbackLicense/MessageTestimonialBar';
+import feedbackLicenseService, { type MessageTestimonialStatus } from '../services/feedbackLicenseService';
 const MessagesPage = () => {
 	const {
 		conversations,
@@ -32,6 +35,8 @@ const MessagesPage = () => {
 		getOrCreateConversation,
 	} = useMessages();
 	const { user } = useAuth();
+	// Admin: per message, sent before/after consent and "Publish as testimonial"
+	const [testimonialStatus, setTestimonialStatus] = useState<Record<number, MessageTestimonialStatus>>({});
 	const [selectedConversation, setSelectedConversation] =
 		useState<Conversation | null>(null);
 	const [messages, setMessages] = useState<Message[]>([]);
@@ -222,6 +227,19 @@ const MessagesPage = () => {
 			});
 		}
 	}, [selectedConversation, loadMessages]); // Removed markConversationRead from dependencies to prevent infinite loop
+
+	const loadTestimonialStatus = useCallback(async () => {
+		if (!user?.isAdmin || !selectedConversation?.id) return;
+		try {
+			const list = await feedbackLicenseService.messageStatus(Number(selectedConversation.id));
+			setTestimonialStatus(Object.fromEntries(list.map((s) => [s.message_id, s])));
+		} catch {
+			setTestimonialStatus({});
+		}
+	}, [user?.isAdmin, selectedConversation?.id]);
+	useEffect(() => {
+		loadTestimonialStatus();
+	}, [loadTestimonialStatus, messages.length]);
 
 	// Auto-scroll to bottom when messages change
 	useEffect(() => {
@@ -606,6 +624,13 @@ const MessagesPage = () => {
 												{formatTime(message.sent_at)}
 											</p>
 										</div>
+										{user?.isAdmin && message.sender_id !== user?.id && (
+											<MessageTestimonialBar
+												text={message.text}
+												status={testimonialStatus[message.id]}
+												onChanged={loadTestimonialStatus}
+											/>
+										)}
 									</div>
 								))
 							)}
@@ -625,6 +650,7 @@ const MessagesPage = () => {
 										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
 										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
+									{!user?.isAdmin && <FeedbackNotice className='mt-1' />}
 								</div>
 								<button
 									onClick={handleSendMessage}
@@ -663,6 +689,7 @@ const MessagesPage = () => {
 										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
 										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
+									{!user?.isAdmin && <FeedbackNotice className='mt-1' />}
 								</div>
 								<button
 									onClick={handleSendMessage}

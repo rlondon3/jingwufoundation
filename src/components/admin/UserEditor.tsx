@@ -3,6 +3,7 @@ import { X, Camera, UserPlus, UserX } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { userService } from '../../services/userService';
 import PasswordInput from '../common/PasswordInput';
+import AttributionPanel from '../feedbackLicense/AttributionPanel';
 
 interface User {
 	id: string;
@@ -290,6 +291,11 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose, onUserStatusC
 							)}
 						</div>
 					</div>
+
+					{/* Feedback license: attribution line and publication flag */}
+					{initialUser?.id && !Number.isNaN(Number(initialUser.id)) && (
+						<AttributionPanel userId={Number(initialUser.id)} />
+					)}
 
 					{/* Basic Information */}
 					<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>

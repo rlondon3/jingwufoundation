@@ -123,6 +123,8 @@ const SettingsPage = () => {
 				// We need to map the form field names to the API field names
 				const updateData: any = {
 					name: updates.name,
+					first_name: updates.firstName,
+					last_name: updates.lastName,
 					email: updates.email,
 					username: user.username, // Keep the existing username
 					password: updates.password, // Use the password provided in the form
@@ -192,8 +194,8 @@ const SettingsPage = () => {
 					};
 					localStorage.setItem('userData', JSON.stringify(updatedUserData));
 				}
-			} catch (error) {
-				alert('Failed to save profile. Please try again.');
+			} catch (error: any) {
+				alert(error?.response?.data?.error || 'Failed to save profile. Please try again.');
 
 				// Close the editor even if there's an error
 				setShowProfileEditor(false);

@@ -6,6 +6,7 @@ const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_au
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordResetModal from './PasswordResetModal';
 import TermsOfServiceModal from './TermsOfServiceModal';
+import { FEEDBACK_CONSENT_TEXT, MAX_YEARS, profileError } from '../../services/feedbackLicenseService';
 import passwordResetService, {
 	ResetRequestResult,
 } from '../../services/passwordResetService';
@@ -22,7 +23,9 @@ const LoginForm: React.FC = () => {
 		email: '',
 		username: '',
 		password: '',
-		name: '',
+		first_name: '',
+		last_name: '',
+		art: '',
 		city: '',
 		country: '',
 		learning_interest: '',
@@ -41,6 +44,9 @@ const LoginForm: React.FC = () => {
 	const [currentImageIndex] = useState(0);
 	const [showPasswordReset, setShowPasswordReset] = useState(false);
 	const [termsAccepted, setTermsAccepted] = useState(false);
+	// Feedback license: a separate, required agreement (never pre-ticked)
+	const [feedbackConsent, setFeedbackConsent] = useState(false);
+	const [formError, setFormError] = useState('');
 	const [showTerms, setShowTerms] = useState(false);
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -114,20 +120,33 @@ const LoginForm: React.FC = () => {
 					}
 				}
 			} else {
-				if (!termsAccepted) return;
+				if (!termsAccepted || !feedbackConsent) return;
+				// Name, art and years are checked here and again on the server; never altered
+				const problem = profileError({
+					first_name: formData.first_name,
+					last_name: formData.last_name,
+					art: formData.art,
+					years: formData.experience,
+				});
+				if (problem) {
+					setFormError(problem);
+					return;
+				}
+				setFormError('');
 
 				// Registration using the auth context
 				const registrationData = {
-					name: formData.name,
+					first_name: formData.first_name.trim(),
+					last_name: formData.last_name.trim(),
 					email: formData.email,
 					username: formData.username,
 					password: formData.password,
 					city: formData.city,
 					country: formData.country,
-					// Sign-up asks what they'd like to learn (not what they practice)
-					martial_art: '',
+					// The art they practice (shown with published feedback) and what they'd like to learn
+					martial_art: formData.art.trim(),
 					learning_interest: formData.learning_interest,
-					experience: Math.max(0, parseInt(formData.experience, 10) || 0),
+					experience: Number(formData.experience),
 					is_admin: false,
 					current_courses: [],
 					privacy: {
@@ -136,6 +155,7 @@ const LoginForm: React.FC = () => {
 						courses: 'public',
 					},
 					terms_accepted: true,
+					feedback_consent: true,
 					...(invite && inviteCode ? { invite_code: inviteCode } : {}),
 				};
 
@@ -241,30 +261,65 @@ const LoginForm: React.FC = () => {
 						className='space-y-6'
 						onSubmit={handleSubmit}
 					>
-						{error && (
-							<div className='text-red-500 p-3 rounded-lg text-sm text-center'>
-								{error}
+						{(formError || error) && (
+							<div className='text-red-500 p-3 rounded-lg text-sm text-center' role='alert'>
+								{formError || error}
 							</div>
 						)}
 
 						{!isLogin && (
 							<>
+								<div className='grid grid-cols-2 gap-3'>
+									<div>
+										<label htmlFor='first_name' className='sr-only'>
+											First name
+										</label>
+										<input
+											id='first_name'
+											name='first_name'
+											type='text'
+											required
+											maxLength={40}
+											autoComplete='given-name'
+											value={formData.first_name}
+											onChange={(e) => handleInputChange('first_name', e.target.value)}
+											className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+											placeholder='First name'
+										/>
+									</div>
+									<div>
+										<label htmlFor='last_name' className='sr-only'>
+											Last name
+										</label>
+										<input
+											id='last_name'
+											name='last_name'
+											type='text'
+											required
+											maxLength={40}
+											autoComplete='family-name'
+											value={formData.last_name}
+											onChange={(e) => handleInputChange('last_name', e.target.value)}
+											className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
+											placeholder='Last name'
+										/>
+									</div>
+								</div>
+
 								<div>
-									<label
-										htmlFor='name'
-										className='sr-only'
-									>
-										Full Name
+									<label htmlFor='art' className='sr-only'>
+										Art or arts practiced
 									</label>
 									<input
-										id='name'
-										name='name'
+										id='art'
+										name='art'
 										type='text'
 										required
-										value={formData.name}
-										onChange={(e) => handleInputChange('name', e.target.value)}
+										maxLength={120}
+										value={formData.art}
+										onChange={(e) => handleInputChange('art', e.target.value)}
 										className='appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 focus:z-10 sm:text-sm bg-white/90'
-										placeholder='Full Name'
+										placeholder='Art or arts practiced (e.g. Taijiquan)'
 									/>
 								</div>
 
@@ -348,7 +403,7 @@ const LoginForm: React.FC = () => {
 										name='experience'
 										type='number'
 										min={0}
-										max={100}
+										max={MAX_YEARS}
 										step={1}
 										inputMode='numeric'
 										required
@@ -478,6 +533,19 @@ const LoginForm: React.FC = () => {
 								<input
 									type='checkbox'
 									required
+									checked={feedbackConsent}
+									onChange={(e) => setFeedbackConsent(e.target.checked)}
+									className='mt-0.5 w-4 h-4 rounded text-secondary-500 focus:ring-secondary-500'
+								/>
+								<span>{FEEDBACK_CONSENT_TEXT}</span>
+							</label>
+						)}
+
+						{!isLogin && (
+							<label className='flex items-start gap-2 text-sm text-white/90 cursor-pointer'>
+								<input
+									type='checkbox'
+									required
 									checked={termsAccepted}
 									onChange={(e) => setTermsAccepted(e.target.checked)}
 									className='mt-0.5 w-4 h-4 rounded text-secondary-500 focus:ring-secondary-500'
@@ -498,7 +566,7 @@ const LoginForm: React.FC = () => {
 						<div className='space-y-4'>
 							<button
 								type='submit'
-								disabled={loading || (!isLogin && !termsAccepted)}
+								disabled={loading || (!isLogin && (!termsAccepted || !feedbackConsent))}
 								className='group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-secondary-500 hover:bg-secondary-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-500 disabled:opacity-50 disabled:cursor-not-allowed'
 							>
 								<span className='absolute left-0 inset-y-0 flex items-center pl-3'>

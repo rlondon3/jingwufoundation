@@ -107,7 +107,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										TERMS OF SERVICE
 									</h2>
 									<p className='text-sm text-gray-600'>
-										Effective Date: 07/14/2025
+										Version 2.0 · Effective Date: 01/01/2027
 									</p>
 								</div>
 
@@ -371,6 +371,27 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 
 									<section>
 										<h3 className='text-lg font-bold text-gray-900 mb-3'>
+											8. FEEDBACK
+										</h3>
+										<p className='mb-3'>
+											Any comments, messages, reviews, suggestions or other
+											feedback you send us about the platform, courses or
+											publications is given voluntarily. You grant the Jing Wu
+											Foundation a perpetual, irrevocable, worldwide,
+											royalty-free right to use, reproduce, edit for length and
+											publish that feedback for any purpose, including
+											advertising and promotion, without payment or further
+											permission.
+										</p>
+										<p className='mb-3'>
+											We may publish your feedback together with the first name,
+											last initial, art and years of training you provided at
+											registration.
+										</p>
+									</section>
+
+									<section>
+										<h3 className='text-lg font-bold text-gray-900 mb-3'>
 											9. PAYMENT TERMS & ALL SALES FINAL POLICY
 										</h3>
 										<h4 className='font-bold mb-2'>9.1 Course Pricing</h4>
@@ -464,12 +485,13 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 											18. EFFECTIVE DATE & ACCEPTANCE
 										</h3>
 										<p className='mb-3'>
-											These Terms are effective as of 07/14/2025. By using our
-											Platform after this date, you agree to be bound by these
-											Terms.
+											These Terms (version 2.0) are effective as of 01/01/2027.
+											By using our Platform after this date, you agree to be
+											bound by these Terms. Earlier versions were effective from
+											07/14/2025.
 										</p>
 										<p className='mb-3'>
-											<strong>Last Updated:</strong> 12/08/2026
+											<strong>Last Updated:</strong> 01/01/2027
 										</p>
 										<p className='text-sm text-gray-600'>
 											© 2025 Jing Wu Pai Incorporated. All rights reserved. Jing

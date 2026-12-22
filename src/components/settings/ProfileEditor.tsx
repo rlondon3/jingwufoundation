@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Camera } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordInput from '../common/PasswordInput';
+import { artError, MAX_YEARS, nameError, yearsError } from '../../services/feedbackLicenseService';
 
 interface ProfileEditorProps {
 	user: any;
@@ -24,6 +25,8 @@ const ProfileEditor = ({
 	// Add password field to the form since the backend requires it
 	const [formData, setFormData] = useState({
 		name: '',
+		firstName: '',
+		lastName: '',
 		email: '',
 		city: '',
 		country: '',
@@ -34,12 +37,17 @@ const ProfileEditor = ({
 	});
 
 	const [passwordError, setPasswordError] = useState('');
+	const [profileError, setProfileError] = useState('');
 
 	// Initialize the form with the user data when component mounts or when user changes
 	useEffect(() => {
 		if (user) {
+			// First and last name (older accounts: split the full name as a starting point)
+			const [first, ...rest] = String(user.name || '').trim().split(/\s+/);
 			setFormData({
 				name: user.name || '',
+				firstName: user.firstName ?? user.first_name ?? first ?? '',
+				lastName: user.lastName ?? user.last_name ?? rest.join(' '),
 				email: user.email || '',
 				city: user.city || '',
 				country: user.country || '',
@@ -64,9 +72,24 @@ const ProfileEditor = ({
 		// If password validation passes, clear error and submit
 		setPasswordError('');
 
+		// Same rules as sign-up: published feedback shows "First L., Art, N years"
+		const problem =
+			nameError(formData.firstName, 'first name') ||
+			nameError(formData.lastName, 'last name') ||
+			artError(formData.martialArt) ||
+			yearsError(String(formData.experience));
+		if (problem) {
+			setProfileError(problem);
+			return;
+		}
+		setProfileError('');
+		const name = `${formData.firstName.trim()} ${formData.lastName.trim()}`;
+
 		// Update AuthContext with the changes immediately (except password)
 		updateUserData({
-			name: formData.name,
+			name,
+			firstName: formData.firstName.trim(),
+			lastName: formData.lastName.trim(),
 			email: formData.email,
 			avatar: formData.avatar,
 			city: formData.city,
@@ -76,7 +99,7 @@ const ProfileEditor = ({
 		});
 
 		// Submit the form to update the backend
-		onSave(formData);
+		onSave({ ...formData, name, firstName: formData.firstName.trim(), lastName: formData.lastName.trim(), martialArt: formData.martialArt.trim() });
 	};
 
 	const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -196,19 +219,29 @@ const ProfileEditor = ({
 						</div>
 					</div>
 
-					<div>
-						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Full Name
-						</label>
-						<input
-							type='text'
-							value={formData.name}
-							onChange={(e) =>
-								setFormData({ ...formData, name: e.target.value })
-							}
-							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-							required
-						/>
+					<div className='grid grid-cols-2 gap-3'>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>First name</label>
+							<input
+								type='text'
+								value={formData.firstName}
+								onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+								maxLength={40}
+								required
+							/>
+						</div>
+						<div>
+							<label className='block text-sm font-medium text-gray-700 mb-1'>Last name</label>
+							<input
+								type='text'
+								value={formData.lastName}
+								onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
+								maxLength={40}
+								required
+							/>
+						</div>
 					</div>
 
 					<div>
@@ -256,7 +289,7 @@ const ProfileEditor = ({
 
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Primary Martial Art
+							Art or arts practiced
 						</label>
 						<input
 							type='text'
@@ -265,17 +298,20 @@ const ProfileEditor = ({
 								setFormData({ ...formData, martialArt: e.target.value })
 							}
 							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-							placeholder='e.g., Wing Chun, Tai Chi'
+							placeholder='e.g., Taijiquan, Xingyiquan'
+							maxLength={120}
+							required
 						/>
 					</div>
 
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Years of Experience
+							Years of training
 						</label>
 						<input
 							type='number'
 							min='0'
+							max={MAX_YEARS}
 							value={formData.experience}
 							onChange={(e) =>
 								setFormData({
@@ -304,6 +340,9 @@ const ProfileEditor = ({
 							placeholder='Enter your password to save changes'
 							required
 						/>
+						{profileError && (
+							<p className='text-red-500 text-sm mt-1' role='alert'>{profileError}</p>
+						)}
 						{passwordError && (
 							<p className='text-red-500 text-sm mt-1'>{passwordError}</p>
 						)}

@@ -34,6 +34,7 @@ import type {
 } from '../services/guidedFeedbackService';
 import { trackEvent } from '../utils/analytics';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
+import FeedbackNotice from '../components/feedbackLicense/FeedbackNotice';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -1165,6 +1166,7 @@ const CoursePage = () => {
 														)
 													}
 												/>
+												<FeedbackNotice className='mt-1' />
 												{(() => {
 													const response = feedbackResponses.find(
 														(r) => r.question_id === question.id

@@ -4,6 +4,7 @@ import { CheckCircle, Loader2, MessageCircleQuestion, X } from 'lucide-react';
 import api from '../../services/api';
 import { membershipError } from '../../services/membershipService';
 
+import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 /** The Series Pass's monthly Q&A session (Written Guidance) */
 export interface PassQaStatus {
 	eligible: boolean;
@@ -123,6 +124,7 @@ const PassQAModal = ({ onClose, onSent }: { onClose: () => void; onSent: (s: Pas
 						<label className='block text-sm'>
 							<span className='mb-1 block font-medium text-gray-700'>Anything else that would help (optional)</span>
 							<textarea rows={2} className={FIELD} value={form.additional_context} onChange={(e) => setForm({ ...form, additional_context: e.target.value })} />
+							<FeedbackNotice className='mt-1' />
 						</label>
 						{error && <p className='m-0 text-sm text-red-600'>{error}</p>}
 						<div className='flex justify-end gap-2'>

@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import TermsOfServiceModal from './TermsOfServiceModal';
 import { termsOfServiceService } from '../../services/termsOfServiceService';
+import FeedbackProfileGate from '../feedbackLicense/FeedbackProfileGate';
 
 interface TermsOfServiceGuardProps {
 	children: React.ReactNode;
@@ -33,6 +34,12 @@ const TermsOfServiceGuard: React.FC<TermsOfServiceGuardProps> = ({ children }) =
 			setIsAccepting(false);
 		}
 	};
+
+	// Updated Terms with the feedback license: the member confirms their details,
+	// the feedback consent and the Terms on one screen, before anything else
+	if (user?.requiresFeedbackProfile) {
+		return <FeedbackProfileGate />;
+	}
 
 	// If user requires terms acceptance, show the modal
 	if (user?.requiresTermsAcceptance) {

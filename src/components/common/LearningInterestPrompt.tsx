@@ -21,6 +21,7 @@ const LearningInterestPrompt = () => {
 		user.isAdmin ||
 		user.learningInterest ||
 		user.requiresTermsAcceptance ||
+		user.requiresFeedbackProfile ||
 		user.requiresPasswordChange
 	) {
 		return null;

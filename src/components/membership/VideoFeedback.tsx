@@ -4,6 +4,7 @@ import { CheckCircle, Clock, ExternalLink, Loader2, Video, X } from 'lucide-reac
 import VideoSourcePicker, { VideoSource } from './VideoSourcePicker';
 import { feedbackError, VideoFeedbackStatus, VideoReview, videoFeedbackService } from '../../services/videoFeedbackService';
 
+import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 const nextOn = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 
@@ -84,6 +85,7 @@ const SendModal = ({ onClose, onSent }: { onClose: () => void; onSent: (r: Video
 								onChange={(e) => setNote(e.target.value)}
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500'
 							/>
+							<FeedbackNotice className='mt-1' />
 						</label>
 						{error && <p className='m-0 text-sm text-red-600'>{error}</p>}
 						<div className='flex justify-end gap-2'>

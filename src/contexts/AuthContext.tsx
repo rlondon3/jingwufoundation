@@ -11,6 +11,7 @@ import { userService } from '../services/userService';
 import { AUTH_ERROR_EVENT, dispatchAuthError, isTokenExpired } from '../services/api';
 import passwordResetService from '../services/passwordResetService';
 import { termsOfServiceService } from '../services/termsOfServiceService';
+import feedbackLicenseService from '../services/feedbackLicenseService';
 
 // Define types for our context api
 export interface User {
@@ -39,6 +40,11 @@ export interface User {
 	};
 	requiresPasswordChange?: boolean;
 	requiresTermsAcceptance?: boolean;
+	/** Feedback license: first and last name (the public name is "First L.") */
+	firstName?: string | null;
+	lastName?: string | null;
+	/** Must confirm name, art, years and the feedback consent before going on */
+	requiresFeedbackProfile?: boolean;
 }
 
 interface AuthContextType {
@@ -170,10 +176,24 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		}
 	};
 
+	// Feedback license: does this member still have to confirm their details?
+	const checkFeedbackProfile = async (userId: number): Promise<boolean> => {
+		try {
+			return (await feedbackLicenseService.profile(userId)).required;
+		} catch (error) {
+			console.error('Error checking feedback profile:', error);
+			// Don't block anyone if the check fails
+			return false;
+		}
+	};
+
 	// Transform API user data to frontend user format and save to localStorage
 	const transformUserData = async (apiUser: any): Promise<User> => {
-		// Check if user needs to accept terms
-		const requiresTermsAcceptance = await checkTermsOfService(apiUser.id);
+		// Check if user needs to accept terms, and to confirm their details
+		const [requiresTermsAcceptance, requiresFeedbackProfile] = await Promise.all([
+			checkTermsOfService(apiUser.id),
+			checkFeedbackProfile(apiUser.id),
+		]);
 
 		// Convert snake_case to camelCase for consistency in frontend
 		const userForFrontend = {
@@ -205,6 +225,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			// Password change requirement (for temp password users)
 			requiresPasswordChange: apiUser.requiresPasswordChange || false,
 			requiresTermsAcceptance,
+			requiresFeedbackProfile,
+			firstName: apiUser.first_name ?? null,
+			lastName: apiUser.last_name ?? null,
 		};
 
 		// Persist user data in localStorage

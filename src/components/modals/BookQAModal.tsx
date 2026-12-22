@@ -23,6 +23,7 @@ import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
+import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 interface BookQAModalProps {
 	isOpen: boolean;
 	onClose: () => void;
@@ -910,6 +911,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 													rows={3}
 													className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent text-sm"
 												/>
+												<FeedbackNotice className='mt-1' />
 											</div>
 										</div>
 									) : (
@@ -946,6 +948,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 												placeholder={currentSession.notesPlaceholder}
 												required
 											/>
+											<FeedbackNotice className='mt-1' />
 										</div>
 									)}
 

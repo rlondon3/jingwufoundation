@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { MessageSquareQuote, Star, X } from 'lucide-react';
 import platformReviewService, { ReviewAnswer, ReviewPrompt, platformReviewError } from '../../services/platformReviewService';
 
+import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 /**
  * Asks a member for a review of Jing Wu Pai E-Learning, on their dashboard,
  * when it's their turn (after the lessons set by the admin, or when the
@@ -99,6 +100,7 @@ const PlatformReviewPrompt = () => {
 								placeholder='What has training with us online been like for you?'
 								className='mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal focus:border-secondary-500 focus:ring-secondary-500'
 							/>
+							<FeedbackNotice className='mt-1' />
 						</label>
 						{prompt.questions.map((q) => (
 							<div key={q.id} className='mt-4 text-sm'>
@@ -121,13 +123,16 @@ const PlatformReviewPrompt = () => {
 										))}
 									</div>
 								) : (
-									<textarea
-										rows={2}
-										maxLength={2000}
-										value={answers[q.id]?.response_text || ''}
-										onChange={(e) => answer({ question_id: q.id, response_text: e.target.value })}
-										className='mt-1 w-full rounded-lg border border-gray-300 px-3 py-2'
-									/>
+									<>
+										<textarea
+											rows={2}
+											maxLength={2000}
+											value={answers[q.id]?.response_text || ''}
+											onChange={(e) => answer({ question_id: q.id, response_text: e.target.value })}
+											className='mt-1 w-full rounded-lg border border-gray-300 px-3 py-2'
+										/>
+										<FeedbackNotice className='mt-1' />
+									</>
 								)}
 							</div>
 						))}

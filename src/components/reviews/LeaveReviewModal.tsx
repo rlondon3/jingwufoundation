@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import StarRating from '../ui/StarRating';
 
+import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 interface LeaveReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -105,6 +106,7 @@ const LeaveReviewModal: React.FC<LeaveReviewModalProps> = ({
               placeholder="Tell us about your experience with this course..."
               maxLength={2000}
             />
+            <FeedbackNotice className='mt-1' />
             <p className="text-xs text-gray-500 mt-1">
               {reviewText.length}/2000 characters
             </p>
