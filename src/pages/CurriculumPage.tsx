@@ -49,7 +49,14 @@ const Lines = ({ boxes, width, height }: { boxes: Record<string, Box>; width: nu
 	);
 };
 
-const StageBox = ({ stage }: { stage?: CurriculumStage }) => {
+/** Description cut to this many lines (Tailwind line-clamp classes, written out for the build) */
+const CLAMP = { 3: 'line-clamp-3', 7: 'line-clamp-[7]' } as const;
+
+/**
+ * One stage. Side-by-side boxes pass `lines` so their descriptions stop at
+ * the same length, and stretch to the same height with the links at the bottom.
+ */
+const StageBox = ({ stage, lines }: { stage?: CurriculumStage; lines?: keyof typeof CLAMP }) => {
 	if (!stage) return <div className='rounded-xl bg-white/60 border border-dashed border-gray-300 min-h-[5rem]' />;
 	// (relative + bg: the box sits above the lines drawn behind it)
 	const internal = stage.link_url?.startsWith('/');
@@ -57,7 +64,7 @@ const StageBox = ({ stage }: { stage?: CurriculumStage }) => {
 	return (
 		<section
 			data-stage={stage.stage_key}
-			className={`relative rounded-xl bg-white shadow-sm border p-4 sm:p-5 text-left ${
+			className={`relative rounded-xl bg-white shadow-sm border p-4 sm:p-5 text-left ${lines ? 'h-full flex flex-col' : ''} ${
 				stage.is_protected ? 'border-amber-300' : 'border-gray-200'
 			}`}
 		>
@@ -68,12 +75,12 @@ const StageBox = ({ stage }: { stage?: CurriculumStage }) => {
 			{stage.subtitle && <p className='text-sm text-gray-500 mt-0.5'>{stage.subtitle}</p>}
 			{stage.description && (
 				<div
-					className='article-content text-sm sm:text-base mt-3'
+					className={`article-content text-sm sm:text-base mt-3 ${lines ? `${CLAMP[lines]} [&_*]:my-0` : ''}`}
 					// Cleaned by the server when saved
 					dangerouslySetInnerHTML={{ __html: stage.description }}
 				/>
 			)}
-			<div className='mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium'>
+			<div className={`mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium ${lines ? 'mt-auto pt-3' : ''}`}>
 				{stage.link_url &&
 					(internal ? (
 						<Link to={stage.link_url} className='inline-flex items-center gap-1 text-secondary-600 hover:underline'>
@@ -172,13 +179,13 @@ const CurriculumPage = () => {
 						<div className='mx-auto max-w-md mt-10'>
 							<StageBox stage={by('neigong_1')} />
 						</div>
-						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-start'>
-							<StageBox stage={by('taijiquan')} />
-							<StageBox stage={by('xingyiquan')} />
+						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-stretch'>
+							<StageBox stage={by('taijiquan')} lines={7} />
+							<StageBox stage={by('xingyiquan')} lines={7} />
 						</div>
-						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-start'>
-							<StageBox stage={by('focus_neigong')} />
-							<StageBox stage={by('focus_song_xingyiquan')} />
+						<div className='grid grid-cols-2 gap-8 sm:gap-16 mt-12 items-stretch'>
+							<StageBox stage={by('focus_neigong')} lines={3} />
+							<StageBox stage={by('focus_song_xingyiquan')} lines={3} />
 						</div>
 					</div>
 				)}
