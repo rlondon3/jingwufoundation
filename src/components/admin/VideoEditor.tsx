@@ -2,6 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { Upload } from 'lucide-react';
 import type { Lesson } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';
+import { youtubeIdFrom } from '../../content/media';
+
+/** A Cloudinary video's own link (what plays), as opposed to its page in the Cloudinary console */
+const isCloudinaryVideo = (url: string) => /^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(url);
+
+/** Why a pasted link won't play, or null if it will (or the box is empty) */
+const linkProblem = (url: string) => {
+	if (!url || youtubeIdFrom(url) || isCloudinaryVideo(url)) return null;
+	if (/cloudinary\.com/.test(url)) {
+		return "That's the video's page in Cloudinary, not the video itself. In Cloudinary, open the video and copy its link (it starts with https://res.cloudinary.com/…/video/upload/).";
+	}
+	return 'Paste a YouTube link or a Cloudinary video link (https://res.cloudinary.com/…/video/upload/…).';
+};
 
 interface VideoEditorProps {
 	content: Lesson['content'];
@@ -88,11 +101,14 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 	};
 
 	const handleVideoUrlBlur = () => {
+		const url = videoUrl.trim();
+		setVideoUrl(url);
 		onChange({
 			...content,
-			videoUrl,
+			videoUrl: url,
 		});
 	};
+	const problem = linkProblem(videoUrl.trim());
 
 	const handleDescriptionBlur = () => {
 		onChange({
@@ -124,7 +140,8 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 						}}
 						onBlur={handleVideoUrlBlur}
 						className='flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
-						placeholder='A YouTube link, or upload a video'
+						placeholder='Paste a YouTube or Cloudinary video link'
+						aria-invalid={!!problem}
 					/>
 					<div className='relative'>
 						<button
@@ -134,11 +151,14 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 								isUploadingVideo ? 'opacity-50 cursor-not-allowed' : ''
 							}`}
 							disabled={isUploadingVideo}
+							title='Or upload a video'
+							aria-label='Upload a video'
 						>
 							<Upload className='w-5 h-5' />
 						</button>
 					</div>
 				</div>
+				{problem && <p className='text-sm text-red-600 mt-1'>{problem}</p>}
 				{isUploadingVideo && (
 					<p className='text-sm text-blue-600 mt-1'>Opening upload widget...</p>
 				)}
