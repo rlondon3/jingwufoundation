@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle, Clock, ExternalLink, Loader2, Video, X } from 'lucide-react';
 import VideoSourcePicker, { VideoSource } from './VideoSourcePicker';
+import FeedbackScope from './FeedbackScope';
 import { feedbackError, VideoFeedbackStatus, VideoReview, videoFeedbackService } from '../../services/videoFeedbackService';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
@@ -85,6 +86,7 @@ const SendModal = ({ onClose, onSent }: { onClose: () => void; onSent: (r: Video
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500'
 							/>
 						</label>
+						<FeedbackScope />
 						{error && <p className='m-0 text-sm text-red-600'>{error}</p>}
 						<div className='flex justify-end gap-2'>
 							<button type='button' onClick={onClose} className='px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50'>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CheckCircle, Loader2, MessageCircleQuestion, X } from 'lucide-react';
 import api from '../../services/api';
 import { membershipError } from '../../services/membershipService';
+import FeedbackScope from './FeedbackScope';
 
 /** The Series Pass's monthly Q&A session (Written Guidance) */
 export interface PassQaStatus {
@@ -142,6 +143,7 @@ export const PassQAModal = ({
 							<span className='mb-1 block font-medium text-gray-700'>Anything else that would help (optional)</span>
 							<textarea rows={2} className={FIELD} value={form.additional_context} onChange={(e) => setForm({ ...form, additional_context: e.target.value })} />
 						</label>
+						<FeedbackScope />
 						{error && <p className='m-0 text-sm text-red-600'>{error}</p>}
 						<div className='flex justify-end gap-2'>
 							<button type='button' onClick={onClose} className='px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50'>
