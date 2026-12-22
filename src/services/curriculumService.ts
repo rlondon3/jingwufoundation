@@ -2,8 +2,10 @@ import api from './api';
 
 /**
  * The curriculum page (/curriculum): a fixed diagram of stages. The text and
- * syllabus link of each are set in the admin dashboard. The two focus tracks
- * are protected: their syllabus opens with a code the admin sets.
+ * link of each are set in the admin dashboard; a stage's syllabus is linked in
+ * admin > Syllabus. The two focus tracks are protected: their syllabus opens
+ * with a code the admin sets. A public stage's syllabus is on its own page
+ * (/curriculum/<stage>) unless a class shares it.
  */
 export type StageKey =
 	| 'basics'
@@ -28,7 +30,10 @@ export interface CurriculumStage {
 }
 
 export interface AdminCurriculumStage extends CurriculumStage {
-	protected_syllabus: string | null;
+	/** The link set on the box itself (link_url is the syllabus's when one is linked) */
+	own_link_url: string | null;
+	syllabus_id: number | null;
+	syllabus_title: string | null;
 	code_set_at: string | null;
 	updated_at: string;
 }
@@ -37,6 +42,7 @@ export interface ProtectedSyllabus {
 	stage_key: StageKey;
 	title: string;
 	subtitle: string | null;
+	is_protected: boolean;
 	syllabus: string | null;
 	updated_at: string;
 }
@@ -75,10 +81,12 @@ const curriculumService = {
 		return (await api.get('/curriculum')).data;
 	},
 
-	/** The protected syllabus with the saved token; null if a code is needed */
+	/**
+	 * The stage's syllabus: a public stage's straight away, a protected one's
+	 * with the saved token. Null if a code is needed (or there's none).
+	 */
 	async openSaved(key: StageKey): Promise<ProtectedSyllabus | null> {
 		const token = savedAccess(key);
-		if (!token) return null;
 		try {
 			return (await api.post(`/curriculum/${key}/syllabus`, { token })).data;
 		} catch (error) {
@@ -108,7 +116,7 @@ const curriculumService = {
 
 	async save(
 		key: StageKey,
-		fields: Partial<Pick<AdminCurriculumStage, 'title' | 'subtitle' | 'description' | 'link_url' | 'link_label' | 'protected_syllabus'>>
+		fields: Partial<Pick<AdminCurriculumStage, 'title' | 'subtitle' | 'description' | 'link_url' | 'link_label'>>
 	): Promise<AdminCurriculumStage> {
 		return (await api.put(`/admin/curriculum/${key}`, fields)).data;
 	},

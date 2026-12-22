@@ -12,8 +12,9 @@ import curriculumService, {
 } from '../services/curriculumService';
 
 /**
- * A focus track's syllabus, for disciples: asks for the code the admin set.
- * Once entered, it is remembered on this device until the code is changed.
+ * A curriculum stage's syllabus (/curriculum/<stage>). A public stage's shows
+ * straight away. A focus track's is for disciples: it asks for the code the
+ * admin set, remembered on this device until the code is changed.
  */
 const ProtectedSyllabusPage = () => {
 	const { stage: slug = '' } = useParams();
@@ -25,6 +26,8 @@ const ProtectedSyllabusPage = () => {
 	const [busy, setBusy] = useState(false);
 	// Today's tries for the code are used up (5 wrong codes per IP per day)
 	const [locked, setLocked] = useState(false);
+	// A public stage with no syllabus linked: nothing to ask a code for
+	const [missing, setMissing] = useState(false);
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -35,7 +38,10 @@ const ProtectedSyllabusPage = () => {
 			.openSaved(key)
 			.then(async (s) => {
 				setSyllabus(s);
-				if (!s) setLocked(await curriculumService.attempts().then((a) => a.locked).catch(() => false));
+				if (s) return;
+				const stage = (await curriculumService.stages().catch(() => [])).find((x) => x.stage_key === key);
+				if (!stage?.is_protected) return setMissing(true);
+				setLocked(await curriculumService.attempts().then((a) => a.locked).catch(() => false));
 			})
 			.catch(() => setError('The syllabus could not be loaded. Please try again later.'))
 			.finally(() => setChecking(false));
@@ -83,6 +89,8 @@ const ProtectedSyllabusPage = () => {
 							Last updated {new Date(syllabus.updated_at).toLocaleDateString()}
 						</p>
 					</>
+				) : missing ? (
+					<p className='text-gray-600'>This syllabus isn't available.</p>
 				) : locked ? (
 					<div className='max-w-sm mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center'>
 						<Lock className='w-8 h-8 mx-auto text-gray-400 mb-3' />

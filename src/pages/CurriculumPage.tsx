@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { curriculumSeo } from '../seo/routes';
 import curriculumService, {
@@ -164,6 +164,9 @@ const CurriculumPage = () => {
 		<div className='min-h-screen bg-gray-50'>
 			<Seo data={curriculumSeo()} />
 			<div className='max-w-4xl mx-auto px-3 sm:px-6 pt-24 pb-12'>
+				<Link to='/classes' className='inline-flex items-center gap-1 text-sm text-secondary-600 hover:underline mb-4'>
+					<ArrowLeft className='w-4 h-4' /> Back to classes
+				</Link>
 				<h1 className='text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center'>Curriculum</h1>
 
 				{error ? (

@@ -31,6 +31,8 @@ import RichContent from '../common/RichContent';
 import { htmlToText } from '../../seo/content';
 import { CLASS_DOCUMENTS, ClassDocumentDef, classDocumentPath } from '../../utils/classDocuments';
 import { useToast } from '../../contexts/ToastContext';
+import { Link } from 'react-router-dom';
+import { ADMIN_SYLLABI_PATH, adminSyllabusPath } from '../../services/syllabusService';
 
 /** Same limit as the server (models/class.js CLASS_DESCRIPTION_MAX): visible characters, not HTML */
 const CLASS_DESCRIPTION_MAX = 5000;
@@ -536,6 +538,42 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 										{CLASS_DOCUMENTS.map((doc) => {
 											const html = classItem[doc.column];
 											const updatedAt = classItem[`${doc.column}_updated_at`];
+											// The syllabus is its own document, linked in admin > Syllabus
+											if (doc.kind === 'syllabus') {
+												return (
+													<div key={doc.kind} className='flex flex-wrap items-center gap-2 text-sm'>
+														<FileText className='w-4 h-4 text-gray-500' />
+														{classItem.syllabus_id ? (
+															<>
+																<span className='text-gray-700 font-medium'>Syllabus: {classItem.syllabus_title}</span>
+																<Link
+																	to={adminSyllabusPath(classItem.syllabus_id)}
+																	className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs'
+																>
+																	Edit in Syllabus
+																</Link>
+																{classItem.is_published && (
+																	<a
+																		href={classDocumentPath(classItem.id, doc.kind)}
+																		target='_blank'
+																		rel='noopener noreferrer'
+																		className='px-2 py-0.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+																	>
+																		View <ExternalLink className='w-3 h-3' />
+																	</a>
+																)}
+															</>
+														) : (
+															<Link
+																to={ADMIN_SYLLABI_PATH}
+																className='px-2 py-0.5 rounded border border-dashed border-gray-400 text-gray-700 hover:bg-gray-50 text-xs inline-flex items-center gap-1'
+															>
+																<Plus className='w-3 h-3' /> Link a syllabus
+															</Link>
+														)}
+													</div>
+												);
+											}
 											return (
 												<div key={doc.kind} className='flex flex-wrap items-center gap-2 text-sm'>
 													<FileText className='w-4 h-4 text-gray-500' />

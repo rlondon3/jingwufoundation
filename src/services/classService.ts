@@ -32,8 +32,11 @@ export interface Class {
   is_published: boolean;
   video_embed_url?: string; // YouTube/Vimeo embed URL
   /** Formatted documents (HTML); admin list and single-class responses only */
+  /** From the syllabus it links to (admin > Syllabus) */
   syllabus?: string | null;
   syllabus_updated_at?: string | null;
+  syllabus_id?: number | null;
+  syllabus_title?: string | null;
   grading_rubric?: string | null;
   grading_rubric_updated_at?: string | null;
   /** Public class list: whether there's a page to link to */

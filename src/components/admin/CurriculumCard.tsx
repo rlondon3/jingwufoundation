@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Lock, Map as MapIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Lock, Map as MapIcon, ScrollText } from 'lucide-react';
 import RichTextEditor from '../common/LazyRichTextEditor';
 import { useToast } from '../../contexts/ToastContext';
 import classService, { type Class } from '../../services/classService';
@@ -10,11 +11,13 @@ import curriculumService, {
 	protectedStagePath,
 	type AdminCurriculumStage,
 } from '../../services/curriculumService';
+import { ADMIN_SYLLABI_PATH, adminSyllabusPath } from '../../services/syllabusService';
 
 /**
  * Admin: the curriculum page's boxes. Each has a title, a line under it,
- * text, and a link (a class syllabus or rubric, or any page). The two
- * focus tracks also hold their own syllabus, opened with an access code.
+ * text, and a link (any page). A box's syllabus is linked in admin >
+ * Syllabus; when it has one, its link goes to that syllabus. The two focus
+ * tracks' syllabi open with an access code, set here.
  */
 
 interface Draft {
@@ -23,16 +26,14 @@ interface Draft {
 	description: string;
 	link_url: string;
 	link_label: string;
-	protected_syllabus: string;
 }
 
 const draftOf = (s: AdminCurriculumStage): Draft => ({
 	title: s.title,
 	subtitle: s.subtitle || '',
 	description: s.description || '',
-	link_url: s.link_url || '',
+	link_url: s.own_link_url || '',
 	link_label: s.link_label || '',
-	protected_syllabus: s.protected_syllabus || '',
 });
 
 const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm';
@@ -58,11 +59,7 @@ const StageEditor = ({
 	const save = async () => {
 		setSaving(true);
 		try {
-			const { protected_syllabus, ...rest } = draft;
-			const saved = await curriculumService.save(
-				stage.stage_key,
-				stage.is_protected ? { ...rest, protected_syllabus } : rest
-			);
+			const saved = await curriculumService.save(stage.stage_key, draft);
 			onSaved(saved);
 			showToast(`${saved.title} saved`, 'success');
 		} catch (error) {
@@ -107,9 +104,31 @@ const StageEditor = ({
 				/>
 			</div>
 
+			{/* The syllabus is linked in admin > Syllabus */}
+			<p className='text-sm text-gray-700 flex flex-wrap items-center gap-x-2 gap-y-1'>
+				<ScrollText className='w-4 h-4 text-gray-500' />
+				{stage.syllabus_id ? (
+					<>
+						Syllabus: <span className='font-medium'>{stage.syllabus_title}</span>
+						<Link to={adminSyllabusPath(stage.syllabus_id)} className='text-secondary-700 underline'>
+							Edit in Syllabus
+						</Link>
+					</>
+				) : (
+					<>
+						No syllabus.
+						<Link to={ADMIN_SYLLABI_PATH} className='text-secondary-700 underline'>
+							Link one in Syllabus
+						</Link>
+					</>
+				)}
+			</p>
+
 			<div className='grid sm:grid-cols-2 gap-3'>
 				<label className='text-sm'>
-					<span className='block font-medium text-gray-700 mb-1'>Link</span>
+					<span className='block font-medium text-gray-700 mb-1'>
+						{stage.syllabus_id && !stage.is_protected ? 'Link (its syllabus is used instead)' : 'Link'}
+					</span>
 					<select
 						value={known ? draft.link_url : draft.link_url ? '__other' : ''}
 						onChange={(e) => {
@@ -143,7 +162,7 @@ const StageEditor = ({
 						onChange={(e) => set({ link_label: e.target.value })}
 						placeholder='View syllabus'
 						className={input}
-						disabled={!draft.link_url}
+						disabled={!draft.link_url && !(stage.syllabus_id && !stage.is_protected)}
 					/>
 				</label>
 			</div>
@@ -151,14 +170,8 @@ const StageEditor = ({
 			{stage.is_protected && (
 				<div className='rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-3'>
 					<p className='text-sm font-medium text-amber-800 flex items-center gap-1.5'>
-						<Lock className='w-4 h-4' /> Disciples' syllabus
+						<Lock className='w-4 h-4' /> Disciples only: the syllabus opens with the access code
 					</p>
-					<RichTextEditor
-						value={draft.protected_syllabus}
-						onChange={(html: string) => set({ protected_syllabus: html })}
-						label="Disciples' syllabus"
-						placeholder='Opened only with the access code…'
-					/>
 					<div className='flex flex-wrap items-end gap-2'>
 						<label className='text-sm flex-1 min-w-[12rem]'>
 							<span className='block font-medium text-gray-700 mb-1'>
@@ -236,11 +249,11 @@ const CurriculumCard = () => {
 			.catch(() => {});
 	}, [showToast]);
 
-	// Every class syllabus and rubric, to link a box to
+	// Every class rubric, to link a box to (syllabi are linked in admin > Syllabus)
 	const documents = useMemo(
 		() =>
 			classes.flatMap((c) =>
-				CLASS_DOCUMENTS.filter((d) => c[d.column]).map((d) => ({
+				CLASS_DOCUMENTS.filter((d) => d.kind !== 'syllabus' && c[d.column]).map((d) => ({
 					url: classDocumentPath(c.id, d.kind),
 					label: `${c.class_name}: ${d.label}`,
 				}))
@@ -283,10 +296,8 @@ const CurriculumCard = () => {
 							<span className='text-xs text-gray-500 text-right'>
 								{[
 									s.description ? 'text' : 'no text',
-									s.link_url ? 'link' : 'no link',
-									...(s.is_protected
-										? [s.has_syllabus ? 'syllabus' : 'no syllabus', s.has_code ? 'code set' : 'no code']
-										: []),
+									s.has_syllabus ? 'syllabus' : 'no syllabus',
+									...(s.is_protected ? [s.has_code ? 'code set' : 'no code'] : [s.link_url ? 'link' : 'no link']),
 								].join(' · ')}
 							</span>
 						</button>

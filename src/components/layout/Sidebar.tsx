@@ -11,7 +11,7 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
-	Clapperboard, ListVideo,
+	Clapperboard, ListVideo, ScrollText,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
@@ -163,6 +163,15 @@ const Sidebar = ({
 						icon={<ListVideo />}
 						label='Playlists'
 						active={location.pathname.startsWith('/app/admin/playlists')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					<NavItem
+						to='/app/admin/syllabi'
+						icon={<ScrollText />}
+						label='Syllabus'
+						active={location.pathname.startsWith('/app/admin/syllabi')}
 						isCollapsed={isCollapsed}
 					/>
 				)}

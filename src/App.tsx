@@ -37,6 +37,7 @@ import BlogPostPage from './pages/BlogPostPage';
 import AdminBlogPage from './pages/AdminBlogPage';
 import AdminMediaPage from './pages/AdminMediaPage';
 import AdminPlaylistsPage from './pages/AdminPlaylistsPage';
+import AdminSyllabiPage from './pages/AdminSyllabiPage';
 import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
@@ -431,6 +432,10 @@ function App() {
 									<Route
 										path='playlists'
 										element={<AdminPlaylistsPage />}
+									/>
+									<Route
+										path='syllabi'
+										element={<AdminSyllabiPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>
