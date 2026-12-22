@@ -356,7 +356,7 @@ export const classesBody = (classes: ClassBody[], courses: ListedCourse[], comin
 	page(`<h1 class="text-3xl font-bold text-gray-900">Classes &amp; Courses</h1>
 <p>Train with us in person in ${esc(IN_PERSON_AREAS)}, or online from anywhere.</p>
 <section id="internal-arts"><h2>The Internal Arts We Study</h2>
-<p>Each art offers a unique pathway to understanding internal power and human potential.</p>
+<p>Each art offers a unique pathway to understanding internal power and human potential. See our <a href="/curriculum">curriculum</a>.</p>
 <h3>Song Style Xingyiquan: The Art of Form and Intent</h3>
 <p><a href="/lineage">Song style Xingyiquan lineage</a></p>
 <h3>Chen Style Taijiquan: Practical Method</h3>

@@ -31,7 +31,11 @@ const InternalArts = () => {
 								</h2>
 								<p className='text-xl text-gray-600 max-w-3xl mx-auto'>
 									Each art offers a unique pathway to understanding internal power
-									and human potential
+									and human potential. See our{' '}
+									<Link to='/curriculum' className='text-secondary-600 hover:underline'>
+										curriculum
+									</Link>
+									.
 								</p>
 							</motion.div>
 
