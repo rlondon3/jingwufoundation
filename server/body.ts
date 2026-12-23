@@ -93,7 +93,7 @@ export interface ElearningOffer {
 export interface PlatformReviewBody {
 	name: string;
 	location: string | null;
-	rating: number;
+	rating: number | null;
 	text: string;
 	created_at: string;
 }
@@ -124,7 +124,7 @@ ${
 		? `<section><h2>What members say</h2>${reviews
 				.map(
 					(r) =>
-						`<figure><p>${r.rating} out of 5 stars</p><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
+						`<figure>${r.rating ? `<p>${r.rating} out of 5 stars</p>` : ''}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
 							r.location ? ` · ${esc(r.location)}` : ''
 						} · ${date(r.created_at)}</figcaption></figure>`
 				)
