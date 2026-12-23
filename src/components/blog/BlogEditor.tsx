@@ -7,7 +7,6 @@ import {
 	X,
 	Upload,
 	Image as ImageIcon,
-	Video,
 	Trash2,
 	Plus,
 	Eye,
@@ -15,7 +14,6 @@ import {
 	Tag as TagIcon,
 	Link2,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import {
 	blogService,
 	BlogPost,

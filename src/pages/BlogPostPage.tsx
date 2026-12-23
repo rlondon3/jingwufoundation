@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -139,7 +139,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 				});
 			} catch (error) {
 				// Fallback to copying URL if share fails or is cancelled
-				if (error.name !== 'AbortError') {
+				if ((error as Error).name !== 'AbortError') {
 					copyToClipboard();
 				}
 			}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import StudentList from '../../components/community/StudentList';
 import { userService } from '../../services/userService';
@@ -99,7 +99,12 @@ const StudentCommunityPage = () => {
 								coursesResponse = { courses: [] };
 							}
 
-							const userProfile = profileResponse.user || profileResponse;
+							const userProfile = (profileResponse.user ||
+								profileResponse) as (typeof profileResponse)['user'] & {
+								privacy_profile?: string;
+								privacy_progress?: string;
+								privacy_courses?: string;
+							};
 
 							// Ensure privacy object exists - check both formats
 							const privacy = (userProfile as any).privacy || {
@@ -231,7 +236,7 @@ const StudentCommunityPage = () => {
 				students: fellowStudents,
 			};
 		})
-		.filter(Boolean)
+		.filter((course): course is NonNullable<typeof course> => Boolean(course))
 		.filter((course) => course.students.length > 0); // Remove null entries and courses with no students
 
 	const container = {

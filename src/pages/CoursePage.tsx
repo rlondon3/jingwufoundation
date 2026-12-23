@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
+import { Clock, Users, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import guidedFeedbackService, {
@@ -28,7 +28,6 @@ import { formatDate, membershipError, membershipService } from '../services/memb
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type {
-	GuidedFeedbackQuestion,
 	GuidedFeedbackResponse,
 	FeedbackSession,
 } from '../services/guidedFeedbackService';
@@ -275,7 +274,7 @@ const CoursePage = () => {
 
 					// Check for feedback triggers at current progress
 					const trigger = await guidedFeedbackService.shouldTriggerFeedback(
-						parseInt(user.id),
+						parseInt(String(user.id)),
 						parseInt(courseId),
 						currentProgress
 					);
@@ -321,7 +320,6 @@ const CoursePage = () => {
 			}
 
 			// Check if current user is enrolled in this course
-			let userIsEnrolled = false;
 			if (user?.id && courseId) {
 				try {
 					setCheckingEnrollment(true);
@@ -334,11 +332,9 @@ const CoursePage = () => {
 						courseId
 					);
 					setIsEnrolled(enrollmentStatus);
-					userIsEnrolled = enrollmentStatus;
 				} catch (enrollmentError) {
 					console.error('Error checking user enrollment:', enrollmentError);
 					setIsEnrolled(false);
-					userIsEnrolled = false;
 				} finally {
 					setCheckingEnrollment(false);
 				}
@@ -740,8 +736,6 @@ const CoursePage = () => {
 		);
 	}
 
-	// Use the actual authenticated user instead of a hardcoded one
-	const isCompleted = user?.completedCourses?.includes(course.id);
 	const isAdmin = user?.isAdmin || false;
 	// Student quotes are for people deciding whether to enroll; admins see them to preview
 	const showFeaturedFeedback =
@@ -753,16 +747,6 @@ const CoursePage = () => {
 		? course.modules.reduce(
 				(acc: number, module: any) =>
 					acc + (module.lessons ? module.lessons.length : 0),
-				0
-		  )
-		: 0;
-	const completedLessons = hasModules
-		? course.modules.reduce(
-				(acc: number, module: any) =>
-					acc +
-					(module.lessons
-						? module.lessons.filter((lesson: any) => lesson.completed).length
-						: 0),
 				0
 		  )
 		: 0;
@@ -955,7 +939,7 @@ const CoursePage = () => {
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Prerequisites</h2>
 							<ul className='list-disc list-inside space-y-2 text-gray-600'>
-								{course.prerequisites.map((prereq, index) => (
+								{course.prerequisites.map((prereq: string, index: number) => (
 									<li key={index}>{prereq}</li>
 								))}
 							</ul>
@@ -966,7 +950,7 @@ const CoursePage = () => {
 								Learning Objectives
 							</h2>
 							<ul className='list-disc list-inside space-y-2 text-gray-600'>
-								{course.learningObjectives.map((objective, index) => (
+								{course.learningObjectives.map((objective: string, index: number) => (
 									<li key={index}>{objective}</li>
 								))}
 							</ul>

@@ -4,7 +4,6 @@ import {
 	Clock,
 	User,
 	Mail,
-	Phone,
 	Plus,
 	Pencil,
 	Trash2,

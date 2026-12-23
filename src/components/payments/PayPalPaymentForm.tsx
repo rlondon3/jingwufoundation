@@ -45,7 +45,7 @@ export const PayPalPaymentForm: React.FC<PayPalPaymentFormProps> = ({
 		return price;
 	};
 
-	const originalPrice = parseFloat(course.regular_price);
+	const originalPrice = parseFloat(String(course.regular_price));
 	const discountedPrice = couponData && couponData.valid && appliedCoupon
 		? calculateDiscountedPrice(originalPrice, couponData)
 		: originalPrice;

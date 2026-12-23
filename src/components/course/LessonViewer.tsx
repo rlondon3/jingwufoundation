@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
@@ -70,14 +70,6 @@ interface LessonViewerProps {
 	hasNext: boolean;
 	hasPrevious: boolean;
 	isAdmin?: boolean;
-}
-
-interface QuizQuestion {
-	id: string;
-	text: string;
-	options: string[];
-	correctAnswer: number;
-	explanation: string;
 }
 
 const LessonViewer = ({
@@ -174,15 +166,15 @@ const LessonViewer = ({
 				);
 
 				// Convert backend responses to quiz state format
-				const selectedAnswers = new Array(lesson.content.questions.length).fill(
+				const selectedAnswers = new Array(lesson.content.questions!.length).fill(
 					null
 				);
-				const answers = new Array(lesson.content.questions.length).fill(false);
+				const answers = new Array(lesson.content.questions!.length).fill(false);
 				let score = 0;
 				let correctCount = 0;
 
 				latestResponses.forEach((response) => {
-					const questionIndex = lesson.content.questions.findIndex(
+					const questionIndex = lesson.content.questions!.findIndex(
 						(q) => q.id === response.question_id
 					);
 					if (questionIndex !== -1) {
@@ -192,7 +184,7 @@ const LessonViewer = ({
 					}
 				});
 
-				score = (correctCount / lesson.content.questions.length) * 100;
+				score = (correctCount / lesson.content.questions!.length) * 100;
 
 				setQuizState({
 					selectedAnswers,
@@ -291,7 +283,7 @@ const LessonViewer = ({
 								userId={userId}
 								lessonId={lesson.id}
 								onComplete={handleQuizComplete}
-								initialState={quizState}
+								initialState={quizState ?? undefined}
 								isAdmin={isAdmin}
 							/>
 						) : (

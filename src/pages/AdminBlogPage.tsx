@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { formatScheduled } from '../utils/schedule';
 import {
 	Plus,
@@ -23,7 +23,6 @@ import BlogEditor from '../components/blog/BlogEditor';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 import {
-	deleteCloudinaryImage,
 	deleteMultipleCloudinaryImages,
 } from '../utils/cloudinaryUtils';
 
@@ -192,7 +191,7 @@ const AdminBlogPage = () => {
 		setDeleteDialog({ isOpen: false, postId: 0, postTitle: '' });
 	};
 
-	const handleSavePost = (savedPost: BlogPost) => {
+	const handleSavePost = (_savedPost: BlogPost) => {
 		setShowEditor(false);
 		setEditingPost(null);
 		showToast(

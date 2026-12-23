@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Upload } from 'lucide-react';
 import type { Lesson } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';

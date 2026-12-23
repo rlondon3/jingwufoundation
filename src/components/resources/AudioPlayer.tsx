@@ -7,7 +7,7 @@ interface AudioPlayerProps {
   duration: string;
 }
 
-const AudioPlayer = ({ src, title, duration }: AudioPlayerProps) => {
+const AudioPlayer = ({ src, duration }: AudioPlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);

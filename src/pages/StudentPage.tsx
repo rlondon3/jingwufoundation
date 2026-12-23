@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import NewsBody from '../components/news/NewsBody';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -113,7 +113,7 @@ const StudentPage = () => {
 
 	// Coupon state
 	const [activeCoupons, setActiveCoupons] = useState<Coupon[]>([]);
-	const [loadingCoupons, setLoadingCoupons] = useState(true);
+	const [, setLoadingCoupons] = useState(true);
 
 	// Fetch active course previews
 	const fetchCoursePreviews = async () => {
@@ -183,7 +183,7 @@ const StudentPage = () => {
 
 		try {
 			setLoadingBookings(true);
-			const bookings = await bookingService.getUserBookings(parseInt(user.id));
+			const bookings = await bookingService.getUserBookings(parseInt(String(user.id)));
 
 			// Filter for Q&A bookings (not workshop/private_class)
 			const qaBookings = bookings.filter((booking) => {

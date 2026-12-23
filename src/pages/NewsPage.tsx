@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import NewsBody from '../components/news/NewsBody';
 import { useParams } from 'react-router-dom';
 import { Clock, User, ArrowLeft } from 'lucide-react';

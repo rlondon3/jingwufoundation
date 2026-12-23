@@ -26,7 +26,7 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const initializingRef = useRef(false);
   const { sendMessage: sendMessageAPI, getOrCreateConversation, getConversation, markConversationRead } = useMessages();
-  const { user } = useAuth();
+  useAuth();
 
 
   useEffect(() => {

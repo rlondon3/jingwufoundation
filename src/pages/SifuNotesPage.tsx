@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, Search, Calendar, Clock, MessageSquare, Trash2, Filter, Edit2, Save, X, RotateCcw } from 'lucide-react';
+import { Bot, Search, Calendar, Clock, MessageSquare, Trash2, Edit2, Save, X, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useBadge } from '../contexts/BadgeContext';
 import aiSifuHistoryService, { ConversationHistory, ConversationStats } from '../services/aiSifuHistoryService';
@@ -17,7 +17,7 @@ const SifuNotesPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
-  const [limit, setLimit] = useState(20);
+  const [limit] = useState(20);
   const [offset, setOffset] = useState(0);
   const [expandedConversation, setExpandedConversation] = useState<number | null>(null);
   
@@ -578,7 +578,7 @@ const SifuNotesPage = () => {
                   conversationNotes[parseInt(key)]?.some(note => note.id === confirmDialog.id)
                 );
               if (conversationId) {
-                deleteNote(confirmDialog.id, parseInt(conversationId));
+                deleteNote(confirmDialog.id, parseInt(String(conversationId)));
               }
             }
           }}

@@ -48,7 +48,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 
 	// Dialog states
 	const [showSuccessDialog, setShowSuccessDialog] = useState(false);
-	const [dialogMessage, setDialogMessage] = useState('');
+	const [dialogMessage] = useState('');
 
 	// Booking conflict detection for live consultations
 	const [dayBookings, setDayBookings] = useState<Booking[]>([]);
@@ -429,7 +429,7 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 							phone_number: bookingData.phone_number,
 							start_time: bookingData.start_time,
 							end_time: bookingData.end_time,
-							notes: bookingData.notes,
+							notes: bookingData.notes ?? '',
 							user_id: bookingData.user_id,
 							course_id: courseId ? parseInt(courseId) : undefined,
 						},
@@ -477,18 +477,9 @@ const BookQAModal: React.FC<BookQAModalProps> = ({
 					stripeService.redirectToCheckout(checkoutResponse.url);
 				}
 			} catch (paymentError) {
-				// Step 4: If payment fails, delete the booking we created (if any)
+				// No booking is created before payment (it is created by the webhook),
+				// so there is nothing to delete here.
 				console.error('Payment failed, deleting booking:', paymentError);
-				if (booking && booking.id) {
-					try {
-						await bookingService.deleteBooking(booking.id);
-					} catch (deleteError) {
-						console.error(
-							'Failed to delete booking after payment failure:',
-							deleteError
-						);
-					}
-				}
 				throw paymentError;
 			}
 		} catch (error) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogIn, UserPlus, ArrowLeft, Key } from 'lucide-react';
+import { LogIn, UserPlus, ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 // Cloudinary picks the format and quality and caps the width (~118 KB instead of ~458 KB)
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/f_auto,q_auto,w_1920/v1753240644/bannerImg_evpbgm.jpg';

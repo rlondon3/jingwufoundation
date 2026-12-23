@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
 	Users,
@@ -12,7 +12,6 @@ import {
 	Check,
 	X,
 	UserX,
-	UserPlus,
 	Copy,
 	Star,
 	MailMinus,
@@ -173,12 +172,11 @@ const StudentList = ({
 	onEditUser,
 	onDeleteUser,
 	onDeleteRequest,
-	onCancelDeleteRequest,
 }: StudentListProps) => {
 	const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 	const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
 	const [termsStatus, setTermsStatus] = useState<Record<string, boolean>>({});
-	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(
+	const [, setReactivatingUsers] = useState<Set<string>>(
 		new Set()
 	);
 	const [copySuccess, setCopySuccess] = useState(false);

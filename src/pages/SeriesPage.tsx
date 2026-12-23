@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Clock, Users, Star, X, Check, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Course } from '../types';
@@ -35,13 +35,13 @@ const SeriesPage = () => {
 	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
 		null
 	);
-	const [showCourseModal, setShowCourseModal] = useState(false);
-	const [currentPage, setCurrentPage] = useState(1);
+	const [, setShowCourseModal] = useState(false);
+	const [currentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
 	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
 	const [purchasing, setPurchasing] = useState<string | null>(null);
 	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
-	const [userCouponCode, setUserCouponCode] = useState<string>('');
+	const [, setUserCouponCode] = useState<string>('');
 
 	const fetchCourses = async () => {
 		try {
@@ -132,41 +132,10 @@ const SeriesPage = () => {
 		}
 	};
 
-	const closeCourseModal = () => {
-		setSelectedCourse(null);
-		setShowCourseModal(false);
-		setAppliedCoupon(null);
-		setPaypalCouponApplied(false);
-		setUserCouponCode('');
-	};
-
 	// Pagination calculations
 	const indexOfLastCourse = currentPage * coursesPerPage;
 	const indexOfFirstCourse = indexOfLastCourse - coursesPerPage;
 	const currentCourses = courses.slice(indexOfFirstCourse, indexOfLastCourse);
-	const totalPages = Math.ceil(courses.length / coursesPerPage);
-
-	// Pagination handlers
-	const handleNextPage = () => {
-		if (currentPage < totalPages) {
-			setCurrentPage(currentPage + 1);
-		}
-	};
-
-	const handlePrevPage = () => {
-		if (currentPage > 1) {
-			setCurrentPage(currentPage - 1);
-		}
-	};
-
-	const handlePageClick = (pageNumber: number) => {
-		setCurrentPage(pageNumber);
-	};
-
-	const truncateText = (text: string, maxLength: number = 100) => {
-		if (text.length <= maxLength) return text;
-		return text.substring(0, maxLength).trimEnd() + '...';
-	};
 
 	const formatPrice = (price: number, currency: string) => {
 		if (price === 0 || price === 0.0) {

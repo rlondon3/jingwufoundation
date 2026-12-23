@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { releaseDateValue } from '../utils/releaseDate';
-import api, { ApiResponse } from './api';
+import api from './api';
 import {
 	ApiCourse,
 	Course,
@@ -48,17 +48,17 @@ const getAdminAvatar = async (): Promise<string | null> => {
 const transformApiCourseToFrontend = (apiCourse: any): Course => {
 	// Parse learning objectives and prerequisites from strings to arrays
 	const learningObjectives = apiCourse.learning_objectives
-		? apiCourse.learning_objectives.split('\n').filter((item) => item.trim())
+		? apiCourse.learning_objectives.split('\n').filter((item: string) => item.trim())
 		: [];
 
 	const prerequisites = apiCourse.prerequisites
-		? apiCourse.prerequisites.split('\n').filter((item) => item.trim())
+		? apiCourse.prerequisites.split('\n').filter((item: string) => item.trim())
 		: [];
 
 	// Calculate total lessons count - handle missing modules or lessons
 	let totalLessons = 0;
 	if (apiCourse.modules && Array.isArray(apiCourse.modules)) {
-		totalLessons = apiCourse.modules.reduce((total, module) => {
+		totalLessons = apiCourse.modules.reduce((total: number, module: any) => {
 			if (module.lessons && Array.isArray(module.lessons)) {
 				return total + module.lessons.length;
 			}
@@ -78,7 +78,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 	// Transform features to SelectedFeature objects
 
 	const features: SelectedFeature[] = Array.isArray(apiCourse.features)
-		? apiCourse.features.map((feature) => ({
+		? apiCourse.features.map((feature: any) => ({
 				id: feature.id,
 				name: feature.name,
 		  }))

@@ -293,7 +293,7 @@ class PayPalService {
   }
 
   // Purchase AI Sifu subscription via PayPal
-  async purchaseAISifuSubscription(courseId?: number, price: number = 12.00): Promise<void> {
+  async purchaseAISifuSubscription(_courseId?: number, price: number = 12.00): Promise<void> {
     try {
       const checkoutData: CreatePayPalCheckoutData = {
         ai_sifu_subscription: true,

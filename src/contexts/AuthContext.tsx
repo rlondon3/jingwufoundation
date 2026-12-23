@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, {
+import {
 	createContext,
 	useState,
 	useEffect,
@@ -418,7 +418,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			}
 		} catch (err) {
 			// Check if it's a 401 error - only then we should logout
-			if (err?.response?.status === 401) {
+			if ((err as { response?: { status?: number } } | null)?.response?.status === 401) {
 				console.error('Token expired or invalid:', err);
 				userService.logout(); // Clear the invalid token
 				setUser(null);

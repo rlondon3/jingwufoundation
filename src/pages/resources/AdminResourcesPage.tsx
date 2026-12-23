@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '../../contexts/ToastContext';
 import { 
   Plus, 
@@ -10,7 +10,6 @@ import {
   Music, 
   BookOpen,
   Search,
-  Filter,
   ChevronLeft,
   ChevronRight,
   Eye

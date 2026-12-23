@@ -668,7 +668,7 @@ const MessagesPage = () => {
 											{conversation.last_message?.text || 'No messages yet'}
 										</p>
 									</div>
-									{conversation.unread_count > 0 && (
+									{(conversation.unread_count ?? 0) > 0 && (
 										<div className='bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
 											{conversation.unread_count}
 										</div>

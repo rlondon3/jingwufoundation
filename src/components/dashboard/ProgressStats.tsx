@@ -1,4 +1,4 @@
-import React from 'react';
+import type { ReactNode } from 'react';
 import { BookOpen, Target, Clock } from 'lucide-react';
 
 interface ProgressStatsProps {
@@ -31,7 +31,14 @@ const ProgressStats = ({ currentCourse, progress }: ProgressStatsProps) => {
   );
 };
 
-const StatCard = ({ icon, label, value, subtext }) => {
+interface StatCardProps {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  subtext: string;
+}
+
+const StatCard = ({ icon, label, value, subtext }: StatCardProps) => {
   return (
     <div className="bg-white rounded-xl p-6 border border-gray-200">
       <div className="flex items-start justify-between mb-4">

@@ -27,12 +27,10 @@ import {
 	Plus,
 	Pencil,
 	Trash2,
-	Megaphone,
 	GripVertical,
 	X,
 	Star,
 	Clock,
-	Users,
 	CheckCircle,
 	Image,
 	UserCheck,
@@ -43,8 +41,6 @@ import {
 	UserMinus,
 	UserX,
 	UserPlus,
-	Check,
-	AlertTriangle,
 	Bot,
 	Trophy,
 	BookOpen,
@@ -103,7 +99,6 @@ const AdminPage = () => {
 		fetchAllReviews,
 		updateReview,
 		deleteReview,
-		refreshAllData,
 	} = useReviews();
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -716,7 +711,9 @@ const AdminPage = () => {
 						...enrollment,
 						course_title: course?.title || 'Unknown Course',
 						course_price:
-							course?.pricing?.regular || course?.regular_price || 0,
+							course?.pricing?.regular ||
+							(course as (Course & { regular_price?: number }) | undefined)?.regular_price ||
+							0,
 					};
 				});
 
@@ -1086,17 +1083,24 @@ const AdminPage = () => {
 
 		return enrolledStudents.map((enrollment: any) => {
 			const userReview = studentRatings[course.id]?.[enrollment.user_id];
+			const student: {
+				id: any;
+				name: any;
+				email: any;
+				avatar: any;
+				is_active?: boolean;
+			} = {
+				id: enrollment.user_id,
+				name: enrollment.user_name || 'Unknown User',
+				email: enrollment.email || '',
+				avatar:
+					enrollment.user_avatar ||
+					`https://ui-avatars.com/api/?name=${encodeURIComponent(
+						enrollment.user_name || 'User'
+					)}&background=random&size=64`,
+			};
 			return {
-				student: {
-					id: enrollment.user_id,
-					name: enrollment.user_name || 'Unknown User',
-					email: enrollment.email || '',
-					avatar:
-						enrollment.user_avatar ||
-						`https://ui-avatars.com/api/?name=${encodeURIComponent(
-							enrollment.user_name || 'User'
-						)}&background=random&size=64`,
-				},
+				student,
 				progress: enrollment.progress || 0,
 				lastLogin: enrollment.last_login
 					? formatDate(enrollment.last_login)

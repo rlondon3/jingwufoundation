@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import FocusImage, { CoverFocus } from '../../components/common/FocusImage';
-import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download, CreditCard } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { CoverFocus } from '../../components/common/FocusImage';
+import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, BookOpen, X, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
 import courseService from '../../services/courseService';
@@ -145,11 +145,6 @@ const StudentResourcesPage = () => {
   const closeResourceModal = () => {
     setSelectedResource(null);
     setShowModal(false);
-  };
-
-  const truncateText = (text: string, maxLength: number = 120) => {
-    if (text.length <= maxLength) return text;
-    return text.substring(0, maxLength).trimEnd() + '...';
   };
 
   const downloadAsPDF = async (resource: Resource) => {
@@ -417,119 +412,6 @@ const StudentResourcesPage = () => {
     }
   };
 
-  // Card preview content (truncated)
-  const renderCardPreview = (resource: Resource) => {
-    if (resource.is_add_on && !resource.user_has_access) {
-      return (
-        <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Lock className="w-4 h-4 text-amber-600" />
-            <span className="text-sm font-medium text-amber-800">Premium Content</span>
-          </div>
-          <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-            {resource.description || 'This premium resource contains exclusive content that requires purchase to access.'}
-          </p>
-          <div className="flex justify-center">
-            <div className="flex gap-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePurchaseAddOn(resource, 'stripe');
-                }}
-                disabled={purchasingResource?.resourceId === resource.id}
-                className="flex items-center gap-1 px-3 py-1.5 bg-secondary-500 text-white text-xs rounded-md hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
-              >
-                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
-                  <>Purchasing...</>
-                ) : (
-                  <>
-                    <CreditCard className="w-3 h-3" />
-                    ${resource.price}
-                  </>
-                )}
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePurchaseAddOn(resource, 'paypal');
-                }}
-                disabled={purchasingResource?.resourceId === resource.id}
-                className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-xs rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50"
-              >
-                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
-                  <>Purchasing...</>
-                ) : (
-                  <>
-                    <div className="w-3 h-3 bg-white rounded flex items-center justify-center">
-                      <span className="text-blue-600 font-bold text-xs">PP</span>
-                    </div>
-                    ${resource.price}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    switch (resource.type) {
-      case 'blog':
-        return (
-          <p className="text-gray-600 text-sm leading-relaxed">
-            {truncateText(resource.content || 'No content available', 100)}
-          </p>
-        );
-      case 'manual':
-        return (
-          <div>
-            <div className="bg-amber-50 border border-amber-200 rounded p-2 mb-2">
-              <span className="text-xs text-amber-700 font-medium">📖 Manual</span>
-            </div>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              {truncateText(resource.content?.replace(/<[^>]*>/g, '') || 'No content available', 80)}
-            </p>
-          </div>
-        );
-      case 'video':
-        return (
-          <div>
-            <div className="aspect-video bg-gray-100 rounded mb-2 overflow-hidden relative">
-              <FocusImage
-                src={resource.thumbnail || logo}
-                alt={resource.title}
-                className="w-full h-full object-cover"
-                focus={resource.thumbnail_focus}
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20">
-                <Video className="w-8 h-8 text-white" />
-              </div>
-            </div>
-            {resource.description && (
-              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
-            )}
-          </div>
-        );
-      case 'audio':
-        return (
-          <div>
-            <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg mb-2">
-              <Music className="w-5 h-5 text-purple-500" />
-              <span className="text-sm font-medium text-purple-700">Audio Content</span>
-              {resource.duration && (
-                <span className="text-xs text-purple-600 ml-auto">{resource.duration}</span>
-              )}
-            </div>
-            {resource.description && (
-              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
-            )}
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
-
   const getResourceIcon = (type: string) => {
     switch (type) {
       case 'blog':
@@ -608,7 +490,7 @@ const StudentResourcesPage = () => {
             animate="show"
           >
             <AnimatePresence>
-              {currentResources.map((resource, index) => (
+              {currentResources.map((resource) => (
                 <CoverFocus<HTMLDivElement>
                   key={resource.id}
                   src={resource.thumbnail || logo}

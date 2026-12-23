@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import FocusImage from '../components/common/FocusImage';
 import {
 	Search,

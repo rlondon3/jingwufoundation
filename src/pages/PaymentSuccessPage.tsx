@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, Clock, BookOpen, FileText, Bot, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';

@@ -11,7 +11,7 @@ interface TermsOfServiceGuardProps {
 const TermsOfServiceGuard: React.FC<TermsOfServiceGuardProps> = ({ children }) => {
 	const { user, updateUserData } = useAuth();
 	const { showToast } = useToast();
-	const [isAccepting, setIsAccepting] = useState(false);
+	const [, setIsAccepting] = useState(false);
 
 	const handleTermsAccepted = async () => {
 		if (!user) return;

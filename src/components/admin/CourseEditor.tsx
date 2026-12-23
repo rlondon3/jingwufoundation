@@ -1,7 +1,7 @@
 import { comingSoonLabel, releaseDateValue } from '../../utils/releaseDate';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
-import type { Course, SelectedFeature } from '../../types';
+import type { Course } from '../../types';
 import { AdminPlaylist, playlistService } from '../../services/playlistService';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 import RichTextEditor from '../common/LazyRichTextEditor';
@@ -277,7 +277,7 @@ const CourseEditor = ({
 			pricing: {
 				...(prev.pricing || {}),
 				features: updatedFeatures,
-			},
+			} as Course['pricing'],
 		}));
 
 		// Reset the dropdown
@@ -291,9 +291,6 @@ const CourseEditor = ({
 		// Create a copy of the current features array
 		const currentFeatures = [...course.pricing.features];
 
-		// Get the feature being removed (for logging)
-		const removedFeature = currentFeatures.find((f) => f.id === featureId);
-
 		// Remove the feature with the specified id
 		const updatedFeatures = currentFeatures.filter(
 			(feature) => feature.id !== featureId
@@ -305,7 +302,7 @@ const CourseEditor = ({
 			pricing: {
 				...(prev.pricing || {}),
 				features: updatedFeatures,
-			},
+			} as Course['pricing'],
 		}));
 	};
 
@@ -779,7 +776,7 @@ const CourseEditor = ({
 											pricing: {
 												...(course.pricing || {}),
 												regular: parseFloat(e.target.value) || 0,
-											},
+											} as Course['pricing'],
 										})
 									}
 									className='w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'

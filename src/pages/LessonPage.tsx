@@ -27,14 +27,15 @@
  * CoursePage.tsx → LessonViewer.tsx → QuizPlayer.tsx → courseService → Backend API
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import VideoPlayer from '../components/lessons/VideoPlayer';
 import QuizPlayer from '../components/lessons/QuizPlayer';
 import LessonSidebar from '../components/lessons/LessonSidebar';
 import { useAuth } from '../contexts/AuthContext';
 import { courseService } from '../services/courseService';
+import type { Module } from '../types';
 
-const MOCK_MODULES = [
+const MOCK_MODULES: Module[] = [
   {
     id: 'm1',
     title: 'Module 1: Fundamentals',
@@ -143,6 +144,8 @@ const MOCK_MODULES = [
 
 const LessonPage = () => {
   const { user } = useAuth();
+  // courseService types userId as string, but this page always passed the numeric id through unchanged
+  const userId = user?.id as unknown as string;
   const [currentLessonId, setCurrentLessonId] = useState('l1');
   
   const currentLesson = MOCK_MODULES
@@ -155,7 +158,7 @@ const LessonPage = () => {
     try {
       // If video is fully watched (100% progress), mark lesson as complete
       if (progress >= 100) {
-        await courseService.markLessonComplete(user.id, currentLessonId);
+        await courseService.markLessonComplete(userId, currentLessonId);
         console.log('Lesson marked as complete');
       }
     } catch (error) {
@@ -169,11 +172,11 @@ const LessonPage = () => {
     try {
       // Submit quiz responses if provided
       if (responses && Array.isArray(responses)) {
-        await courseService.submitQuiz(user.id, currentLessonId, responses, score);
+        await courseService.submitQuiz(userId, currentLessonId, responses, score);
       }
       
       // Mark lesson as complete with quiz score
-      await courseService.markLessonComplete(user.id, currentLessonId, score);
+      await courseService.markLessonComplete(userId, currentLessonId, score);
       console.log('Quiz completed and lesson marked as complete with score:', score);
     } catch (error) {
       console.error('Error handling quiz completion:', error);
@@ -188,7 +191,7 @@ const LessonPage = () => {
         return (
           <>
             <VideoPlayer
-              src={currentLesson.content.videoUrl}
+              src={currentLesson.content.videoUrl!}
               title={currentLesson.title}
               onProgress={handleProgress}
             />
@@ -203,7 +206,10 @@ const LessonPage = () => {
           <>
             <h1 className="text-2xl font-bold mb-6">{currentLesson.title}</h1>
             <QuizPlayer
-              questions={currentLesson.content.questions}
+              questions={currentLesson.content.questions!}
+              // This mock page never passed these (they were undefined at runtime)
+              userId={undefined as unknown as string}
+              lessonId={undefined as unknown as string}
               onComplete={handleQuizComplete}
             />
           </>

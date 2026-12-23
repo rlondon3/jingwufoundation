@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -11,7 +10,6 @@ interface CourseCardProps {
 }
 
 const CourseCard = ({ course }: CourseCardProps) => {
-	const isCompleted = course.completedLessons === course.totalLessons;
 	const hasContent = course.isPublished; // Show "Enter" only if course is published
 
 	return (

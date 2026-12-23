@@ -7,7 +7,7 @@ interface VideoPlayerProps {
   onProgress?: (progress: number) => void;
 }
 
-const VideoPlayer = ({ src, title, onProgress }: VideoPlayerProps) => {
+const VideoPlayer = ({ src, title: _title, onProgress }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);

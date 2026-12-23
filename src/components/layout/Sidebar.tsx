@@ -30,7 +30,6 @@ interface SidebarProps {
 const Sidebar = ({
 	user,
 	onLogout,
-	currentPage,
 	isCollapsed,
 	mobileOpen = false,
 }: SidebarProps) => {

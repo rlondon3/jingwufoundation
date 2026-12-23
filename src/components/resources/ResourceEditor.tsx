@@ -208,7 +208,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			is_public: resourceData.type === 'pdf' ? false : resourceData.is_public,
 			is_published: resourceData.type === 'pdf' ? true : resourceData.is_published,
 			is_add_on: resourceData.type === 'pdf' ? false : resourceData.is_add_on,
-			price: resourceData.type === 'pdf' ? null : (price ? parseFloat(price) : undefined),
+			// null is sent on purpose (clears the price); Resource.price does not model null
+			price: (resourceData.type === 'pdf' ? null : (price ? parseFloat(price) : undefined)) as number | undefined,
 		};
 		// Read-only here: set elsewhere (the feedback heading) or about the viewer
 		for (const key of ['featured_feedback_heading', 'user_has_access', 'pass_access']) {

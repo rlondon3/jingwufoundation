@@ -283,7 +283,6 @@ export const blogService = {
 			return response.data.posts;
 		} else {
 			// Default to getting all published posts
-			const params = filters.limit ? `?limit=${filters.limit}` : '';
 			return await blogService.getPublishedPosts(filters.limit);
 		}
 	}

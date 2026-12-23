@@ -459,7 +459,13 @@ const AiSifu = () => {
 												if (usageInfo.subscription?.active) {
 													const subscriptionUsed = usageInfo.subscription?.used || 0;
 													const subscriptionLimit = usageInfo.subscription?.limit || 12;
-													const isCancelling = usageInfo.subscription?.cancel_at_period_end;
+													const isCancelling = (
+														usageInfo.subscription as
+															| (NonNullable<typeof usageInfo.subscription> & {
+																	cancel_at_period_end?: boolean;
+															  })
+															| undefined
+													)?.cancel_at_period_end;
 													const expiresAt = usageInfo.subscription?.expires_at;
 													
 													return (

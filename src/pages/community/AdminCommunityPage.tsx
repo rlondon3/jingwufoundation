@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import StudentList from '../../components/community/StudentList';
 import UserEditor from '../../components/admin/UserEditor';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -193,10 +193,10 @@ const AdminCommunityPage = () => {
 
 			// Find newly added and removed courses
 			const addedCourses = newCourses.filter(
-				(courseId) => !originalCourses.includes(courseId)
+				(courseId: any) => !originalCourses.includes(courseId)
 			);
 			const removedCourses = originalCourses.filter(
-				(courseId) => !newCourses.includes(courseId)
+				(courseId: any) => !newCourses.includes(courseId)
 			);
 
 			// Create enrollments for newly added courses

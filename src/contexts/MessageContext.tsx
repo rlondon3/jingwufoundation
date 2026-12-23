@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import messageService, {
 	Message,
 	Conversation,
-	SearchableUser,
 } from '../services/messageService';
 import { useAuth } from './AuthContext';
 
@@ -93,7 +92,8 @@ export const MessageProvider = ({
 		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
 	): Promise<Message> => {
 		// Optimistic update - immediately add message to UI
-		const optimisticMessage: Message = {
+		// Placeholder until the server responds (no recipient_id / is_read yet)
+		const optimisticMessage = {
 			id: Date.now(), // Temporary ID
 			conversation_id: 0, // Will be updated when server responds
 			sender_id: user!.id,
@@ -101,7 +101,7 @@ export const MessageProvider = ({
 			text,
 			sent_at: new Date().toISOString(),
 			message_status: 'sending',
-		};
+		} as Message & { message_status: string };
 
 		// Update conversations optimistically
 		setConversations(prev => prev.map(c => {
