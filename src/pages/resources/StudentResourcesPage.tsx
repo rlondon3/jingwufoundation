@@ -15,6 +15,7 @@ import EbookReader from '../../components/resources/EbookReader';
 import { trackEvent } from '../../utils/analytics';
 import { safeHtml } from '../../utils/safeHtml';
 import { escapeHtml } from '../../utils/richText';
+import PassResourcesNote from '../../components/membership/PassResourcesNote';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const StudentResourcesPage = () => {
@@ -585,6 +586,9 @@ const StudentResourcesPage = () => {
         >
           Learning Resources
         </motion.h1>
+
+        {/* What the Series Pass opens here, beside buying on its own */}
+        <PassResourcesNote />
 
         {resources.length === 0 ? (
           <div className='flex flex-col items-center justify-center h-64 text-center'>

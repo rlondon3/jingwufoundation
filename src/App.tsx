@@ -25,6 +25,7 @@ import LoginPage from './pages/LoginPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AppArticlesPage from './pages/AppArticlesPage';
+import SeriesPassPage from './pages/SeriesPassPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
@@ -370,6 +371,10 @@ function App() {
 									<Route
 										path='series'
 										element={<SeriesPage />}
+									/>
+									<Route
+										path='series-pass'
+										element={<SeriesPassPage />}
 									/>
 									<Route
 										path='membership/welcome'

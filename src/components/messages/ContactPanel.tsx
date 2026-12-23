@@ -84,8 +84,8 @@ const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; on
 				icon={<MessageCircleQuestion className='h-5 w-5 text-secondary-600' />}
 				title='A question about practice or the course material'
 			>
-				<p className='m-0 flex items-center gap-1.5'>
-					<Newspaper className='h-4 w-4' />
+				<p className='m-0'>
+					<Newspaper className='mr-1.5 inline h-4 w-4 align-[-2px]' />
 					Many are already answered in the{' '}
 					<Link to='/app/articles' className='text-secondary-700 underline'>
 						Articles
@@ -147,7 +147,7 @@ const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; on
 							Personal feedback on practice is part of the Series Pass: monthly written Q&amp;A, and on the yearly Pass a
 							video review of your practice.
 						</p>
-						<Link to='/app#series-pass' className='mt-2 inline-flex items-center gap-1.5 rounded-lg bg-secondary-600 px-3 py-1.5 font-medium text-white hover:bg-secondary-700'>
+						<Link to='/app/series-pass' className='mt-2 inline-flex items-center gap-1.5 rounded-lg bg-secondary-600 px-3 py-1.5 font-medium text-white hover:bg-secondary-700'>
 							<BookOpen className='h-4 w-4' />
 							See the Series Pass
 						</Link>

@@ -15,7 +15,7 @@ export type FlagFields = Pick<
 	| 'feedback_flag_responded_at'
 >;
 
-const PASS_LINK = '/app#series-pass';
+const PASS_LINK = '/app/series-pass';
 // Worded as the outcome of a review: the notice appears when the message is reviewed, not when it's sent
 const LEAD = 'This message was reviewed and identified as a request for personal feedback.';
 

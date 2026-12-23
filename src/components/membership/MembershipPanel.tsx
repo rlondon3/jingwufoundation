@@ -87,13 +87,6 @@ const MembershipPanel = ({
 	// A plan picked on /elearning before signing up: shown first, ready to pay
 	const [chosen, setChosen] = useState<Plan | null>(null);
 
-	// Linked as /app#series-pass (e.g. from a Messages notice): bring the Pass into view once it loads
-	useEffect(() => {
-		if (info && window.location.hash === '#series-pass') {
-			window.setTimeout(() => document.getElementById('series-pass')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-		}
-	}, [!!info]);
-
 	useEffect(() => {
 		if (!info || info.membership?.has_access) return;
 		let pending: { plan?: Plan } | null = null;
@@ -187,11 +180,16 @@ const MembershipPanel = ({
 					</div>
 					<div className='flex flex-wrap items-center gap-2'>
 						{variant === 'dashboard' && (
-							<Link to='/app/series' className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'>
-								Go to Series
-							</Link>
+							<>
+								<Link to='/app/series' className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'>
+									Go to Series
+								</Link>
+								<Link to='/app/series-pass' className='px-4 py-2 rounded-lg border border-primary-300 bg-white text-primary-800 text-sm font-medium no-underline hover:bg-primary-50'>
+									Manage my Pass
+								</Link>
+							</>
 						)}
-						{!yearly && !given && !ending && info.yearly_available && (
+						{variant !== 'dashboard' && !yearly && !given && !ending && info.yearly_available && (
 							<button
 								type='button'
 								onClick={() => setConfirmYearly(true)}
@@ -202,7 +200,7 @@ const MembershipPanel = ({
 								Go yearly · {formatPrice(info.yearly_price_cents)}
 							</button>
 						)}
-						{ending && m.provider === 'stripe' && m.status !== 'cancelled' ? (
+						{variant === 'dashboard' ? null : ending && m.provider === 'stripe' && m.status !== 'cancelled' ? (
 							<button
 								type='button'
 								onClick={() => act('resume')}
@@ -239,10 +237,18 @@ const MembershipPanel = ({
 					onCancel={() => setConfirmCancel(false)}
 				/>
 				{/* A given Pass, or a cancelled one that can't be resumed: subscribe to keep going */}
-				{(given || (ending && !(m.provider === 'stripe' && m.status !== 'cancelled'))) &&
+				{variant !== 'dashboard' &&
+					(given || (ending && !(m.provider === 'stripe' && m.status !== 'cancelled'))) &&
 					(info.available || info.yearly_available) && (
 						<div className='mt-4 rounded-lg border border-gray-200 bg-white p-4'>
-							<p className='m-0 font-medium text-gray-900'>Keep your Pass after {formatDate(m.current_period_end)}</p>
+							<p className='m-0 font-medium text-gray-900'>
+								{given
+									? `Your Pass was given to you and ends on ${formatDate(m.current_period_end)}.`
+									: `Your Pass ends on ${formatDate(m.current_period_end)} and won't renew.`}
+							</p>
+							<p className='m-0 mt-1 text-sm text-gray-600'>
+								To keep it after that, subscribe to one of the plans below. Nothing is charged until you choose one.
+							</p>
 							<div className='mt-3 flex flex-wrap gap-x-6 gap-y-3'>
 								{info.available && (
 									<div>

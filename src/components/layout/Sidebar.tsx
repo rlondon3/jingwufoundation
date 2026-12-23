@@ -11,7 +11,7 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
-	Clapperboard, ListVideo, ScrollText, Newspaper,
+	Clapperboard, ListVideo, ScrollText, Newspaper, Crown,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
@@ -99,6 +99,15 @@ const Sidebar = ({
 						icon={<Newspaper />}
 						label='Articles'
 						active={location.pathname.startsWith('/app/articles')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{!user?.isAdmin && (
+					<NavItem
+						to='/app/series-pass'
+						icon={<Crown />}
+						label='Series Pass'
+						active={location.pathname === '/app/series-pass'}
 						isCollapsed={isCollapsed}
 					/>
 				)}

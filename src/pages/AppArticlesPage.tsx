@@ -179,7 +179,7 @@ const AppArticlesPage: React.FC = () => {
 				{!hasPass && articles.some((a) => a.locked) && (
 					<p className='mt-10 text-center text-sm text-gray-500'>
 						Series Pass articles open with the{' '}
-						<Link to='/app#series-pass' className='text-primary-600 hover:underline'>
+						<Link to='/app/series-pass' className='text-primary-600 hover:underline'>
 							Series Pass
 						</Link>
 						.

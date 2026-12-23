@@ -15,7 +15,6 @@ import { CourseDescription } from '../components/admin/CourseEditor';
 import CouponInput from '../components/payment/CouponInput';
 import type { CouponData } from '../services/stripeService';
 import couponService from '../services/couponService';
-import MembershipPanel, { useMembership } from '../components/membership/MembershipPanel';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -43,7 +42,6 @@ const SeriesPage = () => {
 	const [purchasing, setPurchasing] = useState<string | null>(null);
 	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
 	const [userCouponCode, setUserCouponCode] = useState<string>('');
-	const membership = useMembership();
 
 	const fetchCourses = async () => {
 		try {
@@ -314,12 +312,6 @@ const SeriesPage = () => {
 					)}
 				</div>
 
-				{/* Members see their Pass here; the offer to join is on the dashboard */}
-				{!isAdmin && membership.info?.membership?.has_access && (
-					<div className='mb-8'>
-						<MembershipPanel info={membership.info} onMembership={membership.setMembership} />
-					</div>
-				)}
 
 				{loading && (
 					<div className='flex justify-center items-center h-64'>

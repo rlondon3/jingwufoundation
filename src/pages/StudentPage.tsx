@@ -9,6 +9,7 @@ import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
 import MembershipPanel, { useMembership } from '../components/membership/MembershipPanel';
+import { PENDING_JOIN_KEY } from '../services/membershipService';
 import type { Course } from '../types';
 import newsService, { NewsItem } from '../services/newsService';
 import quotesData from '../data/quotes.json';
@@ -68,6 +69,17 @@ const StudentPage = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const membership = useMembership();
+	// The Series Pass has its own page: old /app#series-pass links, and a plan
+	// picked before signing up (PENDING_JOIN_KEY), open it
+	useEffect(() => {
+		let pending = false;
+		try {
+			pending = !!localStorage.getItem(PENDING_JOIN_KEY);
+		} catch {
+			pending = false;
+		}
+		if (window.location.hash === '#series-pass' || pending) navigate('/app/series-pass', { replace: true });
+	}, [navigate]);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
 
@@ -377,10 +389,24 @@ const StudentPage = () => {
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
 					<div className='lg:col-span-2'>
 						{/* Series Pass: the member's Pass, or the offer to join (under the quote) */}
-						{(membership.info?.membership?.has_access || (membership.info?.price_cents ?? 0) > 0 || (membership.info?.yearly_price_cents ?? 0) > 0) && (
+						{membership.info?.membership?.has_access ? (
 							<div className='mb-8'>
 								<MembershipPanel info={membership.info} onMembership={membership.setMembership} variant='dashboard' />
 							</div>
+						) : (
+							// Not a member: the plans are on their own page
+							(membership.info?.available || membership.info?.yearly_available) && (
+								<Link
+									to='/app/series-pass'
+									className='mb-8 flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm no-underline hover:border-secondary-400'
+								>
+									<span>
+										<span className='block text-sm font-semibold uppercase tracking-wide text-secondary-700'>Series Pass</span>
+										<span className='mt-1 block text-gray-700'>Every playlist and Series, Q&amp;A with the instructor, ebooks and courses.</span>
+									</span>
+									<span className='shrink-0 rounded-lg bg-secondary-600 px-4 py-2 text-sm font-medium text-white'>See the plans</span>
+								</Link>
+							)
 						)}
 						{/* Yearly Series Pass: video feedback (nothing for others) */}
 						<VideoFeedback />

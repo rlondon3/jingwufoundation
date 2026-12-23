@@ -21,6 +21,7 @@ import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 import api from '../services/api';
 import { usePassQa } from '../components/membership/PassQA';
+import { useNavigate } from 'react-router-dom';
 import messageService from '../services/messageService';
 import {
 	AttachButton,
@@ -64,6 +65,7 @@ const MessagesPage = () => {
 	const [replyTo, setReplyTo] = useState<Message | null>(null);
 	// Members: their Series Pass Q&A, for notices under messages flagged as feedback requests
 	const { status: passQa, setStatus: setPassQa } = usePassQa();
+	const navigate = useNavigate();
 	// Members: how they can reach the instructor (Messages is for help; see ContactPanel)
 	const [instructor, setInstructor] = useState<InstructorStatus | null>(null);
 	const [showContact, setShowContact] = useState(false);
@@ -322,6 +324,11 @@ const MessagesPage = () => {
 		refreshInstructor();
 	}, [refreshInstructor, lastId]);
 	// Writing to the instructor: closed unless replying to their message
+	// Series Pass members ask practice questions with their Q&A button, so
+	// their contact button is plain Support
+	const passMember = instructor?.practice === 'qa';
+	const contactLabel = passMember ? 'Support' : 'Contact Jing Wu Pai';
+	const openContact = () => (passMember ? navigate('/app/support') : setShowContact(true));
 	const composerClosed = !user?.isAdmin && !!instructor?.with_instructor && !instructor.direct?.allowed;
 	useEffect(() => {
 		scrollToBottom();
@@ -574,10 +581,10 @@ const MessagesPage = () => {
 					{/* Members: the ways to reach the instructor */}
 					{!user?.isAdmin && (
 						<button
-							onClick={() => setShowContact(true)}
+							onClick={() => openContact()}
 							className='w-full mb-2 flex items-center justify-center py-2 px-4 border border-secondary-600 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors'
 						>
-							Contact Jing Wu Pai
+							{contactLabel}
 						</button>
 					)}
 					{/* Start New Conversation Button */}
@@ -964,7 +971,7 @@ const MessagesPage = () => {
 								<p className='m-0 mb-2 text-xs text-gray-500'>
 									You can reply to Jing Wu Pai's message until{' '}
 									{new Date(instructor.direct.reply_until).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.{' '}
-									<button type='button' onClick={() => setShowContact(true)} className='text-secondary-700 underline'>
+									<button type='button' onClick={() => openContact()} className='text-secondary-700 underline'>
 										Other ways to get help
 									</button>
 								</p>
@@ -1028,10 +1035,10 @@ const MessagesPage = () => {
 								{!user?.isAdmin && (
 									<button
 										type='button'
-										onClick={() => setShowContact(true)}
+										onClick={() => openContact()}
 										className='mb-2 text-secondary-700 underline'
 									>
-										Contact Jing Wu Pai
+										{contactLabel}
 									</button>
 								)}
 								<p className='text-gray-500'>

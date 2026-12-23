@@ -13,6 +13,8 @@ import {
 	Trash2,
 } from 'lucide-react';
 import ProfileEditor from '../components/settings/ProfileEditor';
+import SubscriptionSettings from '../components/settings/SubscriptionSettings';
+import NewsletterSettings from '../components/settings/NewsletterSettings';
 import coursesData from '../data/courses.json';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -343,6 +345,9 @@ const SettingsPage = () => {
 			<div className='max-w-2xl mx-auto'>
 				<h1 className='text-2xl font-bold mb-8'>Settings</h1>
 
+				{!user?.isAdmin && <SubscriptionSettings />}
+				<NewsletterSettings />
+
 				<div className=''>
 					{/* Account Settings */}
 					<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
@@ -648,7 +653,8 @@ const SettingsPage = () => {
 												<h3 className='font-medium text-yellow-800 mb-2'>Deactivate Account</h3>
 												<p className='text-sm text-yellow-700 mb-3'>
 													Temporarily disable your account. You can contact support to reactivate later. 
-													Your data, courses, and progress will be preserved.
+													Your data, courses, and progress will be preserved. A Series Pass stops renewing, and
+													you're unsubscribed from the newsletter.
 												</p>
 												<button
 													onClick={() => {
@@ -801,6 +807,8 @@ const SettingsPage = () => {
 												<li>• You will be immediately logged out</li>
 												<li>• You will not be able to sign in</li>
 												<li>• Your data will be preserved</li>
+												<li>• A Series Pass stops renewing; you keep it to the end of the period you paid for</li>
+												<li>• You're unsubscribed from the newsletter</li>
 												<li>• Contact support to reactivate your account</li>
 											</ul>
 										</div>
