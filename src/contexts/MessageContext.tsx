@@ -42,10 +42,13 @@ export const MessageProvider = ({
 	const [loading, setLoading] = useState<boolean>(false);
 	const { user } = useAuth();
 	const userIdRef = useRef<number | undefined>(user?.id);
+	// Another person signing in gets the first-load spinner again
+	const loadedOnceRef = useRef(false);
 	
 	// Update ref when user changes
 	useEffect(() => {
 		userIdRef.current = user?.id;
+		loadedOnceRef.current = false;
 	}, [user?.id]);
 
 	// Fetch unread count for current user
@@ -67,11 +70,14 @@ export const MessageProvider = ({
 		if (!userId) return;
 
 		try {
-			setLoading(true);
+			// Spinner only for the first load; later refreshes (every 30 seconds,
+			// after reading) happen quietly, so an open thread isn't rebuilt
+			if (!loadedOnceRef.current) setLoading(true);
 			const userConversations = await messageService.getUserConversations(
 				userId
 			);
 			setConversations(userConversations);
+			loadedOnceRef.current = true;
 		} catch (error) {
 			console.error('Failed to fetch conversations:', error);
 		} finally {

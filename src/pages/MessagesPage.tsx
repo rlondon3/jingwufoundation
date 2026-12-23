@@ -513,7 +513,9 @@ const MessagesPage = () => {
 		conv.other_user?.name.toLowerCase().includes(searchQuery.toLowerCase())
 	);
 
-	if (loading) {
+	// Full-page spinner only before anything has loaded: swapping the page out
+	// later rebuilt the open thread and threw the reader back to the top
+	if (loading && conversations.length === 0) {
 		return (
 			<div className='h-screen flex items-center justify-center'>
 				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600'></div>
