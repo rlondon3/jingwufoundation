@@ -27,6 +27,8 @@ export interface BlogPost {
 	media_urls?: string[];
 	media_types?: string[];
 	published_at?: string;
+	/** A draft set to publish at this time */
+	scheduled_at?: string | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -232,6 +234,16 @@ export const blogService = {
 	setStatus: async (id: number, status: 'draft' | 'published'): Promise<any> => {
 		const response = await api.put(`/admin/blog/post/${id}/status`, { status });
 		return response.data;
+	},
+
+	/** Publish a draft at a set time */
+	schedule: async (id: number, at: string): Promise<{ scheduled_at: string }> => {
+		const response = await api.put(`/admin/blog/post/${id}/schedule`, { at });
+		return response.data;
+	},
+
+	unschedule: async (id: number): Promise<void> => {
+		await api.delete(`/admin/blog/post/${id}/schedule`);
 	},
 
 	deletePost: async (id: number): Promise<any> => {

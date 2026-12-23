@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatScheduled } from '../utils/schedule';
 import {
 	Plus,
 	Search,
@@ -482,6 +483,11 @@ const AdminBlogPage = () => {
 												>
 													{post.status}
 												</span>
+												{post.status === 'draft' && post.scheduled_at && (
+													<span className='ml-1 mt-1 inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-800 whitespace-nowrap'>
+														Publishes {formatScheduled(post.scheduled_at)}
+													</span>
+												)}
 												{post.visibility && post.visibility !== 'public' && (
 													<span
 														className='ml-1 mt-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 whitespace-nowrap'

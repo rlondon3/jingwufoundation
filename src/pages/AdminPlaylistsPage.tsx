@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+	CalendarClock,
 	ArrowDown,
 	ArrowUp,
 	ChevronDown,
@@ -19,6 +20,7 @@ import {
 	Youtube,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
+import { formatScheduled, toLocalInput } from '../utils/schedule';
 import { Link } from 'react-router-dom';
 import { AdminPlaylist, AdminPlaylistArticle, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
 
@@ -179,6 +181,34 @@ const VideoSourceInput = ({
 };
 
 /** A link students see as a button under the video, e.g. to the article it goes with */
+/** A video set to appear later: its publish time is still ahead */
+const isScheduled = (v: PlaylistVideo) => !!v.publish_at && new Date(v.publish_at).getTime() > Date.now();
+
+/** When students first see the video ("" = right away), in the admin's time zone */
+const PublishAtField = ({ value, setValue }: { value: string; setValue: (v: string) => void }) => (
+	<div className='flex flex-wrap items-center gap-2 text-sm'>
+		<CalendarClock className='w-4 h-4 text-gray-500' />
+		<span className='text-gray-700'>Show to students</span>
+		<input
+			type='datetime-local'
+			value={value}
+			onChange={(e) => setValue(e.target.value)}
+			aria-label='Show to students at'
+			className='px-2 py-1 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-red-500 focus:border-transparent'
+		/>
+		{value ? (
+			<button type='button' onClick={() => setValue('')} className='text-secondary-600 hover:underline'>
+				Show now instead
+			</button>
+		) : (
+			<span className='text-gray-500'>now (or pick a date and time)</span>
+		)}
+	</div>
+);
+
+/** A datetime-local value as the API's time (null: now) */
+const publishAtValue = (local: string) => (local ? new Date(local).toISOString() : null);
+
 const LinkFields = ({
 	url,
 	setUrl,
@@ -222,6 +252,7 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 	const [description, setDescription] = useState('');
 	const [linkUrl, setLinkUrl] = useState('');
 	const [linkLabel, setLinkLabel] = useState('');
+	const [publishAt, setPublishAt] = useState('');
 	const [saving, setSaving] = useState(false);
 
 	const save = async (e: React.FormEvent) => {
@@ -239,15 +270,17 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 				description: description.trim() || undefined,
 				link_url: linkUrl.trim() || undefined,
 				link_label: linkLabel.trim() || undefined,
+				publish_at: publishAtValue(publishAt),
 			});
 			onAdded(video);
+			setPublishAt('');
 			setLinkUrl('');
 			setLinkLabel('');
 			setLink('');
 			setTitle('');
 			setTitleTouched(false);
 			setDescription('');
-			showToast('Video added', 'success');
+			showToast(isScheduled(video) ? `Video added: students see it ${formatScheduled(video.publish_at!)}` : 'Video added', 'success');
 		} catch (err) {
 			showToast(playlistError(err, 'Could not add the video.'), 'error');
 		} finally {
@@ -288,6 +321,9 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 			<div className='mt-3'>
 				<LinkFields url={linkUrl} setUrl={setLinkUrl} label={linkLabel} setLabel={setLinkLabel} />
 			</div>
+			<div className='mt-3'>
+				<PublishAtField value={publishAt} setValue={setPublishAt} />
+			</div>
 			<button
 				type='submit'
 				disabled={saving || !link.trim() || !title.trim()}
@@ -304,7 +340,9 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 const PrivacyNote = ({ mode }: { mode: Mode }) => (
 	<p className='mt-2 mb-0 text-xs text-gray-500'>
 		Students play a private copy through links that expire, so the video can't be opened outside the dashboard.{' '}
-		{mode === 'upload' ? 'An upload is moved into private storage.' : 'The address you paste stays as it is (for example in an article).'}
+		{mode === 'upload'
+			? 'An upload is moved into private storage.'
+			: 'The address you paste is removed once its private copy is saved, unless the site uses it elsewhere (for example in an article).'}
 	</p>
 );
 
@@ -407,6 +445,8 @@ const VideoEditor = ({
 	const [playlistId, setPlaylistId] = useState(video.playlist_id);
 	const [linkUrl, setLinkUrl] = useState(video.link_url ?? '');
 	const [linkLabel, setLinkLabel] = useState(video.link_label ?? '');
+	const startPublishAt = isScheduled(video) ? toLocalInput(new Date(video.publish_at!)) : '';
+	const [publishAt, setPublishAt] = useState(startPublishAt);
 	const [replacing, setReplacing] = useState(false);
 	const [mode, setMode] = useState<Mode>(video.source === 'youtube' ? 'youtube' : 'cloudinary');
 	const [link, setLink] = useState('');
@@ -419,6 +459,7 @@ const VideoEditor = ({
 		playlistId !== video.playlist_id ||
 		linkUrl.trim() !== (video.link_url ?? '') ||
 		linkLabel.trim() !== (video.link_label ?? '') ||
+		publishAt !== startPublishAt ||
 		newSource;
 
 	const save = async (e: React.FormEvent) => {
@@ -438,6 +479,7 @@ const VideoEditor = ({
 				description: description.trim(),
 				link_url: linkUrl.trim(),
 				link_label: linkLabel.trim(),
+				...(publishAt !== startPublishAt ? { publish_at: publishAtValue(publishAt) } : {}),
 				...(playlistId !== video.playlist_id ? { playlist_id: playlistId } : {}),
 				...(newSource ? sourceFields(mode, link) : {}),
 			});
@@ -498,6 +540,8 @@ const VideoEditor = ({
 						description are clickable too.
 					</p>
 				</div>
+
+				<PublishAtField value={publishAt} setValue={setPublishAt} />
 
 				<div>
 					<span className='block text-sm font-medium text-gray-700 mb-1'>Video</span>
@@ -891,6 +935,11 @@ const PlaylistEditor = ({
 											{' · '}
 											{v.source === 'youtube' ? 'YouTube' : 'Uploaded'}
 										</p>
+										{isScheduled(v) && (
+											<p className='m-0 mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 text-xs'>
+												<CalendarClock className='w-3 h-3' /> Students see it {formatScheduled(v.publish_at!)}
+											</p>
+										)}
 									</div>
 									<button
 										type='button'

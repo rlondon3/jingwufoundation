@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import FocusImage from '../common/FocusImage';
+import ScheduleControl from '../common/ScheduleControl';
 import ThumbnailFocusPicker, { ARTICLE_PREVIEWS } from '../admin/ThumbnailFocusPicker';
 import {
 	Save,
@@ -120,7 +121,10 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 		return Object.keys(newErrors).length === 0;
 	};
 
-	const handleSubmit = async (status: 'draft' | 'published') => {
+	// A draft can be set to publish at a time (saved as a draft first)
+	const [scheduledAt, setScheduledAt] = useState<string | null>(post?.scheduled_at ?? null);
+
+	const handleSubmit = async (status: 'draft' | 'published', publishAt?: string) => {
 		if (!validateForm()) return;
 
 		try {
@@ -156,15 +160,17 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 
 			if (result) {
 				// Fetch the complete post data
-				const savedPost =
-					mode === 'create'
-						? await blogService.getPostById(result.post.id)
-						: await blogService.getPostById(post!.id);
+				const savedId = mode === 'create' ? result.post.id : post!.id;
+				if (publishAt) await blogService.schedule(savedId, publishAt);
+				const savedPost = await blogService.getPostById(savedId);
 
 				// Show success toast based on status
 				const action = mode === 'create' ? 'created' : 'updated';
-				const statusText =
-					status === 'published' ? 'published' : 'saved as draft';
+				const statusText = publishAt
+					? `scheduled to publish ${new Date(publishAt).toLocaleString()}`
+					: status === 'published'
+					? 'published'
+					: 'saved as draft';
 				showToast(
 					`Blog post ${action} and ${statusText} successfully!`,
 					'success'
@@ -881,6 +887,22 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 									</button>
 								</div>
 							</div>
+							{post?.status !== 'published' && (
+								<div className='mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2'>
+									<span className='text-sm text-gray-600'>{scheduledAt ? 'Scheduled:' : 'Or publish later:'}</span>
+									<ScheduleControl
+										scheduledAt={scheduledAt}
+										what='Publishes'
+										action='Save & schedule'
+										disabled={isLoading}
+										onSchedule={(at) => handleSubmit('draft', at)}
+										onCancel={async () => {
+											await blogService.unschedule(post!.id);
+											setScheduledAt(null);
+										}}
+									/>
+								</div>
+							)}
 						</div>
 					</>
 				) : (

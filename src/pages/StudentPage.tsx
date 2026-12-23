@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import NewsBody from '../components/news/NewsBody';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
@@ -764,9 +765,11 @@ const StudentPage = () => {
 									<p className='text-gray-700 mb-3'>
 										{selectedNews.description}
 									</p>
-									<div className='text-gray-600 whitespace-pre-wrap'>
-										{selectedNews.body}
-									</div>
+									<NewsBody
+										body={selectedNews.body}
+										className='text-gray-700'
+										plain={(body) => <div className='text-gray-600 whitespace-pre-wrap'>{body}</div>}
+									/>
 								</div>
 								{selectedNews.tags && selectedNews.tags.length > 0 && (
 									<div className='mb-4'>

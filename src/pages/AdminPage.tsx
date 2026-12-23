@@ -60,6 +60,9 @@ import courseService from '../services/courseService';
 import coursePreviewService from '../services/coursePreviewService';
 import { userService } from '../services/userService';
 import newsService, { NewsItem } from '../services/newsService';
+import RichTextEditor from '../components/common/LazyRichTextEditor';
+import { toRichHtml, isEmptyRichHtml } from '../utils/richText';
+import { formatScheduled } from '../utils/schedule';
 import NewsletterDialog from '../components/admin/NewsletterDialog';
 import ratingService from '../services/ratingService';
 import backupService from '../services/backupService';
@@ -1227,21 +1230,29 @@ const AdminPage = () => {
 	};
 
 	// Each time the news form opens, start with the newsletter box unticked
+	// and the body in the text editor (an older plain-text body becomes paragraphs)
+	const [newsBody, setNewsBody] = useState('');
 	useEffect(() => {
-		if (showNewsModal) setNewsletterChecked(false);
-	}, [showNewsModal]);
+		if (!showNewsModal) return;
+		setNewsletterChecked(false);
+		setNewsBody(toRichHtml(editingNews?.body));
+	}, [showNewsModal, editingNews]);
 
 	const handleSaveNews = async (e: React.FormEvent) => {
 		e.preventDefault();
 		const form = e.target as HTMLFormElement;
 		const formData = new FormData(form);
 		const sendAsNewsletter = formData.get('send_newsletter') === 'true';
+		if (isEmptyRichHtml(newsBody)) {
+			showError('News Not Saved', 'Write the body of the article.');
+			return;
+		}
 		const alreadyPublished = editingNews?.status === 'published';
 
 		const newsData = {
 			title: formData.get('title') as string,
 			description: formData.get('description') as string,
-			body: formData.get('body') as string,
+			body: newsBody,
 			author_name: formData.get('author_name') as string,
 			thumbnail_url: currentThumbnail || editingNews?.thumbnail_url || '',
 			is_important: formData.get('important') === 'true',
@@ -1943,6 +1954,11 @@ const AdminPage = () => {
 													{item.status === 'draft' && (
 														<span className='px-1 py-0.5 bg-amber-100 text-amber-800 text-xs rounded'>
 															Draft
+														</span>
+													)}
+													{item.scheduled_at && (
+														<span className='px-1 py-0.5 bg-blue-50 text-blue-800 text-xs rounded'>
+															{item.scheduled_email ? 'Emails' : 'Publishes'} {formatScheduled(item.scheduled_at)}
 														</span>
 													)}
 													{item.newsletter_sent_at && (
@@ -2882,13 +2898,11 @@ const AdminPage = () => {
 											<label className='block text-sm font-medium text-gray-700 mb-1'>
 												Body (Full Content)
 											</label>
-											<textarea
-												name='body'
-												defaultValue={editingNews?.body}
-												rows={6}
-												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+											<RichTextEditor
+												value={newsBody}
+												onChange={setNewsBody}
+												label='Body (Full Content)'
 												placeholder='Full news article content...'
-												required
 											/>
 										</div>
 

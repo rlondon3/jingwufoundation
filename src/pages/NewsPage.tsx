@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import NewsBody from '../components/news/NewsBody';
 import { useParams } from 'react-router-dom';
 import { Clock, User, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -135,13 +136,19 @@ const NewsPage = () => {
 						)}
 
 						{/* Main content */}
-						<div className="prose prose-lg max-w-none">
-							{newsItem.body.split('\n').map((paragraph, index) => (
-								<p key={index} className="mb-4 text-gray-800 leading-relaxed">
-									{paragraph}
-								</p>
-							))}
-						</div>
+						<NewsBody
+							body={newsItem.body}
+							className="max-w-none"
+							plain={(body) => (
+								<div className="prose prose-lg max-w-none">
+									{body.split('\n').map((paragraph, index) => (
+										<p key={index} className="mb-4 text-gray-800 leading-relaxed">
+											{paragraph}
+										</p>
+									))}
+								</div>
+							)}
+						/>
 
 						{newsItem.button_text && newsItem.button_url && (
 							<div className="mt-6">

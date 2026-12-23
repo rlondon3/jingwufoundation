@@ -24,6 +24,8 @@ export interface PlaylistVideo {
 	thumbnail_url: string;
 	locked?: boolean;
 	is_featured?: boolean;
+	/** Admin only: hidden from students until this time */
+	publish_at?: string | null;
 	position?: number;
 	created_at?: string;
 }
@@ -95,6 +97,8 @@ export interface NewPlaylistVideo {
 	description?: string;
 	link_url?: string;
 	link_label?: string;
+	/** Hidden from students until this time (null: shown now) */
+	publish_at?: string | null;
 }
 
 /** A video uploaded since the student last opened the bell */

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Mail, Send, CheckCircle, AlertTriangle } from 'lucide-react';
 import newsService, { NewsItem } from '../../services/newsService';
+import ScheduleControl from '../common/ScheduleControl';
 
 interface NewsletterDialogProps {
   news: NewsItem;
@@ -26,6 +27,27 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
   const [publishing, setPublishing] = useState(false);
 
   const alreadySent = Boolean(news.newsletter_sent_at) || justSent;
+
+  // Publish (and email) at a set time instead of now
+  const [scheduled, setScheduled] = useState({ at: news.scheduled_at ?? null, email: Boolean(news.scheduled_email) });
+  const [emailLater, setEmailLater] = useState(true);
+  // Once published, a schedule is only for the email
+  const laterEmails = !alreadySent && (published || emailLater);
+  const canSchedule = !justSent && (!alreadySent || !published);
+  const scheduleWhat = (email: boolean) =>
+    email ? (published ? 'Emails subscribers' : 'Publishes and emails subscribers') : 'Publishes';
+
+  const schedule = async (at: string) => {
+    const r = await newsService.schedule(news.id, at, laterEmails);
+    setScheduled({ at: r.scheduled_at, email: r.scheduled_email });
+    setNotice(null);
+    onChanged();
+  };
+  const unschedule = async () => {
+    await newsService.unschedule(news.id);
+    setScheduled({ at: null, email: false });
+    onChanged();
+  };
 
   const publish = async () => {
     await newsService.updateNewsStatus(news.id, 'published');
@@ -230,6 +252,26 @@ const NewsletterDialog: React.FC<NewsletterDialogProps> = ({ news, onClose, onCh
                 </button>
               ))}
           </div>
+
+          {canSchedule && (
+            <div className='pt-2 border-t border-gray-100'>
+              <p className='text-sm font-medium text-gray-700 mb-1'>{scheduled.at ? 'Scheduled' : 'Or later'}</p>
+              <ScheduleControl
+                scheduledAt={scheduled.at}
+                what={scheduleWhat(scheduled.at ? scheduled.email : laterEmails)}
+                onSchedule={schedule}
+                onCancel={unschedule}
+                disabled={sending || publishing || (laterEmails && !audience?.email_configured)}
+              >
+                {!published && !alreadySent && (
+                  <label className='inline-flex items-center gap-1.5 text-gray-700'>
+                    <input type='checkbox' checked={emailLater} onChange={(e) => setEmailLater(e.target.checked)} />
+                    and email subscribers
+                  </label>
+                )}
+              </ScheduleControl>
+            </div>
+          )}
         </div>
       </div>
     </div>
