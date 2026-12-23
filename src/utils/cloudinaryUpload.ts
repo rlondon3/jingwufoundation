@@ -5,6 +5,7 @@ import api from '../services/api';
  * signed-in people using the site's own upload buttons can upload: the admin
  * anything, members their profile photo.
  */
+export const SITE_UPLOAD_TAG = 'site-upload';
 const NOT_SIGNED = new Set(['file', 'resource_type', 'api_key', 'signature', 'cloud_name']);
 
 const signParams = async (params: Record<string, unknown>) => {
@@ -14,6 +15,8 @@ const signParams = async (params: Record<string, unknown>) => {
 
 /** Sign a direct upload's form (call just before posting it to Cloudinary) */
 export const signUploadForm = async (form: FormData): Promise<FormData> => {
+	// Marks it as a site upload, so it's removed if never used (server: utilis/uploadCleanup.js)
+	form.set('tags', SITE_UPLOAD_TAG);
 	const params: Record<string, string> = {};
 	form.forEach((value, key) => {
 		if (!NOT_SIGNED.has(key) && typeof value === 'string') params[key] = value;
@@ -35,6 +38,7 @@ export const widgetSigning = async () => {
 	const { data } = await api.get('/uploads/key');
 	return {
 		apiKey: data.api_key as string,
+		tags: [SITE_UPLOAD_TAG],
 		uploadSignature: (callback: (signature: string) => void, paramsToSign: Record<string, unknown>) => {
 			signParams(paramsToSign)
 				.then((r) => callback(r.signature))
