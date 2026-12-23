@@ -3,6 +3,7 @@ import { X, Camera, UserPlus, UserX } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { userService } from '../../services/userService';
 import PasswordInput from '../common/PasswordInput';
+import { signUploadForm } from '../../utils/cloudinaryUpload';
 
 interface User {
 	id: string;
@@ -98,6 +99,7 @@ const UserEditor = ({ user: initialUser, courses, onSave, onClose, onUserStatusC
 			uploadData.append('folder', 'avatars');
 
 			// Upload to Cloudinary
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
 				{

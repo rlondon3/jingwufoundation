@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type { Class } from '../../services/classService';
 import { convertToEmbedUrl } from '../../utils/classes';
 import RichContent from '../common/RichContent';
+import { safeHref } from '../../utils/safeHtml';
 
 /**
  * A class's description in a pop-up, opened from its card on the Classes
@@ -67,7 +68,7 @@ const ClassDescriptionModal: React.FC<{ classItem: Class; onClose: () => void }>
 					{classItem.video_embed_url && (
 						<div className='aspect-video w-full mb-5 rounded-lg overflow-hidden bg-gray-900'>
 							<iframe
-								src={convertToEmbedUrl(classItem.video_embed_url)}
+								src={safeHref(convertToEmbedUrl(classItem.video_embed_url))}
 								className='w-full h-full'
 								allowFullScreen
 								title={`${classItem.class_name} video`}

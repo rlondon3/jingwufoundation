@@ -72,6 +72,8 @@ const DescriptionFrame: React.FC<{ html: string; title: string }> = ({
 		<iframe
 			ref={frameRef}
 			srcDoc={doc}
+			// No scripts in the description; the page can still measure its height
+			sandbox='allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation'
 			title={title}
 			className='w-full border-0 block'
 			style={{ height }}

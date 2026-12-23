@@ -5,6 +5,7 @@ import { Clock, User, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import newsService, { NewsItem } from '../services/newsService';
 import { motion } from 'framer-motion';
+import { safeHref } from '../utils/safeHtml';
 
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -153,7 +154,7 @@ const NewsPage = () => {
 						{newsItem.button_text && newsItem.button_url && (
 							<div className="mt-6">
 								<a
-									href={newsItem.button_url}
+									href={safeHref(newsItem.button_url)}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="inline-block px-6 py-3 bg-primary-700 text-white font-semibold rounded-lg hover:bg-primary-800 transition-colors"

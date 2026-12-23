@@ -8,6 +8,7 @@ import curriculumService, {
 	type CurriculumStage,
 	type StageKey,
 } from '../services/curriculumService';
+import { safeHref } from '../utils/safeHtml';
 
 /**
  * The curriculum as a diagram: Basics → Level 1 Neigong, which branches into
@@ -88,7 +89,7 @@ const StageBox = ({ stage, lines }: { stage?: CurriculumStage; lines?: keyof typ
 						</Link>
 					) : (
 						<a
-							href={stage.link_url}
+							href={safeHref(stage.link_url)}
 							target='_blank'
 							rel='noopener noreferrer'
 							className='inline-flex items-center gap-1 text-secondary-600 hover:underline'

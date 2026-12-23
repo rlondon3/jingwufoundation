@@ -4,6 +4,7 @@ import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
 import { youtubeIdFrom } from '../../content/media';
 import courseService from '../../services/courseService';
+import { safeHtml } from '../../utils/safeHtml';
 
 // Component to handle both HTML and plain text content for articles
 const ArticleContent = ({ content }: { content: string }) => {
@@ -15,7 +16,7 @@ const ArticleContent = ({ content }: { content: string }) => {
 		return (
 			<div
 				className='article-content prose prose-lg max-w-none text-gray-700'
-				dangerouslySetInnerHTML={{ __html: content }}
+				dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
 				style={{
 					lineHeight: '1.8',
 					fontSize: '16px',
@@ -42,7 +43,7 @@ const VideoLessonContent = ({ content }: { content: string }) => {
 		return (
 			<div
 				className='article-content prose prose-lg max-w-none text-gray-700'
-				dangerouslySetInnerHTML={{ __html: content }}
+				dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
 				style={{
 					lineHeight: '1.8',
 					fontSize: '16px',

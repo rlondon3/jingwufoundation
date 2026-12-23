@@ -22,6 +22,7 @@
     "@tiptap/react": "3.35.2",
     "@tiptap/starter-kit": "3.35.2",
     "axios": "^1.9.0",
+    "dompurify": "^3.5.2",
     "framer-motion": "^11.0.8",
     "gtag": "^1.0.1",
     "lucide-react": "^0.344.0",
@@ -29,13 +30,15 @@
     "react-dom": "^18.3.1",
     "react-ga4": "^2.1.0",
     "react-helmet-async": "^2.0.5",
-    "react-router-dom": "^6.22.3"
+    "react-router-dom": "^6.22.3",
+    "sanitize-html": "2.17.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",
     "@types/node": "^22",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
+    "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.18",
     "eslint": "^9.9.1",

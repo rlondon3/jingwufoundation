@@ -11,6 +11,7 @@ import Seo from '../components/seo/Seo';
 import { isSongStylePost } from '../content/songLineage';
 import { blogPostSeo, notFoundSeo, noindexSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
+import { safeHtml, safeHref } from '../utils/safeHtml';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -167,7 +168,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 	const renderContent = (content: string) => {
 		// Posts saved as whole HTML documents carry their own <title>/<meta>;
 		// drop those so the page has one set of metadata, in <head>.
-		return { __html: stripDocumentHead(content) };
+		return { __html: safeHtml(stripDocumentHead(content)) };
 	};
 
 	const renderMedia = () => {
@@ -192,7 +193,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 										className='aspect-video'
 									>
 										<iframe
-											src={url}
+											src={safeHref(url)}
 											className='w-full h-full rounded-lg'
 											allowFullScreen
 											title={`Video ${index + 1}`}

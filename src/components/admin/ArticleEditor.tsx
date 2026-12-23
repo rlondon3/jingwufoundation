@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, Code } from 'lucide-react';
 import type { Lesson } from '../../types';
+import { safeHtml } from '../../utils/safeHtml';
 
 // Component to handle both HTML and plain text content for preview
 const ArticlePreview = ({ content }: { content: string }) => {
@@ -12,7 +13,7 @@ const ArticlePreview = ({ content }: { content: string }) => {
     return (
       <div 
         className="article-content prose prose-lg max-w-none text-gray-700 p-4 border border-gray-300 rounded-lg bg-gray-50 min-h-[300px]"
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   } else {

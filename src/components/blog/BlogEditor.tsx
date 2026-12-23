@@ -28,6 +28,8 @@ import {
 } from '../../services/blogService';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteCloudinaryImage } from '../../utils/cloudinaryUtils';
+import { safeHtml } from '../../utils/safeHtml';
+import { signUploadForm } from '../../utils/cloudinaryUpload';
 
 interface BlogEditorProps {
 	post?: BlogPost | null;
@@ -229,6 +231,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 			);
 			uploadData.append('folder', 'blog-banners');
 
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
@@ -291,6 +294,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 			}
 
 			const endpoint = isVideo ? 'video' : 'image';
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
@@ -940,7 +944,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 
 						<div
 							className='prose max-w-none'
-							dangerouslySetInnerHTML={{ __html: formData.content }}
+							dangerouslySetInnerHTML={{ __html: safeHtml(formData.content) }}
 						/>
 
 						{formData.media && formData.media.length > 0 && (

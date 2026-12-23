@@ -5,6 +5,8 @@ import type { Course, SelectedFeature } from '../../types';
 import { AdminPlaylist, playlistService } from '../../services/playlistService';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 import RichTextEditor from '../common/LazyRichTextEditor';
+import { safeHtml } from '../../utils/safeHtml';
+import { signUploadForm } from '../../utils/cloudinaryUpload';
 
 // Component to handle both HTML and plain text content for description preview (admin)
 const DescriptionPreview = ({ content }: { content: string }) => {
@@ -16,7 +18,7 @@ const DescriptionPreview = ({ content }: { content: string }) => {
     return (
       <div 
         className="article-content prose prose-sm max-w-none text-gray-700 p-4 border border-gray-300 rounded-lg bg-gray-50 min-h-[120px]"
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   } else {
@@ -39,7 +41,7 @@ export const CourseDescription = ({ content, className = '' }: { content: string
     return (
       <div 
         className={`article-content prose prose-sm max-w-none ${className}`}
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   } else {
@@ -154,6 +156,7 @@ const CourseEditor = ({
 			uploadData.append('folder', 'course-thumbnails');
 
 			// Upload to Cloudinary
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME

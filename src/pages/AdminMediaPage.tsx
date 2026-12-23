@@ -14,6 +14,7 @@ import {
 	videoWatchUrl,
 	youtubeThumbnail,
 } from '../content/media';
+import { widgetSigning } from '../utils/cloudinaryUpload';
 
 const inputClass =
 	'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
@@ -125,7 +126,7 @@ const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 		return () => clearTimeout(timer);
 	}, [link, titleTouched]);
 
-	const upload = () => {
+	const upload = async () => {
 		if (!window.cloudinary) {
 			showToast('The uploader is still loading. Please try again in a moment.', 'error');
 			return;
@@ -136,6 +137,8 @@ const AddVideo = ({ onAdded }: { onAdded: (v: MediaVideo) => void }) => {
 				{
 					cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 					uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+					// Signed by our server; unsigned uploads are turned off
+					...(await widgetSigning().catch(() => ({}))),
 					folder: 'media',
 					sources: ['local'],
 					multiple: false,

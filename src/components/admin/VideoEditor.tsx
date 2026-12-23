@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react';
 import type { Lesson } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';
 import { youtubeIdFrom } from '../../content/media';
+import { widgetSigning } from '../../utils/cloudinaryUpload';
 
 /** A Cloudinary video's own link (what plays), as opposed to its page in the Cloudinary console */
 const isCloudinaryVideo = (url: string) => /^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(url);
@@ -47,7 +48,7 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 		};
 	}, []);
 
-	const handleVideoUpload = () => {
+	const handleVideoUpload = async () => {
 		// @ts-ignore
 		if (window.cloudinary) {
 			setIsUploadingVideo(true);
@@ -57,6 +58,8 @@ const VideoEditor = ({ content, onChange }: VideoEditorProps) => {
 					{
 						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						// Signed by our server; unsigned uploads are turned off
+						...(await widgetSigning().catch(() => ({}))),
 						sources: ['local'],
 						multiple: false,
 						maxFileSize: 2000000000, // 2GB

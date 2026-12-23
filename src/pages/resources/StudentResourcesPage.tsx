@@ -13,6 +13,8 @@ import { recordOpened } from '../../components/membership/ContinueLearning';
 import { Link } from 'react-router-dom';
 import EbookReader from '../../components/resources/EbookReader';
 import { trackEvent } from '../../utils/analytics';
+import { safeHtml } from '../../utils/safeHtml';
+import { escapeHtml } from '../../utils/richText';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const StudentResourcesPage = () => {
@@ -228,15 +230,15 @@ const StudentResourcesPage = () => {
           </style>
         </head>
         <body>
-          <h1>${resource.title}</h1>
+          <h1>${escapeHtml(resource.title || '')}</h1>
           <div class="meta">
-            <strong>Author:</strong> ${resource.author}<br>
+            <strong>Author:</strong> ${escapeHtml(resource.author || '')}<br>
             <strong>Type:</strong> ${resource.type === 'manual' ? 'Manual (eBook)' : 'Article'}<br>
             <strong>Created:</strong> ${new Date(resource.created_at).toLocaleDateString()}
-            ${resource.description ? `<br><strong>Description:</strong> ${resource.description}` : ''}
+            ${resource.description ? `<br><strong>Description:</strong> ${escapeHtml(resource.description)}` : ''}
           </div>
           <div class="content">
-            ${content || 'No content available'}
+            ${safeHtml(content) || 'No content available'}
           </div>
         </body>
         </html>
@@ -376,7 +378,7 @@ const StudentResourcesPage = () => {
               style={{
                 lineHeight: '1.7',
               }}
-              dangerouslySetInnerHTML={{ __html: resource.content || '' }}
+              dangerouslySetInnerHTML={{ __html: safeHtml(resource.content) }}
             />
           </div>
         );

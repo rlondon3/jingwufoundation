@@ -92,6 +92,7 @@ import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
 import { playlistError, playlistService } from '../services/playlistService';
 import { useToast } from '../contexts/ToastContext';
+import { signUploadForm } from '../utils/cloudinaryUpload';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -1372,6 +1373,7 @@ const AdminPage = () => {
 			uploadData.append('folder', 'avatars'); // Use same folder as ProfileEditor that works
 
 			// Upload to Cloudinary
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME

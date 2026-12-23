@@ -14,6 +14,7 @@ import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
 import VideoLightbox from '../media/VideoLightbox';
+import { safeHref } from '../../utils/safeHtml';
 
 
 /** "Dec 17, 2026" */
@@ -439,7 +440,7 @@ export const FeaturedPlaylistVideo = ({
 				)}
 				{video.link_url && (
 					<a
-						href={video.link_url}
+						href={safeHref(video.link_url)}
 						// Its own tab, so the video stays open behind it
 						target='_blank'
 						rel='noopener noreferrer'
@@ -855,7 +856,7 @@ export const PlaylistsCard = ({
 						)}
 						{viewingVideo.link_url && !viewingVideo.locked && (
 							<a
-								href={viewingVideo.link_url}
+								href={safeHref(viewingVideo.link_url)}
 								target='_blank'
 								rel='noopener noreferrer'
 								className='mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-medium no-underline'

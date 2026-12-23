@@ -171,7 +171,7 @@ interface Resolved {
 let prerendered: Record<string, string> = {};
 const SHELL_SLOT = '<div id="ssr-slot"></div>';
 const inShell = (content: string) =>
-	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, content) : content;
+	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, () => content) : content;
 
 /** Content for the listing pages. Optional: without it the page still serves. */
 const listingBody = async (path: string): Promise<string | undefined> => {
@@ -357,6 +357,12 @@ const send = (
 	const out: Record<string, string> = {
 		'content-type': type,
 		'x-content-type-options': 'nosniff',
+		// Browser rules that can't break the site's own scripts: no plugins, no
+		// <base> pointing elsewhere, and no framing by other sites (clickjacking).
+		// Reset links carry a code, so other sites only ever see our origin.
+		'content-security-policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+		'x-frame-options': 'SAMEORIGIN',
+		'referrer-policy': 'strict-origin-when-cross-origin',
 		vary: 'Accept-Encoding',
 		...headers,
 	};
@@ -447,6 +453,13 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 					: null;
 	if (moved) {
 		res.writeHead(301, { location: moved + reqUrl.search, 'cache-control': 'public, max-age=86400' });
+		return res.end();
+	}
+
+	// "//other.site" or "/\other.site" would make the redirect below leave the
+	// site (browsers read both as another host). Collapse leading slashes first.
+	if (/^[/\\]{2,}/.test(path)) {
+		res.writeHead(301, { location: encodeURI(path.replace(/^[/\\]+/, '/').replace(/\\/g, '/')) + reqUrl.search });
 		return res.end();
 	}
 

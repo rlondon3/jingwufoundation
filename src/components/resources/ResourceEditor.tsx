@@ -11,6 +11,8 @@ import publicationFeedbackService, {
 	type DraftQuestion,
 	type PublicationQuestion,
 } from '../../services/publicationFeedbackService';
+import { safeHtml } from '../../utils/safeHtml';
+import { widgetSigning } from '../../utils/cloudinaryUpload';
 
 /** Extra settings saved after the resource itself (they need its id) */
 export interface ResourceExtras {
@@ -220,7 +222,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		);
 	};
 
-	const handleVideoUpload = () => {
+	const handleVideoUpload = async () => {
 		// @ts-ignore
 		if (window.cloudinary) {
 			setIsUploadingVideo(true);
@@ -230,6 +232,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					{
 						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						// Signed by our server; unsigned uploads are turned off
+						...(await widgetSigning().catch(() => ({}))),
 						sources: ['local'],
 						multiple: false,
 						maxFileSize: 2000000000, // 2GB
@@ -269,7 +273,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		}
 	};
 
-	const handleAudioUpload = () => {
+	const handleAudioUpload = async () => {
 		// @ts-ignore
 		if (window.cloudinary) {
 			setIsUploadingAudio(true);
@@ -279,6 +283,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					{
 						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						// Signed by our server; unsigned uploads are turned off
+						...(await widgetSigning().catch(() => ({}))),
 						sources: ['local'],
 						multiple: false,
 						maxFileSize: 2000000000, // 2GB
@@ -318,7 +324,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		}
 	};
 
-	const handleThumbnailUpload = () => {
+	const handleThumbnailUpload = async () => {
 		// @ts-ignore
 		if (window.cloudinary) {
 			setIsUploadingThumbnail(true);
@@ -328,6 +334,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					{
 						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						// Signed by our server; unsigned uploads are turned off
+						...(await widgetSigning().catch(() => ({}))),
 						sources: ['local'],
 						multiple: false,
 						maxFileSize: 10000000, // 10MB
@@ -367,7 +375,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		}
 	};
 
-	const handlePdfUpload = () => {
+	const handlePdfUpload = async () => {
 		// @ts-ignore
 		if (window.cloudinary) {
 			setIsUploadingPdf(true);
@@ -377,6 +385,8 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 					{
 						cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 						uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+						// Signed by our server; unsigned uploads are turned off
+						...(await widgetSigning().catch(() => ({}))),
 						sources: ['local'],
 						multiple: false,
 						maxFileSize: 50000000, // 50MB
@@ -1008,7 +1018,7 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 											overflowWrap: 'break-word'
 										}}
 										dangerouslySetInnerHTML={{ 
-											__html: formData.content || '<p class="text-gray-400 italic">Content preview will appear here as you type...</p>' 
+											__html: safeHtml(formData.content) || '<p class="text-gray-400 italic">Content preview will appear here as you type...</p>' 
 										}}
 									/>
 								</div>

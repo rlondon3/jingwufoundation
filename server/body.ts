@@ -25,6 +25,7 @@ import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/c
 import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
 import { MEDIA_CATEGORIES, mediaCategoryLabel, mediaVideoPath, videoWatchUrl } from '../src/content/media';
 import { CHEN_LINEAGE_PATH, isSongStylePost } from '../src/content/songLineage';
+import sanitizeHtml from 'sanitize-html';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -35,9 +36,27 @@ const esc = (s: unknown) =>
 
 /** Stored HTML without document chrome, styles, scripts or embeds. */
 const contentHtml = (html: string) =>
-	stripDocumentHead(html)
-		.replace(/<(head|style|script|iframe|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-		.replace(/<\/?(html|body)\b[^>]*>/gi, '');
+	sanitizeHtml(stripDocumentHead(html), {
+		// Every ordinary tag and attribute (formatting stays as written) except
+		// what can run code: scripts, event handlers, javascript: links, embeds
+		allowedTags: false,
+		allowedAttributes: false,
+		allowVulnerableTags: true,
+		exclusiveFilter: (frame) =>
+			/^(head|style|script|iframe|noscript|object|embed|form|base|meta|link|title)$/i.test(frame.tag),
+		transformTags: {
+			'*': (tagName, attribs) => ({
+				tagName,
+				attribs: Object.fromEntries(
+					Object.entries(attribs).filter(
+						([k, v]) =>
+							!/^on/i.test(k) &&
+							!(/^(href|src|xlink:href|action|formaction|srcset)$/i.test(k) && !/^\s*(https?:|mailto:|tel:|\/(?![/\\])|#)/i.test(v)),
+					),
+				),
+			}),
+		},
+	}).replace(/<\/?(html|body)\b[^>]*>/gi, '');
 
 /** Plain text with blank lines between paragraphs, as written in the admin. */
 /** Web addresses in already-escaped text as links (same rule as LinkedText) */
@@ -77,8 +96,8 @@ export const SSR_STYLE =
 /** Put `body` inside <div id="root"> of the built index.html. */
 export const injectBody = (template: string, body: string): string =>
 	template
-		.replace('</head>', `${SSR_STYLE}</head>`)
-		.replace('<div id="root"></div>', `<div id="root"><div data-ssr>${body}</div></div>`);
+		.replace('</head>', () => `${SSR_STYLE}</head>`)
+		.replace('<div id="root"></div>', () => `<div id="root"><div data-ssr>${body}</div></div>`);
 
 // ---------------------------------------------------------------------------
 // E-Learning

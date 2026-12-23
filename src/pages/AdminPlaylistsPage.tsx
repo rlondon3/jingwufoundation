@@ -23,6 +23,7 @@ import { useToast } from '../contexts/ToastContext';
 import { formatScheduled, toLocalInput } from '../utils/schedule';
 import { Link } from 'react-router-dom';
 import { AdminPlaylist, AdminPlaylistArticle, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
+import { widgetSigning } from '../utils/cloudinaryUpload';
 
 const inputClass =
 	'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
@@ -93,7 +94,7 @@ const VideoSourceInput = ({
 		if (mode !== 'youtube' && value.includes('res.cloudinary.com')) onTitleHint(titleFromUrl(value.trim()));
 	};
 
-	const upload = () => {
+	const upload = async () => {
 		if (!window.cloudinary) {
 			showToast('The uploader is still loading. Please try again in a moment.', 'error');
 			return;
@@ -104,6 +105,8 @@ const VideoSourceInput = ({
 				{
 					cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 					uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+					// Signed by our server; unsigned uploads are turned off
+					...(await widgetSigning().catch(() => ({}))),
 					folder: 'playlists',
 					sources: ['local'],
 					multiple: false,
