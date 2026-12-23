@@ -76,17 +76,28 @@ const AppArticlesPage: React.FC = () => {
 						/>
 					</div>
 					<div className='mt-4 flex flex-wrap gap-2'>
-						{FILTERS.map((f) => (
-							<button
-								key={f.value}
-								onClick={() => setFilter(f.value)}
-								className={`px-3 py-1 rounded-full text-sm transition-colors ${
-									filter === f.value ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-								}`}
-							>
-								{f.label}
-							</button>
-						))}
+						{FILTERS.map((f) => {
+							// Without a Pass the Series Pass filter shows, locked and greyed out
+							const off = f.value === 'series_pass' && !hasPass;
+							return (
+								<button
+									key={f.value}
+									onClick={() => setFilter(f.value)}
+									disabled={off}
+									title={off ? 'Included with the Series Pass' : undefined}
+									className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm transition-colors ${
+										off
+											? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+											: filter === f.value
+											? 'bg-primary-600 text-white'
+											: 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+									}`}
+								>
+									{off && <Lock className='w-3 h-3' />}
+									{f.label}
+								</button>
+							);
+						})}
 					</div>
 				</div>
 
