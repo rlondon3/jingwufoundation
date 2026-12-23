@@ -3,6 +3,7 @@ import { X, Send, User } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Message } from '../../services/messageService';
+import { composerKeyDown } from '../messages/MessageParts';
 import { FormattedMessage } from '../../utils/messageFormatting';
 
 interface ChatWindowProps {
@@ -166,13 +167,15 @@ const ChatWindow = ({ recipient, currentUserId, onClose }: ChatWindowProps) => {
 
         <form onSubmit={handleSubmit} className="p-4 border-t border-gray-200">
           <div className="flex gap-2">
-            <input
-              type="text"
+            <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => composerKeyDown(e, () => e.currentTarget.form?.requestSubmit())}
               placeholder="Type your message..."
+              rows={2}
               disabled={sendingMessage || !initialized}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent disabled:opacity-50"
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent disabled:opacity-50 resize-y"
+              style={{ maxHeight: '200px' }}
             />
             <button
               type="submit"

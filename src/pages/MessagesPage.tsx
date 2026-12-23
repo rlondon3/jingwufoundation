@@ -21,6 +21,17 @@ import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 import api from '../services/api';
 import { usePassQa } from '../components/membership/PassQA';
+import messageService from '../services/messageService';
+import {
+	AttachButton,
+	AttachmentView,
+	ComposerHint,
+	composerKeyDown,
+	MessageMenu,
+	PendingAttachment,
+	PendingAttachmentChip,
+	uploadAttachment,
+} from '../components/messages/MessageParts';
 import {
 	FeedbackFlagControl,
 	FeedbackFlagNotice,
@@ -76,6 +87,13 @@ const MessagesPage = () => {
 	const [allCommunityUsers, setAllCommunityUsers] = useState<any[]>([]);
 	const [searchingUsers, setSearchingUsers] = useState(false);
 	const messagesEndRef = React.useRef<HTMLDivElement>(null);
+	const PAGE = 50;
+	const [hasOlder, setHasOlder] = useState(false);
+	const [loadingOlder, setLoadingOlder] = useState(false);
+	const [editingId, setEditingId] = useState<number | null>(null);
+	const [editText, setEditText] = useState('');
+	const [pending, setPending] = useState<PendingAttachment | null>(null);
+	const [sending, setSending] = useState(false);
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -227,6 +245,7 @@ const MessagesPage = () => {
 				setLoadingMessages(true);
 				const conversationMessages = await getConversation(conversationId);
 				setMessages(conversationMessages);
+				setHasOlder(conversationMessages.length >= PAGE);
 			} catch (error) {
 				console.error('Failed to load messages:', error);
 			} finally {
@@ -280,13 +299,16 @@ const MessagesPage = () => {
 		};
 	}, [user?.isAdmin, selectedConversation?.id, messages.length]);
 
-	// Auto-scroll to bottom when messages change
+	// Scroll to the bottom when a newer message arrives (not when older ones load above)
+	const lastId = messages.length ? messages[messages.length - 1].id : null;
 	useEffect(() => {
 		scrollToBottom();
-	}, [messages]);
+	}, [lastId]);
 
 	const handleSendMessage = async () => {
-		if (!messageText.trim()) return;
+		if (sending) return;
+		if (pending && !pending.id) return; // still uploading (or failed)
+		if (!messageText.trim() && !pending?.id) return;
 
 		if (!selectedConversation?.other_user) {
 			setErrorMessage(
@@ -296,18 +318,123 @@ const MessagesPage = () => {
 			return;
 		}
 
+		setSending(true);
 		try {
 			const newMessage = await sendMessage(
 				selectedConversation.other_user.id,
 				messageText.trim(),
-				replyTo?.id
+				replyTo?.id,
+				pending?.id ? { id: pending.id, kind: pending.kind, name: pending.file.name } : null
 			);
-			setMessages((prev) => [...prev, newMessage]);
+			setMessages((prev) => (prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage]));
 			setMessageText('');
 			setReplyTo(null);
-		} catch (error) {
+			setPending(null);
+		} catch (error: any) {
 			console.error('Failed to send message:', error);
-			setErrorMessage('Failed to send message. Please try again.');
+			setErrorMessage(error?.response?.data?.error || 'Failed to send message. Please try again.');
+			setShowErrorAlert(true);
+		} finally {
+			setSending(false);
+		}
+	};
+
+	// Attach: upload straight to private storage, then it goes with the next send
+	const pickAttachment = async (file: File) => {
+		const isImage = file.type.startsWith('image/');
+		const preview = isImage && !/heic/i.test(file.type) ? URL.createObjectURL(file) : undefined;
+		const base: PendingAttachment = { file, kind: isImage ? 'image' : 'file', progress: 0, preview };
+		setPending(base);
+		try {
+			const { id, kind } = await uploadAttachment(file, (progress) =>
+				setPending((p) => (p && p.file === file ? { ...p, progress } : p))
+			);
+			setPending((p) => (p && p.file === file ? { ...p, id, kind, progress: 100 } : p));
+		} catch (err: any) {
+			setPending((p) => (p && p.file === file ? { ...p, error: err?.message || 'The upload failed.' } : p));
+		}
+	};
+
+	// Older messages, 50 at a time, keeping your place in the thread
+	const loadOlder = async () => {
+		if (!selectedConversation || !messages.length || loadingOlder) return;
+		const box = messagesEndRef.current?.parentElement;
+		const before = box ? box.scrollHeight - box.scrollTop : 0;
+		setLoadingOlder(true);
+		try {
+			const older = await messageService.getConversationMessages(selectedConversation.id, PAGE, 0, {
+				beforeId: messages[0].id,
+			});
+			setMessages((prev) => [...older.filter((o) => !prev.some((m) => m.id === o.id)), ...prev]);
+			setHasOlder(older.length >= PAGE);
+			requestAnimationFrame(() => {
+				if (box) box.scrollTop = box.scrollHeight - before;
+			});
+		} catch (err) {
+			console.error('Failed to load older messages:', err);
+		} finally {
+			setLoadingOlder(false);
+		}
+	};
+
+	// New messages in the open conversation: check every 5 seconds while the tab is in view
+	useEffect(() => {
+		const id = selectedConversation?.id;
+		if (!id) return;
+		let cancelled = false;
+		const check = async () => {
+			if (document.visibilityState !== 'visible') return;
+			const last = [...messages].reverse().find((m) => typeof m.id === 'number');
+			if (!last) return;
+			try {
+				const fresh = await messageService.getConversationMessages(id, PAGE, 0, { afterId: last.id });
+				if (cancelled || !fresh.length) return;
+				setMessages((prev) => [...prev, ...fresh.filter((f) => !prev.some((m) => m.id === f.id))]);
+				if (fresh.some((m) => m.sender_id !== user?.id)) markConversationRead(id);
+			} catch {
+				/* try again next time */
+			}
+		};
+		const timer = window.setInterval(check, 5000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [selectedConversation?.id, lastId]);
+
+	const saveEdit = async (id: number) => {
+		const text = editText.trim();
+		if (!text) return;
+		try {
+			const updated = await messageService.editMessage(id, text);
+			setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...updated } : m)));
+			setEditingId(null);
+		} catch (error: any) {
+			setErrorMessage(error?.response?.data?.error || 'Could not edit the message.');
+			setShowErrorAlert(true);
+		}
+	};
+
+	const deleteForEveryone = async (id: number) => {
+		try {
+			await messageService.deleteMessage(id);
+			setMessages((prev) =>
+				prev.map((m) =>
+					m.id === id ? { ...m, text: '[Message deleted]', attachment_id: null, attachment_url: null } : m
+				)
+			);
+		} catch {
+			setErrorMessage('Could not delete the message.');
+			setShowErrorAlert(true);
+		}
+	};
+
+	const deleteForMe = async (id: number) => {
+		try {
+			await messageService.deleteMessageForMe(id);
+			setMessages((prev) => prev.filter((m) => m.id !== id));
+		} catch {
+			setErrorMessage('Could not delete the message.');
 			setShowErrorAlert(true);
 		}
 	};
@@ -361,12 +488,7 @@ const MessagesPage = () => {
 		}
 	};
 
-	const handleKeyPress = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && !e.shiftKey) {
-			e.preventDefault();
-			handleSendMessage();
-		}
-	};
+	const handleKeyPress = (e: React.KeyboardEvent) => composerKeyDown(e, handleSendMessage);
 
 	const formatTime = (timestamp: string) => {
 		const date = new Date(timestamp);
@@ -374,18 +496,17 @@ const MessagesPage = () => {
 		const diff = now.getTime() - date.getTime();
 		const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-		if (days === 0) {
-			return date.toLocaleTimeString([], {
-				hour: '2-digit',
-				minute: '2-digit',
-			});
-		} else if (days === 1) {
-			return 'Yesterday';
-		} else if (days < 7) {
-			return date.toLocaleDateString([], { weekday: 'short' });
-		} else {
-			return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-		}
+		const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+		const yesterday = new Date(now);
+		yesterday.setDate(now.getDate() - 1);
+		if (date.toDateString() === now.toDateString()) return time;
+		if (date.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`;
+		if (days < 7) return `${date.toLocaleDateString([], { weekday: 'short' })} ${time}`;
+		return `${date.toLocaleDateString([], {
+			month: 'short',
+			day: 'numeric',
+			...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+		})}, ${time}`;
 	};
 
 	const filteredConversations = conversations.filter((conv) =>
@@ -627,7 +748,20 @@ const MessagesPage = () => {
 									<p>No messages in this conversation yet</p>
 								</div>
 							) : (
-								messages.map((message) => (
+								<>
+								{hasOlder && (
+									<div className='text-center'>
+										<button
+											type='button'
+											onClick={loadOlder}
+											disabled={loadingOlder}
+											className='text-sm text-secondary-700 hover:underline disabled:opacity-50'
+										>
+											{loadingOlder ? 'Loading…' : 'Load earlier messages'}
+										</button>
+									</div>
+								)}
+								{messages.map((message) => (
 									<div
 										key={message.id}
 										className={`flex flex-col ${
@@ -671,14 +805,40 @@ const MessagesPage = () => {
 														{senderLabel(message.reply_to_sender_id, message.reply_to_sender_name)}
 													</span>
 													<span className='block line-clamp-2'>
-														{message.reply_to_text ?? 'Message deleted'}
+														{message.reply_to_text === '[Message deleted]' || message.reply_to_text == null
+															? 'Message deleted'
+															: message.reply_to_text || 'Attachment'}
 													</span>
 												</button>
 											)}
-											<FormattedMessage
-												text={message.text}
-												className='text-sm'
-											/>
+											<AttachmentView message={message} mine={message.sender_id === user?.id} />
+											{message.text === '[Message deleted]' ? (
+												<p className='text-sm italic opacity-70'>Message deleted</p>
+											) : editingId === message.id ? (
+												<div className='min-w-[14rem]'>
+													<textarea
+														value={editText}
+														onChange={(e) => setEditText(e.target.value)}
+														onKeyDown={(e) => {
+															if (e.key === 'Escape') setEditingId(null);
+															else composerKeyDown(e, () => saveEdit(message.id));
+														}}
+														rows={3}
+														autoFocus
+														className='w-full rounded-md px-2 py-1 text-sm text-gray-900'
+													/>
+													<div className='mt-1 flex justify-end gap-2 text-xs'>
+														<button type='button' onClick={() => setEditingId(null)} className='underline opacity-80'>
+															Cancel
+														</button>
+														<button type='button' onClick={() => saveEdit(message.id)} className='font-semibold underline'>
+															Save
+														</button>
+													</div>
+												</div>
+											) : (
+												message.text && <FormattedMessage text={message.text} className='text-sm' />
+											)}
 											<p
 												className={`text-xs mt-1 ${
 													message.sender_id === user?.id
@@ -687,6 +847,7 @@ const MessagesPage = () => {
 												}`}
 											>
 												{formatTime(message.sent_at)}
+												{message.edited_at && message.text !== '[Message deleted]' && ' · edited'}
 												{user?.isAdmin && message.sender_id === user?.id && typeof message.id === 'number' && (
 													<>
 														{' · '}
@@ -716,6 +877,18 @@ const MessagesPage = () => {
 										{user?.isAdmin && message.sender_id !== user?.id && typeof message.id === 'number' && (
 											<FeedbackFlagControl message={message} onUpdate={(f) => updateMessage(message.id, f)} />
 										)}
+										{typeof message.id === 'number' && (
+											<MessageMenu
+												mine={message.sender_id === user?.id}
+												canEdit={message.text !== '[Message deleted]' && !!message.text}
+												onEdit={() => {
+													setEditingId(message.id);
+													setEditText(message.text);
+												}}
+												onDeleteForEveryone={() => deleteForEveryone(message.id)}
+												onDeleteForMe={() => deleteForMe(message.id)}
+											/>
+										)}
 										</div>
 										{user?.isAdmin ? (
 											<FeedbackFlagStatus message={message} onUpdate={(f) => updateMessage(message.id, f)} />
@@ -731,7 +904,8 @@ const MessagesPage = () => {
 											)
 										)}
 									</div>
-								))
+								))}
+								</>
 							)}
 							<div ref={messagesEndRef} />
 						</div>
@@ -744,7 +918,9 @@ const MessagesPage = () => {
 										<span className='text-xs font-medium text-secondary-700'>
 											Replying to {senderLabel(replyTo.sender_id, replyTo.sender_name)}
 										</span>
-										<span className='block text-gray-600 truncate'>{replyTo.text}</span>
+										<span className='block text-gray-600 truncate'>
+											{replyTo.text || replyTo.attachment_name || 'Attachment'}
+										</span>
 									</button>
 									<button
 										type='button'
@@ -756,7 +932,9 @@ const MessagesPage = () => {
 									</button>
 								</div>
 							)}
+							{pending && <PendingAttachmentChip a={pending} onRemove={() => setPending(null)} />}
 							<div className='flex items-end space-x-2'>
+								<AttachButton onPick={pickAttachment} disabled={sending} />
 								<div className='flex-1'>
 									<textarea
 										ref={composerRef}
@@ -768,10 +946,12 @@ const MessagesPage = () => {
 										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
 										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
+									<ComposerHint />
 								</div>
 								<button
 									onClick={handleSendMessage}
-									disabled={!messageText.trim()}
+									disabled={sending || (pending ? !pending.id : !messageText.trim())}
+									aria-label='Send'
 									className='btn-primary p-2 mb-[5px] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />

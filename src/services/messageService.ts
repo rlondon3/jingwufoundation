@@ -24,6 +24,14 @@ export interface Message {
 	feedback_flag_renews_on?: string | null;
 	feedback_flag_response?: 'used_qa' | 'declined' | null;
 	feedback_flag_responded_at?: string | null;
+	edited_at?: string | null;
+	// One photo or file (private; the link expires after a few hours)
+	attachment_id?: string | null;
+	attachment_kind?: 'image' | 'file' | null;
+	attachment_format?: string | null;
+	attachment_name?: string | null;
+	attachment_bytes?: number | null;
+	attachment_url?: string | null;
 }
 
 export interface Conversation {
@@ -106,12 +114,14 @@ class MessageService {
 	async getConversationMessages(
 		conversationId: number, 
 		limit: number = 50, 
-		offset: number = 0
+		offset: number = 0,
+		{ beforeId, afterId }: { beforeId?: number; afterId?: number } = {}
 	): Promise<Message[]> {
 		try {
-			const response = await api.get(
-				`/conversations/${conversationId}/messages?limit=${limit}&offset=${offset}`
-			);
+			// The newest messages; before_id pages back, after_id gets only what's new
+			const response = await api.get(`/conversations/${conversationId}/messages`, {
+				params: { limit, offset, before_id: beforeId, after_id: afterId },
+			});
 			return response.data;
 		} catch (error) {
 			console.error('Error fetching conversation messages:', error);
@@ -122,18 +132,30 @@ class MessageService {
 	/**
 	 * Send a new message
 	 */
-	async sendMessage(recipientId: number, text: string, replyToId?: number | null): Promise<Message> {
+	async sendMessage(
+		recipientId: number,
+		text: string,
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
+	): Promise<Message> {
 		try {
 			const response = await api.post('/messages', {
 				recipient_id: recipientId,
 				text: text,
 				...(replyToId ? { reply_to_id: replyToId } : {}),
+				...(attachment ? { attachment } : {}),
 			});
 			return response.data;
 		} catch (error) {
 			console.error('Error sending message:', error);
 			throw error;
 		}
+	}
+
+	/** Edit your own message */
+	async editMessage(messageId: number, text: string): Promise<Message> {
+		const response = await api.put(`/messages/${messageId}`, { text });
+		return response.data;
 	}
 
 	/**

@@ -10,7 +10,12 @@ interface MessageContextType {
 	conversations: Conversation[];
 	unreadCount: number;
 	loading: boolean;
-	sendMessage: (recipientId: number, text: string, replyToId?: number | null) => Promise<Message>;
+	sendMessage: (
+		recipientId: number,
+		text: string,
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
+	) => Promise<Message>;
 	getConversation: (conversationId: number) => Promise<Message[]>;
 	getOrCreateConversation: (
 		user1Id: number,
@@ -78,7 +83,8 @@ export const MessageProvider = ({
 	const sendMessage = async (
 		recipientId: number,
 		text: string,
-		replyToId?: number | null
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
 	): Promise<Message> => {
 		// Optimistic update - immediately add message to UI
 		const optimisticMessage: Message = {
@@ -101,7 +107,7 @@ export const MessageProvider = ({
 		}));
 
 		try {
-			const message = await messageService.sendMessage(recipientId, text, replyToId);
+			const message = await messageService.sendMessage(recipientId, text, replyToId, attachment);
 			
 			// Update with real message from server
 			setConversations(prev => prev.map(c => {
@@ -238,51 +244,20 @@ export const MessageProvider = ({
 		}
 	}, [user?.id]);
 
-	// Server-Sent Events for real-time updates
+	// New messages: check the unread count and conversation list every 30 seconds
+	// while the tab is in view (the old live-update stream is switched off)
 	useEffect(() => {
 		if (!user?.id) return;
-
-		const eventSource = new EventSource(`/api/messages/events/${user.id}`);
-
-		eventSource.addEventListener('new-message', (event) => {
-			const data = JSON.parse(event.data);
-			// Update conversations with new message
-			setConversations(prev => {
-				const existingConv = prev.find(c => c.id === data.conversationId);
-				if (existingConv) {
-					// Update existing conversation
-					return prev.map(c => 
-						c.id === data.conversationId 
-							? { ...c, last_message: data.message, unread_count: c.unread_count + 1 }
-							: c
-					);
-				} else {
-					// Add new conversation
-					return [data.conversation, ...prev];
-				}
-			});
-			// Update unread count
-			setUnreadCount(prev => prev + 1);
-		});
-
-		eventSource.addEventListener('message-read', (event) => {
-			const data = JSON.parse(event.data);
-			// Update conversation unread count
-			setConversations(prev => prev.map(c => 
-				c.id === data.conversationId 
-					? { ...c, unread_count: 0 }
-					: c
-			));
-			// Update total unread count
-			setUnreadCount(prev => Math.max(0, prev - data.readCount));
-		});
-
-		eventSource.onerror = (error) => {
-			console.error('SSE connection error:', error);
+		const tick = () => {
+			if (document.visibilityState !== 'visible') return;
+			refreshUnreadCount();
+			refreshConversations();
 		};
-
+		const timer = window.setInterval(tick, 30000);
+		document.addEventListener('visibilitychange', tick);
 		return () => {
-			eventSource.close();
+			window.clearInterval(timer);
+			document.removeEventListener('visibilitychange', tick);
 		};
 	}, [user?.id]);
 
