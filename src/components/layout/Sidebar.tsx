@@ -92,13 +92,16 @@ const Sidebar = ({
 					badge={unreadCount > 0 ? unreadCount : undefined}
 					isCollapsed={isCollapsed}
 				/>
-				<NavItem
-					to='/app/articles'
-					icon={<Newspaper />}
-					label='Articles'
-					active={location.pathname.startsWith('/app/articles')}
-					isCollapsed={isCollapsed}
-				/>
+				{/* Members' article library; admins open it from their Articles page */}
+				{!user?.isAdmin && (
+					<NavItem
+						to='/app/articles'
+						icon={<Newspaper />}
+						label='Articles'
+						active={location.pathname.startsWith('/app/articles')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
 				<NavItem
 					to='/app/resources'
 					icon={<FileText />}

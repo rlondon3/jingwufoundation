@@ -265,6 +265,12 @@ const AdminBlogPage = () => {
 								<ExternalLink className='w-4 h-4' />
 								View Public Articles
 							</Link>
+							<Link
+								to='/app/articles'
+								className='flex items-center gap-2 px-4 py-2 text-primary-600 border border-primary-600 rounded-lg hover:bg-primary-50 transition-colors'
+							>
+								View Series Articles
+							</Link>
 							<button
 								onClick={handleCreatePost}
 								className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors'
