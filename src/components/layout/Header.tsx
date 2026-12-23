@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Search, LogOut, Settings, ChevronLeft, PlayCircle, MessageSquare } from 'lucide-react';
+import { Bell, Search, LogOut, Settings, ChevronLeft, Menu, PlayCircle, MessageSquare } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMessages } from '../../contexts/MessageContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,6 +14,8 @@ interface HeaderProps {
 	onLogout?: () => void;
 	onToggleSidebar: () => void;
 	isSidebarCollapsed: boolean;
+	/** Phones: the button opens the slide-out menu */
+	isMobile?: boolean;
 }
 
 interface SearchResult {
@@ -30,6 +32,7 @@ const Header = ({
 	user,
 	onLogout,
 	onToggleSidebar,
+	isMobile = false,
 	isSidebarCollapsed,
 }: HeaderProps) => {
 	const [showDropdown, setShowDropdown] = useState(false);
@@ -323,20 +326,25 @@ const Header = ({
 
 	return (
 		<header
-			className={`fixed top-0 right-0 ${
-				isSidebarCollapsed ? 'left-20' : 'left-64'
-			} h-16 bg-primary-800 text-white px-6 flex items-center justify-between transition-all duration-300 z-50`}
+			className={`fixed top-0 right-0 left-0 ${
+				isSidebarCollapsed ? 'md:left-20' : 'md:left-64'
+			} h-16 bg-primary-800 text-white px-3 md:px-6 flex items-center justify-between gap-2 transition-all duration-300 z-50`}
 		>
-			<div className='flex items-center gap-4 flex-1'>
+			<div className='flex items-center gap-2 md:gap-4 flex-1 min-w-0'>
 				<button
 					onClick={onToggleSidebar}
-					className='text-white/80 hover:text-white transition-colors'
+					className='text-white/80 hover:text-white transition-colors shrink-0'
+					aria-label={isMobile ? 'Menu' : isSidebarCollapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
 				>
-					<ChevronLeft
-						className={`w-6 h-6 transform transition-transform ${
-							isSidebarCollapsed ? 'rotate-180' : ''
-						}`}
-					/>
+					{isMobile ? (
+						<Menu className='w-6 h-6' />
+					) : (
+						<ChevronLeft
+							className={`w-6 h-6 transform transition-transform ${
+								isSidebarCollapsed ? 'rotate-180' : ''
+							}`}
+						/>
+					)}
 				</button>
 				<div
 					className='relative flex-1 max-w-3xl'
@@ -348,7 +356,7 @@ const Header = ({
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
 						onKeyDown={handleKeyDown}
-						placeholder='Search courses, lessons, resources, or news...'
+						placeholder={isMobile ? 'Search…' : 'Search courses, lessons, resources, or news...'}
 						className='w-full pl-10 pr-4 py-2 rounded-lg border border-primary-600 bg-primary-700/50 text-white placeholder-primary-300 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
 					/>
 
@@ -393,7 +401,7 @@ const Header = ({
 				</div>
 			</div>
 
-			<div className='flex items-center gap-4'>
+			<div className='flex items-center gap-3 md:gap-4 shrink-0'>
 				<div className='relative' ref={bellRef}>
 					<button
 						onClick={openBell}
@@ -491,7 +499,7 @@ const Header = ({
 								<path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
 							</svg>
 						</div>
-						<div className='transition-transform duration-300 group-hover:scale-105 origin-left'>
+						<div className='hidden sm:block transition-transform duration-300 group-hover:scale-105 origin-left'>
 							<p className='text-sm font-medium'>{user.name}</p>
 							<p className='text-xs text-primary-200'>
 								{user.role === 'admin' ? 'Administrator' : user.belt}

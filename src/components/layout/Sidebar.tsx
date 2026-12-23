@@ -23,6 +23,8 @@ interface SidebarProps {
 	onLogout: () => void;
 	currentPage: string;
 	isCollapsed: boolean;
+	/** Phones: the slide-out menu is open */
+	mobileOpen?: boolean;
 }
 
 const Sidebar = ({
@@ -30,6 +32,7 @@ const Sidebar = ({
 	onLogout,
 	currentPage,
 	isCollapsed,
+	mobileOpen = false,
 }: SidebarProps) => {
 	const { unreadCount } = useMessages();
 	const { sifuNotesUnreadCount, refreshSifuNotesBadge } = useBadge();
@@ -41,9 +44,9 @@ const Sidebar = ({
 
 	return (
 		<aside
-			className={`fixed left-0 top-0 h-screen bg-primary-50 border-r border-primary-200 p-4 transition-all duration-300 ${
-				isCollapsed ? 'w-20' : 'w-64'
-			}`}
+			className={`fixed left-0 top-0 h-screen bg-primary-50 border-r border-primary-200 p-4 transition-all duration-300 z-[60] md:z-auto overflow-y-auto md:translate-x-0 ${
+				mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+			} ${isCollapsed ? 'w-20' : 'w-64'}`}
 		>
 			<div className={`mb-8 ${isCollapsed ? 'text-center' : ''}`}>
 				{!isCollapsed && (

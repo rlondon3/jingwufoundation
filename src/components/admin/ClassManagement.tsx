@@ -399,8 +399,8 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 	};
 
 	return (
-		<div className={`bg-white rounded-xl shadow-lg p-6 ${className}`}>
-			<div className='flex items-center justify-between mb-6'>
+		<div className={`bg-white rounded-xl shadow-lg p-4 sm:p-6 ${className}`}>
+			<div className='flex flex-wrap items-center justify-between gap-3 mb-6'>
 				<div>
 					<h3 className='text-xl font-bold text-gray-900'>Class Management</h3>
 				</div>
@@ -445,9 +445,9 @@ const ClassManagement: React.FC<ClassManagementProps> = ({
 							key={classItem.id}
 							className='border border-gray-200 rounded-lg p-4 hover:bg-gray-50'
 						>
-							<div className='flex items-center justify-between'>
-								<div className='flex-1'>
-									<div className='flex items-center gap-3 mb-2'>
+							<div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+								<div className='flex-1 min-w-0'>
+									<div className='flex flex-wrap items-center gap-2 sm:gap-3 mb-2'>
 										<h4 className='font-medium text-gray-900'>
 											{classItem.class_name}
 										</h4>

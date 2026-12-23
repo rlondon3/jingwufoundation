@@ -372,9 +372,9 @@ const SeriesPage = () => {
 												: 'border-gray-200'
 										}`}
 									>
-										<div className='flex'>
+										<div className='flex flex-col sm:flex-row'>
 											<motion.div
-												className='w-64 h-48 overflow-hidden'
+												className='w-full h-44 sm:w-64 sm:h-48 shrink-0 overflow-hidden'
 												whileHover={{ scale: 1.1 }}
 											>
 												<img
@@ -384,7 +384,7 @@ const SeriesPage = () => {
 												/>
 											</motion.div>
 											<motion.div
-												className='flex-1 p-6'
+												className='flex-1 min-w-0 p-4 sm:p-6'
 												initial={{ opacity: 0.9, y: 5 }}
 												whileHover={{ opacity: 1, y: 0 }}
 											>

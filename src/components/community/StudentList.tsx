@@ -527,12 +527,12 @@ const StudentList = ({
 		);
 	};
 
+	// Members reach the instructor through Messages' "Contact Jing Wu Pai",
+	// not a new chat, so there's no chat button on an admin for them
 	const canStartChat = (student: Student) => {
-		return (
-			student.role === 'admin' ||
-			student.privacy.profile === 'public' ||
-			isAdminView
-		);
+		if (isAdminView) return true;
+		if (student.role === 'admin') return false;
+		return student.privacy.profile === 'public';
 	};
 
 

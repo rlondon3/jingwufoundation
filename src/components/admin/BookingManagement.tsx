@@ -187,7 +187,7 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 	};
 
 	return (
-		<div className={`bg-white rounded-xl shadow-lg p-6 ${className}`}>
+		<div className={`bg-white rounded-xl shadow-lg p-4 sm:p-6 ${className}`}>
 			<div className='flex items-center justify-between mb-6'>
 				<div>
 					<h3 className='text-xl font-bold text-gray-900'>
@@ -345,7 +345,7 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 											</span>
 										</div>
 
-										<div className='grid grid-cols-2 gap-4 text-sm text-gray-600'>
+										<div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-gray-600'>
 											<div className='flex items-center gap-1'>
 												<Calendar className='w-4 h-4' />
 												{startTime.toLocaleDateString()}
@@ -362,9 +362,9 @@ const BookingManagement: React.FC<BookingManagementProps> = ({
 													minute: '2-digit',
 												})}
 											</div>
-											<div className='flex items-center gap-1'>
-												<Mail className='w-4 h-4' />
-												{booking.email}
+											<div className='flex items-center gap-1 min-w-0'>
+												<Mail className='w-4 h-4 shrink-0' />
+												<span className='truncate'>{booking.email}</span>
 											</div>
 											<div className='flex items-center gap-1'>
 												<User className='w-4 h-4' />

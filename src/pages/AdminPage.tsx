@@ -1867,7 +1867,7 @@ const AdminPage = () => {
 						</div>
 
 						<div className='flex justify-end mb-4'>
-							<div className='flex gap-2'>
+							<div className='flex flex-wrap justify-end gap-2'>
 								<button
 									onClick={() => {
 										setEditingNews(null);
@@ -1904,7 +1904,7 @@ const AdminPage = () => {
 						</div>
 
 						{/* Management Cards - Two Column Layout */}
-						<div className='grid grid-cols-2 gap-6 mb-8'>
+						<div className='grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8'>
 							<BookingManagement />
 							<ClassManagement />
 						</div>
@@ -1933,7 +1933,7 @@ const AdminPage = () => {
 
 
 						{/* Three Column Layout */}
-						<div className='grid grid-cols-3 gap-6 mb-8'>
+						<div className='grid grid-cols-1 md:grid-cols-3 gap-6 mb-8'>
 							{/* Column 1: News & Updates (1/3) */}
 							<div className='col-span-1'>
 								<h2 className='text-xl font-semibold mb-4'>News & Updates</h2>

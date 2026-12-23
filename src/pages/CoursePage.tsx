@@ -768,10 +768,10 @@ const CoursePage = () => {
 		: 0;
 
 	return (
-		<div className='ml-0 pt-16 p-6'>
+		<div className='ml-0 px-3 pt-4 pb-6 md:p-6 md:pt-16'>
 			<div className='max-w-screen-2xl mx-auto'>
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
-					<div className='h-64 relative'>
+					<div className='h-56 md:h-64 relative'>
 						<FocusImage
 							src={course.thumbnail || logo}
 							alt={course.title}
@@ -779,9 +779,9 @@ const CoursePage = () => {
 							focus={course.thumbnailFocus}
 						/>
 						<div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
-						<div className='absolute bottom-6 left-6 right-6 text-white'>
-							<h1 className='text-3xl font-bold mb-2'>{course.title}</h1>
-							<div className='flex items-center gap-6'>
+						<div className='absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 text-white'>
+							<h1 className='text-2xl md:text-3xl font-bold mb-2'>{course.title}</h1>
+							<div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
 								<div className='flex items-center gap-2'>
 									{isEnrolled && hasModules && totalLessons > 0 ? (
 										<StarRating
@@ -800,7 +800,7 @@ const CoursePage = () => {
 										/>
 									)}
 									{isEnrolled && hasModules && totalLessons > 0 && (
-										<span className='text-sm ml-1'>
+										<span className='text-sm ml-1 whitespace-nowrap'>
 											{userRating > 0
 												? `Your rating: ${userRating}`
 												: 'Rate this course'}
@@ -819,7 +819,7 @@ const CoursePage = () => {
 						</div>
 					</div>
 
-					<div className='p-6'>
+					<div className='p-4 md:p-6'>
 						<div className='flex items-center justify-between mb-8'>
 							<div className='flex items-center gap-4 flex-1'>
 								<InstructorAvatar src={course.instructorAvatar} alt={course.instructor} className='w-16 h-16 shrink-0' />
@@ -901,16 +901,16 @@ const CoursePage = () => {
 							)}
 						</div>
 
-						<div className='grid grid-cols-3 gap-6 mb-8'>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+						<div className='grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-6 mb-8'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Skill Level</h4>
 								<p className='text-gray-600'>{course.skillLevel}</p>
 							</div>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Language</h4>
 								<p className='text-gray-600'>{course.language}</p>
 							</div>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Last Updated</h4>
 								<p className='text-gray-600'>{course.lastUpdated}</p>
 							</div>

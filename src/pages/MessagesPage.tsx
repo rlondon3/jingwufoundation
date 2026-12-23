@@ -102,8 +102,11 @@ const MessagesPage = () => {
 	const [pending, setPending] = useState<PendingAttachment | null>(null);
 	const [sending, setSending] = useState(false);
 
+	// Scroll the message list only (scrollIntoView also moved the page, which
+	// pushed the conversation header under the top bar on phones)
 	const scrollToBottom = () => {
-		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+		const box = messagesEndRef.current?.parentElement;
+		if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
 	};
 
 	// Load community users (same logic as community page)
@@ -555,7 +558,7 @@ const MessagesPage = () => {
 	}
 
 	return (
-		<div className='h-screen flex bg-gray-50 overflow-hidden'>
+		<div className='h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] flex bg-gray-50 overflow-hidden'>
 			{/* Conversations List */}
 			<div
 				className={`${
@@ -958,15 +961,27 @@ const MessagesPage = () => {
 
 						{/* Message Input */}
 						{composerClosed && instructor ? (
-							<div className='bg-gray-50 border-t border-gray-200 p-4 pb-32 flex-shrink-0 max-h-[60vh] overflow-y-auto'>
-								<ContactPanel
-									status={instructor}
-									onQaChange={setPassQa}
-									onSent={() => selectedConversation && loadMessages(selectedConversation.id)}
-								/>
-							</div>
+							<>
+								{/* Phones: one button, so the messages keep the screen */}
+								<div className='md:hidden bg-gray-50 border-t border-gray-200 p-3 flex-shrink-0'>
+									<button
+										type='button'
+										onClick={() => openContact()}
+										className='w-full rounded-lg border border-secondary-600 bg-white py-2.5 font-medium text-secondary-700'
+									>
+										{passMember ? 'Support' : 'How to reach Jing Wu Pai'}
+									</button>
+								</div>
+								<div className='hidden md:block bg-gray-50 border-t border-gray-200 p-4 flex-shrink-0 max-h-[60vh] overflow-y-auto'>
+									<ContactPanel
+										status={instructor}
+										onQaChange={setPassQa}
+										onSent={() => selectedConversation && loadMessages(selectedConversation.id)}
+									/>
+								</div>
+							</>
 						) : (
-						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+						<div className='bg-white border-t border-gray-200 p-3 md:p-4 flex-shrink-0'>
 							{!user?.isAdmin && instructor?.with_instructor && instructor.direct?.reply_until && (
 								<p className='m-0 mb-2 text-xs text-gray-500'>
 									You can reply to Jing Wu Pai's message until{' '}
@@ -1048,7 +1063,7 @@ const MessagesPage = () => {
 						</div>
 
 						{/* Always available message input */}
-						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+						<div className='bg-white border-t border-gray-200 p-3 md:p-4 flex-shrink-0'>
 							<div className='flex items-end space-x-2'>
 								<div className='flex-1'>
 									<textarea

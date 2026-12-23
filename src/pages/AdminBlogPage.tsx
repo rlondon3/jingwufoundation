@@ -247,15 +247,15 @@ const AdminBlogPage = () => {
 		<div className='min-h-screen bg-gray-50'>
 			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
 				{/* Header */}
-				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
-					<div className='flex items-center justify-between mb-4'>
+				<div className='bg-white rounded-lg shadow-sm p-4 sm:p-6 mb-6'>
+					<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
 						<div>
 							<h1 className='text-2xl font-bold text-gray-900'>
 								Articles
 							</h1>
 							<p className='text-gray-600'>Create and manage articles</p>
 						</div>
-						<div className='flex gap-3'>
+						<div className='flex flex-wrap gap-2 sm:gap-3'>
 							<Link
 								to='/articles'
 								target='_blank'

@@ -113,6 +113,17 @@ const AppLayout = () => {
 	const { user, logout } = useAuth();
 	const location = useLocation();
 	const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+	// Phones (under 768px, Tailwind's md): the sidebar is a slide-out menu
+	const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia('(max-width: 767px)');
+		const update = () => setIsMobile(mq.matches);
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	}, []);
+	// Picking a page closes the menu
+	useEffect(() => setMobileMenuOpen(false), [location.pathname]);
 
 	// Auto-close sidebar when entering individual course or series pages (not listing pages)
 	useEffect(() => {
@@ -143,20 +154,29 @@ const AppLayout = () => {
 								currentPage={
 									window.location.pathname.split('/')[2] || 'dashboard'
 								}
-								isCollapsed={isSidebarCollapsed}
+								isCollapsed={isSidebarCollapsed && !isMobile}
+								mobileOpen={mobileMenuOpen}
 							/>
+							{isMobile && mobileMenuOpen && (
+								<div
+									className='fixed inset-0 z-[55] bg-black/40'
+									onClick={() => setMobileMenuOpen(false)}
+									aria-hidden='true'
+								/>
+							)}
 							<Header
 								user={user}
 								onLogout={logout}
 								onToggleSidebar={() =>
-									setIsSidebarCollapsed(!isSidebarCollapsed)
+									isMobile ? setMobileMenuOpen(!mobileMenuOpen) : setIsSidebarCollapsed(!isSidebarCollapsed)
 								}
 								isSidebarCollapsed={isSidebarCollapsed}
+								isMobile={isMobile}
 							/>
 							<main
 								className={`transition-all duration-300 ${
-									isSidebarCollapsed ? 'ml-20' : 'ml-64'
-								} pt-16`}
+									isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
+								} pt-16 min-w-0 overflow-x-clip`}
 							>
 								{/* Render the matched route component */}
 								<Outlet />

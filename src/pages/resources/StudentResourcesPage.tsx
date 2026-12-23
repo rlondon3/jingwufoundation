@@ -835,7 +835,7 @@ const StudentResourcesPage = () => {
         {/* Pagination Controls */}
         {totalPages > 1 && (
           <motion.div 
-            className="flex items-center justify-between mt-8 px-4 py-3 bg-white border border-gray-200 rounded-lg"
+            className="flex flex-wrap items-center justify-between gap-3 mt-8 px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
@@ -846,7 +846,7 @@ const StudentResourcesPage = () => {
               </span>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               {/* Previous Button */}
               <motion.button
                 onClick={handlePrevPage}
