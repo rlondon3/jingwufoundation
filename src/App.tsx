@@ -23,6 +23,7 @@ import SupportPage from './pages/SupportPage';
 import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
@@ -327,6 +328,10 @@ function App() {
 							<Route
 								path='/app/verify-email'
 								element={<VerifyEmailPage />}
+							/>
+							<Route
+								path='/app/reset-password'
+								element={<ResetPasswordPage />}
 							/>
 
 							{/* Payment routes - no shared layout */}

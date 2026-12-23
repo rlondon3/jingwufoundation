@@ -37,6 +37,8 @@ const publicEndpoints = [
 	'/user/authenticate', 
 	'/create/user',
 	'/user/request-reset',
+	'/user/forgot-password',
+	'/user/reset-password',
 	'/user/security-questions',
 	'/user/verify-email',
 	'/invites/'
