@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
+import { useMembership } from '../membership/MembershipPanel';
 import { AI_SIFU_ENABLED } from '../../constants/features';
 
 interface SidebarProps {
@@ -34,6 +35,9 @@ const Sidebar = ({
 	const { sifuNotesUnreadCount, refreshSifuNotesBadge } = useBadge();
 	const location = useLocation();
 	const [searchParams] = useSearchParams();
+	// Series Pass item: once the Pass is open to join, or for a member who has one
+	const { info: pass } = useMembership();
+	const showPass = !user?.isAdmin && !!(pass?.available || pass?.yearly_available || pass?.membership?.has_access);
 
 	return (
 		<aside
@@ -102,7 +106,7 @@ const Sidebar = ({
 						isCollapsed={isCollapsed}
 					/>
 				)}
-				{!user?.isAdmin && (
+				{showPass && (
 					<NavItem
 						to='/app/series-pass'
 						icon={<Crown />}
