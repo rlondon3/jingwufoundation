@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { Send, AlertCircle, CheckCircle, HelpCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
-import messageService from '../services/messageService';
-import { userService } from '../services/userService';
+import api from '../services/api';
 
 const SupportPage = () => {
-	const { user } = useAuth();
 	const [formData, setFormData] = useState({
 		subject: '',
 		category: 'bug',
@@ -38,7 +35,7 @@ const SupportPage = () => {
 		{
 			value: 'content',
 			label: 'Content Issue',
-			description: 'Problems with course content or materials',
+			description: 'A broken video, a missing lesson, or an error in the material',
 		},
 		{
 			value: 'account',
@@ -46,9 +43,14 @@ const SupportPage = () => {
 			description: 'Info, settings, deletion or enrollment problems',
 		},
 		{
+			value: 'billing',
+			label: 'Billing & Series Pass',
+			description: 'Charges, receipts, cancelling, refunds',
+		},
+		{
 			value: 'other',
 			label: 'Other',
-			description: 'General questions or other concerns',
+			description: 'Anything about the site that fits nowhere else. Questions about practice go to feedback.',
 		},
 	];
 
@@ -73,43 +75,15 @@ const SupportPage = () => {
 		setError('');
 
 		try {
-			// Find admin user by username
-			const allUsers = await userService.getAllUsers();
-			const adminUser = allUsers.find((u: any) => u.username === 'admin');
-
-			if (!adminUser) {
-				throw new Error('Admin user not found');
-			}
-
-			// Format the support request message
-			const supportMessage = `
-**Support Request**
-
-**Category:** ${categories.find((c) => c.value === formData.category)?.label}
-**Priority:** ${priorities.find((p) => p.value === formData.priority)?.label}
-**Subject:** ${formData.subject}
-
-**Description:**
-${formData.description}
-
-${
-	formData.stepsToReproduce
-		? `**Steps to Reproduce:**
-${formData.stepsToReproduce}`
-		: ''
-}
-
-**User Information:**
-- Name: ${user?.name}
-- Email: ${user?.email}
-- User ID: ${user?.id}
-- Browser: ${formData.browserInfo}
-
-**Submitted:** ${new Date().toLocaleString()}
-      `.trim();
-
-			// Send message to admin user
-			await messageService.sendMessage(adminUser.id, supportMessage);
+			// The server delivers it to the instructor's Messages as a support request
+			await api.post('/support', {
+				category: formData.category,
+				priority: formData.priority,
+				subject: formData.subject,
+				description: formData.description,
+				steps_to_reproduce: formData.stepsToReproduce,
+				browser: formData.browserInfo,
+			});
 
 			setSubmitted(true);
 			setFormData({
@@ -122,7 +96,7 @@ ${formData.stepsToReproduce}`
 			});
 		} catch (err) {
 			console.error('Error submitting support request:', err);
-			setError('Failed to submit support request. Please try again.');
+			setError((err as any)?.response?.data?.error || 'Failed to submit support request. Please try again.');
 		} finally {
 			setIsSubmitting(false);
 		}

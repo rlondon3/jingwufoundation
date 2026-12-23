@@ -38,6 +38,8 @@ import {
 	FeedbackFlagStatus,
 	FlagFields,
 } from '../components/messages/FeedbackFlagNotice';
+import ContactPanel, { loadInstructorStatus, type InstructorStatus } from '../components/messages/ContactPanel';
+import MessagingSwitch, { SourceChip } from '../components/messages/MessagingSwitch';
 
 const MessagesPage = () => {
 	const {
@@ -62,6 +64,9 @@ const MessagesPage = () => {
 	const [replyTo, setReplyTo] = useState<Message | null>(null);
 	// Members: their Series Pass Q&A, for notices under messages flagged as feedback requests
 	const { status: passQa, setStatus: setPassQa } = usePassQa();
+	// Members: how they can reach the instructor (Messages is for help; see ContactPanel)
+	const [instructor, setInstructor] = useState<InstructorStatus | null>(null);
+	const [showContact, setShowContact] = useState(false);
 	const updateMessage = (id: number, fields: Partial<FlagFields>) =>
 		setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...fields } : m)));
 	const composerRef = React.useRef<HTMLTextAreaElement>(null);
@@ -163,7 +168,9 @@ const MessagesPage = () => {
 					});
 				});
 
-				communityUsers = [...adminUsers, ...fellowStudents];
+				// Admins aren't listed: members reach the instructor through "Contact Jing Wu Pai"
+				void adminUsers;
+				communityUsers = fellowStudents;
 			}
 
 			setAllCommunityUsers(communityUsers);
@@ -301,6 +308,21 @@ const MessagesPage = () => {
 
 	// Scroll to the bottom when a newer message arrives (not when older ones load above)
 	const lastId = messages.length ? messages[messages.length - 1].id : null;
+
+	// Members: what they can send the person in this conversation (and the
+	// Contact panel's options). Rechecked as messages come and go.
+	const otherId = selectedConversation?.other_user?.id;
+	const refreshInstructor = useCallback(() => {
+		if (!user || user.isAdmin) return;
+		loadInstructorStatus(otherId)
+			.then(setInstructor)
+			.catch(() => setInstructor(null));
+	}, [user, otherId]);
+	useEffect(() => {
+		refreshInstructor();
+	}, [refreshInstructor, lastId]);
+	// Writing to the instructor: closed unless replying to their message
+	const composerClosed = !user?.isAdmin && !!instructor?.with_instructor && !instructor.direct?.allowed;
 	useEffect(() => {
 		scrollToBottom();
 	}, [lastId]);
@@ -333,6 +355,8 @@ const MessagesPage = () => {
 		} catch (error: any) {
 			console.error('Failed to send message:', error);
 			setErrorMessage(error?.response?.data?.error || 'Failed to send message. Please try again.');
+			// Not allowed to write to the instructor: show the ways to reach them instead
+			if (error?.response?.status === 403) refreshInstructor();
 			setShowErrorAlert(true);
 		} finally {
 			setSending(false);
@@ -547,6 +571,15 @@ const MessagesPage = () => {
 						/>
 					</div>
 
+					{/* Members: the ways to reach the instructor */}
+					{!user?.isAdmin && (
+						<button
+							onClick={() => setShowContact(true)}
+							className='w-full mb-2 flex items-center justify-center py-2 px-4 border border-secondary-600 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors'
+						>
+							Contact Jing Wu Pai
+						</button>
+					)}
 					{/* Start New Conversation Button */}
 					<button
 						onClick={() => setShowUserSearch(true)}
@@ -681,6 +714,9 @@ const MessagesPage = () => {
 									<h2 className='font-medium text-gray-900'>
 										{selectedConversation.other_user?.name}
 									</h2>
+									{user?.isAdmin && selectedConversation.other_user?.id && (
+										<MessagingSwitch userId={selectedConversation.other_user.id} refreshKey={lastId} />
+									)}
 								</div>
 							</div>
 						</div>
@@ -772,7 +808,8 @@ const MessagesPage = () => {
 												: 'items-start'
 										}`}
 									>
-										<div className='mb-1'>
+										<div className='mb-1 flex items-center gap-1.5'>
+											{user?.isAdmin && <SourceChip source={message.source} />}
 											<p className='text-xs text-gray-500 px-1'>
 												{message.sender_id === user?.id
 													? 'You'
@@ -913,7 +950,25 @@ const MessagesPage = () => {
 						</div>
 
 						{/* Message Input */}
+						{composerClosed && instructor ? (
+							<div className='bg-gray-50 border-t border-gray-200 p-4 pb-32 flex-shrink-0 max-h-[60vh] overflow-y-auto'>
+								<ContactPanel
+									status={instructor}
+									onQaChange={setPassQa}
+									onSent={() => selectedConversation && loadMessages(selectedConversation.id)}
+								/>
+							</div>
+						) : (
 						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+							{!user?.isAdmin && instructor?.with_instructor && instructor.direct?.reply_until && (
+								<p className='m-0 mb-2 text-xs text-gray-500'>
+									You can reply to Jing Wu Pai's message until{' '}
+									{new Date(instructor.direct.reply_until).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.{' '}
+									<button type='button' onClick={() => setShowContact(true)} className='text-secondary-700 underline'>
+										Other ways to get help
+									</button>
+								</p>
+							)}
 							{replyTo && (
 								<div className='flex items-start gap-2 mb-2 pl-3 pr-1 py-1.5 border-l-4 border-secondary-500 bg-gray-50 rounded-r-lg text-sm'>
 									<button type='button' onClick={() => jumpTo(replyTo.id)} className='flex-1 min-w-0 text-left'>
@@ -960,6 +1015,7 @@ const MessagesPage = () => {
 								</button>
 							</div>
 						</div>
+						)}
 					</>
 				) : (
 					<div className='flex-1 flex flex-col min-h-0'>
@@ -969,6 +1025,15 @@ const MessagesPage = () => {
 								<h3 className='text-lg font-medium text-gray-900 mb-2'>
 									Select a conversation
 								</h3>
+								{!user?.isAdmin && (
+									<button
+										type='button'
+										onClick={() => setShowContact(true)}
+										className='mb-2 text-secondary-700 underline'
+									>
+										Contact Jing Wu Pai
+									</button>
+								)}
 								<p className='text-gray-500'>
 									Choose a conversation from the sidebar to start messaging
 								</p>
@@ -1005,6 +1070,28 @@ const MessagesPage = () => {
 					</div>
 				)}
 			</div>
+
+			{/* Members: the ways to reach the instructor */}
+			{showContact && instructor && (
+				<div
+					className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
+					onClick={(e) => e.target === e.currentTarget && setShowContact(false)}
+				>
+					<div className='w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-gray-50 p-5 shadow-2xl'>
+						<ContactPanel
+							status={instructor}
+							onQaChange={setPassQa}
+							onSent={() => {
+								refreshConversations();
+								if (selectedConversation) loadMessages(selectedConversation.id);
+							}}
+						/>
+						<button type='button' onClick={() => setShowContact(false)} className='mt-4 w-full rounded-lg border border-gray-300 bg-white py-2 text-gray-700 hover:bg-gray-100'>
+							Close
+						</button>
+					</div>
+				</div>
+			)}
 
 			{/* Error Alert */}
 			{showErrorAlert && (

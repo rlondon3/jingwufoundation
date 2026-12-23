@@ -11,7 +11,7 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
-	Clapperboard, ListVideo, ScrollText,
+	Clapperboard, ListVideo, ScrollText, Newspaper,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
@@ -90,6 +90,13 @@ const Sidebar = ({
 					label='Messages'
 					active={location.pathname === '/app/messages'}
 					badge={unreadCount > 0 ? unreadCount : undefined}
+					isCollapsed={isCollapsed}
+				/>
+				<NavItem
+					to='/app/articles'
+					icon={<Newspaper />}
+					label='Articles'
+					active={location.pathname.startsWith('/app/articles')}
 					isCollapsed={isCollapsed}
 				/>
 				<NavItem

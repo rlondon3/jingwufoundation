@@ -18,6 +18,8 @@ export interface Message {
 	reply_to_sender_id?: number | null;
 	reply_to_sender_name?: string | null;
 	// Admin flagged it as a request for personal feedback (the member sees an automated notice)
+	/** Where it came from; null = typed in Messages (see the server's messaging-topics migration) */
+	source?: 'welcome' | 'automated' | 'support' | 'qa' | 'feedback' | null;
 	feedback_flagged_at?: string | null;
 	feedback_flag_case?: 'free_period' | 'no_pass' | 'offer_qa' | 'quota_used' | null;
 	feedback_flag_plan?: string | null;

@@ -24,6 +24,7 @@ import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import AppArticlesPage from './pages/AppArticlesPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
@@ -405,6 +406,7 @@ function App() {
 										element={<SettingsPage />}
 									/>
 									{/* Articles inside the e-learning, including private ones */}
+									<Route path='articles' element={<AppArticlesPage />} />
 									<Route
 										path='articles/:slug'
 										element={<BlogPostPage members />}

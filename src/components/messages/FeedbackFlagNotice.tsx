@@ -16,13 +16,14 @@ export type FlagFields = Pick<
 >;
 
 const PASS_LINK = '/app#series-pass';
-const LEAD = 'This message has been flagged as a request for personal feedback.';
+// Worded as the outcome of a review: the notice appears when the message is reviewed, not when it's sent
+const LEAD = 'This message was reviewed and identified as a request for personal feedback.';
 
 const Card = ({ children }: { children: React.ReactNode }) => (
 	<div className='mt-2 w-full max-w-md rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700'>
 		<p className='m-0 mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500'>
 			<Bot className='h-3.5 w-3.5' />
-			Jing Wu Pai · Automated notice
+			Jing Wu Pai · Message review
 		</p>
 		{children}
 	</div>
@@ -72,11 +73,10 @@ export const FeedbackFlagNotice = ({
 				<p className='m-0'>{LEAD}</p>
 				<p className='m-0 mt-2'>Reason: requests guidance on the member's own practice.</p>
 				<p className='m-0 mt-2'>
-					Status: delivered. Flagged messages are delivered during the current free period.
+					Status: delivered. Feedback requests are delivered during the current free period.
 				</p>
 				<p className='m-0 mt-2'>
-					When the free period ends, messages flagged as feedback requests will no longer be delivered without a Series
-					Pass.
+					When the free period ends, feedback requests will no longer be delivered without a Series Pass.
 				</p>
 			</Card>
 		);

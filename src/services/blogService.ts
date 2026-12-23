@@ -86,9 +86,11 @@ export interface MembersArticle {
 	excerpt: string;
 	banner_image: string | null;
 	banner_focus: string | null;
-	visibility: 'signed_in' | 'series_pass';
+	visibility: 'public' | 'signed_in' | 'series_pass';
 	published_at: string | null;
 	created_at: string;
+	/** In the full library: a Series Pass article this member can't open yet */
+	locked?: boolean;
 }
 
 /** What the members' route answers when the reader can't open the article */
@@ -163,6 +165,10 @@ export const blogService = {
 	/** The e-learning's own articles: members' ones, and Series Pass ones for Pass holders */
 	getMembersArticles: async (): Promise<{ articles: MembersArticle[]; has_pass: boolean }> =>
 		(await api.get('/members/articles')).data,
+
+	/** The in-app Articles library: every published article, Series Pass ones marked locked without the Pass */
+	getArticleLibrary: async (): Promise<{ articles: MembersArticle[]; has_pass: boolean }> =>
+		(await api.get('/members/articles', { params: { all: 1 } })).data,
 
 	/** An article inside the e-learning (signed in). { moved } when the slug changed. */
 	getMembersPost: async (slug: string): Promise<BlogPost | { moved: string }> =>
