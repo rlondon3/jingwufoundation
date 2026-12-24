@@ -23,6 +23,7 @@ import coursePreviewService, { CoursePreview } from '../services/coursePreviewSe
 import VideoFeedback from '../components/membership/VideoFeedback';
 import PlatformReviewPrompt from '../components/elearning/PlatformReviewPrompt';
 import couponService, { Coupon } from '../services/couponService';
+import RichContent from '../components/common/RichContent';
 
 // Utility functions for video URL handling
 const getYouTubeVideoId = (url: string): string | null => {
@@ -548,9 +549,7 @@ const StudentPage = () => {
 																	{preview.name}
 																</h3>
 																{preview.description && (
-																	<p className='text-gray-600 mb-4'>
-																		{preview.description}
-																	</p>
+																	<RichContent html={preview.description} className='text-gray-600 mb-4' />
 																)}
 															</div>
 														</div>
