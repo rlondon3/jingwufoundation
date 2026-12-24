@@ -11,7 +11,7 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
-	Clapperboard, ListVideo, ScrollText, Newspaper, Crown,
+	Clapperboard, ListVideo, ScrollText, Newspaper, Crown, MessageSquareHeart, Landmark,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
@@ -200,6 +200,25 @@ const Sidebar = ({
 						icon={<ScrollText />}
 						label='Syllabus'
 						active={location.pathname.startsWith('/app/admin/syllabi')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					<NavItem
+						to='/app/admin/feedback'
+						icon={<MessageSquareHeart />}
+						label='Feedback'
+						active={location.pathname.startsWith('/app/admin/feedback')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					// The disciples' page (/disciples): shared items, syllabi, lineage cards
+					<NavItem
+						to='/disciples'
+						icon={<Landmark />}
+						label='Disciples'
+						active={false}
 						isCollapsed={isCollapsed}
 					/>
 				)}

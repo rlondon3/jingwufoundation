@@ -36,7 +36,6 @@ import {
 	UserCheck,
 	ChevronDown,
 	ChevronUp,
-	MessageSquare,
 	Settings,
 	UserMinus,
 	UserX,
@@ -65,8 +64,6 @@ import backupService from '../services/backupService';
 import aiSifuService from '../services/aiSifuService';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Alert from '../components/ui/Alert';
-import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
-import { useReviews } from '../contexts/ReviewContext';
 // NOTE: AI Sifu Analytics is switched off on the dashboard, not removed.
 // The component (components/admin/AiSifuAnalytics.tsx), its service calls and
 // the backend endpoints are all kept for future use. To bring it back, uncomment
@@ -77,14 +74,11 @@ import ClassManagement from '../components/admin/ClassManagement';
 import ShopPurchases from '../components/admin/ShopPurchases';
 import NewsletterGiftSettings from '../components/admin/NewsletterGiftSettings';
 import SeriesPassSettings from '../components/admin/SeriesPassSettings';
-import VideoFeedbackCard from '../components/admin/VideoFeedbackCard';
-import PlatformReviewsCard from '../components/admin/PlatformReviewsCard';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
 import CurriculumCard from '../components/admin/CurriculumCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
-import testimonialService from '../services/testimonialService';
 import guidedFeedbackService from '../services/guidedFeedbackService';
 import { playlistError, playlistService } from '../services/playlistService';
 import { useToast } from '../contexts/ToastContext';
@@ -94,12 +88,6 @@ const logo =
 
 const AdminPage = () => {
 	const { showToast } = useToast();
-	const {
-		allReviews,
-		fetchAllReviews,
-		updateReview,
-		deleteReview,
-	} = useReviews();
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -153,11 +141,6 @@ const AdminPage = () => {
 		lessonId: '',
 		lessonTitle: '',
 	});
-	const [reviewDeleteDialog, setReviewDeleteDialog] = useState({
-		isOpen: false,
-		reviewId: 0,
-		reviewText: '',
-	});
 	const [studentActionDialog, setStudentActionDialog] = useState({
 		isOpen: false,
 		action: '' as 'unenroll' | 'remove' | 'reactivate',
@@ -166,8 +149,6 @@ const AdminPage = () => {
 		courseId: '',
 		courseName: '',
 	});
-	const [editingReview, setEditingReview] = useState<any>(null);
-	const [showReviewModal, setShowReviewModal] = useState(false);
 	const [alert, setAlert] = useState({
 		isOpen: false,
 		type: 'info' as 'success' | 'error' | 'warning' | 'info',
@@ -190,38 +171,13 @@ const AdminPage = () => {
 		Record<string, boolean>
 	>({});
 	const [recentEnrollments, setRecentEnrollments] = useState<any[]>([]);
-	const [reviewsPage, setReviewsPage] = useState(0);
 	const [enrollmentsPage, setEnrollmentsPage] = useState(0);
 	const [newsPage, setNewsPage] = useState(0);
 	const itemsPerPage = 3; // For News & Updates
-	const reviewsPerPage = 1; // For Reviews - one per page
 	const enrollmentsPerPage = 5;
 
-	// Testimonials state
-	const [showTestimonialsModal, setShowTestimonialsModal] = useState(false);
-	
 	// Coupons state
 	const [showCouponModal, setShowCouponModal] = useState(false);
-	const [testimonials, setTestimonials] = useState<any[]>([]);
-	const [testimonialsView, setTestimonialsView] = useState<
-		'list' | 'add' | 'edit'
-	>('list');
-	const [editingTestimonial, setEditingTestimonial] = useState<any>(null);
-	const [testimonialsLoading, setTestimonialsLoading] = useState(false);
-	const [testimonialDeleteDialog, setTestimonialDeleteDialog] = useState({
-		isOpen: false,
-		testimonialId: 0,
-		testimonialTitle: '',
-	});
-	const [testimonialFormData, setTestimonialFormData] = useState({
-		student_name: '',
-		student_email: '',
-		student_location: '',
-		instructor_context: '',
-		testimonial_text: '',
-		photo_url: '',
-		video_url: '',
-	});
 
 	// Guided feedback state
 	const [showGuidedFeedbackModal, setShowGuidedFeedbackModal] = useState(false);
@@ -236,9 +192,6 @@ const AdminPage = () => {
 		Set<string>
 	>(new Set());
 
-	// Sort reviews by most recent first
-	const sortedReviews = allReviews.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-
 	const toggleCourseExpansion = (courseId: string) => {
 		setExpandedCourses((prev) => {
 			const newSet = new Set(prev);
@@ -249,46 +202,6 @@ const AdminPage = () => {
 			}
 			return newSet;
 		});
-	};
-
-	// Handle review deletion
-	const handleDeleteReview = (reviewId: number, reviewText: string) => {
-		setReviewDeleteDialog({
-			isOpen: true,
-			reviewId,
-			reviewText: reviewText
-				? reviewText.substring(0, 50) + '...'
-				: 'No review text',
-		});
-	};
-
-	const confirmDeleteReview = async () => {
-		if (!reviewDeleteDialog.reviewId) return;
-
-		try {
-			// Delete review using context method
-			await deleteReview(reviewDeleteDialog.reviewId);
-
-			setAlert({
-				isOpen: true,
-				type: 'success',
-				title: 'Review Deleted',
-				message: 'The review has been successfully deleted.',
-			});
-			setTimeout(() => {
-				setAlert((prev) => ({ ...prev, isOpen: false }));
-			}, 3000);
-		} catch (error) {
-			console.error('Error deleting review:', error);
-			setAlert({
-				isOpen: true,
-				type: 'error',
-				title: 'Delete Failed',
-				message: 'Failed to delete review. Please try again.',
-			});
-		} finally {
-			setReviewDeleteDialog({ isOpen: false, reviewId: 0, reviewText: '' });
-		}
 	};
 
 	const handleStudentUnenroll = (
@@ -600,45 +513,6 @@ const AdminPage = () => {
 		}
 	};
 
-	const handleEditReview = (review: any) => {
-		setEditingReview(review);
-		setShowReviewModal(true);
-	};
-
-	const handleUpdateReview = async (rating: number, reviewText: string) => {
-		if (!editingReview) return;
-
-		try {
-			// Update review using context method
-			await updateReview(editingReview.id, {
-				rating: rating,
-				review_text: reviewText,
-				is_published: true, // Keep reviews published by default for admin updates
-			});
-
-			setAlert({
-				isOpen: true,
-				type: 'success',
-				title: 'Review Updated',
-				message: 'The review has been successfully updated.',
-			});
-			setTimeout(() => {
-				setAlert((prev) => ({ ...prev, isOpen: false }));
-			}, 3000);
-
-			setShowReviewModal(false);
-			setEditingReview(null);
-		} catch (error) {
-			console.error('Error updating review:', error);
-			setAlert({
-				isOpen: true,
-				type: 'error',
-				title: 'Update Failed',
-				message: 'Failed to update review. Please try again.',
-			});
-		}
-	};
-
 	// Pagination logic
 	const getPaginatedItems = (items: any[], page: number) => {
 		const start = page * itemsPerPage;
@@ -652,16 +526,8 @@ const AdminPage = () => {
 		return items.slice(start, end);
 	};
 
-	const getPaginatedReviews = (items: any[], page: number) => {
-		const start = page * reviewsPerPage;
-		const end = start + reviewsPerPage;
-		return items.slice(start, end);
-	};
 	const getTotalPages = (items: any[]) => {
 		return Math.ceil(items.length / itemsPerPage);
-	};
-	const getTotalReviewPages = (items: any[]) => {
-		return Math.ceil(items.length / reviewsPerPage);
 	};
 
 	const getTotalEnrollmentPages = (items: any[]) => {
@@ -679,9 +545,6 @@ const AdminPage = () => {
 					courseService.getAllEnrollments(),
 					aiSifuService.getAllUserAiSifuPreferences().catch(() => []), // Don't fail if AI Sifu not available
 				]);
-
-			// Fetch reviews through context to keep everything in sync
-			await fetchAllReviews();
 
 			// Add enrollment data to each course
 			const coursesWithEnrollments = coursesData.map((course: any) => {
@@ -1416,72 +1279,6 @@ const AdminPage = () => {
 		}
 	};
 
-	// Testimonials management functions
-	const fetchTestimonials = async () => {
-		try {
-			setTestimonialsLoading(true);
-			const data = await testimonialService.getAllTestimonials();
-			setTestimonials(data);
-		} catch (error) {
-			console.error('Error fetching testimonials:', error);
-			showToast('Failed to load testimonials', 'error');
-		} finally {
-			setTestimonialsLoading(false);
-		}
-	};
-
-	const handleDeleteTestimonial = (
-		testimonialId: number,
-		testimonialTitle: string
-	) => {
-		setTestimonialDeleteDialog({
-			isOpen: true,
-			testimonialId,
-			testimonialTitle,
-		});
-	};
-
-	const confirmDeleteTestimonial = async () => {
-		try {
-			await testimonialService.deleteTestimonial(
-				testimonialDeleteDialog.testimonialId
-			);
-			await fetchTestimonials();
-			showToast('Testimonial deleted successfully', 'success');
-		} catch (error) {
-			console.error('Error deleting testimonial:', error);
-			showToast('Failed to delete testimonial', 'error');
-		} finally {
-			setTestimonialDeleteDialog({
-				isOpen: false,
-				testimonialId: 0,
-				testimonialTitle: '',
-			});
-		}
-	};
-
-	const handleToggleTestimonialFeatured = async (testimonialId: number) => {
-		try {
-			await testimonialService.toggleFeatured(testimonialId);
-			await fetchTestimonials();
-			showToast('Testimonial featured status updated', 'success');
-		} catch (error) {
-			console.error('Error updating testimonial featured status:', error);
-			showToast('Failed to update testimonial', 'error');
-		}
-	};
-
-	const handleApproveTestimonial = async (testimonialId: number) => {
-		try {
-			await testimonialService.approveTestimonial(testimonialId);
-			await fetchTestimonials();
-			showToast('Testimonial approved successfully', 'success');
-		} catch (error) {
-			console.error('Error approving testimonial:', error);
-			showToast('Failed to approve testimonial', 'error');
-		}
-	};
-
 	// Course publish/unpublish handler
 	const handleToggleCoursePublished = async (courseId: string) => {
 		try {
@@ -1496,60 +1293,6 @@ const AdminPage = () => {
 		} catch (error) {
 			console.error('Error toggling course published status:', error);
 			showToast('Failed to update course status', 'error');
-		}
-	};
-
-	const resetTestimonialForm = () => {
-		setTestimonialFormData({
-			student_name: '',
-			student_email: '',
-			student_location: '',
-			instructor_context: '',
-			testimonial_text: '',
-			photo_url: '',
-			video_url: '',
-		});
-	};
-
-	const handleEditTestimonial = (testimonial: any) => {
-		setEditingTestimonial(testimonial);
-		setTestimonialFormData({
-			student_name: testimonial.student_name || '',
-			student_email: testimonial.student_email || '',
-			student_location: testimonial.student_location || '',
-			instructor_context: testimonial.instructor_context || '',
-			testimonial_text: testimonial.testimonial_text || '',
-			photo_url: testimonial.photo_url || '',
-			video_url: testimonial.video_url || '',
-		});
-		setTestimonialsView('edit');
-	};
-
-	const handleSubmitTestimonial = async (e: React.FormEvent) => {
-		e.preventDefault();
-		try {
-			setTestimonialsLoading(true);
-
-			if (testimonialsView === 'add') {
-				await testimonialService.submitTestimonial(testimonialFormData);
-				showToast('Testimonial created successfully', 'success');
-			} else if (testimonialsView === 'edit' && editingTestimonial) {
-				await testimonialService.updateTestimonial(
-					editingTestimonial.id,
-					testimonialFormData
-				);
-				showToast('Testimonial updated successfully', 'success');
-			}
-
-			await fetchTestimonials();
-			setTestimonialsView('list');
-			resetTestimonialForm();
-			setEditingTestimonial(null);
-		} catch (error) {
-			console.error('Error saving testimonial:', error);
-			showToast(`Failed to ${testimonialsView} testimonial`, 'error');
-		} finally {
-			setTestimonialsLoading(false);
 		}
 	};
 
@@ -1885,17 +1628,6 @@ const AdminPage = () => {
 								</button>
 								<button
 									onClick={() => {
-										setShowTestimonialsModal(true);
-										setTestimonialsView('list');
-										fetchTestimonials();
-									}}
-									className='flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-secondary-600 transition-colors'
-								>
-									<MessageSquare className='w-5 h-5' />
-									Testimonials
-								</button>
-								<button
-									onClick={() => {
 										setEditingCourse(null);
 										setShowCourseModal(true);
 									}}
@@ -1919,12 +1651,6 @@ const AdminPage = () => {
 							<LearningInterestCard />
 						</div>
 
-						{/* Yearly members' practice videos */}
-						<VideoFeedbackCard />
-
-						{/* Members' reviews of the platform, for /elearning */}
-						<PlatformReviewsCard />
-
 						<NewsletterGiftSettings />
 
 						<ShopPurchases />
@@ -1936,9 +1662,9 @@ const AdminPage = () => {
 						<CurriculumCard />
 
 
-						{/* Three Column Layout */}
-						<div className='grid grid-cols-1 md:grid-cols-3 gap-6 mb-8'>
-							{/* Column 1: News & Updates (1/3) */}
+						{/* Two Column Layout (course reviews moved to /app/admin/feedback) */}
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-6 mb-8'>
+							{/* Column 1: News & Updates */}
 							<div className='col-span-1'>
 								<h2 className='text-xl font-semibold mb-4'>News & Updates</h2>
 								<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
@@ -2056,155 +1782,7 @@ const AdminPage = () => {
 								)}
 							</div>
 
-							{/* Column 2: All Feedback Reviews (2/3) */}
-							<div className='col-span-1'>
-								<h2 className='text-xl font-semibold mb-4'>
-									All Feedback Reviews
-								</h2>
-								<div className='bg-white rounded-lg border border-gray-200 divide-y divide-gray-200'>
-									{getPaginatedReviews(sortedReviews, reviewsPage).map((review) => {
-										const course = courses.find(
-											(c) => String(c.id) === String(review.course_id)
-										);
-										return (
-											<div
-												key={review.id}
-												className='p-3'
-											>
-												<div className='flex items-center justify-between mb-2'>
-													<div className='flex items-center gap-2'>
-														<span className='text-xs text-gray-500'>
-															{new Date(review.created_at).toLocaleDateString()}
-														</span>
-														<div className='flex'>
-															{[1, 2, 3, 4, 5].map((star) => (
-																<Star
-																	key={star}
-																	className={`w-3 h-3 ${
-																		star <= review.rating
-																			? 'text-yellow-400 fill-current'
-																			: 'text-gray-300'
-																	}`}
-																/>
-															))}
-														</div>
-													</div>
-													<div className='flex items-center gap-1'>
-														<button
-															onClick={() => handleEditReview(review)}
-															className='text-gray-400 hover:text-secondary-500 transition-colors'
-															title='Edit review'
-														>
-															<Pencil className='w-3 h-3' />
-														</button>
-														<button
-															onClick={() =>
-																handleDeleteReview(
-																	review.id,
-																	review.review_text
-																)
-															}
-															className='text-gray-400 hover:text-red-500 transition-colors'
-															title='Delete review'
-														>
-															<Trash2 className='w-3 h-3' />
-														</button>
-													</div>
-												</div>
-												<div className='text-sm text-gray-600 mb-2'>
-													{/* Display regular review text if it exists */}
-													{review.review_text ? (
-														<p>"{review.review_text}"</p>
-													) : review.is_guided_feedback &&
-													  review.guided_feedback_responses &&
-													  review.guided_feedback_responses.length > 0 ? (
-														<div className='space-y-2'>
-															<p className='text-xs text-blue-600 font-medium'>
-																Guided Feedback:
-															</p>
-															{review.guided_feedback_responses.map(
-																(response: {
-																	id: number;
-																	question_text: string;
-																	question_type: string;
-																	response_text?: string;
-																	response_boolean?: boolean;
-																}) => (
-																	<div
-																		key={response.id}
-																		className='text-xs space-y-1 pl-2 border-l-2 border-blue-200'
-																	>
-																		<p className='font-medium'>
-																			{response.question_text}
-																		</p>
-																		<p className='text-gray-500'>
-																			{response.question_type === 'text'
-																				? `"${response.response_text}"`
-																				: response.response_boolean
-																				? 'Yes'
-																				: 'No'}
-																		</p>
-																	</div>
-																)
-															)}
-														</div>
-													) : (
-														<p className='italic text-gray-500'>
-															No written review
-														</p>
-													)}
-												</div>
-												<div className='flex justify-between items-center'>
-													<span className='text-xs text-gray-500'>
-														Course: {course?.title || 'Unknown Course'}
-													</span>
-													<span className='text-xs text-gray-500'>
-														By: {review.user_name || 'Anonymous'}
-													</span>
-												</div>
-											</div>
-										);
-									})}
-									{sortedReviews.length === 0 && (
-										<div className='p-6 text-center text-gray-500'>
-											No reviews found
-										</div>
-									)}
-								</div>
-								{/* Reviews Pagination */}
-								{getTotalReviewPages(sortedReviews) > 1 && (
-									<div className='flex justify-center gap-2 mt-3'>
-										<button
-											onClick={() =>
-												setReviewsPage(Math.max(0, reviewsPage - 1))
-											}
-											disabled={reviewsPage === 0}
-											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
-										>
-											Prev
-										</button>
-										<span className='px-2 py-1 text-xs'>
-											{reviewsPage + 1} of {getTotalReviewPages(sortedReviews)}
-										</span>
-										<button
-											onClick={() =>
-												setReviewsPage(
-													Math.min(
-														getTotalReviewPages(sortedReviews) - 1,
-														reviewsPage + 1
-													)
-												)
-											}
-											disabled={reviewsPage >= getTotalReviewPages(sortedReviews) - 1}
-											className='px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 disabled:opacity-50 rounded'
-										>
-											Next
-										</button>
-									</div>
-								)}
-							</div>
-
-							{/* Column 3: Most Recently Enrolled (3/3) */}
+							{/* Column 2: Most Recently Enrolled */}
 							<div className='col-span-1'>
 								<h2 className='text-xl font-semibold mb-4'>
 									Most Recently Enrolled
@@ -3559,42 +3137,6 @@ const AdminPage = () => {
 				}
 			/>
 
-			{/* Review Delete Dialog */}
-			<ConfirmDialog
-				isOpen={reviewDeleteDialog.isOpen}
-				title='Delete Review'
-				message={`Are you sure you want to delete this review: "${reviewDeleteDialog.reviewText}"? This action cannot be undone.`}
-				confirmText='Delete'
-				cancelText='Cancel'
-				variant='danger'
-				onConfirm={confirmDeleteReview}
-				onCancel={() =>
-					setReviewDeleteDialog({
-						isOpen: false,
-						reviewId: 0,
-						reviewText: '',
-					})
-				}
-			/>
-
-			{/* Testimonial Delete Dialog */}
-			<ConfirmDialog
-				isOpen={testimonialDeleteDialog.isOpen}
-				title='Delete Testimonial'
-				message={`Are you sure you want to delete this testimonial from "${testimonialDeleteDialog.testimonialTitle}"? This action cannot be undone.`}
-				confirmText='Delete'
-				cancelText='Cancel'
-				variant='danger'
-				onConfirm={confirmDeleteTestimonial}
-				onCancel={() =>
-					setTestimonialDeleteDialog({
-						isOpen: false,
-						testimonialId: 0,
-						testimonialTitle: '',
-					})
-				}
-			/>
-
 			{/* User Delete Dialog */}
 			<ConfirmDialog
 				isOpen={userDeleteDialog.isOpen}
@@ -3700,394 +3242,6 @@ const AdminPage = () => {
 				</div>
 			)}
 
-			{/* Testimonials Management Modal */}
-			{showTestimonialsModal && (
-				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
-					<div className='bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto'>
-						<div className='flex items-center justify-between p-4 border-b border-gray-200'>
-							<h2 className='text-lg font-semibold'>
-								{testimonialsView === 'list'
-									? 'Testimonials Management'
-									: testimonialsView === 'add'
-									? 'Add New Testimonial'
-									: 'Edit Testimonial'}
-							</h2>
-							<button
-								onClick={() => {
-									setShowTestimonialsModal(false);
-									setTestimonialsView('list');
-									setEditingTestimonial(null);
-								}}
-								className='text-gray-400 hover:text-gray-600'
-							>
-								<X className='w-5 h-5' />
-							</button>
-						</div>
-
-						<div className='p-4'>
-							{testimonialsView === 'list' ? (
-								// List view
-								<div className='space-y-4'>
-									<div className='flex items-center justify-between'>
-										<p className='text-sm text-gray-600'>
-											Manage student testimonials and feedback
-										</p>
-										<button
-											onClick={() => {
-												setTestimonialsView('add');
-												setEditingTestimonial(null);
-												resetTestimonialForm();
-											}}
-											className='flex items-center gap-2 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors'
-										>
-											<Plus className='w-4 h-4' />
-											Add Testimonial
-										</button>
-									</div>
-
-									{testimonialsLoading ? (
-										<div className='text-center py-8'>
-											<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-secondary-600 mx-auto'></div>
-											<p className='text-gray-500 mt-2'>
-												Loading testimonials...
-											</p>
-										</div>
-									) : testimonials.length === 0 ? (
-										<div className='text-center py-8'>
-											<MessageSquare className='h-12 w-12 text-gray-300 mx-auto mb-4' />
-											<h3 className='text-lg font-medium text-gray-900 mb-2'>
-												No Testimonials Yet
-											</h3>
-											<p className='text-gray-500'>
-												Start by adding your first testimonial.
-											</p>
-										</div>
-									) : (
-										<div className='space-y-3 max-h-96 overflow-y-auto'>
-											{testimonials.map((testimonial) => (
-												<div
-													key={testimonial.id}
-													className='border border-gray-200 rounded-lg p-4 hover:bg-gray-50'
-												>
-													<div className='flex items-start justify-between'>
-														<div className='flex-1 min-w-0'>
-															<div className='flex items-center gap-3 mb-2'>
-																<h4 className='font-medium text-gray-900 truncate'>
-																	{testimonial.student_name}
-																</h4>
-																{testimonial.student_location && (
-																	<span className='text-sm text-gray-500'>
-																		{testimonial.student_location}
-																	</span>
-																)}
-																<div className='flex items-center gap-2'>
-																	<span
-																		className={`px-2 py-1 text-xs rounded-full ${
-																			testimonial.is_approved
-																				? 'bg-green-100 text-green-800'
-																				: 'bg-yellow-100 text-yellow-800'
-																		}`}
-																	>
-																		{testimonial.is_approved
-																			? 'Approved'
-																			: 'Pending'}
-																	</span>
-																	{testimonial.is_featured && (
-																		<span className='px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800'>
-																			Featured
-																		</span>
-																	)}
-																</div>
-															</div>
-
-															<div className='mb-3'>
-																<p className='text-sm font-medium text-gray-700 mb-1'>
-																	Training Context:
-																</p>
-																<p className='text-sm text-gray-600 bg-gray-50 p-2 rounded'>
-																	{testimonial.instructor_context}
-																</p>
-															</div>
-
-															<blockquote className='text-sm text-gray-700 mb-3 italic border-l-2 border-gray-300 pl-3'>
-																"{testimonial.testimonial_text}"
-															</blockquote>
-
-															<div className='flex items-center gap-4 text-xs text-gray-500'>
-																<span>
-																	Submitted:{' '}
-																	{new Date(
-																		testimonial.submitted_at
-																	).toLocaleDateString()}
-																</span>
-																{testimonial.approved_at && (
-																	<span>
-																		Approved:{' '}
-																		{new Date(
-																			testimonial.approved_at
-																		).toLocaleDateString()}
-																	</span>
-																)}
-																{testimonial.student_email && (
-																	<span>
-																		Email: {testimonial.student_email}
-																	</span>
-																)}
-															</div>
-														</div>
-
-														<div className='flex items-center gap-2 ml-4'>
-															{!testimonial.is_approved && (
-																<button
-																	onClick={() =>
-																		handleApproveTestimonial(testimonial.id)
-																	}
-																	className='p-2 text-green-500 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors'
-																	title='Approve testimonial'
-																>
-																	<CheckCircle className='w-4 h-4' />
-																</button>
-															)}
-															<button
-																onClick={() =>
-																	handleToggleTestimonialFeatured(
-																		testimonial.id
-																	)
-																}
-																className={`p-2 rounded-lg transition-colors ${
-																	testimonial.is_featured
-																		? 'text-blue-600 hover:text-blue-800 hover:bg-blue-50'
-																		: 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'
-																}`}
-																title={
-																	testimonial.is_featured
-																		? 'Remove from featured'
-																		: 'Mark as featured'
-																}
-															>
-																<Star
-																	className={`w-4 h-4 ${
-																		testimonial.is_featured
-																			? 'fill-current'
-																			: ''
-																	}`}
-																/>
-															</button>
-															<button
-																onClick={() =>
-																	handleEditTestimonial(testimonial)
-																}
-																className='p-2 text-gray-500 hover:text-secondary-500 hover:bg-secondary-50 rounded-lg transition-colors'
-																title='Edit testimonial'
-															>
-																<Pencil className='w-4 h-4' />
-															</button>
-															<button
-																onClick={() =>
-																	handleDeleteTestimonial(
-																		testimonial.id,
-																		testimonial.student_name
-																	)
-																}
-																className='p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors'
-																title='Delete testimonial'
-															>
-																<Trash2 className='w-4 h-4' />
-															</button>
-														</div>
-													</div>
-												</div>
-											))}
-										</div>
-									)}
-								</div>
-							) : (
-								// Add/Edit form view
-								<form
-									onSubmit={handleSubmitTestimonial}
-									className='space-y-6'
-								>
-									<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-										<div>
-											<label className='block text-sm font-medium text-gray-700 mb-2'>
-												Student Name *
-											</label>
-											<input
-												type='text'
-												value={testimonialFormData.student_name}
-												onChange={(e) =>
-													setTestimonialFormData((prev) => ({
-														...prev,
-														student_name: e.target.value,
-													}))
-												}
-												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-												placeholder='Enter student full name'
-												required
-											/>
-										</div>
-
-										<div>
-											<label className='block text-sm font-medium text-gray-700 mb-2'>
-												Student Email
-											</label>
-											<input
-												type='email'
-												value={testimonialFormData.student_email}
-												onChange={(e) =>
-													setTestimonialFormData((prev) => ({
-														...prev,
-														student_email: e.target.value,
-													}))
-												}
-												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-												placeholder='student@example.com'
-											/>
-										</div>
-
-										<div>
-											<label className='block text-sm font-medium text-gray-700 mb-2'>
-												Student Location
-											</label>
-											<input
-												type='text'
-												value={testimonialFormData.student_location}
-												onChange={(e) =>
-													setTestimonialFormData((prev) => ({
-														...prev,
-														student_location: e.target.value,
-													}))
-												}
-												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-												placeholder='City, State or Country'
-											/>
-										</div>
-
-										<div>
-											<label className='block text-sm font-medium text-gray-700 mb-2'>
-												Photo URL
-											</label>
-											<input
-												type='url'
-												value={testimonialFormData.photo_url}
-												onChange={(e) =>
-													setTestimonialFormData((prev) => ({
-														...prev,
-														photo_url: e.target.value,
-													}))
-												}
-												className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-												placeholder='https://example.com/photo.jpg'
-											/>
-										</div>
-									</div>
-
-									<div>
-										<label className='block text-sm font-medium text-gray-700 mb-2'>
-											Training Context *
-										</label>
-										<input
-											type='text'
-											value={testimonialFormData.instructor_context}
-											onChange={(e) =>
-												setTestimonialFormData((prev) => ({
-													...prev,
-													instructor_context: e.target.value,
-												}))
-											}
-											className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-											placeholder='e.g., Private lessons with Sifu John, 6 months of Wing Chun training'
-											required
-										/>
-										<p className='text-xs text-gray-500 mt-1'>
-											Describe the training context or relationship with
-											instructor
-										</p>
-									</div>
-
-									<div>
-										<label className='block text-sm font-medium text-gray-700 mb-2'>
-											Testimonial Text *
-										</label>
-										<textarea
-											value={testimonialFormData.testimonial_text}
-											onChange={(e) =>
-												setTestimonialFormData((prev) => ({
-													...prev,
-													testimonial_text: e.target.value,
-												}))
-											}
-											rows={6}
-											className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-											placeholder='Write the testimonial text here...'
-											required
-											minLength={100}
-											maxLength={2000}
-										/>
-										<p className='text-xs text-gray-500 mt-1'>
-											{testimonialFormData.testimonial_text.length}/2000
-											characters (minimum 100 required)
-										</p>
-									</div>
-
-									<div>
-										<label className='block text-sm font-medium text-gray-700 mb-2'>
-											Video URL (Optional)
-										</label>
-										<input
-											type='url'
-											value={testimonialFormData.video_url}
-											onChange={(e) =>
-												setTestimonialFormData((prev) => ({
-													...prev,
-													video_url: e.target.value,
-												}))
-											}
-											className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-transparent'
-											placeholder='https://www.youtube.com/watch?v=...'
-										/>
-										<p className='text-xs text-gray-500 mt-1'>
-											Optional video testimonial URL
-										</p>
-									</div>
-
-									<div className='flex gap-3 pt-4 border-t border-gray-200'>
-										<button
-											type='button'
-											onClick={() => {
-												setTestimonialsView('list');
-												resetTestimonialForm();
-												setEditingTestimonial(null);
-											}}
-											className='flex-1 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors'
-										>
-											Cancel
-										</button>
-										<button
-											type='submit'
-											disabled={
-												testimonialsLoading ||
-												!testimonialFormData.student_name ||
-												!testimonialFormData.instructor_context ||
-												!testimonialFormData.testimonial_text ||
-												testimonialFormData.testimonial_text.length < 100
-											}
-											className='flex-1 px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 disabled:opacity-50 transition-colors'
-										>
-											{testimonialsLoading
-												? 'Saving...'
-												: testimonialsView === 'add'
-												? 'Add Testimonial'
-												: 'Update Testimonial'}
-										</button>
-									</div>
-								</form>
-							)}
-						</div>
-					</div>
-				</div>
-			)}
-
 			{/* Coupon Management Modal */}
 			{showCouponModal && (
 				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
@@ -4106,26 +3260,6 @@ const AdminPage = () => {
 						</div>
 					</div>
 				</div>
-			)}
-
-			{/* Review Edit Modal */}
-			{editingReview && (
-				<LeaveReviewModal
-					isOpen={showReviewModal}
-					onClose={() => {
-						setShowReviewModal(false);
-						setEditingReview(null);
-					}}
-					onSubmit={handleUpdateReview}
-					courseTitle={
-						courses.find(
-							(c) => String(c.id) === String(editingReview.course_id)
-						)?.title || 'Unknown Course'
-					}
-					currentRating={editingReview.rating}
-					currentReviewText={editingReview.review_text || ''}
-					isEditing={true}
-				/>
 			)}
 
 			{/* Guided Feedback Manager Modal */}

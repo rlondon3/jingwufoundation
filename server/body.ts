@@ -484,3 +484,28 @@ ${others.map((d) => `<p><a href="${classDocumentPath(k.id, d.kind)}">${esc(d.lin
 </article>
 <p><a href="/classes">All classes and courses</a></p>`);
 };
+
+export interface DiscipleBody {
+	name: string;
+	chinese_name: string | null;
+	pinyin: string | null;
+	focus: string;
+	bio: string | null;
+}
+
+/** The 6th generation on /lineage, filled into the build-time page's slot */
+export const disciplesBody = (disciples: DiscipleBody[]) =>
+	disciples.length
+		? `<ul>${disciples
+				.map(
+					(d) =>
+						`<li><h4>${esc(d.name)}${d.pinyin && d.chinese_name ? ` (${esc(d.pinyin)}, <span lang="zh">${esc(d.chinese_name)}</span>)` : ''}</h4>${
+							d.focus ? `<p>${esc(d.focus)}</p>` : ''
+						}${(d.bio || '')
+							.split('\n')
+							.filter((p) => p.trim())
+							.map((p) => `<p>${esc(p)}</p>`)
+							.join('')}</li>`
+				)
+				.join('')}</ul>`
+		: '';

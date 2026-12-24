@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { curriculumSeo } from '../seo/routes';
 import curriculumService, {
-	protectedStagePath,
+	disciplesSyllabusPath,
 	type CurriculumStage,
 	type StageKey,
 } from '../services/curriculumService';
@@ -99,7 +99,7 @@ const StageBox = ({ stage, lines }: { stage?: CurriculumStage; lines?: keyof typ
 					))}
 				{stage.is_protected && stage.has_syllabus && (
 					<Link
-						to={protectedStagePath(stage.stage_key)}
+						to={disciplesSyllabusPath(stage.stage_key)}
 						className='inline-flex items-center gap-1 text-amber-700 hover:underline'
 					>
 						<Lock className='w-3.5 h-3.5' /> Syllabus (access code)

@@ -48,6 +48,8 @@ import { mediaVideoIdFromParam, mediaVideoPath } from '../src/content/media';
 import {
 	articleBody,
 	articlesBody,
+	disciplesBody,
+	type DiscipleBody,
 	elearningBody,
 	type ElearningOffer,
 	type PlatformReviewBody,
@@ -170,6 +172,7 @@ interface Resolved {
 // code, and the header/footer shell that API-built pages are placed in.
 let prerendered: Record<string, string> = {};
 const SHELL_SLOT = '<div id="ssr-slot"></div>';
+const DISCIPLES_SSR_SLOT = '<div id="disciples-ssr"></div>';
 const inShell = (content: string) =>
 	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, () => content) : content;
 
@@ -183,6 +186,11 @@ const listingBody = async (path: string): Promise<string | undefined> => {
 				apiGet<{ reviews: PlatformReviewBody[] }>('/platform-reviews'),
 			]);
 			return inShell(elearningBody(offer, reviews?.reviews ?? []));
+		}
+		if (path === '/lineage' && prerendered[path]) {
+			// The disciples come from the API (the app's LineageChart renders this slot until they load)
+			const disciples = (await apiGet<DiscipleBody[]>('/disciples')) ?? [];
+			return prerendered[path].replace(DISCIPLES_SSR_SLOT, () => disciplesBody(disciples));
 		}
 		if (path === '/media') return inShell(mediaBody((await apiGet<VideoBody[]>('/media/videos')) ?? []));
 		if (path === '/publications')
@@ -211,6 +219,8 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	if (path === PRESS_ARCHIVE_PATH) return { status: 200, seo: pressArchiveSeo() };
 	if (path === '/curriculum') return { status: 200, seo: curriculumSeo() };
 	if (/^\/curriculum\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Curriculum | Jing Wu Pai') };
+	// Opened with the disciples' code; never indexed
+	if (path === '/disciples') return { status: 200, seo: noindexSeo('For disciples | Jing Wu Pai') };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);

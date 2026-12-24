@@ -41,6 +41,7 @@ import AdminBlogPage from './pages/AdminBlogPage';
 import AdminMediaPage from './pages/AdminMediaPage';
 import AdminPlaylistsPage from './pages/AdminPlaylistsPage';
 import AdminSyllabiPage from './pages/AdminSyllabiPage';
+import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
@@ -49,6 +50,7 @@ import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import PressArchivePage from './pages/PressArchivePage';
 import CurriculumPage from './pages/CurriculumPage';
 import ProtectedSyllabusPage from './pages/ProtectedSyllabusPage';
+import DisciplesPage from './pages/DisciplesPage';
 import ReaderFeedbackPage from './pages/ReaderFeedbackPage';
 import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
@@ -245,6 +247,10 @@ function App() {
 								<Route
 									path='curriculum/:stage'
 									element={<ProtectedSyllabusPage />}
+								/>
+								<Route
+									path='disciples'
+									element={<DisciplesPage />}
 								/>
 								<Route
 									path='lineage/chen-taijiquan-practical-method'
@@ -468,6 +474,10 @@ function App() {
 									<Route
 										path='syllabi'
 										element={<AdminSyllabiPage />}
+									/>
+									<Route
+										path='feedback'
+										element={<AdminFeedbackPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>

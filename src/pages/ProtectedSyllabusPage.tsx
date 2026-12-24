@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Lock } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { noindexSeo } from '../seo/routes';
@@ -7,6 +7,7 @@ import curriculumService, {
 	CURRICULUM_PATH,
 	codeLocked,
 	curriculumError,
+	disciplesSyllabusPath,
 	stageKeyFromSlug,
 	type ProtectedSyllabus,
 } from '../services/curriculumService';
@@ -28,6 +29,8 @@ const ProtectedSyllabusPage = () => {
 	const [locked, setLocked] = useState(false);
 	// A public stage with no syllabus linked: nothing to ask a code for
 	const [missing, setMissing] = useState(false);
+	// A focus track's syllabus: it's on the disciples' page now
+	const [toDisciples, setToDisciples] = useState(false);
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -37,11 +40,12 @@ const ProtectedSyllabusPage = () => {
 		curriculumService
 			.openSaved(key)
 			.then(async (s) => {
+				if (s?.is_protected) return setToDisciples(true);
 				setSyllabus(s);
 				if (s) return;
 				const stage = (await curriculumService.stages().catch(() => [])).find((x) => x.stage_key === key);
 				if (!stage?.is_protected) return setMissing(true);
-				setLocked(await curriculumService.attempts().then((a) => a.locked).catch(() => false));
+				setToDisciples(true);
 			})
 			.catch(() => setError('The syllabus could not be loaded. Please try again later.'))
 			.finally(() => setChecking(false));
@@ -61,6 +65,8 @@ const ProtectedSyllabusPage = () => {
 			setBusy(false);
 		}
 	};
+
+	if (toDisciples) return <Navigate to={disciplesSyllabusPath(key)} replace />;
 
 	return (
 		<div className='min-h-screen bg-gray-50'>
