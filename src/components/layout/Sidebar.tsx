@@ -50,7 +50,10 @@ const Sidebar = ({
 			<div className={`mb-8 ${isCollapsed ? 'text-center' : ''}`}>
 				{!isCollapsed && (
 					<h1 className='text-xl font-bold text-primary-800'>
-						Jing Wu Method Online
+						{/* Leaves the e-learning for the public home page */}
+						<Link to='/' className='hover:text-primary-600 transition-colors' title='Go to the home page'>
+							Jing Wu Method Online
+						</Link>
 					</h1>
 				)}
 			</div>
