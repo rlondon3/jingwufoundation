@@ -8,10 +8,10 @@ import { blogService, MembersArticle } from '../services/blogService';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 const PER_PAGE = 10;
 
-type Filter = 'all' | 'free' | 'series_pass';
+type Filter = 'all' | 'signed_in' | 'series_pass';
 const FILTERS: { value: Filter; label: string }[] = [
 	{ value: 'all', label: 'All articles' },
-	{ value: 'free', label: 'Free' },
+	{ value: 'signed_in', label: 'Platform' },
 	{ value: 'series_pass', label: 'Series Pass' },
 ];
 
@@ -48,7 +48,8 @@ const AppArticlesPage: React.FC = () => {
 		const q = query.trim().toLowerCase();
 		return articles.filter(
 			(a) =>
-				(filter === 'all' || (filter === 'series_pass' ? a.visibility === 'series_pass' : a.visibility !== 'series_pass')) &&
+				// All: every article, public ones included; Platform: members only (any account); Series Pass: Pass members
+				(filter === 'all' || a.visibility === filter) &&
 				(!q || a.title.toLowerCase().includes(q) || (a.excerpt || '').toLowerCase().includes(q))
 		);
 	}, [articles, filter, query]);
@@ -133,6 +134,11 @@ const AppArticlesPage: React.FC = () => {
 										<span className='absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900'>
 											{a.locked && <Lock className='w-3 h-3' />}
 											Series Pass
+										</span>
+									)}
+									{a.visibility === 'signed_in' && (
+										<span className='absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-orange-500 text-white'>
+											Members only
 										</span>
 									)}
 								</div>
