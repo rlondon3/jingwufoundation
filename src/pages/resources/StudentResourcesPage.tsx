@@ -8,7 +8,6 @@ import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
 import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
-import MembersArticles from '../../components/resources/MembersArticles';
 import { recordOpened } from '../../components/membership/ContinueLearning';
 import { Link } from 'react-router-dom';
 import EbookReader from '../../components/resources/EbookReader';
@@ -466,7 +465,7 @@ const StudentResourcesPage = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          Learning Resources
+          Publications
         </motion.h1>
 
         {/* What the Series Pass opens here, beside buying on its own */}
@@ -782,9 +781,6 @@ const StudentResourcesPage = () => {
             </div>
           </motion.div>
         )}
-
-        {/* Articles for members (and Series Pass holders) */}
-        <MembersArticles />
 
         {/* Resource Modal */}
         <AnimatePresence>

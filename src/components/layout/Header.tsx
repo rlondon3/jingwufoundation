@@ -385,7 +385,7 @@ const Header = ({
 										<p className='font-medium'>{result.title}</p>
 										<div className='flex items-center gap-2'>
 											<span className='text-sm text-gray-500 capitalize'>
-												{result.type}
+												{result.type === 'resource' ? 'publication' : result.type}
 											</span>
 											{result.description && (
 												<p className='text-sm text-gray-500 truncate'>

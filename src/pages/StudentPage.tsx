@@ -90,7 +90,7 @@ const StudentPage = () => {
 	// Announcements state
 	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
 	const announcements = [
-		'Be sure to check out resources for supplementary materials such as manuals, videos, and articles.',
+		'Be sure to check out Publications for supplementary materials such as manuals, ebooks and audio.',
 		'Enroll in a class today, and start your practice!',
 	];
 	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);

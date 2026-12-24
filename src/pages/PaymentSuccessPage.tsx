@@ -338,7 +338,7 @@ const PaymentSuccessPage = () => {
 									: aiSifuSubscription 
 										? (courseId ? 'course' : 'dashboard')
 										: resourceId 
-											? 'resources' 
+											? 'Publications' 
 											: 'course'
 						} in:
 					</p>
@@ -381,7 +381,7 @@ const PaymentSuccessPage = () => {
 								: aiSifuSubscription 
 									? (courseId ? 'Continue with Course' : 'Go to Dashboard')
 									: resourceId 
-										? 'Go to Resources Now' 
+										? 'Go to Publications Now' 
 										: 'Go to Course Now'
 						}
 					</button>

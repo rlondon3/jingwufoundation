@@ -39,7 +39,7 @@ const PassResourcesNote = () => {
 		<div className='mb-8 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700'>
 			<p className='m-0 flex items-center gap-2 font-medium text-gray-900'>
 				<BookOpen className='h-4 w-4 text-secondary-600' />
-				Two ways to get paid resources
+				Two ways to get paid publications
 			</p>
 			<ul className='m-0 mt-2 list-disc space-y-1 pl-5'>
 				<li>Buy an item on its own: it's yours to keep.</li>

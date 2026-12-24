@@ -120,7 +120,7 @@ const Sidebar = ({
 				<NavItem
 					to='/app/resources'
 					icon={<FileText />}
-					label='Resources'
+					label='Publications'
 					active={location.pathname === '/app/resources'}
 					isCollapsed={isCollapsed}
 				/>
