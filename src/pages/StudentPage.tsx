@@ -24,6 +24,7 @@ import VideoFeedback from '../components/membership/VideoFeedback';
 import PlatformReviewPrompt from '../components/elearning/PlatformReviewPrompt';
 import couponService, { Coupon } from '../services/couponService';
 import RichContent from '../components/common/RichContent';
+import OrnamentDivider from '../components/common/OrnamentDivider';
 
 // Utility functions for video URL handling
 const getYouTubeVideoId = (url: string): string | null => {
@@ -507,13 +508,14 @@ const StudentPage = () => {
 											<p className='text-gray-500'>Loading course previews...</p>
 										</div>
 									) : coursePreviews.length > 0 ? (
-										coursePreviews.map((preview) => {
+										coursePreviews.map((preview, i) => {
 											const videoType = getVideoType(preview.url);
 											const youtubeId = videoType === 'youtube' ? getYouTubeVideoId(preview.url) : null;
 											
 											return (
 												// Same look as the playlist's featured video
 												<article key={preview.id} aria-label={preview.name}>
+													{i > 0 && <OrnamentDivider className='mb-10' />}
 													{(videoType === 'youtube' && youtubeId) || videoType === 'direct' ? (
 														<div className='rounded-xl overflow-hidden bg-black shadow-lg aspect-video'>
 															{videoType === 'youtube' && youtubeId ? (
@@ -588,6 +590,10 @@ const StudentPage = () => {
 							)}
 						</div>
 
+						{/* A line between the course videos and the playlist's featured video */}
+						{playlists.loaded && playlists.playlist && playlists.video && (
+							<OrnamentDivider className='mb-8' />
+						)}
 						<FeaturedPlaylistVideo state={playlists} membership={membership.info} />
 					</div>
 
