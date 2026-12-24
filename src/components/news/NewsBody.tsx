@@ -1,5 +1,6 @@
 import React from 'react';
 import { isHtmlNewsBody } from '../../utils/richText';
+import { safeHtml } from '../../utils/safeHtml';
 
 /**
  * A news article's body: formatted text from the editor, or an older
@@ -12,8 +13,8 @@ const NewsBody: React.FC<{ body?: string | null; className?: string; plain: (bod
 }) => {
 	if (!body) return null;
 	if (isHtmlNewsBody(body)) {
-		// Cleaned by the server when saved
-		return <div className={`article-content ${className}`} dangerouslySetInnerHTML={{ __html: body }} />;
+		// Cleaned by the server when saved, and again here like all admin-written HTML
+		return <div className={`article-content ${className}`} dangerouslySetInnerHTML={{ __html: safeHtml(body) }} />;
 	}
 	return <>{plain(body)}</>;
 };

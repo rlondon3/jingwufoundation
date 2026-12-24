@@ -23,6 +23,9 @@ export interface BlogPost {
 	playlist_after_video_id?: number | null;
 	/** Members' route: what it's linked to, to link back */
 	linked?: ArticleLink | null;
+	/** Members' route: the course it was shared from (made from one of its lessons) */
+	from_course?: { id: number; title: string } | null;
+	source_lesson_id?: number | null;
 	tags?: string[];
 	media_urls?: string[];
 	media_types?: string[];
@@ -121,8 +124,24 @@ export interface CreateBlogPost {
 	linked_playlist_id?: number | null;
 	linked_course_id?: number | null;
 	playlist_after_video_id?: number | null;
+	/** Made from this course article lesson (its text comes from the lesson); null: not */
+	source_lesson_id?: number | null;
 	tags?: string[];
 	media?: MediaItem[];
+}
+
+/** A course's article lesson an article can be made from (at most `per_course` per course, drafts count) */
+export interface LessonOption {
+	id: number;
+	title: string;
+	course_id: number;
+	course_title: string;
+	course_published: boolean;
+	/** The article already made from it, if any */
+	shared_post_id: number | null;
+	shared_post_title: string | null;
+	/** Articles made from this lesson's course so far */
+	shared_in_course: number;
 }
 
 export interface MediaItem {
@@ -177,6 +196,16 @@ export const blogService = {
 	/** Admin: the playlists and Series an article can be linked to */
 	getLinkOptions: async (): Promise<{ playlists: LinkOption[]; series: LinkOption[] }> =>
 		(await api.get('/admin/blog/link-options')).data,
+
+	/** Course article lessons an article can be made from */
+	getLessonOptions: async (): Promise<{ per_course: number; lessons: LessonOption[] }> =>
+		(await api.get('/admin/blog/lesson-options')).data,
+
+	/** One lesson's text, as the article will show it */
+	getLessonText: async (
+		id: number
+	): Promise<{ id: number; title: string; course_id: number; course_title: string; content: string }> =>
+		(await api.get(`/admin/blog/lesson-options/${id}`)).data,
 
 	/** The articles linked to a playlist or a Series */
 	getLinkedArticles: async (to: { playlist: number } | { series: number }): Promise<LinkedArticle[]> =>

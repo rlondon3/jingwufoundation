@@ -23,6 +23,7 @@ import {
 	VISIBILITY_LABELS,
 	articlePath,
 	LinkOption,
+	LessonOption,
 } from '../../services/blogService';
 import { useToast } from '../../contexts/ToastContext';
 import { deleteCloudinaryImage } from '../../utils/cloudinaryUtils';
@@ -64,6 +65,41 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 			.then(setLinkOptions)
 			.catch(() => setLinkOptions({ playlists: [], series: [] }));
 	}, []);
+
+	// Made from a course's article lesson: its text comes from the lesson, and it's for Series Pass members
+	const [lessonOptions, setLessonOptions] = useState<{ per_course: number; lessons: LessonOption[] } | null>(null);
+	const [sourceLessonId, setSourceLessonId] = useState<number | null>(post?.source_lesson_id ?? null);
+	const [loadingLesson, setLoadingLesson] = useState(false);
+	useEffect(() => {
+		blogService
+			.getLessonOptions()
+			.then(setLessonOptions)
+			.catch(() => setLessonOptions({ per_course: 2, lessons: [] }));
+	}, []);
+	const sourceLesson = lessonOptions?.lessons.find((l) => l.id === sourceLessonId) ?? null;
+
+	const chooseLesson = async (id: number | null) => {
+		if (!id) {
+			// The article keeps the lesson's text as its own, to edit here
+			setSourceLessonId(null);
+			return;
+		}
+		setLoadingLesson(true);
+		try {
+			const l = await blogService.getLessonText(id);
+			setSourceLessonId(id);
+			setFormData((f) => ({
+				...f,
+				title: f.title.trim() ? f.title : l.title,
+				content: l.content,
+				visibility: 'series_pass',
+			}));
+		} catch (err) {
+			showToast((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Could not load that lesson.', 'error');
+		} finally {
+			setLoadingLesson(false);
+		}
+	};
 
 	const [isLoading, setIsLoading] = useState(false);
 	const [errors, setErrors] = useState<Record<string, string>>({});
@@ -143,6 +179,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 				linked_playlist_id: formData.linked_playlist_id ?? null,
 				linked_course_id: formData.linked_course_id ?? null,
 				playlist_after_video_id: formData.linked_playlist_id ? (formData.playlist_after_video_id ?? null) : null,
+				source_lesson_id: sourceLessonId,
 				tags: formData.tags || [],
 				media: (formData.media || []).map((m) => ({
 					url: m.url,
@@ -574,11 +611,71 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 							)}
 						</div>
 
+						{/* From a course: one of its article lessons, shared with Series Pass members */}
+						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-1'>From a course</h2>
+							<p className='text-sm text-gray-600 mb-3'>
+								Share one of a course's article lessons with Series Pass members. Up to {lessonOptions?.per_course ?? 2}{' '}
+								per course; drafts count.
+							</p>
+							<select
+								value={sourceLessonId ?? ''}
+								onChange={(e) => chooseLesson(e.target.value ? Number(e.target.value) : null)}
+								disabled={!lessonOptions || loadingLesson}
+								aria-label='From a course'
+								className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500 focus:border-transparent'
+							>
+								<option value=''>None: written here</option>
+								{Object.values(
+									(lessonOptions?.lessons ?? []).reduce<Record<number, LessonOption[]>>((g, l) => {
+										(g[l.course_id] ||= []).push(l);
+										return g;
+									}, {})
+								).map((lessons) => {
+									const course = lessons[0];
+									// This article's own share doesn't count against its course
+									const used = course.shared_in_course - (lessons.some((l) => l.id === post?.source_lesson_id && l.shared_post_id === post?.id) ? 1 : 0);
+									const full = used >= (lessonOptions?.per_course ?? 2);
+									return (
+										<optgroup key={course.course_id} label={`${course.course_title}${course.course_published ? '' : ' (draft)'}`}>
+											{lessons.map((l) => {
+												const takenElsewhere = l.shared_post_id != null && l.shared_post_id !== post?.id;
+												const mine = l.id === sourceLessonId;
+												return (
+													<option key={l.id} value={l.id} disabled={!mine && (takenElsewhere || full)}>
+														{l.title} — {l.course_title}
+														{takenElsewhere
+															? ` (shared as "${l.shared_post_title}")`
+															: full && !mine
+																? ` (${lessonOptions?.per_course ?? 2} already shared from this course)`
+																: ''}
+													</option>
+												);
+											})}
+										</optgroup>
+									);
+								})}
+							</select>
+						</div>
+
 						{/* Content */}
 						<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
 							<h2 className='text-lg font-semibold text-gray-900 mb-4'>
 								Content *
 							</h2>
+							{sourceLessonId ? (
+								<>
+									<p className='text-sm text-gray-600 mb-3'>
+										This text comes from the lesson
+										{sourceLesson ? ` "${sourceLesson.title}" in ${sourceLesson.course_title}` : ''}. Edit it in the
+										course (Courses, then the course's content), and this article updates with it.
+									</p>
+									<div
+										className='article-content prose max-w-none border border-gray-200 rounded-lg p-4 bg-gray-50 max-h-[32rem] overflow-y-auto'
+										dangerouslySetInnerHTML={{ __html: safeHtml(formData.content) }}
+									/>
+								</>
+							) : (
 							<textarea
 								value={formData.content}
 								onChange={(e) =>
@@ -588,6 +685,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 								className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono'
 								placeholder='Write your article content here... You can use HTML tags for formatting.'
 							/>
+							)}
 							{errors.content && (
 								<p className='text-red-500 text-sm mt-1'>{errors.content}</p>
 							)}
@@ -688,6 +786,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 											name='visibility'
 											value={v}
 											checked={(formData.visibility || 'public') === v}
+											// Shared from a course: always for Series Pass members
+											disabled={!!sourceLessonId && v !== 'series_pass'}
 											onChange={() => setFormData((f) => ({ ...f, visibility: v }))}
 											className='mt-1'
 										/>

@@ -46,7 +46,7 @@ const PassResourcesNote = () => {
 				{info.available && (
 					<li>
 						Monthly Series Pass ({price(info.price_cents)} a month): the first chapters of every ebook, along with every
-						playlist and Series, Series Pass articles and a monthly Q&amp;A.
+						playlist and Series, Series Pass articles, including up to two from each course, and a monthly Q&amp;A.
 					</li>
 				)}
 				{info.yearly_available && (

@@ -156,7 +156,7 @@ const MembershipPanel = ({
 						<p className='m-0 mt-1 text-gray-700'>
 							{yearly
 								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
-								: 'Open to you: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
+								: 'Open to you: every playlist and Series, Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
 						{!yearly && !course && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
@@ -297,7 +297,7 @@ const MembershipPanel = ({
 			note: null as string | null,
 			perks: [
 				'Every playlist and Series',
-				'Series Pass articles',
+				'Series Pass articles, including up to two from each course',
 				'One Q&A session a month',
 				'The first chapters of every ebook',
 				'One course of your choice, a module a month',

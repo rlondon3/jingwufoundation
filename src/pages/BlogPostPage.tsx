@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Calendar, Tag, Share2, Lock, Crown, ArrowRight, ListVideo } from 'lucide-react';
+import { Calendar, Tag, Share2, Lock, Crown, ArrowRight, ListVideo, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost, MembersArticleRefusal, linkPath } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
@@ -338,6 +338,16 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 									Part of the {post.linked.kind === 'playlist' ? 'playlist' : 'Series'}{' '}
 									<Link to={linkPath(post.linked)} className='font-medium text-primary-700 hover:underline'>
 										{post.linked.title}
+									</Link>
+								</p>
+							)}
+
+							{members && post.from_course && (
+								<p className='mt-4 mb-0 text-sm text-gray-600'>
+									<BookOpen className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+									From the course{' '}
+									<Link to={`/app/course/${post.from_course.id}`} className='font-medium text-primary-700 hover:underline'>
+										{post.from_course.title}
 									</Link>
 								</p>
 							)}

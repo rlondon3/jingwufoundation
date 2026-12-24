@@ -145,7 +145,7 @@ const PlanCards = () => {
 						price={`${perMonth(offer.price_cents)}/month`}
 						items={[
 							'Every playlist and Series',
-							'Series Pass articles',
+							'Series Pass articles, including up to two from each course',
 							'One Q&A session a month',
 							'The first chapters of every ebook',
 							'One course of your choice, a module a month',
