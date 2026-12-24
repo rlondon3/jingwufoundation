@@ -77,15 +77,20 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 		setShowEditor(true);
 	};
 
+	// A course that isn't published can't be bought yet: its preview is only an ad, with no button
+	const chosenCourse = courses.find((c) => String(c.id) === String(formData.course_id));
+	const adOnly = !!chosenCourse && chosenCourse.isPublished === false;
+
 	const handleSave = async () => {
 		try {
-			if (!formData.course_id || !formData.name || !formData.cta || !formData.url) {
+			if (!formData.course_id || !formData.name || (!adOnly && !formData.cta.trim()) || !formData.url) {
 				showToast('Please fill in all required fields', 'error');
 				return;
 			}
 
 			const previewData = {
 				...formData,
+				cta: adOnly ? '' : formData.cta.trim(),
 				course_id: parseInt(formData.course_id)
 			};
 
@@ -250,6 +255,12 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 								/>
 							</div>
 
+							{adOnly ? (
+								<p className='text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2'>
+									This course isn't published, so the preview shows as an ad with no button. Once the course is
+									published, edit the preview to add a button.
+								</p>
+							) : (
 							<div>
 								<label className='block text-sm font-medium text-gray-700 mb-1'>
 									Call to Action *
@@ -262,6 +273,7 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 									placeholder='e.g., Watch Preview, Enroll Now'
 								/>
 							</div>
+							)}
 
 							<div>
 								<label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -376,7 +388,7 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 											<p className='text-sm text-gray-500 mb-2'>{preview.description}</p>
 										)}
 										<div className='flex items-center gap-4 text-xs text-gray-500'>
-											<span>CTA: {preview.cta}</span>
+											<span>{preview.course_published === false ? 'Ad only: course not published' : `CTA: ${preview.cta || 'View the course'}`}</span>
 											{preview.coupon && <span>Coupon: {preview.coupon}</span>}
 										</div>
 									</div>

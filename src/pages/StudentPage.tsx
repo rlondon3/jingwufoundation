@@ -555,6 +555,8 @@ const StudentPage = () => {
 															</div>
 														</div>
 														
+														{/* Not published yet: an ad only, nothing to open or buy */}
+														{preview.course_published && (
 														<div className='flex flex-col sm:flex-row gap-4 items-start sm:items-center'>
 															{activeCoupons.length > 0 && (
 																<div className='bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm font-medium'>
@@ -566,9 +568,10 @@ const StudentPage = () => {
 																onClick={() => handleEnrollClick(preview.course_id)}
 																className='inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
 															>
-																{preview.cta}
+																{preview.cta || 'View the course'}
 															</button>
 														</div>
+														)}
 													</div>
 												</div>
 											);
