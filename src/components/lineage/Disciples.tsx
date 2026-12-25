@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { CardName } from '../common/Named';
+import RichContent from '../common/RichContent';
 import type { Disciple, VideoKind } from '../../services/discipleService';
 
 /** A player address from the server (only known video players are accepted there) */
@@ -122,16 +123,7 @@ export const DiscipleModal = ({ d, onClose }: { d: Disciple; onClose: () => void
 						{d.focus && <p className='text-gray-500'>{d.focus}</p>}
 					</div>
 					{d.bio && (
-						<div className='prose prose-lg max-w-none'>
-							{d.bio
-								.split('\n')
-								.filter((p) => p.trim())
-								.map((p, i) => (
-									<p key={i} className='mb-4 text-gray-700 leading-relaxed'>
-										{p}
-									</p>
-								))}
-						</div>
+						<RichContent html={d.bio} className='prose prose-lg text-gray-700 leading-relaxed' />
 					)}
 					{d.video_src && (
 						<div className='mt-6'>

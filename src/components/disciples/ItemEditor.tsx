@@ -4,6 +4,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { curriculumError } from '../../services/curriculumService';
 import discipleService, { type DiscipleItem, type DiscipleItemKind } from '../../services/discipleService';
 import { uploadDiscipleFile } from './upload';
+import RichTextEditor from '../common/LazyRichTextEditor';
+import { toRichHtml, isEmptyRichHtml } from '../../utils/richText';
 
 const KINDS: { kind: DiscipleItemKind; label: string; Icon: typeof FileText }[] = [
 	{ kind: 'note', label: 'Note', Icon: StickyNote },
@@ -27,7 +29,7 @@ const ItemEditor = ({
 	const { showToast } = useToast();
 	const [kind, setKind] = useState<DiscipleItemKind>(item?.kind ?? 'note');
 	const [title, setTitle] = useState(item?.title ?? '');
-	const [body, setBody] = useState(item?.body ?? '');
+	const [body, setBody] = useState(toRichHtml(item?.body));
 	const [url, setUrl] = useState(item?.url ?? '');
 	const [fileName, setFileName] = useState(item?.file_name ?? '');
 	const [uploading, setUploading] = useState(false);
@@ -53,7 +55,7 @@ const ItemEditor = ({
 	const save = async () => {
 		setSaving(true);
 		try {
-			const data = { kind, title: title.trim(), body: body.trim() || null, url: needsUrl ? url.trim() : null, file_name: kind === 'file' ? fileName || null : null };
+			const data = { kind, title: title.trim(), body: isEmptyRichHtml(body) ? null : body, url: needsUrl ? url.trim() : null, file_name: kind === 'file' ? fileName || null : null };
 			onSaved(item ? await discipleService.updateItem(item.id, data) : await discipleService.createItem(data));
 			showToast(item ? 'Saved' : 'Shared with your disciples', 'success');
 		} catch (err) {
@@ -121,10 +123,9 @@ const ItemEditor = ({
 				</label>
 			)}
 
-			<label className='block text-sm'>
-				<span className='block font-medium text-gray-700 mb-1'>{kind === 'note' ? 'Note' : 'Description (optional)'}</span>
-				<textarea value={body} onChange={(e) => setBody(e.target.value)} rows={kind === 'note' ? 6 : 3} className={input} />
-			</label>
+			<div className='text-sm'>
+				<RichTextEditor value={body} onChange={setBody} label={kind === 'note' ? 'Note' : 'Description (optional)'} />
+			</div>
 
 			<div className='flex justify-end gap-2'>
 				<button type='button' onClick={onCancel} className='px-3 py-2 rounded-lg border border-gray-300 text-sm'>

@@ -6,6 +6,8 @@ import { DiscipleCard, DiscipleModal, DisciplePhoto } from '../lineage/Disciples
 import { curriculumError } from '../../services/curriculumService';
 import discipleService, { type Disciple } from '../../services/discipleService';
 import { uploadDiscipleFile } from './upload';
+import RichTextEditor from '../common/LazyRichTextEditor';
+import { toRichHtml, isEmptyRichHtml } from '../../utils/richText';
 
 const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm';
 const FOCUSES = ['Song Style Xingyiquan', 'Neigong'];
@@ -63,7 +65,7 @@ const Editor = ({
 				pinyin: d.pinyin?.trim() || null,
 				focus: d.focus.trim(),
 				photo_url: d.photo_url || null,
-				bio: d.bio?.trim() || null,
+				bio: d.bio && !isEmptyRichHtml(d.bio) ? d.bio : null,
 				video: video.trim() || null,
 			};
 			onSaved(disciple.id ? await discipleService.update(disciple.id, data) : await discipleService.create(data));
@@ -121,11 +123,10 @@ const Editor = ({
 							)}
 						</div>
 					</div>
-					<label className='block text-sm'>
-						<span className='block font-medium text-gray-700 mb-1'>Biography</span>
-						<textarea value={d.bio ?? ''} onChange={(e) => set({ bio: e.target.value })} rows={6} className={input} />
+					<div className='text-sm'>
+						<RichTextEditor value={toRichHtml(d.bio)} onChange={(bio) => set({ bio })} label='Biography' />
 						<span className='block text-xs text-gray-500 mt-1'>Without a biography the card can't be clicked.</span>
-					</label>
+					</div>
 					<label className='block text-sm'>
 						<span className='block font-medium text-gray-700 mb-1'>Video (optional): link or embed code</span>
 						<textarea
@@ -141,7 +142,7 @@ const Editor = ({
 				<div className='space-y-2'>
 					<p className='text-xs font-medium uppercase tracking-wide text-gray-500'>Card preview</p>
 					<DiscipleCard d={{ ...d, name: d.name || 'Name' }} onOpen={() => setPreview(true)} />
-					{d.bio?.trim() && <p className='text-xs text-gray-500'>Click it to preview the popup (the video shows after saving).</p>}
+					{d.bio && !isEmptyRichHtml(d.bio) && <p className='text-xs text-gray-500'>Click it to preview the popup (the video shows after saving).</p>}
 				</div>
 			</div>
 			<div className='flex justify-end gap-2 mt-4'>

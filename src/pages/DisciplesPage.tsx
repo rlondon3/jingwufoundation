@@ -11,21 +11,9 @@ import ItemEditor from '../components/disciples/ItemEditor';
 import { safeHref } from '../utils/safeHtml';
 import { codeLocked, curriculumError } from '../services/curriculumService';
 import discipleService, { type DiscipleItem, type DisciplesHub, type HubSyllabus } from '../services/discipleService';
+import RichContent from '../components/common/RichContent';
 
 const slug = (key: string) => key.replace(/_/g, '-');
-
-const Paragraphs = ({ text }: { text: string }) => (
-	<>
-		{text
-			.split('\n')
-			.filter((p) => p.trim())
-			.map((p, i) => (
-				<p key={i} className='text-gray-700 leading-relaxed mt-2 whitespace-pre-line'>
-					{p}
-				</p>
-			))}
-	</>
-);
 
 const SharedItem = ({
 	item,
@@ -57,7 +45,7 @@ const SharedItem = ({
 					</div>
 				)}
 			</div>
-			{item.body && <Paragraphs text={item.body} />}
+			{item.body && <RichContent html={item.body} className='mt-2 text-gray-700 leading-relaxed' />}
 			{item.kind === 'video' && item.video_src && (
 				<div className='mt-3'>
 					<VideoFrame src={item.video_src} kind={item.video_kind} title={item.title} />

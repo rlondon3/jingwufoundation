@@ -501,11 +501,16 @@ export const disciplesBody = (disciples: DiscipleBody[]) =>
 					(d) =>
 						`<li><h4>${esc(d.name)}${d.pinyin && d.chinese_name ? ` (${esc(d.pinyin)}, <span lang="zh">${esc(d.chinese_name)}</span>)` : ''}</h4>${
 							d.focus ? `<p>${esc(d.focus)}</p>` : ''
-						}${(d.bio || '')
-							.split('\n')
-							.filter((p) => p.trim())
-							.map((p) => `<p>${esc(p)}</p>`)
-							.join('')}</li>`
+						}${
+							// Written in the text editor (HTML), or older plain text
+							/<[a-z][\s\S]*>/i.test(d.bio || '')
+								? contentHtml(d.bio || '')
+								: (d.bio || '')
+										.split('\n')
+										.filter((p) => p.trim())
+										.map((p) => `<p>${esc(p)}</p>`)
+										.join('')
+						}</li>`
 				)
 				.join('')}</ul>`
 		: '';
