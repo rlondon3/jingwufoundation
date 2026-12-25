@@ -221,6 +221,7 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	if (/^\/curriculum\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Curriculum | Jing Wu Pai') };
 	// Opened with the disciples' code; never indexed
 	if (path === '/disciples') return { status: 200, seo: noindexSeo('For disciples | Jing Wu Pai') };
+	if (/^\/disciples\/syllabus\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Syllabus | Jing Wu Pai') };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);

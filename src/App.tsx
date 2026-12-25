@@ -51,6 +51,7 @@ import PressArchivePage from './pages/PressArchivePage';
 import CurriculumPage from './pages/CurriculumPage';
 import ProtectedSyllabusPage from './pages/ProtectedSyllabusPage';
 import DisciplesPage from './pages/DisciplesPage';
+import DiscipleSyllabusPage from './pages/DiscipleSyllabusPage';
 import ReaderFeedbackPage from './pages/ReaderFeedbackPage';
 import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
@@ -251,6 +252,10 @@ function App() {
 								<Route
 									path='disciples'
 									element={<DisciplesPage />}
+								/>
+								<Route
+									path='disciples/syllabus/:stage'
+									element={<DiscipleSyllabusPage />}
 								/>
 								<Route
 									path='lineage/chen-taijiquan-practical-method'

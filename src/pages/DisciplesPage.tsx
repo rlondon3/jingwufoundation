@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { ChevronDown, Download, ExternalLink, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Download, ExternalLink, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { noindexSeo } from '../seo/routes';
 import { useToast } from '../contexts/ToastContext';
@@ -9,7 +9,7 @@ import { VideoFrame } from '../components/lineage/Disciples';
 import DiscipleCardsManager from '../components/disciples/DiscipleCardsManager';
 import ItemEditor from '../components/disciples/ItemEditor';
 import { safeHref } from '../utils/safeHtml';
-import { codeLocked, curriculumError } from '../services/curriculumService';
+import { codeLocked, curriculumError, disciplesSyllabusPath, type StageKey } from '../services/curriculumService';
 import discipleService, { type DiscipleItem, type DisciplesHub, type HubSyllabus } from '../services/discipleService';
 import RichContent from '../components/common/RichContent';
 
@@ -76,27 +76,21 @@ const SharedItem = ({
 	);
 };
 
-const SyllabusSection = ({ s, open, onToggle }: { s: HubSyllabus; open: boolean; onToggle: () => void }) => (
-	<section id={slug(s.stage_key)} className='bg-white rounded-xl border border-gray-200 shadow-sm scroll-mt-24'>
-		<button type='button' onClick={onToggle} aria-expanded={open} className='w-full flex items-center gap-3 p-4 sm:p-5 text-left'>
-			<div className='min-w-0 flex-1'>
-				<h3 className='text-lg font-semibold text-gray-900'>{s.title}</h3>
-				{s.subtitle && <p className='text-sm text-gray-500'>{s.subtitle}</p>}
-			</div>
-			<ChevronDown className={`w-5 h-5 text-gray-500 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-		</button>
-		{open && (
-			<div className='px-4 sm:px-8 pb-6'>
-				{s.syllabus ? (
-					// Cleaned by the server when saved
-					<article className='article-content' dangerouslySetInnerHTML={{ __html: s.syllabus }} />
-				) : (
-					<p className='text-gray-600'>The syllabus hasn't been written yet.</p>
-				)}
-				<p className='text-xs text-gray-500 mt-3'>Last updated {new Date(s.updated_at).toLocaleDateString()}</p>
-			</div>
-		)}
-	</section>
+// Each syllabus opens on its own page, in a new tab
+const SyllabusLink = ({ s }: { s: HubSyllabus }) => (
+	<a
+		id={slug(s.stage_key)}
+		href={disciplesSyllabusPath(s.stage_key as StageKey)}
+		target='_blank'
+		rel='noopener noreferrer'
+		className='flex items-center gap-3 p-4 sm:p-5 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-primary-200 transition-all no-underline scroll-mt-24'
+	>
+		<div className='min-w-0 flex-1'>
+			<h3 className='text-lg font-semibold text-gray-900'>{s.title}</h3>
+			{s.subtitle && <p className='text-sm text-gray-500'>{s.subtitle}</p>}
+		</div>
+		<ExternalLink className='w-5 h-5 text-gray-400 shrink-0' aria-label='Opens in a new tab' />
+	</a>
 );
 
 /** Admin: set or change the one code */
@@ -165,7 +159,6 @@ const DisciplesPage = () => {
 	const [error, setError] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [locked, setLocked] = useState(false);
-	const [openSyllabi, setOpenSyllabi] = useState<Set<string>>(new Set());
 	// null: closed; 'new': a new item; else the item being edited
 	const [editing, setEditing] = useState<DiscipleItem | 'new' | null>(null);
 	const [deleting, setDeleting] = useState<DiscipleItem | null>(null);
@@ -179,15 +172,12 @@ const DisciplesPage = () => {
 			.finally(() => setChecking(false));
 	}, []);
 
-	// A link to one syllabus (/disciples#focus-neigong) opens it
+	// Older links to one syllabus (/disciples#focus-neigong) go to its own page
+	const navigate = useNavigate();
 	useEffect(() => {
-		if (!hub) return;
 		const want = location.hash.slice(1);
-		const match = hub.syllabi.find((s) => slug(s.stage_key) === want);
-		if (!match) return;
-		setOpenSyllabi((cur) => new Set(cur).add(match.stage_key));
-		requestAnimationFrame(() => document.getElementById(want)?.scrollIntoView({ behavior: 'smooth' }));
-	}, [hub, location.hash]);
+		if (/^(basics|neigong-1|taijiquan|xingyiquan|focus-[a-z-]+)$/.test(want)) navigate(`/disciples/syllabus/${want}`, { replace: true });
+	}, [location.hash, navigate]);
 
 	const submit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -294,18 +284,7 @@ const DisciplesPage = () => {
 								<h2 className='text-xl font-semibold text-gray-900 mb-3'>Syllabi</h2>
 								<div className='space-y-4'>
 									{hub.syllabi.map((s) => (
-										<SyllabusSection
-											key={s.stage_key}
-											s={s}
-											open={openSyllabi.has(s.stage_key)}
-											onToggle={() =>
-												setOpenSyllabi((cur) => {
-													const next = new Set(cur);
-													if (!next.delete(s.stage_key)) next.add(s.stage_key);
-													return next;
-												})
-											}
-										/>
+										<SyllabusLink key={s.stage_key} s={s} />
 									))}
 								</div>
 							</section>

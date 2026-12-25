@@ -50,7 +50,8 @@ export interface ProtectedSyllabus {
 export const CURRICULUM_PATH = '/curriculum';
 export const protectedStagePath = (key: StageKey) => `${CURRICULUM_PATH}/${key.replace(/_/g, '-')}`;
 /** A focus track's syllabus is on the disciples' page (one code for everything there) */
-export const disciplesSyllabusPath = (key: StageKey) => `/disciples#${key.replace(/_/g, '-')}`;
+/** A disciples' syllabus on its own page (uses the disciples' code) */
+export const disciplesSyllabusPath = (key: StageKey) => `/disciples/syllabus/${key.replace(/_/g, '-')}`;
 export const stageKeyFromSlug = (slug: string) => slug.replace(/-/g, '_') as StageKey;
 
 /** Kept on the device until the admin changes the code */
