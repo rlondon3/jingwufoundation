@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CardName } from '../common/Named';
 import { motion, MotionConfig } from 'framer-motion';
 import discipleService, { type Disciple } from '../../services/discipleService';
-import { DiscipleCard, DiscipleModal } from './Disciples';
+import { DiscipleCard, DiscipleModal, DiscipleName } from './Disciples';
 
 interface Ancestor {
 	name: string;
@@ -274,6 +274,12 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 						className='h-0.5 bg-secondary-300 origin-center'
 						variants={drawAcross}
 					/>
+					<motion.p
+						variants={appear}
+						className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-6'
+					>
+						6th Generation
+					</motion.p>
 					{disciples === null ? (
 						// In the build-time page, the server fills this with the disciples (server/index.ts)
 						<div id='disciples-ssr' />
@@ -283,7 +289,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 							className='max-w-4xl mx-auto flex flex-wrap justify-center gap-3 pt-6'
 							variants={sixthGeneration}
 						>
-							{disciples.map((d) => (
+							{disciples.filter((d) => d.rank !== 'jiming').map((d) => (
 								<motion.div
 									key={d.id}
 									variants={appear}
@@ -294,12 +300,22 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 							))}
 						</motion.div>
 					)}
-					<motion.p
-						variants={appear}
-						className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-4'
-					>
-						6th Generation
-					</motion.p>
+					{/* Jìmíng dìzǐ: names only, under the cards */}
+					{disciples && disciples.some((d) => d.rank === 'jiming') && (
+						<motion.div variants={appear} className='mt-12 text-center'>
+							<h4 lang='zh' className='font-chinese text-3xl md:text-5xl text-secondary-600 mb-1'>
+								记名弟子
+							</h4>
+							<p className='text-base md:text-lg text-gray-600'>Registered Disciples</p>
+							<div className='max-w-3xl mx-auto mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3 px-4'>
+								{disciples
+									.filter((d) => d.rank === 'jiming')
+									.map((d) => (
+										<DiscipleName key={d.id} d={d} onOpen={setOpen} />
+									))}
+							</div>
+						</motion.div>
+					)}
 				</motion.div>
 			</motion.div>
 			{open && <DiscipleModal d={open} onClose={() => setOpen(null)} />}

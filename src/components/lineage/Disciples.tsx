@@ -82,6 +82,31 @@ export const DiscipleCard = ({ d, onOpen }: { d: Disciple; onOpen: (d: Disciple)
 	);
 };
 
+/** A jìmíng dìzǐ (记名弟子) under the cards: just the name; with a biography it opens the popup */
+export const DiscipleName = ({ d, onOpen }: { d: Disciple; onOpen: (d: Disciple) => void }) => {
+	const content = (
+		<>
+			<span className='font-medium'>{d.name}</span>
+			{d.chinese_name && (
+				<span lang='zh' className='font-chinese ml-1.5 text-secondary-600'>
+					{d.chinese_name}
+				</span>
+			)}
+		</>
+	);
+	return d.bio ? (
+		<button
+			type='button'
+			onClick={() => onOpen(d)}
+			className='text-base md:text-lg text-gray-800 hover:text-secondary-700 underline decoration-secondary-300 underline-offset-4 hover:decoration-secondary-600 transition-colors'
+		>
+			{content}
+		</button>
+	) : (
+		<span className='text-base md:text-lg text-gray-800'>{content}</span>
+	);
+};
+
 /** A disciple's popup, styled like the Ancestral Teachers' popups */
 export const DiscipleModal = ({ d, onClose }: { d: Disciple; onClose: () => void }) => {
 	useEffect(() => {

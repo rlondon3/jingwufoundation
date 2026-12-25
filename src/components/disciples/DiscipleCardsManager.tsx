@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import ConfirmDialog from '../ui/ConfirmDialog';
-import { DiscipleCard, DiscipleModal, DisciplePhoto } from '../lineage/Disciples';
+import { DiscipleCard, DiscipleModal, DiscipleName, DisciplePhoto } from '../lineage/Disciples';
 import { curriculumError } from '../../services/curriculumService';
 import discipleService, { type Disciple } from '../../services/discipleService';
 import { uploadDiscipleFile } from './upload';
@@ -23,6 +23,7 @@ const blankDisciple: Disciple = {
 	video_src: null,
 	video_kind: null,
 	display_order: 0,
+	rank: 'rumen',
 	video_input: null,
 };
 
@@ -67,6 +68,7 @@ const Editor = ({
 				photo_url: d.photo_url || null,
 				bio: d.bio && !isEmptyRichHtml(d.bio) ? d.bio : null,
 				video: video.trim() || null,
+				rank: d.rank === 'jiming' ? 'jiming' : 'rumen',
 			};
 			onSaved(disciple.id ? await discipleService.update(disciple.id, data) : await discipleService.create(data));
 			showToast('Saved: it shows on the Lineage page now', 'success');
@@ -81,6 +83,23 @@ const Editor = ({
 		<div className='bg-white rounded-xl border border-secondary-300 shadow-sm p-4 sm:p-5'>
 			<div className='grid gap-5 md:grid-cols-[1fr_11rem]'>
 				<div className='space-y-3 min-w-0'>
+					<fieldset className='text-sm'>
+						<legend className='block font-medium text-gray-700 mb-1'>Disciple</legend>
+						<div className='flex flex-wrap gap-x-6 gap-y-2'>
+							<label className='inline-flex items-center gap-2 cursor-pointer'>
+								<input type='radio' name={`rank-${disciple.id}`} checked={d.rank !== 'jiming'} onChange={() => set({ rank: 'rumen' })} />
+								<span>
+									Rùmén dìzǐ (<span lang='zh'>入门弟子</span>): a card
+								</span>
+							</label>
+							<label className='inline-flex items-center gap-2 cursor-pointer'>
+								<input type='radio' name={`rank-${disciple.id}`} checked={d.rank === 'jiming'} onChange={() => set({ rank: 'jiming' })} />
+								<span>
+									Jìmíng dìzǐ (<span lang='zh'>记名弟子</span>): a name under the cards
+								</span>
+							</label>
+						</div>
+					</fieldset>
 					<label className='block text-sm'>
 						<span className='block font-medium text-gray-700 mb-1'>Name</span>
 						<input value={d.name} onChange={(e) => set({ name: e.target.value })} className={input} />
@@ -140,8 +159,14 @@ const Editor = ({
 					</label>
 				</div>
 				<div className='space-y-2'>
-					<p className='text-xs font-medium uppercase tracking-wide text-gray-500'>Card preview</p>
-					<DiscipleCard d={{ ...d, name: d.name || 'Name' }} onOpen={() => setPreview(true)} />
+					<p className='text-xs font-medium uppercase tracking-wide text-gray-500'>{d.rank === 'jiming' ? 'Name preview' : 'Card preview'}</p>
+					{d.rank === 'jiming' ? (
+						<div className='py-2'>
+							<DiscipleName d={{ ...d, name: d.name || 'Name' }} onOpen={() => setPreview(true)} />
+						</div>
+					) : (
+						<DiscipleCard d={{ ...d, name: d.name || 'Name' }} onOpen={() => setPreview(true)} />
+					)}
 					{d.bio && !isEmptyRichHtml(d.bio) && <p className='text-xs text-gray-500'>Click it to preview the popup (the video shows after saving).</p>}
 				</div>
 			</div>
@@ -243,7 +268,7 @@ const DiscipleCardsManager = ({
 							<div className='min-w-0 flex-1'>
 								<p className='font-medium text-gray-900 truncate'>{d.name}</p>
 								<p className='text-xs text-gray-500 truncate'>
-									{[d.focus, d.bio ? 'Biography' : 'No biography (not clickable)', d.video_src && 'Video'].filter(Boolean).join(' · ')}
+									{[d.rank === 'jiming' ? 'Jìmíng (name only)' : 'Rùmén (card)', d.focus, d.bio ? 'Biography' : 'No biography (not clickable)', d.video_src && 'Video'].filter(Boolean).join(' · ')}
 								</p>
 							</div>
 							<div className='flex shrink-0'>

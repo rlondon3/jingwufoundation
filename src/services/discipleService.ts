@@ -17,6 +17,8 @@ export interface Disciple {
 	video_src: string | null;
 	video_kind: VideoKind;
 	display_order: number;
+	/** rumen (入门弟子): a card on /lineage; jiming (记名弟子): a name under the cards */
+	rank: 'rumen' | 'jiming';
 	/** Admin only: the video address or embed code as it was entered */
 	video_input?: string | null;
 }

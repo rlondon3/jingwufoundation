@@ -491,10 +491,11 @@ export interface DiscipleBody {
 	pinyin: string | null;
 	focus: string;
 	bio: string | null;
+	rank?: 'rumen' | 'jiming';
 }
 
-/** The 6th generation on /lineage, filled into the build-time page's slot */
-export const disciplesBody = (disciples: DiscipleBody[]) =>
+/** A list of disciples with their biographies */
+const discipleList = (disciples: DiscipleBody[]) =>
 	disciples.length
 		? `<ul>${disciples
 				.map(
@@ -514,3 +515,12 @@ export const disciplesBody = (disciples: DiscipleBody[]) =>
 				)
 				.join('')}</ul>`
 		: '';
+
+/** Rùmén dìzǐ (the cards), then the jìmíng dìzǐ (记名弟子) listed under them */
+export const disciplesBody = (disciples: DiscipleBody[]) => {
+	const jiming = disciples.filter((d) => d.rank === 'jiming');
+	return (
+		discipleList(disciples.filter((d) => d.rank !== 'jiming')) +
+		(jiming.length ? `<h4><span lang="zh">记名弟子</span> Registered Disciples</h4>${discipleList(jiming)}` : '')
+	);
+};
