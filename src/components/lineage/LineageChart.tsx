@@ -116,7 +116,8 @@ const Connector = () => (
 const inView = {
 	initial: 'hidden',
 	whileInView: 'visible',
-	viewport: { once: true, amount: 0.8 },
+	// Plays again each time it comes back into view
+	viewport: { once: false, amount: 0.8 },
 } as const;
 
 interface LineageChartProps {
@@ -146,7 +147,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 				className='max-w-7xl mx-auto mt-16'
 				initial='hidden'
 				whileInView='visible'
-				viewport={{ once: true, amount: 0.05 }}
+				viewport={{ once: false, amount: 0.05 }}
 				variants={fadeInUp}
 			>
 				{/* Inheritors: styled like 宗师 (Ancestral Teachers) above */}
@@ -265,7 +266,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 				<motion.div
 					variants={generation}
 					{...inView}
-					viewport={{ once: true, amount: 0.3 }}
+					viewport={{ once: false, amount: 0.3 }}
 				>
 					<div className='max-w-xl mx-auto'>
 						<Connector />
@@ -288,6 +289,11 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 						<motion.div
 							className='max-w-4xl mx-auto flex flex-wrap justify-center gap-3 pt-6'
 							variants={sixthGeneration}
+							// Its own trigger: the cards arrive from the API, often after the
+							// section is already in view, and would otherwise stay hidden
+							initial='hidden'
+							whileInView='visible'
+							viewport={{ once: false, amount: 0.1 }}
 						>
 							{disciples.filter((d) => d.rank !== 'jiming').map((d) => (
 								<motion.div
@@ -302,7 +308,13 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 					)}
 					{/* Jìmíng dìzǐ: names only, under the cards */}
 					{disciples && disciples.some((d) => d.rank === 'jiming') && (
-						<motion.div variants={appear} className='mt-12 text-center'>
+						<motion.div
+							variants={appear}
+							initial='hidden'
+							whileInView='visible'
+							viewport={{ once: false, amount: 0.3 }}
+							className='mt-12 text-center'
+						>
 							<h4 lang='zh' className='font-chinese text-3xl md:text-5xl text-secondary-600 mb-1'>
 								记名弟子
 							</h4>
