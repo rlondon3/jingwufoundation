@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Download, ExternalLink, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Download, ExternalLink, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import Seo from '../components/seo/Seo';
 import { noindexSeo } from '../seo/routes';
 import { useToast } from '../contexts/ToastContext';
@@ -222,9 +222,18 @@ const DisciplesPage = () => {
 	const admin = Boolean(hub?.admin);
 
 	return (
-		<div className='min-h-screen bg-gray-50'>
+		<div className='relative min-h-screen bg-gray-50'>
 			<Seo data={noindexSeo('For disciples | Jing Wu Pai')} />
-			<div className='max-w-3xl mx-auto px-4 sm:px-6 pt-24 pb-12'>
+			{/* Admin: back to the dashboard, top left under the site header */}
+			{admin && (
+				<Link
+					to='/app'
+					className='absolute left-4 sm:left-6 top-20 inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 hover:text-primary-900'
+				>
+					<ArrowLeft className='w-4 h-4' /> Back to Dashboard
+				</Link>
+			)}
+			<div className='max-w-3xl mx-auto px-4 sm:px-6 pt-28 pb-12'>
 				{checking ? (
 					<p className='text-gray-500'>Loading…</p>
 				) : loadFailed ? (
