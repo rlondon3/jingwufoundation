@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 /**
  * A video in a large window over the page: dark backdrop, close button,
  * previous/next arrows, Escape and arrow keys. Used by the Media page and the
- * dashboard's playlists; each supplies its own player and caption.
+ * dashboard's playlists; each supplies its own player and caption. With a
+ * sidebar (the playlists), that sits on the right instead of the arrows.
  * Render it inside <AnimatePresence> for the fade in and out.
  */
 const VideoLightbox = ({
@@ -17,6 +18,7 @@ const VideoLightbox = ({
 	onClose,
 	player,
 	children,
+	sidebar,
 }: {
 	/** The dialog's name for screen readers: the video's title */
 	label: string;
@@ -30,9 +32,11 @@ const VideoLightbox = ({
 	player: React.ReactNode;
 	/** Under the video, white text on the dark backdrop */
 	children?: React.ReactNode;
+	/** On the right (under the video on phones), replacing the arrows */
+	sidebar?: React.ReactNode;
 }) => {
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const many = count > 1;
+	const many = count > 1 && !sidebar;
 	const step = useCallback((d: number) => onIndex((index + d + count) % count), [index, onIndex, count]);
 
 	useEffect(() => {
@@ -62,7 +66,11 @@ const VideoLightbox = ({
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
 			exit={{ opacity: 0 }}
-			className='fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 sm:px-20'
+			className={`fixed inset-0 z-50 bg-black/90 backdrop-blur-sm ${
+				sidebar
+					? 'overflow-y-auto lg:overflow-hidden flex flex-col lg:flex-row lg:items-center gap-6 p-4 pt-16 sm:px-8 lg:pl-10 lg:pr-6 lg:py-6'
+					: 'flex items-center justify-center p-4 sm:px-20'
+			}`}
 			onClick={onClose}
 		>
 			<motion.div
@@ -70,7 +78,7 @@ const VideoLightbox = ({
 				initial={{ scale: 0.96, opacity: 0 }}
 				animate={{ scale: 1, opacity: 1 }}
 				transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-				className='w-full max-w-5xl'
+				className={sidebar ? 'w-full lg:flex-1 min-w-0 lg:max-h-full lg:overflow-y-auto' : 'w-full max-w-5xl'}
 				onClick={(e) => e.stopPropagation()}
 			>
 				{/* As wide as fits, but never taller than the screen leaves room for */}
@@ -82,6 +90,15 @@ const VideoLightbox = ({
 				</div>
 				{children && <div className='mt-4 text-white text-center mx-auto max-w-3xl'>{children}</div>}
 			</motion.div>
+			{sidebar && (
+				// Outside the animated part, so it keeps its place when the video changes
+				<aside
+					className='w-full lg:w-80 xl:w-96 shrink-0 lg:self-stretch lg:mt-10 lg:overflow-y-auto overscroll-contain rounded-lg bg-gray-900 border border-white/10 shadow-2xl'
+					onClick={(e) => e.stopPropagation()}
+				>
+					{sidebar}
+				</aside>
+			)}
 
 			<button
 				ref={closeRef}

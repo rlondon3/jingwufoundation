@@ -573,6 +573,130 @@ const articlesAfter = (p: StudentPlaylist, videoId: number | null) =>
 			</li>
 		));
 
+/**
+ * The playlists beside the video window: the one being watched is open (its
+ * videos and articles); the others show just their names, and opening one
+ * closes the other. Pressing a video plays it here without leaving the window.
+ */
+const ViewerPlaylists = ({
+	playlists,
+	playlistId,
+	videoId,
+	onPlay,
+}: {
+	playlists: StudentPlaylist[];
+	playlistId: number;
+	videoId: number;
+	onPlay: (p: StudentPlaylist, v: PlaylistVideo) => void;
+}) => {
+	const [open, setOpen] = useState<number | null>(playlistId);
+	// Follows the playlist being watched
+	useEffect(() => setOpen(playlistId), [playlistId]);
+	const currentRef = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		currentRef.current?.scrollIntoView({ block: 'nearest' });
+	}, [videoId, open]);
+
+	return (
+		<nav aria-label='Playlists' className='text-white'>
+			<p className='m-0 px-4 pt-3 pb-2 text-xs uppercase tracking-wide text-white/50'>Playlists</p>
+			{playlists.map((p) => {
+				const isOpen = open === p.id;
+				const watching = p.id === playlistId;
+				return (
+					<div key={p.id} className='border-t border-white/10'>
+						<button
+							type='button'
+							onClick={() => setOpen(isOpen ? null : p.id)}
+							aria-expanded={isOpen}
+							className={`w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-white/5 ${watching ? 'text-secondary-300' : ''}`}
+						>
+							<span className='flex-1 min-w-0'>
+								<span className='block font-medium leading-snug'>{p.title}</span>
+								<span className='block text-xs text-white/50 mt-0.5'>
+									{p.videos.length} {p.videos.length === 1 ? 'video' : 'videos'}
+									{p.locked_count > 0 && <> · {p.locked_count} locked</>}
+								</span>
+							</span>
+							<ChevronDown className={`w-4 h-4 shrink-0 text-white/50 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+						</button>
+						{isOpen && (
+							<ol className='list-none m-0 px-2 pb-3 space-y-1' aria-label={`${p.title} videos`}>
+								{viewerArticlesAfter(p, null)}
+								{p.videos
+									.map((v, i) => {
+										const playing = watching && v.id === videoId;
+										return (
+											<li key={v.id}>
+												<button
+													ref={playing ? currentRef : undefined}
+													type='button'
+													onClick={() => onPlay(p, v)}
+													aria-current={playing ? 'true' : undefined}
+													className={`w-full flex items-center gap-3 p-2 rounded-lg text-left ${
+														playing ? 'bg-white/15 ring-1 ring-secondary-400' : 'hover:bg-white/10'
+													}`}
+												>
+													<span className='relative shrink-0 w-24 aspect-video rounded overflow-hidden bg-white/10'>
+														<img
+															src={v.thumbnail_url}
+															alt=''
+															loading='lazy'
+															className={`w-full h-full object-cover ${v.locked ? 'brightness-50' : ''}`}
+														/>
+														{v.locked ? (
+															<span className='absolute inset-0 flex items-center justify-center'>
+																<Lock className='w-4 h-4' aria-label='Locked' />
+															</span>
+														) : (
+															playing && (
+																<span className='absolute inset-0 flex items-center justify-center bg-black/40'>
+																	<Play className='w-4 h-4' fill='currentColor' aria-label='Playing' />
+																</span>
+															)
+														)}
+													</span>
+													<span className='min-w-0'>
+														<span className='block text-xs text-white/50'>Video {i + 1}</span>
+														<span className={`block text-sm leading-snug ${playing ? 'font-semibold' : 'text-white/85'}`}>
+															{v.title}
+														</span>
+													</span>
+												</button>
+											</li>
+										);
+									})
+									.flatMap((row, i) => [row, ...viewerArticlesAfter(p, p.videos[i].id)])}
+							</ol>
+						)}
+					</div>
+				);
+			})}
+		</nav>
+	);
+};
+
+/** Articles in the video window's playlist column (they open the article) */
+const viewerArticlesAfter = (p: StudentPlaylist, videoId: number | null) =>
+	(p.articles ?? [])
+		.filter((a) => a.after_video_id === videoId)
+		.map((a) => (
+			<li key={`a${a.id}`}>
+				<Link
+					to={`/app/articles/${a.slug}`}
+					className='w-full flex items-center gap-3 p-2 rounded-lg text-left no-underline text-white hover:bg-white/10'
+				>
+					<span className='shrink-0 w-24 aspect-video rounded flex items-center justify-center bg-white/10'>
+						{a.locked ? <Lock className='w-5 h-5 text-amber-300' aria-label='Series Pass members' /> : <FileText className='w-5 h-5 text-secondary-300' />}
+					</span>
+					<span className='min-w-0'>
+						<span className='block text-xs text-white/50'>Article{a.locked ? ' · Series Pass' : ''}</span>
+						<span className='block text-sm leading-snug text-white/85'>{a.title}</span>
+					</span>
+				</Link>
+			</li>
+		));
+
 /** Side column: a card listing the playlists; pressing one opens its videos */
 export const PlaylistsCard = ({
 	state,
@@ -822,6 +946,14 @@ export const PlaylistsCard = ({
 						count={viewingPlaylist.videos.length}
 						onIndex={setViewIndex}
 						onClose={closeViewer}
+						sidebar={
+							<ViewerPlaylists
+								playlists={playlists}
+								playlistId={viewingPlaylist.id}
+								videoId={viewingVideo.id}
+								onPlay={play}
+							/>
+						}
 						player={
 							<div className='absolute inset-0'>
 								{viewingVideo.locked ? (
