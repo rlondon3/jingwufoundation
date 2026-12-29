@@ -14,14 +14,14 @@ import {
 	X,
 	Reply,
 } from 'lucide-react';
-import { Message, Conversation } from '../services/messageService';
+import { Message, Conversation, type MessageFolder } from '../services/messageService';
 import { userService } from '../services/userService';
 import courseService from '../services/courseService';
 import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
 import api from '../services/api';
 import { usePassQa } from '../components/membership/PassQA';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import messageService from '../services/messageService';
 import {
 	AttachButton,
@@ -66,9 +66,22 @@ const MessagesPage = () => {
 	// Members: their Series Pass Q&A, for notices under messages flagged as feedback requests
 	const { status: passQa, setStatus: setPassQa } = usePassQa();
 	const navigate = useNavigate();
+	// Folders: Messages (direct), Feedback (practice questions, Q&A), Support (?folder=)
+	const [searchParams, setSearchParams] = useSearchParams();
+	const folderParam = searchParams.get('folder');
+	const folder: MessageFolder = folderParam === 'feedback' || folderParam === 'support' ? folderParam : 'direct';
+	const openFolder = (f: MessageFolder) => {
+		setSearchParams(f === 'direct' ? {} : { folder: f }, { replace: true });
+		setSelectedConversation(null);
+	};
+	// Members: whether direct messaging with Jing Wu Pai is off, and until when
+	const [myDirect, setMyDirect] = useState<InstructorStatus['direct'] | null>(null);
+
 	// Members: how they can reach the instructor (Messages is for help; see ContactPanel)
 	const [instructor, setInstructor] = useState<InstructorStatus | null>(null);
 	const [showContact, setShowContact] = useState(false);
+	// The Contact panel opened from the Feedback or Support folder shows only that part
+	const [contactOnly, setContactOnly] = useState<'practice' | 'support' | undefined>(undefined);
 	const updateMessage = (id: number, fields: Partial<FlagFields>) =>
 		setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...fields } : m)));
 	const composerRef = React.useRef<HTMLTextAreaElement>(null);
@@ -326,12 +339,30 @@ const MessagesPage = () => {
 	useEffect(() => {
 		refreshInstructor();
 	}, [refreshInstructor, lastId]);
+	useEffect(() => {
+		if (!user || user.isAdmin) return;
+		loadInstructorStatus()
+			.then((s) => setMyDirect(s.direct ?? null))
+			.catch(() => setMyDirect(null));
+	}, [user]);
+	// The open conversation's folder; members write in Feedback and Support through their forms
+	const openFolderOf = selectedConversation?.folder ?? 'direct';
+	const memberFolderForm = !user?.isAdmin && openFolderOf !== 'direct';
 	// Writing to the instructor: closed unless replying to their message
 	// Series Pass members ask practice questions with their Q&A button, so
 	// their contact button is plain Support
 	const passMember = instructor?.practice === 'qa';
 	const contactLabel = passMember ? 'Support' : 'Contact Jing Wu Pai';
-	const openContact = () => (passMember ? navigate('/app/support') : setShowContact(true));
+	const openContact = () => {
+		setContactOnly(undefined);
+		return passMember ? navigate('/app/support') : setShowContact(true);
+	};
+	// Members, in the Feedback or Support folder: that folder's way to write
+	const openFolderForm = (f: MessageFolder) => {
+		if (f === 'support') return navigate('/app/support');
+		setContactOnly('practice');
+		setShowContact(true);
+	};
 	const composerClosed = !user?.isAdmin && !!instructor?.with_instructor && !instructor.direct?.allowed;
 	useEffect(() => {
 		scrollToBottom();
@@ -356,7 +387,8 @@ const MessagesPage = () => {
 				selectedConversation.other_user.id,
 				messageText.trim(),
 				replyTo?.id,
-				pending?.id ? { id: pending.id, kind: pending.kind, name: pending.file.name } : null
+				pending?.id ? { id: pending.id, kind: pending.kind, name: pending.file.name } : null,
+				openFolderOf
 			);
 			setMessages((prev) => (prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage]));
 			setMessageText('');
@@ -543,9 +575,20 @@ const MessagesPage = () => {
 		})}, ${time}`;
 	};
 
-	const filteredConversations = conversations.filter((conv) =>
-		conv.other_user?.name.toLowerCase().includes(searchQuery.toLowerCase())
+	const filteredConversations = conversations.filter(
+		(conv) =>
+			(conv.folder ?? 'direct') === folder &&
+			conv.other_user?.name.toLowerCase().includes(searchQuery.toLowerCase())
 	);
+	const folderUnread = (f: MessageFolder) =>
+		conversations
+			.filter((c) => (c.folder ?? 'direct') === f)
+			.reduce((n, c) => n + (Number(c.unread_count) || 0), 0);
+	const FOLDERS: { key: MessageFolder; label: string }[] = [
+		{ key: 'direct', label: 'Messages' },
+		{ key: 'feedback', label: 'Feedback' },
+		{ key: 'support', label: 'Support' },
+	];
 
 	// Full-page spinner only before anything has loaded: swapping the page out
 	// later rebuilt the open thread and threw the reader back to the top
@@ -567,7 +610,50 @@ const MessagesPage = () => {
 			>
 				{/* Header */}
 				<div className='p-4 border-b border-gray-200'>
-					<h1 className='text-xl font-semibold text-gray-900 mb-4'>Messages</h1>
+					<h1 className='text-xl font-semibold text-gray-900 mb-3'>Messages</h1>
+
+					{/* Folders */}
+					<div role='tablist' aria-label='Folders' className='grid grid-cols-3 gap-1 p-1 mb-3 rounded-lg bg-gray-100'>
+						{FOLDERS.map((f) => {
+							const n = folderUnread(f.key);
+							return (
+								<button
+									key={f.key}
+									type='button'
+									role='tab'
+									aria-selected={folder === f.key}
+									onClick={() => openFolder(f.key)}
+									className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors ${
+										folder === f.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+									}`}
+								>
+									{f.label}
+									{n > 0 && (
+										<span className='min-w-[1.25rem] rounded-full bg-secondary-600 px-1.5 text-xs leading-5 text-white'>{n}</span>
+									)}
+								</button>
+							);
+						})}
+					</div>
+
+					{/* Members: direct messaging with Jing Wu Pai is off for now */}
+					{!user?.isAdmin && folder === 'direct' && myDirect?.restricted && (
+						<p className='m-0 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900'>
+							Direct messages with Jing Wu Pai are off
+							{myDirect.restricted_until
+								? ` until ${new Date(myDirect.restricted_until).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`
+								: ''}
+							. Ask practice questions in{' '}
+							<button type='button' onClick={() => openFolder('feedback')} className='underline font-medium'>
+								Feedback
+							</button>
+							, and the site, your account or billing in{' '}
+							<button type='button' onClick={() => openFolder('support')} className='underline font-medium'>
+								Support
+							</button>
+							.
+						</p>
+					)}
 
 					{/* Search */}
 					<div className='relative mb-3'>
@@ -582,7 +668,17 @@ const MessagesPage = () => {
 					</div>
 
 					{/* Members: the ways to reach the instructor */}
-					{!user?.isAdmin && (
+					{!user?.isAdmin && folder !== 'direct' && (
+						<button
+							type='button'
+							onClick={() => openFolderForm(folder)}
+							className='w-full mb-2 flex items-center justify-center gap-2 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-secondary-600 transition-colors'
+						>
+							<Plus className='w-4 h-4' />
+							{folder === 'feedback' ? 'Ask a question' : 'New support request'}
+						</button>
+					)}
+					{!user?.isAdmin && folder === 'direct' && (
 						<button
 							onClick={() => openContact()}
 							className='w-full mb-2 flex items-center justify-center py-2 px-4 border border-secondary-600 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors'
@@ -590,7 +686,8 @@ const MessagesPage = () => {
 							{contactLabel}
 						</button>
 					)}
-					{/* Start New Conversation Button */}
+					{/* Start New Conversation Button (direct messages only) */}
+					{folder === 'direct' && (
 					<button
 						onClick={() => setShowUserSearch(true)}
 						className='w-full flex items-center justify-center space-x-2 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-secondary-600 transition-colors'
@@ -598,6 +695,7 @@ const MessagesPage = () => {
 						<Plus className='w-4 h-4' />
 						<span>New Conversation</span>
 					</button>
+					)}
 					{/* Series Pass members: the monthly Q&A session, answered here */}
 					<PassQAButton className='w-full mt-2' />
 				</div>
@@ -610,9 +708,13 @@ const MessagesPage = () => {
 							<p className='text-center px-4'>
 								{searchQuery
 									? 'No conversations found'
+									: folder === 'feedback'
+									? 'No feedback yet'
+									: folder === 'support'
+									? 'No support requests yet'
 									: 'No conversations yet'}
 							</p>
-							{!searchQuery && (
+							{!searchQuery && folder === 'direct' && (
 								<p className='text-sm text-center px-4 mt-2'>
 									Start a conversation from the Community page
 								</p>
@@ -923,7 +1025,8 @@ const MessagesPage = () => {
 												<Reply className='w-4 h-4' />
 											</button>
 										)}
-										{user?.isAdmin && message.sender_id !== user?.id && typeof message.id === 'number' && (
+										{/* Flags ("should have been feedback") are for direct messages only */}
+										{user?.isAdmin && openFolderOf === 'direct' && message.sender_id !== user?.id && typeof message.id === 'number' && (
 											<FeedbackFlagControl message={message} onUpdate={(f) => updateMessage(message.id, f)} />
 										)}
 										{typeof message.id === 'number' && (
@@ -960,7 +1063,19 @@ const MessagesPage = () => {
 						</div>
 
 						{/* Message Input */}
-						{composerClosed && instructor ? (
+						{memberFolderForm && instructor ? (
+							<div className='bg-gray-50 border-t border-gray-200 p-3 md:p-4 flex-shrink-0 max-h-[50vh] overflow-y-auto'>
+								<ContactPanel
+									status={instructor}
+									only={openFolderOf === 'feedback' ? 'practice' : 'support'}
+									onQaChange={setPassQa}
+									onSent={() => {
+										refreshConversations();
+										if (selectedConversation) loadMessages(selectedConversation.id);
+									}}
+								/>
+							</div>
+						) : composerClosed && instructor ? (
 							<>
 								{/* Phones: one button, so the messages keep the screen */}
 								<div className='md:hidden bg-gray-50 border-t border-gray-200 p-3 flex-shrink-0'>
@@ -1039,6 +1154,23 @@ const MessagesPage = () => {
 						</div>
 						)}
 					</>
+				) : !user?.isAdmin && folder !== 'direct' && instructor ? (
+					<div className='flex-1 min-h-0 overflow-y-auto bg-gray-50 p-6'>
+						<div className='max-w-lg mx-auto'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-1'>{folder === 'feedback' ? 'Feedback' : 'Support'}</h2>
+							<p className='text-sm text-gray-600 mb-4'>
+								{folder === 'feedback'
+									? 'Questions about practice or the course material, and the answers. Pick one on the left, or ask a new one.'
+									: 'Your support requests and the answers. Pick one on the left, or send a new request.'}
+							</p>
+							<ContactPanel
+								status={instructor}
+								only={folder === 'feedback' ? 'practice' : 'support'}
+								onQaChange={setPassQa}
+								onSent={() => refreshConversations()}
+							/>
+						</div>
+					</div>
 				) : (
 					<div className='flex-1 flex flex-col min-h-0'>
 						<div className='flex-1 flex items-center justify-center min-h-0 bg-gray-50'>
@@ -1102,6 +1234,7 @@ const MessagesPage = () => {
 					<div className='w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-gray-50 p-5 shadow-2xl'>
 						<ContactPanel
 							status={instructor}
+							only={contactOnly}
 							onQaChange={setPassQa}
 							onSent={() => {
 								refreshConversations();

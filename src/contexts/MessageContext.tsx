@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import messageService, {
 	Message,
 	Conversation,
+	type MessageFolder,
 } from '../services/messageService';
 import { useAuth } from './AuthContext';
 
@@ -13,7 +14,8 @@ interface MessageContextType {
 		recipientId: number,
 		text: string,
 		replyToId?: number | null,
-		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder?: MessageFolder
 	) => Promise<Message>;
 	getConversation: (conversationId: number) => Promise<Message[]>;
 	getOrCreateConversation: (
@@ -89,8 +91,11 @@ export const MessageProvider = ({
 		recipientId: number,
 		text: string,
 		replyToId?: number | null,
-		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder: MessageFolder = 'direct'
 	): Promise<Message> => {
+		// One person can have a conversation in each folder
+		const isTarget = (c: Conversation) => c.other_user?.id === recipientId && (c.folder ?? 'direct') === folder;
 		// Optimistic update - immediately add message to UI
 		// Placeholder until the server responds (no recipient_id / is_read yet)
 		const optimisticMessage = {
@@ -106,18 +111,18 @@ export const MessageProvider = ({
 		// Update conversations optimistically
 		setConversations(prev => prev.map(c => {
 			// Find conversation with this recipient
-			if (c.other_user?.id === recipientId) {
+			if (isTarget(c)) {
 				return { ...c, last_message: optimisticMessage };
 			}
 			return c;
 		}));
 
 		try {
-			const message = await messageService.sendMessage(recipientId, text, replyToId, attachment);
+			const message = await messageService.sendMessage(recipientId, text, replyToId, attachment, folder);
 			
 			// Update with real message from server
 			setConversations(prev => prev.map(c => {
-				if (c.other_user?.id === recipientId) {
+				if (isTarget(c)) {
 					return { ...c, last_message: message };
 				}
 				return c;
@@ -127,7 +132,7 @@ export const MessageProvider = ({
 		} catch (error) {
 			// Revert optimistic update on error  
 			setConversations(prev => prev.map(c => {
-				if (c.other_user?.id === recipientId) {
+				if (isTarget(c)) {
 					return { ...c, last_message: c.last_message?.id === optimisticMessage.id ? undefined : c.last_message };
 				}
 				return c;

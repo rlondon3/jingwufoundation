@@ -49,7 +49,11 @@ export interface Conversation {
 		avatar: string;
 	};
 	unread_count?: number;
+	/** Messages (direct), Feedback (practice questions, Q&A) or Support */
+	folder?: MessageFolder;
 }
+
+export type MessageFolder = 'direct' | 'feedback' | 'support';
 
 export interface MessageStats {
 	total_messages: number;
@@ -138,12 +142,14 @@ class MessageService {
 		recipientId: number,
 		text: string,
 		replyToId?: number | null,
-		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder: MessageFolder = 'direct'
 	): Promise<Message> {
 		try {
 			const response = await api.post('/messages', {
 				recipient_id: recipientId,
 				text: text,
+				...(folder !== 'direct' ? { folder } : {}),
 				...(replyToId ? { reply_to_id: replyToId } : {}),
 				...(attachment ? { attachment } : {}),
 			});

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Send, AlertCircle, CheckCircle, HelpCircle } from 'lucide-react';
+import { Send, AlertCircle, CheckCircle, HelpCircle, MessageCircleQuestion } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../services/api';
 
@@ -46,11 +47,6 @@ const SupportPage = () => {
 			value: 'billing',
 			label: 'Billing & Series Pass',
 			description: 'Charges, receipts, cancelling, refunds',
-		},
-		{
-			value: 'other',
-			label: 'Other',
-			description: 'Anything about the site that fits nowhere else. Questions about practice go to feedback.',
 		},
 	];
 
@@ -123,8 +119,8 @@ const SupportPage = () => {
 						</h2>
 						<p className='text-gray-600 mb-6'>
 							Thank you for your report! Our admin team has been notified and
-							will review your request. You'll receive a response through the
-							messaging system.
+							will review your request. Your request and the answer are in the
+							Support folder of Messages.
 						</p>
 						<button
 							onClick={() => setSubmitted(false)}
@@ -158,6 +154,21 @@ const SupportPage = () => {
 								Report issues or request help with the app
 							</p>
 						</div>
+					</div>
+
+					{/* Support is for the site, account and billing only */}
+					<div className='mb-6 p-4 rounded-lg border border-secondary-200 bg-secondary-50/50 flex flex-col sm:flex-row sm:items-center gap-3'>
+						<MessageCircleQuestion className='w-5 h-5 text-secondary-600 shrink-0' />
+						<p className='m-0 flex-1 text-sm text-gray-700'>
+							Support is for the site, your account and billing. Questions about practice or the course
+							material go to Feedback.
+						</p>
+						<Link
+							to='/app/messages?folder=feedback'
+							className='shrink-0 rounded-lg border border-secondary-600 px-3 py-1.5 text-sm font-medium text-secondary-700 hover:bg-secondary-50'
+						>
+							Go to Feedback
+						</Link>
 					</div>
 
 					{error && (

@@ -10,7 +10,14 @@ export interface InstructorStatus {
 	is_admin?: boolean;
 	with_instructor?: boolean;
 	/** Writing to the instructor directly: only as a reply to their message */
-	direct?: { allowed: boolean; restricted: boolean; reply_to_id: number | null; reply_until: string | null } | null;
+	direct?: {
+		allowed: boolean;
+		restricted: boolean;
+		/** While direct messaging is off: when it comes back */
+		restricted_until?: string | null;
+		reply_to_id: number | null;
+		reply_until: string | null;
+	} | null;
 	/** Where a practice question goes */
 	practice?: 'qa' | 'free_feedback' | 'pass_offer';
 	qa?: PassQaStatus;
@@ -37,11 +44,13 @@ const Option = ({ icon, title, children }: { icon: React.ReactNode; title: strin
  * place of the message box once they've replied, or if direct messaging is
  * off): what Messages is for, and where each kind of question goes.
  */
-const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; onQaChange?: (s: PassQaStatus) => void }> = ({
-	status,
-	onSent,
-	onQaChange,
-}) => {
+const ContactPanel: React.FC<{
+	status: InstructorStatus;
+	onSent?: () => void;
+	onQaChange?: (s: PassQaStatus) => void;
+	/** In a Messages folder: only that folder's way to write (Feedback: practice; Support) */
+	only?: 'practice' | 'support';
+}> = ({ status, onSent, onQaChange, only }) => {
 	const [qaOpen, setQaOpen] = useState(false);
 	const [question, setQuestion] = useState('');
 	const [sending, setSending] = useState(false);
@@ -66,20 +75,26 @@ const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; on
 	const qa = status.qa;
 	return (
 		<div className='space-y-3'>
-			<div>
-				<h3 className='m-0 text-base font-semibold text-gray-900'>How to reach Jing Wu Pai</h3>
-				<p className='m-0 mt-1 text-sm text-gray-600'>
-					Messages are for help. Each kind of question has its own place, so it reaches the right queue and gets answered.
-				</p>
-			</div>
+			{!only && (
+				<div>
+					<h3 className='m-0 text-base font-semibold text-gray-900'>How to reach Jing Wu Pai</h3>
+					<p className='m-0 mt-1 text-sm text-gray-600'>
+						Messages are for help. Each kind of question has its own place, so it reaches the right queue and gets answered.
+					</p>
+				</div>
+			)}
 
+			{only !== 'practice' && (
 			<Option icon={<HelpCircle className='h-5 w-5 text-secondary-600' />} title='Help with the site, your account or billing'>
 				<p className='m-0'>Something not working, a login or account problem, a charge or a cancellation.</p>
 				<Link to='/app/support' className='mt-2 inline-block rounded-lg bg-secondary-600 px-3 py-1.5 font-medium text-white hover:bg-secondary-700'>
 					Open Support
 				</Link>
+				<p className='m-0 mt-2 text-xs text-gray-500'>Requests and their answers are in the Support folder of Messages.</p>
 			</Option>
+			)}
 
+			{only !== 'support' && (
 			<Option
 				icon={<MessageCircleQuestion className='h-5 w-5 text-secondary-600' />}
 				title='A question about practice or the course material'
@@ -113,7 +128,7 @@ const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; on
 
 				{status.practice === 'free_feedback' &&
 					(sent ? (
-						<p className='m-0 mt-2 font-medium text-gray-800'>Sent. Your question is in the feedback queue, and the answer will arrive here in Messages.</p>
+						<p className='m-0 mt-2 font-medium text-gray-800'>Sent. Your question and the answer are in the Feedback folder of Messages.</p>
 					) : (
 						<div className='mt-2'>
 							<p className='m-0'>
@@ -154,6 +169,7 @@ const ContactPanel: React.FC<{ status: InstructorStatus; onSent?: () => void; on
 					</>
 				)}
 			</Option>
+			)}
 
 			{qaOpen && (
 				<PassQAModal
