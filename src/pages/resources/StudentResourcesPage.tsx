@@ -256,15 +256,8 @@ const StudentResourcesPage = () => {
   const handlePurchaseAddOn = async (resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
     if (!resource.price) return;
     
-    // Get the first related course ID for the add-on purchase
-    const courseId = resource.related_courses && resource.related_courses.length > 0 
-      ? resource.related_courses[0] 
-      : null;
-    
-    if (!courseId) {
-      setError('This resource is not linked to a course. Please contact support.');
-      return;
-    }
+    // Kept with the order when the publication belongs to a course; not needed to buy it
+    const courseId = resource.related_courses?.[0] ?? null;
     
     try {
       setPurchasingResource({resourceId: resource.id, method: paymentMethod});

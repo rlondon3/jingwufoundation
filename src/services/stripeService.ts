@@ -207,13 +207,13 @@ class StripeService {
   }
 
   // Create checkout session for add-on purchase
-  async createAddOnCheckout(resourceId: number, resourcePrice: number, courseId: number): Promise<CheckoutResponse> {
+  async createAddOnCheckout(resourceId: number, resourcePrice: number, courseId: number | null): Promise<CheckoutResponse> {
     try {
       const baseUrl = window.location.origin;
       const checkoutData: CreateCheckoutData = {
         resource_id: resourceId,
         resource_price: resourcePrice,
-        course_id: courseId,
+        course_id: courseId ?? undefined,
         success_url: `${baseUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&resource_id=${resourceId}`,
         cancel_url: `${baseUrl}/app/resources`,
         mode: 'payment'
@@ -238,7 +238,7 @@ class StripeService {
   }
 
   // Helper method to handle add-on purchase flow
-  async purchaseAddOn(resourceId: number, resourcePrice: number, courseId: number): Promise<void> {
+  async purchaseAddOn(resourceId: number, resourcePrice: number, courseId: number | null): Promise<void> {
     try {
       const checkoutResponse = await this.createAddOnCheckout(resourceId, resourcePrice, courseId);
       this.redirectToCheckout(checkoutResponse.url);
