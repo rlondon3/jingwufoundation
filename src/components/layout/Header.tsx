@@ -431,7 +431,7 @@ const Header = ({
 											type='button'
 											onClick={() => {
 												closeBell();
-												navigate(`/app?video=${v.id}`);
+												navigate(`/app/playlist/${v.playlist_id}?video=${v.id}`);
 											}}
 											className='w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50'
 										>

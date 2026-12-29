@@ -11,6 +11,7 @@ import CourseReviewsPage from './pages/CourseReviewsPage';
 import SeriesPage from './pages/SeriesPage';
 import MembershipWelcomePage from './pages/MembershipWelcomePage';
 import CoursePage from './pages/CoursePage';
+import PlaylistPlayerPage from './pages/PlaylistPlayerPage';
 import AdminCommunityPage from './pages/community/AdminCommunityPage';
 import StudentCommunityPage from './pages/community/StudentCommunityPage';
 import AdminResourcesPage from './pages/resources/AdminResourcesPage';
@@ -414,6 +415,10 @@ function App() {
 									<Route
 										path='course/:courseId'
 										element={<CoursePage />}
+									/>
+									<Route
+										path='playlist/:playlistId'
+										element={<PlaylistPlayerPage />}
 									/>
 									<Route
 										path='community'

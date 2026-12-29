@@ -60,7 +60,7 @@ export interface ArticleLink {
 }
 
 /** Where to go back to from an article */
-export const linkPath = (l: ArticleLink) => (l.kind === 'playlist' ? `/app?playlist=${l.id}` : `/app/course/${l.id}`);
+export const linkPath = (l: ArticleLink) => (l.kind === 'playlist' ? `/app/playlist/${l.id}` : `/app/course/${l.id}`);
 
 /** A playlist or Series the editor can link an article to */
 export interface LinkOption {
