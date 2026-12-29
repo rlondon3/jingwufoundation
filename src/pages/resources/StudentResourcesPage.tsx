@@ -3,10 +3,8 @@ import { CoverFocus } from '../../components/common/FocusImage';
 import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, BookOpen, X, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
-import courseService from '../../services/courseService';
 import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
-import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
 import { recordOpened } from '../../components/membership/ContinueLearning';
 import { Link } from 'react-router-dom';
@@ -19,7 +17,6 @@ const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo
 
 const StudentResourcesPage = () => {
   const [resources, setResources] = useState<Resource[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,13 +32,8 @@ const StudentResourcesPage = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch both resources and courses simultaneously
-        const [resourcesData, coursesData] = await Promise.all([
-          resourceService.getResources(),
-          courseService.getAllCourses()
-        ]);
+        const resourcesData = await resourceService.getResources();
         setResources(resourcesData);
-        setCourses(coursesData);
         
         // ?open=<id>: open that resource (from the Series Pass card)
         const openId = new URLSearchParams(window.location.search).get('open');
@@ -78,18 +70,6 @@ const StudentResourcesPage = () => {
 
     fetchData();
   }, []);
-
-  const getCourseTitles = (courseIds: number[] | undefined) => {
-    if (!courseIds || courseIds.length === 0) return 'No related courses';
-    
-    // Look up actual course names from the courses data
-    const courseNames = courseIds.map(id => {
-      const course = courses.find(c => parseInt(c.id) === id);
-      return course ? course.title : `Course ${id}`;
-    });
-    
-    return courseNames.join(', ');
-  };
 
   // Pagination calculations
   const indexOfLastResource = currentPage * resourcesPerPage;
@@ -256,18 +236,15 @@ const StudentResourcesPage = () => {
   const handlePurchaseAddOn = async (resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
     if (!resource.price) return;
     
-    // Kept with the order when the publication belongs to a course; not needed to buy it
-    const courseId = resource.related_courses?.[0] ?? null;
-    
     try {
       setPurchasingResource({resourceId: resource.id, method: paymentMethod});
       // Store the resource to auto-open after purchase
       localStorage.setItem('autoOpenResourceId', resource.id.toString());
       
       if (paymentMethod === 'paypal') {
-        await paypalService.purchaseAddOn(resource.id, resource.price, courseId);
+        await paypalService.purchaseAddOn(resource.id, resource.price);
       } else {
-        await stripeService.purchaseAddOn(resource.id, resource.price, courseId);
+        await stripeService.purchaseAddOn(resource.id, resource.price);
       }
     } catch (error) {
       console.error('Failed to purchase add-on:', error);
@@ -591,14 +568,6 @@ const StudentResourcesPage = () => {
                       )}
                     </div>
 
-                    {/* Course Relationship */}
-                    {resource.related_courses && resource.related_courses.length > 0 && (
-                      <div className="mb-4">
-                        <p className="text-xs text-white/70 font-medium line-clamp-1">
-                          Resource is beneficial to {getCourseTitles(resource.related_courses)}
-                        </p>
-                      </div>
-                    )}
 
                     {/* Footer - Price or Access Button - Always at bottom */}
                     <div className="pt-4 border-t border-white/20 mt-auto">
@@ -863,12 +832,6 @@ const StudentResourcesPage = () => {
                     {renderFullResourceContent(selectedResource)}
                   </div>
 
-                  {selectedResource.related_courses && selectedResource.related_courses.length > 0 && (
-                    <div className="pt-4 border-t border-gray-100">
-                      <h3 className="font-semibold text-gray-800 mb-2">Related Courses</h3>
-                      <p className="text-sm text-gray-600">{getCourseTitles(selectedResource.related_courses)}</p>
-                    </div>
-                  )}
                 </div>
               </motion.div>
             </motion.div>

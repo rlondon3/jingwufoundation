@@ -149,12 +149,11 @@ class PayPalService {
   }
 
   // Create checkout session for add-on purchase
-  async createAddOnCheckout(resourceId: number, resourcePrice: number, courseId: number | null): Promise<PayPalCheckoutResponse> {
+  async createAddOnCheckout(resourceId: number, resourcePrice: number): Promise<PayPalCheckoutResponse> {
     try {
       const checkoutData: CreatePayPalCheckoutData = {
         resource_id: resourceId,
         resource_price: resourcePrice,
-        course_id: courseId ?? undefined,
       };
 
       return await this.createCheckoutSession(checkoutData);
@@ -176,9 +175,9 @@ class PayPalService {
   }
 
   // Helper method to handle add-on purchase flow
-  async purchaseAddOn(resourceId: number, resourcePrice: number, courseId: number | null): Promise<void> {
+  async purchaseAddOn(resourceId: number, resourcePrice: number): Promise<void> {
     try {
-      const checkoutResponse = await this.createAddOnCheckout(resourceId, resourcePrice, courseId);
+      const checkoutResponse = await this.createAddOnCheckout(resourceId, resourcePrice);
       this.redirectToPayPal(checkoutResponse.approvalUrl);
     } catch (error) {
       console.error('Error initiating PayPal add-on purchase:', error);

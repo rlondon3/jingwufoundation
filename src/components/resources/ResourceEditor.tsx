@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import ThumbnailFocusPicker, { PUBLICATION_PREVIEWS } from '../admin/ThumbnailFocusPicker';
 import { X, Upload, Eye, EyeOff } from 'lucide-react';
 import { Resource } from '../../services/resourceService';
-import courseService from '../../services/courseService';
-import { Course } from '../../types';
 import Alert, { AlertProps } from '../ui/Alert';
 import FeedbackQuestionsEditor from './FeedbackQuestionsEditor';
 import MonthlyChapters from './MonthlyChapters';
@@ -43,7 +41,6 @@ interface FormData {
 	price: string;
 	/** Ebooks: chapters the Monthly Series Pass may read */
 	free_chapters?: number;
-	relatedCourses: string[];
 	// Include other resource fields when editing
 	id?: number;
 	created_at?: string;
@@ -62,8 +59,6 @@ interface FormData {
 }
 
 const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
-	const [courses, setCourses] = useState<Course[]>([]);
-	const [loadingCourses, setLoadingCourses] = useState(true);
 	const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 	const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 	const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
@@ -99,7 +94,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		is_published: false,
 		is_add_on: false,
 		price: '',
-		relatedCourses: [],
 		
 		// PDF-specific fields
 		file_path: '',
@@ -110,22 +104,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		difficulty_level: 'beginner' as const,
 		is_public: false, // PDFs are always AI Sifu only, always published for AI
 	});
-
-	// Load courses on component mount
-	useEffect(() => {
-		const loadCourses = async () => {
-			try {
-				setLoadingCourses(true);
-				const coursesData = await courseService.getAllCourses();
-				setCourses(coursesData);
-			} catch (error) {
-				console.error('Failed to load courses:', error);
-			} finally {
-				setLoadingCourses(false);
-			}
-		};
-		loadCourses();
-	}, []);
 
 	// Load Cloudinary upload widget script
 	useEffect(() => {
@@ -140,15 +118,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			}
 		};
 	}, []);
-
-	// Convert course ID formats: database numeric (1,2,3) <-> frontend string ("1","2","3")
-	const convertCourseIdsToForm = (dbIds: number[]): string[] => {
-		return dbIds.map((id) => id.toString());
-	};
-
-	const convertCourseIdsToApi = (formIds: string[]): number[] => {
-		return formIds.map((id) => parseInt(id, 10)).filter((id) => !isNaN(id));
-	};
 
 	// Update the formData when resource changes
 	useEffect(() => {
@@ -165,12 +134,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 				is_published: resource.type === 'pdf' ? true : resource.is_published,
 				is_add_on: resource.is_add_on || false,
 				price: resource.price ? resource.price.toString() : '',
-				// Map API format to form format - handle null values from array_agg
-				// Convert numeric IDs to string IDs for form compatibility
-				relatedCourses:
-					resource.related_courses && resource.related_courses[0] !== null
-						? convertCourseIdsToForm(resource.related_courses)
-						: [],
 				
 				// PDF-specific fields with defaults
 				file_path: resource.file_path || '',
@@ -188,7 +151,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		e.preventDefault();
 		// Convert form format back to API format - exclude fields not allowed in validation
 		const {
-			relatedCourses,
 			price,
 			content_tags,
 			id,
@@ -200,8 +162,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 		} = formData;
 		const apiData: Partial<Resource> = {
 			...resourceData,
-			// Convert string course IDs back to numbers for API
-			related_courses: convertCourseIdsToApi(relatedCourses),
 			// Convert comma-separated tags to array for PDF resources
 			content_tags: content_tags ? content_tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : [],
 			// PDFs are always AI Sifu only, never public, always published, never add-ons
@@ -426,14 +386,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 			});
 			setIsUploadingPdf(false);
 		}
-	};
-
-	const handleCourseToggle = (courseId: string) => {
-		const updatedCourses = formData.relatedCourses.includes(courseId)
-			? formData.relatedCourses.filter((id) => id !== courseId)
-			: [...formData.relatedCourses, courseId];
-
-		setFormData({ ...formData, relatedCourses: updatedCourses });
 	};
 
 	return (
@@ -954,36 +906,6 @@ const ResourceEditor = ({ resource, onSave, onClose }: ResourceEditorProps) => {
 							loading={loadingQuestions}
 						/>
 					)}
-
-					<div>
-						<label className='block text-sm font-medium text-gray-700 mb-1'>
-							Related Courses
-						</label>
-						<div className='space-y-2'>
-							{loadingCourses ? (
-								<div className='text-sm text-gray-500'>Loading courses...</div>
-							) : courses.length === 0 ? (
-								<div className='text-sm text-gray-500'>
-									No courses available
-								</div>
-							) : (
-								courses.map((course) => (
-									<label
-										key={course.id}
-										className='flex items-center gap-2'
-									>
-										<input
-											type='checkbox'
-											checked={formData.relatedCourses.includes(course.id)}
-											onChange={() => handleCourseToggle(course.id)}
-											className='rounded text-red-500 focus:ring-red-500'
-										/>
-										<span className='text-sm'>{course.title}</span>
-									</label>
-								))
-							)}
-						</div>
-					</div>
 
 					<div className='flex justify-end gap-2 pt-4'>
 						<button
