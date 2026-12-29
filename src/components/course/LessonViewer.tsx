@@ -98,22 +98,52 @@ const LessonViewer = ({
 		};
 	}, [lesson.id, lesson.completed, lesson.type, onMarkComplete]);
 
-	// Auto-complete video lessons after 2 minutes of viewing
+	// Auto-complete video lessons once 85% of the video has been watched.
+	// Only time actually played counts, so skipping ahead to the end doesn't.
+	const WATCHED_SHARE = 0.85;
+	const watch = useRef({ last: -1, seconds: 0, done: false });
 	useEffect(() => {
-		if (
-			lesson.completed || 
-			lesson.type !== 'video' || 
-			!onMarkComplete
-		) {
-			return;
-		}
-
-		const timer = setTimeout(() => {
+		watch.current = { last: -1, seconds: 0, done: false };
+	}, [lesson.id]);
+	const onPlayedTo = (time: number, duration: number) => {
+		const w = watch.current;
+		if (w.done || lesson.completed || lesson.type !== 'video' || !(duration > 0)) return;
+		const step = time - w.last;
+		if (w.last >= 0 && step > 0 && step <= 2) w.seconds += step; // normal playback, not a jump
+		w.last = time;
+		if (w.seconds >= duration * WATCHED_SHARE) {
+			w.done = true;
 			onMarkComplete(lesson.id);
-		}, 2 * 60 * 1000); // 2 minutes in milliseconds
+		}
+	};
 
-		return () => clearTimeout(timer);
-	}, [lesson.id, lesson.completed, lesson.type, onMarkComplete]);
+	// YouTube: its player reports its time to the page once asked to
+	const ytRef = useRef<HTMLIFrameElement>(null);
+	const youtubeId = lesson.type === 'video' ? youtubeIdFrom(lesson.content.videoUrl) : null;
+	useEffect(() => {
+		if (!youtubeId) return;
+		const onMessage = (e: MessageEvent) => {
+			if (e.source !== ytRef.current?.contentWindow) return;
+			if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+			let data: { event?: string; info?: { currentTime?: number; duration?: number } };
+			try {
+				data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+			} catch {
+				return;
+			}
+			const info = data?.event === 'infoDelivery' ? data.info : null;
+			if (info && typeof info.currentTime === 'number') {
+				const w = watch.current as typeof watch.current & { duration?: number };
+				if (typeof info.duration === 'number') w.duration = info.duration;
+				onPlayedTo(info.currentTime, w.duration || 0);
+			}
+		};
+		window.addEventListener('message', onMessage);
+		return () => window.removeEventListener('message', onMessage);
+	}, [youtubeId, lesson.completed]); // eslint-disable-line react-hooks/exhaustive-deps
+	const listenToYoutube = () => {
+		ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: lesson.id }), '*');
+	};
 
 	// Load quiz responses when lesson opens (for quiz lessons)
 	useEffect(() => {
@@ -190,10 +220,12 @@ const LessonViewer = ({
 			case 'video':
 				return (
 					<div className='space-y-4'>
-						{youtubeIdFrom(lesson.content.videoUrl) ? (
+						{youtubeId ? (
 							<div className='aspect-video bg-black rounded-lg overflow-hidden'>
 								<iframe
-									src={`https://www.youtube-nocookie.com/embed/${youtubeIdFrom(lesson.content.videoUrl)}?rel=0&modestbranding=1`}
+									ref={ytRef}
+									onLoad={listenToYoutube}
+									src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
 									title={lesson.title}
 									allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
 									allowFullScreen
@@ -209,6 +241,7 @@ const LessonViewer = ({
 									controlsList='nodownload'
 									onContextMenu={(e) => e.preventDefault()}
 									className='w-full h-full'
+									onTimeUpdate={(e) => onPlayedTo(e.currentTarget.currentTime, e.currentTarget.duration)}
 									src={lesson.content.playUrl || lesson.content.videoUrl}
 								>
 									Your browser does not support the video tag.
