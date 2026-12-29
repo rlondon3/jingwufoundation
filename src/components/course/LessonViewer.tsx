@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import type { Lesson } from '../../types';
 import QuizPlayer from '../lessons/QuizPlayer';
 import { youtubeIdFrom } from '../../content/media';
@@ -33,37 +33,14 @@ const ArticleContent = ({ content }: { content: string }) => {
 	}
 };
 
-// Component to handle both HTML and plain text content for video lesson descriptions
-const VideoLessonContent = ({ content }: { content: string }) => {
-	// Check if content contains HTML tags
-	const isHtml = /<[a-z][\s\S]*>/i.test(content);
-
-	if (isHtml) {
-		// Render HTML content safely
-		return (
-			<div
-				className='article-content prose prose-lg max-w-none text-gray-700'
-				dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
-				style={{
-					lineHeight: '1.8',
-					fontSize: '16px',
-				}}
-			/>
-		);
-	} else {
-		// Render plain text with preserved formatting
-		return (
-			<div className='whitespace-pre-wrap text-gray-700 leading-relaxed'>
-				{content}
-			</div>
-		);
-	}
-};
-
 interface LessonViewerProps {
 	lesson: Lesson;
 	userId: string;
-	onClose: () => void;
+	/** e.g. "Module 2 · Lesson 5 of 12" */
+	position?: string;
+	nextTitle?: string;
+	/** Mark complete, then go on to the next lesson */
+	onCompleteAndContinue: () => void;
 	onNext?: () => void;
 	onPrevious?: () => void;
 	onMarkComplete: (lessonId: string) => void;
@@ -75,7 +52,9 @@ interface LessonViewerProps {
 const LessonViewer = ({
 	lesson,
 	userId,
-	onClose,
+	position,
+	nextTitle,
+	onCompleteAndContinue,
 	onNext,
 	onPrevious,
 	onMarkComplete,
@@ -94,32 +73,29 @@ const LessonViewer = ({
 	const [loadingQuizState, setLoadingQuizState] = useState(true);
 	const contentRef = useRef<HTMLDivElement>(null);
 
-	// Auto-complete article lessons when user scrolls to bottom
+	// Auto-complete article lessons once the reader reaches the end of the article
 	useEffect(() => {
-		if (
-			lesson.completed || 
-			lesson.type !== 'article' || 
-			!onMarkComplete ||
-			!contentRef.current
-		) {
-			return;
-		}
-
-		const contentElement = contentRef.current;
-
-		const handleScroll = () => {
-			const scrollTop = contentElement.scrollTop;
-			const scrollHeight = contentElement.scrollHeight;
-			const clientHeight = contentElement.clientHeight;
-			
-			// Mark complete when user scrolls to 80% of the modal content
-			if (scrollTop + clientHeight >= scrollHeight * 0.8) {
+		if (lesson.completed || lesson.type !== 'article' || !contentRef.current) return;
+		// A short article is on screen at once: give it a few seconds' reading first
+		const opened = Date.now();
+		let atEnd = false;
+		let done = false;
+		const tryMark = () => {
+			if (!done && atEnd && Date.now() - opened >= 8000) {
+				done = true;
 				onMarkComplete(lesson.id);
 			}
 		};
-
-		contentElement.addEventListener('scroll', handleScroll);
-		return () => contentElement.removeEventListener('scroll', handleScroll);
+		const observer = new IntersectionObserver((entries) => {
+			atEnd = entries.some((e) => e.isIntersecting);
+			tryMark();
+		});
+		observer.observe(contentRef.current);
+		const timer = setTimeout(tryMark, 8000);
+		return () => {
+			observer.disconnect();
+			clearTimeout(timer);
+		};
 	}, [lesson.id, lesson.completed, lesson.type, onMarkComplete]);
 
 	// Auto-complete video lessons after 2 minutes of viewing
@@ -203,8 +179,7 @@ const LessonViewer = ({
 		}
 	};
 
-	const handleQuizComplete = (score: number) => {
-		console.log('Quiz completed with score:', score);
+	const handleQuizComplete = () => {
 		setQuizCompleted(true);
 		// Auto-mark lesson as complete when quiz is finished
 		onMarkComplete(lesson.id);
@@ -244,28 +219,24 @@ const LessonViewer = ({
 								<p className='text-gray-500'>No video URL provided</p>
 							</div>
 						)}
-						{lesson.content.description && (
-							<div className='prose max-w-none'>
-								<VideoLessonContent content={lesson.content.description} />
-							</div>
-						)}
 					</div>
 				);
 
 			case 'article':
 				return (
-					<div className='prose max-w-none'>
+					<div className='bg-white border border-gray-200 rounded-xl p-5 sm:p-8'>
 						{lesson.content.text ? (
 							<ArticleContent content={lesson.content.text} />
 						) : (
 							<p className='text-gray-500'>No article content available</p>
 						)}
+						<div ref={contentRef} aria-hidden='true' />
 					</div>
 				);
 
 			case 'quiz':
 				return (
-					<div className='space-y-6'>
+					<div className='bg-white border border-gray-200 rounded-xl p-5 sm:p-8 space-y-6'>
 						{loadingQuizState ? (
 							<div className='flex justify-center items-center p-8'>
 								<div className='text-gray-500'>Loading quiz...</div>
@@ -297,81 +268,61 @@ const LessonViewer = ({
 		}
 	};
 
+	const navButton =
+		'inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg border border-primary-200 bg-white text-primary-800 hover:bg-primary-50 disabled:opacity-40 disabled:cursor-not-allowed';
+
 	return (
-		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
-			<div className='bg-white rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col'>
-				{/* Header */}
-				<div className='flex items-center justify-between p-4 border-b border-gray-200'>
-					<div className='flex items-center gap-3'>
-						<h2 className='text-lg font-semibold'>{lesson.title}</h2>
-						<span className='px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded uppercase'>
-							{lesson.type}
-						</span>
-						{lesson.completed && (
-							<CheckCircle className='w-5 h-5 text-green-500' />
-						)}
-					</div>
-					<button
-						onClick={onClose}
-						className='text-gray-400 hover:text-gray-600 transition-colors'
-					>
-						<X className='w-6 h-6' />
-					</button>
-				</div>
+		<div className='space-y-4'>
+			{renderLessonContent()}
 
-				{/* Content */}
-				<div ref={contentRef} className='flex-1 p-6 overflow-y-auto'>
-					{renderLessonContent()}
+			<div className='flex flex-wrap items-center gap-3'>
+				<div className='flex-1 min-w-[240px]'>
+					{position && <p className='m-0 text-sm text-gray-500'>{position}</p>}
+					<h1 className='m-0 mt-1 text-xl md:text-2xl font-semibold text-gray-900 flex items-center gap-2'>
+						{lesson.title}
+						{lesson.completed && <CheckCircle className='w-5 h-5 text-green-600 shrink-0' aria-label='Completed' />}
+					</h1>
 				</div>
-
-				{/* Footer */}
-				<div className='flex items-center justify-between p-4 border-t border-gray-200'>
-					<button
-						onClick={onPrevious}
-						disabled={!hasPrevious}
-						className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-							hasPrevious
-								? 'text-gray-700 hover:bg-gray-100'
-								: 'text-gray-400 cursor-not-allowed'
-						}`}
-					>
+				<div className='flex flex-wrap gap-2'>
+					<button onClick={onPrevious} disabled={!hasPrevious} className={navButton}>
 						<ChevronLeft className='w-4 h-4' />
-						Previous
+						<span className='sr-only sm:not-sr-only'>Previous</span>
 					</button>
-
-					<div className='flex items-center gap-3'>
-						{!lesson.completed && lesson.type !== 'quiz' && (
-							<button
-								onClick={() => onMarkComplete(lesson.id)}
-								className='px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors'
-							>
-								Mark as Complete
-							</button>
-						)}
-						{!lesson.completed && lesson.type === 'quiz' && !quizCompleted && (
-							<button
-								disabled
-								className='px-4 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed'
-							>
-								Complete Quiz to Mark as Done
-							</button>
-						)}
-					</div>
-
+					{lesson.completed ? (
+						<span className='inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg border border-green-300 bg-green-50 text-green-700 font-medium'>
+							<CheckCircle className='w-4 h-4' />
+							Completed
+						</span>
+					) : lesson.type === 'quiz' && !quizCompleted ? (
+						<span className='inline-flex items-center px-4 min-h-[44px] rounded-lg bg-gray-100 text-gray-500 text-sm'>
+							Finish the quiz to complete it
+						</span>
+					) : (
+						<button
+							onClick={onCompleteAndContinue}
+							className='px-4 min-h-[44px] rounded-lg bg-green-600 text-white font-medium hover:bg-green-700'
+						>
+							{hasNext ? (
+								<>
+									<span className='sm:hidden'>Complete</span>
+									<span className='hidden sm:inline'>Complete and continue</span>
+								</>
+							) : (
+								'Mark complete'
+							)}
+						</button>
+					)}
 					<button
 						onClick={onNext}
 						disabled={!hasNext}
-						className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-							hasNext
-								? 'text-gray-700 hover:bg-gray-100'
-								: 'text-gray-400 cursor-not-allowed'
-						}`}
+						className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-700 text-white font-medium hover:bg-secondary-800 disabled:opacity-40 disabled:cursor-not-allowed'
 					>
 						Next
 						<ChevronRight className='w-4 h-4' />
 					</button>
 				</div>
 			</div>
+			{hasNext && nextTitle && <p className='m-0 text-sm text-gray-500'>Up next: {nextTitle}</p>}
 		</div>
 	);
 };

@@ -12,7 +12,7 @@ import resourceService from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
-import LessonViewer from '../components/course/LessonViewer';
+import CoursePlayer from '../components/course/CoursePlayer';
 import CourseCompletionModal from '../components/course/CourseCompletionModal';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
@@ -440,39 +440,43 @@ const CoursePage = () => {
 		});
 	};
 
+	// Leave the player for the full course page (and stay there)
 	const handleLessonClose = () => {
 		setCurrentLesson(null);
-		// Remove lesson parameter from URL
 		const newSearchParams = new URLSearchParams(searchParams);
 		newSearchParams.delete('lesson');
+		newSearchParams.set('view', 'overview');
 		setSearchParams(newSearchParams);
+		window.scrollTo({ top: 0 });
 	};
 
-	const handleNextLesson = () => {
-		if (!currentLesson) return;
-		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
-		if (currentIndex < allLessons.length - 1) {
-			const nextLesson = allLessons[currentIndex + 1];
-			setCurrentLesson(nextLesson);
-			// Update URL with next lesson parameter
-			const newSearchParams = new URLSearchParams(searchParams);
-			newSearchParams.set('lesson', nextLesson.id);
-			setSearchParams(newSearchParams);
-		}
-	};
+	// The lesson to pick up at: the first one not done yet
+	const nextLessonToTake = () => allLessons.find((l) => !l.completed) || allLessons[0];
 
-	const handlePreviousLesson = () => {
-		if (!currentLesson) return;
-		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
-		if (currentIndex > 0) {
-			const previousLesson = allLessons[currentIndex - 1];
-			setCurrentLesson(previousLesson);
-			// Update URL with previous lesson parameter
-			const newSearchParams = new URLSearchParams(searchParams);
-			newSearchParams.set('lesson', previousLesson.id);
-			setSearchParams(newSearchParams);
+	// Enrolled members (and admins, previewing) go straight into the player
+	useEffect(() => {
+		if (loading || checkingEnrollment || !course || currentLesson) return;
+		if (searchParams.get('lesson') || searchParams.get('view') === 'overview') return;
+		if (!(user?.isAdmin || isEnrolled) || !(course.isPublished || user?.isAdmin)) return;
+		const target = nextLessonToTake();
+		if (!target) return;
+		setCurrentLesson(target);
+		const params = new URLSearchParams(searchParams);
+		params.set('lesson', target.id);
+		setSearchParams(params, { replace: true });
+	}, [loading, checkingEnrollment, course, isEnrolled, allLessons]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Browser back/forward between lessons
+	useEffect(() => {
+		const id = searchParams.get('lesson');
+		if (!id) {
+			if (currentLesson) setCurrentLesson(null);
+			return;
 		}
-	};
+		if (currentLesson?.id === id) return;
+		const target = allLessons.find((l) => l.id === id);
+		if (target) setCurrentLesson(target);
+	}, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleMarkComplete = async (lessonId: string) => {
 		// Update local state first (for UI experience)
@@ -646,11 +650,6 @@ const CoursePage = () => {
 		});
 	};
 
-	const getCurrentLessonIndex = () => {
-		if (!currentLesson) return -1;
-		return allLessons.findIndex((l) => l.id === currentLesson.id);
-	};
-
 	// Check if course is completed after marking a lesson complete
 	const checkCourseCompletion = (completedLessonId: string, courseData: any): boolean => {
 		if (!courseData?.modules || courseData.modules.length === 0) return false;
@@ -751,8 +750,31 @@ const CoursePage = () => {
 		  )
 		: 0;
 
+	const canReview = course.isPublished && !isAdmin && isEnrolled && hasModules && totalLessons > 0;
+	const editCourse = () => {
+		localStorage.setItem('editCourseId', course.id);
+		navigate('/app/admin');
+	};
+	const continueLesson = allLessons.length > 0 && (isEnrolled || isAdmin) ? nextLessonToTake() : null;
+
 	return (
-		<div className='ml-0 px-3 pt-4 pb-6 md:p-6 md:pt-16'>
+		<div className={currentLesson && user?.id ? '' : 'ml-0 px-3 pt-4 pb-6 md:p-6 md:pt-16'}>
+			{currentLesson && user?.id ? (
+				<CoursePlayer
+					course={course}
+					lessons={allLessons}
+					lesson={currentLesson}
+					userId={user.id.toString()}
+					isAdmin={isAdmin}
+					resources={courseResources}
+					onSelect={handleLessonClick}
+					onMarkComplete={handleMarkComplete}
+					onCoursePage={handleLessonClose}
+					onEdit={isAdmin ? editCourse : undefined}
+					onReview={canReview ? () => setShowReviewModal(true) : undefined}
+					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} /> : undefined}
+				/>
+			) : (
 			<div className='max-w-screen-2xl mx-auto'>
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
 					<div className='h-56 md:h-64 relative'>
@@ -823,10 +845,7 @@ const CoursePage = () => {
 							) : isAdmin ? (
 								<div className='text-center'>
 									<button
-										onClick={() => {
-											localStorage.setItem('editCourseId', course.id);
-											navigate('/app/admin');
-										}}
+										onClick={editCourse}
 										className='px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium'
 									>
 										Edit Course
@@ -957,7 +976,18 @@ const CoursePage = () => {
 						</div>
 
 						<div>
-							<h2 className='text-xl font-semibold mb-4'>Course Content</h2>
+							<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
+								<h2 className='text-xl font-semibold m-0'>Course Content</h2>
+								{continueLesson && (course.isPublished || isAdmin) && (
+									<button
+										onClick={() => handleLessonClick(continueLesson)}
+										className='inline-flex items-center gap-2 px-5 min-h-[44px] rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700'
+									>
+										<Play className='w-4 h-4' />
+										{allLessons.some((l) => l.completed) ? 'Continue learning' : 'Start the course'}
+									</button>
+								)}
+							</div>
 							{!course.isPublished && !isAdmin ? (
 								<div className='bg-gray-50 border border-gray-200 rounded-lg p-8 text-center'>
 									<div className='text-gray-400 mb-4'>
@@ -1055,20 +1085,6 @@ const CoursePage = () => {
 					</div>
 				</div>
 			</div>
-
-			{/* Lesson Viewer Modal */}
-			{currentLesson && user?.id && (
-				<LessonViewer
-					lesson={currentLesson}
-					userId={user.id.toString()}
-					onClose={handleLessonClose}
-					onNext={handleNextLesson}
-					onPrevious={handlePreviousLesson}
-					onMarkComplete={handleMarkComplete}
-					hasNext={getCurrentLessonIndex() < allLessons.length - 1}
-					hasPrevious={getCurrentLessonIndex() > 0}
-					isAdmin={isAdmin}
-				/>
 			)}
 
 			{/* Leave Review Modal */}
