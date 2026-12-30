@@ -45,13 +45,13 @@ const PassResourcesNote = () => {
 				<li>Buy an item on its own: it's yours to keep.</li>
 				{info.available && (
 					<li>
-						Monthly Series Pass ({price(info.price_cents)} a month): the first chapters of every ebook, along with every
-						playlist and Series, Series Pass articles, including up to two from each course, and a monthly Q&amp;A.
+						Monthly Series Pass ({price(info.price_cents)} a month): the first chapters of every ebook, along with one
+						Series of your choice in full, Series Pass articles, including up to two from each course, and a monthly Q&amp;A.
 					</li>
 				)}
 				{info.yearly_available && (
 					<li>
-						Yearly Series Pass ({price(info.yearly_price_cents)} a year): every ebook and every course in full, and a
+						Yearly Series Pass ({price(info.yearly_price_cents)} a year): every Series, ebook and course in full, and a
 						monthly video review of your practice.
 					</li>
 				)}

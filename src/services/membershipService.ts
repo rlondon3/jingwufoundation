@@ -3,7 +3,7 @@ import api from './api';
 /** The signed-in student's Series membership */
 export interface Membership {
 	status: string;
-	/** Can watch every Series right now (paying, or cancelled with paid time left) */
+	/** The Pass gives access right now (paying, or cancelled with paid time left) */
 	has_access: boolean;
 	provider: 'stripe' | 'paypal' | 'granted';
 	current_period_end: string;
@@ -38,6 +38,16 @@ export interface MembershipInfo {
 	membership: Membership | null;
 	/** Monthly members only */
 	courses: PassCourses | null;
+	/** Monthly members only: the one Series they picked, and when they may switch it */
+	series: SeriesPick | null;
+}
+
+export interface SeriesPick {
+	course_id: number | null;
+	title: string | null;
+	picked_at: string | null;
+	/** Set while a switch isn't allowed yet (once a month) */
+	next_switch_at: string | null;
 }
 
 export interface AdminMember {
@@ -92,6 +102,9 @@ export const membershipService = {
 	/** Monthly: choose (or switch to) the course the Pass opens a module a month */
 	chooseCourse: async (courseId: number): Promise<PassCourses> =>
 		(await api.post('/membership/courses', { course_id: courseId })).data,
+	/** Monthly: pick (or switch) the one Series the Pass opens */
+	pickSeries: async (courseId: number): Promise<SeriesPick> =>
+		(await api.post('/membership/series', { course_id: courseId })).data,
 	/** Admin: give a member a Monthly Pass until a day (YYYY-MM-DD), no payment */
 	give: async (userId: number, until: string): Promise<Membership> =>
 		(await api.post('/admin/membership/grant', { user_id: userId, until })).data.membership,

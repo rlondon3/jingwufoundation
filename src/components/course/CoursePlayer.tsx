@@ -62,6 +62,9 @@ const TYPE_LABEL: Record<Lesson['type'], string> = { video: 'Video', article: 'R
 
 const isHtml = (s: string) => /<[a-z][\s\S]*>/i.test(s);
 
+/** "Jan 7" */
+const opensOn = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
 const CoursePlayer = ({
 	course,
 	lessons,
@@ -345,6 +348,7 @@ const CoursePlayer = ({
 														<TypeIcon type={l.type} />
 														{TYPE_LABEL[l.type] || l.type}
 														{l.type === 'video' && l.duration ? ` · ${l.duration}` : ''}
+														{l.locked && l.opensAt ? ` · Opens ${opensOn(l.opensAt)}` : ''}
 													</span>
 												</span>
 											</button>

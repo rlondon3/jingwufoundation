@@ -144,7 +144,7 @@ const PlanCards = () => {
 						name='Monthly Series Pass'
 						price={`${perMonth(offer.price_cents)}/month`}
 						items={[
-							'Every playlist and Series',
+							'One Series of your choice, in full (switch once a month)',
 							'Series Pass articles, including up to two from each course',
 							'One Q&A session a month',
 							'The first chapters of every ebook',
@@ -161,7 +161,7 @@ const PlanCards = () => {
 						name='Yearly Series Pass'
 						price={`${perMonth(offer.yearly_price_cents)}/year`}
 						note={monthsFree(offer)}
-						items={[monthly ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
+						items={[...(monthly ? ['Everything in Monthly'] : []), 'Every Series, in full', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
 					>
 						{buttons('yearly', !offer.yearly_available)}
 					</Tier>

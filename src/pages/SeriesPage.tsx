@@ -16,6 +16,8 @@ import CouponInput from '../components/payment/CouponInput';
 import type { CouponData } from '../services/stripeService';
 import couponService from '../services/couponService';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
+import { useMembership } from '../components/membership/MembershipPanel';
+import SeriesPickButton from '../components/membership/SeriesPick';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const SeriesPage = () => {
@@ -42,6 +44,17 @@ const SeriesPage = () => {
 	const [purchasing, setPurchasing] = useState<string | null>(null);
 	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
 	const [, setUserCouponCode] = useState<string>('');
+	const membership = useMembership();
+
+	/** Admin: mark a Series as the one being taught now, or not */
+	const toggleCurrent = async (course: Course) => {
+		try {
+			await courseService.setCurrentSeries(course.id, !course.isCurrent);
+			setCourses((cs) => cs.map((c) => (c.id === course.id ? { ...c, isCurrent: !course.isCurrent } : c)));
+		} catch {
+			showToast('Could not update the Series.', 'error');
+		}
+	};
 
 	const fetchCourses = async () => {
 		try {
@@ -341,9 +354,9 @@ const SeriesPage = () => {
 												: 'border-gray-200'
 										}`}
 									>
-										<div className='flex flex-col sm:flex-row'>
+										<div className='flex flex-col'>
 											<motion.div
-												className='w-full h-44 sm:w-64 sm:h-48 shrink-0 overflow-hidden'
+												className='w-full h-44 shrink-0 overflow-hidden'
 												whileHover={{ scale: 1.1 }}
 											>
 												<img
@@ -358,7 +371,18 @@ const SeriesPage = () => {
 												whileHover={{ opacity: 1, y: 0 }}
 											>
 												<div className='flex items-start justify-between'>
-													<div className='w-[85%]'>
+													<div className='flex-1 min-w-0 pr-3'>
+														<p className='m-0 mb-1'>
+															{course.isCurrent ? (
+																<span className='inline-block px-2.5 py-0.5 rounded-full bg-secondary-500 text-white text-xs font-semibold uppercase tracking-wide'>
+																	Now teaching
+																</span>
+															) : (
+																<span className='inline-block px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold uppercase tracking-wide'>
+																	Released
+																</span>
+															)}
+														</p>
 														<h2 className='text-xl font-semibold mb-2'>
 															{course.title}
 														</h2>
@@ -407,7 +431,7 @@ const SeriesPage = () => {
 													</div>
 												</div>
 
-												<div className='flex items-center justify-between'>
+												<div className='flex flex-wrap items-end justify-between gap-3'>
 													<div className='flex items-center gap-2'>
 														<InstructorAvatar src={course.instructorAvatar} alt={course.instructor} className='w-8 h-8 shrink-0' />
 														<span className='text-sm font-medium'>
@@ -416,15 +440,32 @@ const SeriesPage = () => {
 													</div>
 
 													{isAdmin ? (
-														<button
-															className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-															onClick={(e) => {
-																e.stopPropagation();
-																navigate(`/app/course/${course.id}?from=series`);
-															}}
-														>
-															Preview Course
-														</button>
+														<div className='flex flex-wrap justify-end gap-2'>
+															<button
+																type='button'
+																aria-pressed={!!course.isCurrent}
+																className={`px-4 py-2 rounded-lg border font-medium transition-colors ${
+																	course.isCurrent
+																		? 'border-secondary-500 bg-secondary-50 text-secondary-800 hover:bg-secondary-100'
+																		: 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+																}`}
+																onClick={(e) => {
+																	e.stopPropagation();
+																	toggleCurrent(course);
+																}}
+															>
+																{course.isCurrent ? 'Now teaching ✓' : 'Mark as now teaching'}
+															</button>
+															<button
+																className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
+																onClick={(e) => {
+																	e.stopPropagation();
+																	navigate(`/app/course/${course.id}?from=series`);
+																}}
+															>
+																Preview Course
+															</button>
+														</div>
 													) : (
 														isCompleted(course.id) ? (
 															<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
@@ -436,6 +477,15 @@ const SeriesPage = () => {
 															</span>
 														) : (
 															<div className='text-right'>
+																<SeriesPickButton
+																	className='mb-3'
+																	series={course}
+																	info={membership.info}
+																	onPicked={() => {
+																		membership.reload();
+																		fetchCourses();
+																	}}
+																/>
 																<div className='mb-2'>
 																	<span className='text-lg font-bold text-secondary-500'>
 																		{isEnrolled(course.id) || isCompleted(course.id) 

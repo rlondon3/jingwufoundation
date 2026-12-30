@@ -267,7 +267,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 							<Lock className='w-5 h-5' /> This article is for Series Pass members
 						</p>
 						<p className='mt-2 mb-4 text-gray-700'>
-							The Series Pass gives you every Series and the members' articles that go with them.
+							The Series Pass opens a full Series of your choice and the members' articles that go with them.
 						</p>
 						<Link
 							to='/app/series'

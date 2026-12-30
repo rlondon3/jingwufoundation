@@ -91,7 +91,7 @@ export const FeedbackFlagNotice = ({
 				</p>
 				<p className='m-0 mt-2'>
 					Series Pass members send up to five written questions each month and receive a written answer within 72 hours,
-					along with every playlist and Series. The yearly Pass adds every course and ebook in full, and a monthly video
+					along with one Series of their choice in full. The yearly Pass adds every Series, course and ebook in full, and a monthly video
 					review of your practice.
 				</p>
 				<Link to={PASS_LINK} className='mt-3 inline-block rounded-lg bg-secondary-600 px-3 py-1.5 font-medium text-white hover:bg-secondary-700'>

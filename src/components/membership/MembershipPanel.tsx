@@ -127,7 +127,7 @@ const MembershipPanel = ({
 			onMembership(updated);
 			showToast(
 				what === 'cancel'
-					? `Series Pass cancelled. You keep every Series until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
+					? `Series Pass cancelled. You keep your Series Pass until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
 					: 'Your Series Pass will renew as usual.',
 				'success'
 			);
@@ -156,7 +156,7 @@ const MembershipPanel = ({
 						<p className='m-0 mt-1 text-gray-700'>
 							{yearly
 								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
-								: 'Open to you: every playlist and Series, Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
+								: 'Open to you: one Series of your choice (switch once a month), Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
 						{!yearly && !course && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
@@ -296,7 +296,7 @@ const MembershipPanel = ({
 			per: 'month',
 			note: null as string | null,
 			perks: [
-				'Every playlist and Series',
+				'One Series of your choice, in full (switch once a month)',
 				'Series Pass articles, including up to two from each course',
 				'One Q&A session a month',
 				'The first chapters of every ebook',
@@ -309,7 +309,7 @@ const MembershipPanel = ({
 			price: perPrice(info.yearly_price_cents),
 			per: 'year',
 			note: `About ${perPrice(Math.round(info.yearly_price_cents / 12))} a month`,
-			perks: [info.price_cents > 0 ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
+			perks: [...(info.price_cents > 0 ? ['Everything in Monthly'] : []), 'Every Series, in full', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
 		},
 	].filter(Boolean) as { plan: Plan; name: string; price: string; per: string; note: string | null; perks: string[] }[];
 

@@ -42,7 +42,7 @@ export interface StudentPlaylist {
 	/** After the free videos: invite a friend to unlock (true), or a preview of the Series Pass (false) */
 	invites: boolean;
 	/** The published Series this playlist previews, if any */
-	series: { id: number; title: string } | null;
+	series: { id: number; title: string; is_current?: boolean } | null;
 	videos: PlaylistVideo[];
 	/** Articles placed in the playlist, each after a video (null: at the start) */
 	articles: PlaylistArticle[];

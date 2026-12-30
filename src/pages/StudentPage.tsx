@@ -404,7 +404,7 @@ const StudentPage = () => {
 								>
 									<span>
 										<span className='block text-sm font-semibold uppercase tracking-wide text-secondary-700'>Series Pass</span>
-										<span className='mt-1 block text-gray-700'>Every playlist and Series, Q&amp;A with the instructor, ebooks and courses.</span>
+										<span className='mt-1 block text-gray-700'>A full Series of your choice, Q&amp;A with the instructor, ebooks and courses.</span>
 									</span>
 									<span className='shrink-0 rounded-lg bg-secondary-600 px-4 py-2 text-sm font-medium text-white'>See the plans</span>
 								</Link>

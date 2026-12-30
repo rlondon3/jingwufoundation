@@ -111,7 +111,12 @@ const PlaylistPlayerPage = () => {
 					Dashboard
 				</Link>
 				<div className='flex-1 min-w-[200px]'>
-					<p className='m-0 text-xs uppercase tracking-wide text-primary-100'>Playlist</p>
+					<p className='m-0 text-xs uppercase tracking-wide text-primary-100'>
+						Playlist
+						{playlist.series?.is_current && (
+							<span className='ml-2 px-2 py-0.5 rounded-full bg-secondary-500 text-white font-semibold'>Now teaching</span>
+						)}
+					</p>
 					<p className='m-0 text-base md:text-lg font-semibold truncate'>{playlist.title}</p>
 				</div>
 				<span className='text-sm text-primary-100'>
@@ -248,7 +253,7 @@ const PlaylistPlayerPage = () => {
 							>
 								<span>
 									<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
-									Want to go deeper? Get every Series with the Series Pass, {formatPrice(membership.price_cents)} a month.
+									Want to go deeper? Open a full Series of your choice with the Series Pass, {formatPrice(membership.price_cents)} a month.
 								</span>
 								<span className='inline-flex items-center gap-1 font-semibold'>
 									See the Series <ArrowRight className='w-4 h-4' />

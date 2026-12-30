@@ -75,6 +75,8 @@ export interface Course {
 	enrollmentData?: any[]; // Array of enrolled student data
 	isPublished?: boolean; // Added field to match backend's is_published
 	isSeries?: boolean; // Added field to match backend's is_series
+	/** A Series being taught now */
+	isCurrent?: boolean;
 	/** Course editor only: "Start from a playlist", done after the Series is saved */
 	fromPlaylistId?: number | null;
 	/** Unpublished but listed as "Coming soon" (not purchasable) */
@@ -145,6 +147,10 @@ export interface Lesson {
 	order_sequence?: number; // Add order sequence from backend
 	/** Monthly Series Pass: its module isn't released yet (no content sent) */
 	locked?: boolean;
+	/** Scheduled: closed to students until then (sent while locked) */
+	opensAt?: string | null;
+	/** Admins: when it opens to students (null = open now) */
+	publishAt?: string | null;
 	content: {
 		videoUrl?: string;
 		/** Admins: a play link when the video exists only as its private copy */

@@ -118,6 +118,8 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 												: '0 min',
 											completed: false,
 											locked: !!lesson.locked,
+											opensAt: lesson.opens_at || null,
+											publishAt: lesson.publish_at || null,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
 												videoUrl: lesson.content_url || '',
@@ -158,6 +160,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 		isPublished:
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
+		isCurrent: !!apiCourse.is_current,
 		comingSoon: apiCourse.coming_soon || false,
 		membershipModules: apiCourse.membership_modules ?? null,
 		releaseDate: releaseDateValue(apiCourse.release_date) || null,
@@ -468,6 +471,11 @@ export const courseService = {
 	},
 
 	// Update a lesson
+	/** Admin: mark a Series as the one being taught now (or not) */
+	setCurrentSeries: async (courseId: string, current: boolean): Promise<void> => {
+		await api.put(`/admin/courses/${courseId}/current`, { current });
+	},
+
 	updateLesson: async (lessonId: string, updates: any): Promise<any> => {
 		try {
 			const response = await api.put(`/lessons/${lessonId}`, updates);

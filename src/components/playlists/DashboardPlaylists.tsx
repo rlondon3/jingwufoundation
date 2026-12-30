@@ -542,7 +542,7 @@ export const FeaturedPlaylistVideo = ({
 				>
 					<span>
 						<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
-						Want to go deeper? Get every Series with the Series Pass, {formatPrice(membership.price_cents)} a month.
+						Want to go deeper? Open a full Series of your choice with the Series Pass, {formatPrice(membership.price_cents)} a month.
 					</span>
 					<span className='inline-flex items-center gap-1 font-semibold'>
 						See the Series <ArrowRight className='w-4 h-4' />
@@ -705,6 +705,11 @@ export const PlaylistsCard = ({
 										className='block w-full text-left font-medium text-gray-900 hover:text-primary-800 min-h-[32px]'
 									>
 										{p.title}
+										{p.series?.is_current && (
+											<span className='ml-2 align-middle px-2 py-0.5 rounded-full bg-secondary-500 text-white text-[11px] font-semibold uppercase tracking-wide'>
+												Now teaching
+											</span>
+										)}
 									</button>
 									<span className='flex flex-wrap items-center gap-1 text-xs text-gray-500'>
 										<Link

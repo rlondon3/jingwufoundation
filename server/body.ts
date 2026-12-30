@@ -129,11 +129,11 @@ export const elearningBody = (offer: ElearningOffer | null, reviews: PlatformRev
 <section><h2>Free account</h2><p>No card needed.</p><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
 ${
 	offer && offer.price_cents > 0
-		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>Every playlist and Series</li><li>Series Pass articles, including up to two from each course</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
+		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>One Series of your choice, in full (switch once a month)</li><li>Series Pass articles, including up to two from each course</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
 		: ''
 }${
 	offer && offer.yearly_price_cents > 0
-		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
+		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every Series, in full</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
 		: ''
 }
 ${offer && !offer.available && !offer.yearly_available ? `<p>${SIGNUPS_CLOSED_NOTE}</p>` : ''}

@@ -24,6 +24,7 @@ import LinkedArticles from '../components/blog/LinkedArticles';
 import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import SeriesPickButton from '../components/membership/SeriesPick';
 import { formatDate, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
@@ -389,7 +390,19 @@ const CoursePage = () => {
 	};
 
 	const thisChoice = passCourses?.choices.find((c) => String(c.course_id) === String(courseId));
-	const passChooser = passCourses && course?.isPublished && !course?.comingSoon && (
+	const passChooser = course?.isSeries ? (
+		course?.isPublished && !course?.comingSoon && (
+			<SeriesPickButton
+				className='mt-3'
+				series={{ id: courseId!, title: course.title }}
+				info={membership.info}
+				onPicked={() => {
+					membership.reload();
+					fetchCourse();
+				}}
+			/>
+		)
+	) : passCourses && course?.isPublished && !course?.comingSoon && (
 										<div className='mt-3'>
 											<button
 												type='button'
@@ -786,6 +799,11 @@ const CoursePage = () => {
 						/>
 						<div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
 						<div className='absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 text-white'>
+							{course.isSeries && course.isCurrent && (
+								<span className='inline-block mb-2 px-2.5 py-0.5 rounded-full bg-secondary-500 text-white text-xs font-semibold uppercase tracking-wide'>
+									Now teaching
+								</span>
+							)}
 							<h1 className='text-2xl md:text-3xl font-bold mb-2'>{course.title}</h1>
 							<div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
 								<div className='flex items-center gap-2'>
@@ -896,7 +914,7 @@ const CoursePage = () => {
 									>
 										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
 									</button>
-									{!thisChoice && passChooser}
+									{(course.isSeries || !thisChoice) && passChooser}
 									<div className='mt-3'>
 										<PassQAButton />
 									</div>
@@ -1045,6 +1063,9 @@ const CoursePage = () => {
 																		? `${lesson.duration} • `
 																		: ''}
 																	{lesson.type}
+																	{lesson.locked && lesson.opensAt
+																		? ` • Opens ${new Date(lesson.opensAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+																		: ''}
 																</p>
 															</div>
 														</div>

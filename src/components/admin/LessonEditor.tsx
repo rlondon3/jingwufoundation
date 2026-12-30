@@ -13,6 +13,13 @@ interface LessonEditorProps {
 	onClose: () => void;
 }
 
+/** An ISO time as a datetime-local value (the admin's own time zone) */
+const toLocalInput = (iso?: string | null) => {
+	if (!iso) return '';
+	const d = new Date(iso);
+	return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 const LessonEditor = ({
 	lesson,
 	moduleId,
@@ -22,6 +29,8 @@ const LessonEditor = ({
 	const [title, setTitle] = React.useState(lesson.title);
 	const [duration, setDuration] = React.useState(lesson.duration);
 	const [currentContent, setCurrentContent] = React.useState(lesson.content);
+	// Weekly releases: closed to students until this time (empty = open now)
+	const [opensOn, setOpensOn] = React.useState(toLocalInput(lesson.publishAt));
 	const renderContentEditor = () => {
 		const handleContentUpdate = (content: Lesson['content']) => {
 			setCurrentContent(content); // Update local state with current content
@@ -82,6 +91,7 @@ const LessonEditor = ({
 					lesson.type === 'video' ? parseInt(duration.split(' ')[0]) || 0 : 0,
 				order_sequence: lesson.order_sequence || 1, // Use existing order sequence from lesson
 				is_required: true,
+				publish_at: opensOn ? new Date(opensOn).toISOString() : null,
 			};
 
 			// Call the API to update the lesson
@@ -92,6 +102,7 @@ const LessonEditor = ({
 				title,
 				duration: lesson.type === 'video' ? duration : lesson.duration,
 				content: currentContent,
+				publishAt: opensOn ? new Date(opensOn).toISOString() : null,
 			});
 			onClose();
 		} catch (error) {
@@ -129,6 +140,29 @@ const LessonEditor = ({
 							}}
 							className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
 						/>
+					</div>
+
+					<div>
+						<label htmlFor='lesson-opens-on' className='block text-sm font-medium text-gray-700 mb-1'>
+							Opens to students
+						</label>
+						<div className='flex flex-wrap items-center gap-2'>
+							<input
+								id='lesson-opens-on'
+								type='datetime-local'
+								value={opensOn}
+								onChange={(e) => setOpensOn(e.target.value)}
+								className='px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
+							/>
+							{opensOn && (
+								<button type='button' onClick={() => setOpensOn('')} className='text-sm text-gray-600 underline'>
+									Open now instead
+								</button>
+							)}
+						</div>
+						<p className='m-0 mt-1 text-xs text-gray-500'>
+							Leave empty to open it as soon as it's saved. Set a date to release it later, e.g. one lesson a week.
+						</p>
 					</div>
 
 					{lesson.type === 'video' && (
