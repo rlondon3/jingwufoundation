@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import FocusImage from '../components/common/FocusImage';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock, Users, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
@@ -25,7 +25,7 @@ import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import SeriesPickButton from '../components/membership/SeriesPick';
-import { formatDate, membershipError, membershipService } from '../services/membershipService';
+import { formatDate, formatPrice, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type {
@@ -916,6 +916,16 @@ const CoursePage = () => {
 									>
 										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
 									</button>
+									{/* No Pass: the yearly Pass opens every course (admin switch in the Series Pass settings) */}
+									{membership.info?.yearly_on_courses && !membership.info.membership?.has_access && (
+										<p className='m-0 text-sm text-gray-700'>
+											or{' '}
+											<Link to='/app/series-pass' className='font-medium text-primary-700 hover:underline'>
+												get the yearly Series Pass
+											</Link>
+											{' '}for every course, in full ({formatPrice(membership.info.yearly_price_cents)} a year)
+										</p>
+									)}
 									{(course.isSeries || !thisChoice) && passChooser}
 									<div className='mt-3'>
 										<PassQAButton />

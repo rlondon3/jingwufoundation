@@ -1,8 +1,9 @@
 import { comingSoonLabel, releaseDateValue } from '../../utils/releaseDate';
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
 import type { Course } from '../../types';
-import { AdminPlaylist, playlistService } from '../../services/playlistService';
+import { AdminPlaylist, playlistError, playlistService } from '../../services/playlistService';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 import RichTextEditor from '../common/LazyRichTextEditor';
 import { safeHtml } from '../../utils/safeHtml';
@@ -316,6 +317,22 @@ const CourseEditor = ({
 			.catch(() => setPlaylists([]));
 	}, []);
 	const ownPlaylist = playlists?.find((p) => p.course_id != null && String(p.course_id) === String(course.id));
+	// "Make a playlist": a saved Series without one gets a draft playlist that follows it (its free preview)
+	const [makingPlaylist, setMakingPlaylist] = useState(false);
+	const [playlistNote, setPlaylistNote] = useState<string | null>(null);
+	const makePlaylist = async () => {
+		if (!course.id) return;
+		setMakingPlaylist(true);
+		setPlaylistNote(null);
+		try {
+			await playlistService.makeForSeries(course.id);
+			setPlaylists(await playlistService.getAll());
+		} catch (err) {
+			setPlaylistNote(playlistError(err, 'Could not make the playlist.'));
+		} finally {
+			setMakingPlaylist(false);
+		}
+	};
 	const freePlaylists = (playlists ?? []).filter((p) => p.course_id == null);
 
 	const handleSubmit = (e: React.FormEvent) => {
@@ -636,10 +653,33 @@ const CourseEditor = ({
 							<div className='rounded-lg border border-gray-200 bg-gray-50 p-3'>
 								{ownPlaylist ? (
 									<p className='m-0 text-sm text-gray-700'>
-										Playlist: <span className='font-medium'>{ownPlaylist.title}</span>. It shows this Series&apos; videos,
-										in order. Add and edit them here.
+										Playlist: <span className='font-medium'>{ownPlaylist.title}</span>
+										{ownPlaylist.status !== 'published' && ' (draft)'}. It shows this Series&apos; videos, in order. Add and
+										edit them here. Set how many are free, and publish it, on{' '}
+										<Link to='/app/admin/playlists' className='font-medium text-primary-700 hover:underline'>
+											Playlists
+										</Link>
+										.
 									</p>
 								) : (
+									<>
+									{course.id && (
+										<div className='mb-3'>
+											<button
+												type='button'
+												onClick={makePlaylist}
+												disabled={makingPlaylist}
+												className='px-3 py-1.5 rounded-lg border border-primary-300 bg-white text-sm text-primary-800 hover:bg-primary-50 disabled:opacity-50'
+											>
+												{makingPlaylist ? 'Making the playlist…' : 'Make a playlist from this Series'}
+											</button>
+											<span className='block mt-1 text-xs text-gray-500'>
+												A draft playlist of this Series&apos; videos, in order, for members to preview. The first
+												video is free; you choose how many on Playlists.
+											</span>
+											{playlistNote && <span className='block mt-1 text-xs text-red-700'>{playlistNote}</span>}
+										</div>
+									)}
 									<label className='block'>
 										<span className='block text-sm font-medium text-gray-700 mb-1'>Start from a playlist</span>
 										<select
@@ -662,6 +702,7 @@ const CourseEditor = ({
 											on the playlist shows this Series&apos; videos: you add and edit them here.
 										</span>
 									</label>
+									</>
 								)}
 							</div>
 						)}

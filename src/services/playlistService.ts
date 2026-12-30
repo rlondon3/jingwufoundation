@@ -172,6 +172,14 @@ export const playlistService = {
 	unlinkArticle: async (playlistId: number, articleId: number): Promise<void> => {
 		await api.delete(`/admin/playlists/${playlistId}/articles/${articleId}`);
 	},
+	/** "Turn into a Series": a new unpublished Series made from the playlist (marked Now teaching) */
+	makeSeries: async (playlistId: number): Promise<{ course_id: number; module_id: number; lessons: number }> =>
+		(await api.post(`/admin/playlists/${playlistId}/make-series`)).data,
+
+	/** "Make a playlist" from a Series: a draft playlist that follows it */
+	makeForSeries: async (courseId: number | string): Promise<{ id: number; title: string }> =>
+		(await api.post(`/admin/courses/${courseId}/playlist`)).data,
+
 	/** "Start from a playlist": its videos become lessons of the Series, which it then follows */
 	toSeries: async (playlistId: number, courseId: number | string): Promise<{ module_id: number; lessons: number }> =>
 		(await api.post(`/admin/playlists/${playlistId}/series`, { course_id: Number(courseId) })).data,

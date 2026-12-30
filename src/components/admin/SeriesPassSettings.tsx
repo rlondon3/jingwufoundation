@@ -28,7 +28,7 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 			});
 	}, []);
 
-	const save = async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number }) => {
+	const save = async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number; yearly_on_courses?: boolean }) => {
 		setSaving(true);
 		try {
 			const saved = await membershipService.adminSave(changes);
@@ -139,6 +139,22 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 					{holders} {holders === 1 ? 'student has' : 'students have'} a pass →
 				</Link>
 			</div>
+			<label className='mt-4 flex items-start gap-2 text-sm text-gray-700 cursor-pointer'>
+				<input
+					type='checkbox'
+					checked={data.yearly_on_courses}
+					disabled={saving}
+					onChange={(e) => save({ yearly_on_courses: e.target.checked })}
+					className='mt-0.5 rounded text-primary-600'
+				/>
+				<span>
+					Offer the yearly Pass on course pages
+					<span className='block text-gray-500'>
+						Students without a Pass see it next to Purchase Course: every course, in full.
+						{!data.yearly_available && ' Shows once the yearly plan is offered.'}
+					</span>
+				</span>
+			</label>
 			<p className='mt-2 mb-0 text-sm text-gray-500'>
 				{data.available || data.yearly_available
 					? `Students see ${[

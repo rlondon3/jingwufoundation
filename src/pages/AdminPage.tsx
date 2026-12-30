@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
 	DndContext,
 	DragOverlay,
@@ -647,6 +648,19 @@ const AdminPage = () => {
 	useEffect(() => {
 		fetchData();
 	}, []);
+
+	// ?edit=<course id> (e.g. after "Turn into a Series"): open that course's details
+	const [searchParams, setSearchParams] = useSearchParams();
+	const editParam = searchParams.get('edit');
+	useEffect(() => {
+		if (!editParam || courses.length === 0) return;
+		const course = courses.find((c) => String(c.id) === editParam);
+		if (course) handleEditCourse(course);
+		setSearchParams((p) => {
+			p.delete('edit');
+			return p;
+		}, { replace: true });
+	}, [editParam, courses]);
 
 	// Check for course content management request from localStorage
 	useEffect(() => {

@@ -35,6 +35,8 @@ export interface MembershipInfo {
 	price_cents: number;
 	yearly_available: boolean;
 	yearly_price_cents: number;
+	/** Course pages offer the yearly Pass next to buying the course (admin switch, and yearly offered) */
+	yearly_on_courses?: boolean;
 	membership: Membership | null;
 	/** Monthly members only */
 	courses: PassCourses | null;
@@ -71,6 +73,7 @@ export interface AdminMembership {
 	available: boolean;
 	yearly_price_cents: number;
 	yearly_available: boolean;
+	yearly_on_courses: boolean;
 	members: AdminMember[];
 }
 
@@ -116,6 +119,11 @@ export const membershipService = {
 	},
 
 	adminGet: async (): Promise<AdminMembership> => (await api.get('/admin/membership')).data,
-	adminSave: async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number }): Promise<AdminMembership> =>
+	adminSave: async (changes: {
+		enabled?: boolean;
+		price_cents?: number;
+		yearly_price_cents?: number;
+		yearly_on_courses?: boolean;
+	}): Promise<AdminMembership> =>
 		(await api.put('/admin/membership', changes)).data,
 };

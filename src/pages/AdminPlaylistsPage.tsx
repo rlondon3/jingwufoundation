@@ -21,7 +21,8 @@ import {
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatScheduled, toLocalInput } from '../utils/schedule';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { AdminPlaylist, AdminPlaylistArticle, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
 import { widgetSigning } from '../utils/cloudinaryUpload';
 
@@ -627,6 +628,22 @@ const PlaylistEditor = ({
 	const [invites, setInvites] = useState(!!playlist.invites_enabled);
 	const [editingVideo, setEditingVideo] = useState<number | null>(null);
 	const [busy, setBusy] = useState(false);
+	const navigate = useNavigate();
+	const [confirmSeries, setConfirmSeries] = useState(false);
+
+	/** "Turn into a Series": a weekly playlist becomes an unpublished Series; then review its details */
+	const makeSeries = async () => {
+		setBusy(true);
+		try {
+			const made = await playlistService.makeSeries(playlist.id);
+			showToast(`"${playlist.title}" is now an unpublished Series. Check its details, then publish it.`, 'success');
+			navigate(`/app/admin?edit=${made.course_id}`);
+		} catch (err) {
+			showToast(playlistError(err, 'Could not turn the playlist into a Series.'), 'error');
+			setBusy(false);
+			setConfirmSeries(false);
+		}
+	};
 
 	const dirty =
 		title.trim() !== playlist.title ||
@@ -846,6 +863,29 @@ const PlaylistEditor = ({
 					{published ? <EyeOff className='w-4 h-4' /> : <Eye className='w-4 h-4' />}
 					{published ? 'Unpublish' : 'Publish'}
 				</button>
+				{fromSeries ? (
+					playlist.series_title && <span className='text-sm text-gray-600'>Series: {playlist.series_title}</span>
+				) : (
+					<button
+						type='button'
+						onClick={() => setConfirmSeries(true)}
+						disabled={busy || playlist.videos.length === 0}
+						title={playlist.videos.length === 0 ? 'Add a video first' : undefined}
+						className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-300 text-sm text-primary-800 hover:bg-primary-50 disabled:opacity-50'
+					>
+						Turn into a Series
+					</button>
+				)}
+				<ConfirmDialog
+					isOpen={confirmSeries}
+					title='Turn this playlist into a Series?'
+					message={`A new Series, "${playlist.title}", is made from its ${playlist.videos.length} ${playlist.videos.length === 1 ? 'video' : 'videos'}, unpublished and marked Now teaching. The playlist stays as it is for students and from then on shows the Series' videos: add next week's video as a lesson of the Series, with its "Opens to students" date. You'll check the Series' details (price, level) before publishing it.`}
+					confirmText={busy ? 'Making the Series…' : 'Turn into a Series'}
+					cancelText='Not now'
+					variant='info'
+					onConfirm={makeSeries}
+					onCancel={() => setConfirmSeries(false)}
+				/>
 				<button
 					type='button'
 					onClick={remove}
