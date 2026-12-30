@@ -872,6 +872,8 @@ const CoursePage = () => {
 							) : isEnrolled ? (
 								<div className='text-center space-y-3'>
 									{thisChoice && !thisChoice.is_current && passChooser}
+									{/* A Series they left: picking it again opens what came out since */}
+									{course.isSeries && membership.info?.series?.kept?.includes(Number(course.id)) && passChooser}
 									{/* Partly open with the monthly Pass: buy the whole course now */}
 									{course.membershipModules != null && (
 										<div>
@@ -1066,6 +1068,7 @@ const CoursePage = () => {
 																	{lesson.locked && lesson.opensAt
 																		? ` • Opens ${new Date(lesson.opensAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 																		: ''}
+																	{lesson.locked && lesson.afterSwitch ? ' • New since you switched' : ''}
 																</p>
 															</div>
 														</div>

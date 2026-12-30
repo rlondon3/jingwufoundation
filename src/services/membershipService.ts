@@ -48,6 +48,8 @@ export interface SeriesPick {
 	picked_at: string | null;
 	/** Set while a switch isn't allowed yet (once a month) */
 	next_switch_at: string | null;
+	/** Series they switched away from: open as far as released while theirs; picking one again opens it all */
+	kept: number[];
 }
 
 export interface AdminMember {

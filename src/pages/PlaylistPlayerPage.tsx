@@ -9,6 +9,7 @@ import {
 	InviteModal,
 	LockedPlayer,
 	PASS_PATH,
+	opensByPicking,
 	passOpen,
 	Player,
 	uploadedOn,
@@ -93,6 +94,9 @@ const PlaylistPlayerPage = () => {
 	const after = (id: number | null) => articles.filter((a) => a.after_video_id === id);
 	const lockedCount = videos.filter((v) => v.locked).length;
 	const previewOfPass = !playlist.unlocked && playlist.locked_count > 0 && !playlist.invites;
+	// Monthly member on a Series they haven't picked: picking it opens the rest
+	const byPicking = opensByPicking(playlist, membership);
+	const unlockTo = byPicking && playlist.series ? `/app/course/${playlist.series.id}` : PASS_PATH;
 
 	const go = (v: PlaylistVideo | null) => {
 		if (!v) return;
@@ -233,15 +237,16 @@ const PlaylistPlayerPage = () => {
 								<p className='m-0 text-sm text-gray-800'>
 									<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
 									{playlist.locked_count} more {playlist.locked_count === 1 ? 'video continues' : 'videos continue'}
-									{playlist.series && <> in {playlist.series.title},</>} with the Series Pass.
+									{playlist.series && <> in {playlist.series.title},</>}{' '}
+									{byPicking ? 'open when it is your Series.' : 'with the Series Pass.'}
 								</p>
-								{passOpen(membership) && (
+								{(passOpen(membership) || byPicking) && (
 									<Link
-										to={PASS_PATH}
+										to={unlockTo}
 										className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 									>
 										<Crown className='w-4 h-4' />
-										Get the Series Pass
+										{byPicking ? 'Make it my Series' : 'Get the Series Pass'}
 									</Link>
 								)}
 							</div>
@@ -322,14 +327,14 @@ const PlaylistPlayerPage = () => {
 							</div>
 						);
 					})}
-					{lockedCount > 0 && !playlist.invites && passOpen(membership) && (
+					{lockedCount > 0 && !playlist.invites && (passOpen(membership) || byPicking) && (
 						<div className='p-4 border-t border-gray-100'>
 							<Link
-								to={PASS_PATH}
+								to={unlockTo}
 								className='w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 							>
 								<Crown className='w-4 h-4' />
-								Continue with the Series Pass
+								{byPicking ? 'Make it my Series' : 'Continue with the Series Pass'}
 							</Link>
 						</div>
 					)}

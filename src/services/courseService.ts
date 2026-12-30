@@ -119,6 +119,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 											completed: false,
 											locked: !!lesson.locked,
 											opensAt: lesson.opens_at || null,
+											afterSwitch: !!lesson.after_switch,
 											publishAt: lesson.publish_at || null,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {

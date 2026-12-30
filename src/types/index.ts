@@ -149,6 +149,8 @@ export interface Lesson {
 	locked?: boolean;
 	/** Scheduled: closed to students until then (sent while locked) */
 	opensAt?: string | null;
+	/** Monthly Pass: came out after they switched away from this Series */
+	afterSwitch?: boolean;
 	/** Admins: when it opens to students (null = open now) */
 	publishAt?: string | null;
 	content: {

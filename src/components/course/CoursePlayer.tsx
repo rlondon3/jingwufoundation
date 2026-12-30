@@ -349,6 +349,7 @@ const CoursePlayer = ({
 														{TYPE_LABEL[l.type] || l.type}
 														{l.type === 'video' && l.duration ? ` · ${l.duration}` : ''}
 														{l.locked && l.opensAt ? ` · Opens ${opensOn(l.opensAt)}` : ''}
+														{l.locked && l.afterSwitch ? ' · New since you switched' : ''}
 													</span>
 												</span>
 											</button>

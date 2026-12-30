@@ -158,6 +158,27 @@ const MembershipPanel = ({
 								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
 								: 'Open to you: one Series of your choice (switch once a month), Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
+						{!yearly && info.series && (
+							<p className='m-0 mt-1 text-sm text-gray-700'>
+								{info.series.course_id ? (
+									<>
+										Your Series:{' '}
+										<Link to={`/app/course/${info.series.course_id}`} className='font-medium text-primary-700 hover:underline'>
+											{info.series.title}
+										</Link>
+										{info.series.next_switch_at ? ` (you can switch on ${formatDate(info.series.next_switch_at)})` : ''}.
+									</>
+								) : (
+									<>
+										Choose your Series from{' '}
+										<Link to='/app/series' className='font-medium text-primary-700 hover:underline'>
+											Series
+										</Link>
+										.
+									</>
+								)}
+							</p>
+						)}
 						{!yearly && !course && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
 								Choose your course from{' '}

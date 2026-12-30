@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { monthlyPick } from '../membership/SeriesPick';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, Copy, Crown, FileText, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -78,6 +79,9 @@ export const passOpen = (m?: MembershipInfo | null) => !!(m && (m.available || m
 /** Where a student gets the Series Pass */
 export const PASS_PATH = '/app/series';
 
+/** A monthly member looking at a Series they haven't picked: it opens by picking it, not by buying a Pass */
+export const opensByPicking = (playlist: StudentPlaylist, m?: MembershipInfo | null) => !!(playlist.series && monthlyPick(m));
+
 /** A locked video in the big player: its still, dimmed, with the way to unlock it */
 export const LockedPlayer = ({
 	video,
@@ -102,15 +106,15 @@ export const LockedPlayer = ({
 				<p className='mt-2 mb-5 text-white/80 text-sm sm:text-base max-w-md'>
 					{playlist.series ? (
 						<>
-							This video continues in <span className='font-semibold text-white'>{playlist.series.title}</span>, with
-							the Series Pass.
+							This video continues in <span className='font-semibold text-white'>{playlist.series.title}</span>,{' '}
+							{opensByPicking(playlist, membership) ? 'open when it is your Series.' : 'with the Series Pass.'}
 						</>
 					) : (
 						'This video continues with the Series Pass.'
 					)}
 				</p>
 				<div className='flex flex-wrap justify-center gap-2'>
-					{passOpen(membership) && (
+					{passOpen(membership) && !opensByPicking(playlist, membership) && (
 						<Link
 							to={PASS_PATH}
 							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white font-semibold no-underline'
@@ -124,7 +128,7 @@ export const LockedPlayer = ({
 							to={`/app/course/${playlist.series.id}`}
 							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold no-underline'
 						>
-							See the Series
+							{opensByPicking(playlist, membership) ? 'Make it my Series' : 'See the Series'}
 						</Link>
 					)}
 				</div>
@@ -475,15 +479,24 @@ export const FeaturedPlaylistVideo = ({
 								,
 							</>
 						)}{' '}
-						with the Series Pass.
+						{opensByPicking(playlist, membership) ? 'open when it is your Series.' : 'with the Series Pass.'}
 					</p>
-					{passOpen(membership) && (
+					{passOpen(membership) && !opensByPicking(playlist, membership) && (
 						<Link
 							to={PASS_PATH}
 							className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 						>
 							<Crown className='w-4 h-4' />
 							Get the Series Pass
+						</Link>
+					)}
+					{opensByPicking(playlist, membership) && playlist.series && (
+						<Link
+							to={`/app/course/${playlist.series.id}`}
+							className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
+						>
+							<Crown className='w-4 h-4' />
+							Make it my Series
 						</Link>
 					)}
 				</div>

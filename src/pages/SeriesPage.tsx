@@ -467,14 +467,30 @@ const SeriesPage = () => {
 															</button>
 														</div>
 													) : (
-														isCompleted(course.id) ? (
-															<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
-																Completed
-															</span>
-														) : isEnrolled(course.id) ? (
-															<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
-																Currently Enrolled
-															</span>
+														isCompleted(course.id) || isEnrolled(course.id) ? (
+															<div className='text-right'>
+																{/* A Series they left: picking it again opens what came out since */}
+																{membership.info?.series?.kept?.includes(Number(course.id)) && (
+																	<SeriesPickButton
+																		className='mb-3'
+																		series={course}
+																		info={membership.info}
+																		onPicked={() => {
+																			membership.reload();
+																			fetchCourses();
+																		}}
+																	/>
+																)}
+																{isCompleted(course.id) ? (
+																	<span className='px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium'>
+																		Completed
+																	</span>
+																) : (
+																	<span className='px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-medium'>
+																		Currently Enrolled
+																	</span>
+																)}
+															</div>
 														) : (
 															<div className='text-right'>
 																<SeriesPickButton

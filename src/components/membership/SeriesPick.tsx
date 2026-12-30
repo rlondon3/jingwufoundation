@@ -10,7 +10,8 @@ export const monthlyPick = (info?: MembershipInfo | null) =>
 
 /**
  * Monthly Series Pass: "Make this my Series". One Series is open at a time;
- * switching is allowed once a month and closes the one they had.
+ * switching is allowed once a month. The one they leave keeps the lessons
+ * already out; lessons released later open when they pick it again.
  */
 const SeriesPickButton = ({
 	series,
@@ -70,7 +71,7 @@ const SeriesPickButton = ({
 			<ConfirmDialog
 				isOpen={confirming}
 				title='Switch your Series?'
-				message={`${pick?.title} closes (your progress is kept for when you come back) and ${series.title} opens. You can switch again in a month.`}
+				message={`${series.title} opens in full. You keep the ${pick?.title} lessons that are out now; its new lessons open when you pick it again. You can switch again in a month.`}
 				confirmText={busy ? 'Switching…' : 'Switch Series'}
 				cancelText={`Keep ${pick?.title ?? 'my Series'}`}
 				onConfirm={go}
