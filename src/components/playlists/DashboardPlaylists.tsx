@@ -77,7 +77,7 @@ export const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; auto
 export const passOpen = (m?: MembershipInfo | null) => !!(m && (m.available || m.yearly_available));
 
 /** Where a student gets the Series Pass */
-export const PASS_PATH = '/app/series';
+export const PASS_PATH = '/app/series-pass';
 
 /** A monthly member looking at a Series they haven't picked: it opens by picking it, not by buying a Pass */
 export const opensByPicking = (playlist: StudentPlaylist, m?: MembershipInfo | null) => !!(playlist.series && monthlyPick(m));
@@ -826,14 +826,14 @@ export const PlaylistsCard = ({
 												);
 											}).flatMap((row, i) => [row, ...articlesAfter(p, p.videos[i].id)])}
 										</ol>
-										{lockedCount > 0 && !p.invites && passOpen(membership) && (
+										{lockedCount > 0 && !p.invites && (passOpen(membership) || opensByPicking(p, membership)) && (
 											<div className='px-4 pb-4'>
 												<Link
-													to={PASS_PATH}
+													to={opensByPicking(p, membership) && p.series ? `/app/course/${p.series.id}` : PASS_PATH}
 													className='w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 												>
 													<Crown className='w-4 h-4' />
-													Continue with the Series Pass
+													{opensByPicking(p, membership) ? 'Make it my Series' : 'Continue with the Series Pass'}
 												</Link>
 											</div>
 										)}

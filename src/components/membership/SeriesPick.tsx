@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Crown } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';
@@ -47,7 +48,8 @@ const SeriesPickButton = ({
 	};
 
 	return (
-		<div className={className}>
+		// Clicks here (the dialog too: React passes portal clicks up) never reach the Series card around it
+		<div className={className} onClick={(e) => e.stopPropagation()}>
 			<button
 				type='button'
 				onClick={(e) => {
@@ -68,6 +70,8 @@ const SeriesPickButton = ({
 						? `Your Pass has ${pick.title} open. You can switch once a month.`
 						: 'Your monthly Pass opens one Series of your choice.'}
 			</p>
+			{/* On a page, not inside the card: a card clips it and its own click opens the Series */}
+			{createPortal(
 			<ConfirmDialog
 				isOpen={confirming}
 				title='Switch your Series?'
@@ -76,7 +80,9 @@ const SeriesPickButton = ({
 				cancelText={`Keep ${pick?.title ?? 'my Series'}`}
 				onConfirm={go}
 				onCancel={() => setConfirming(false)}
-			/>
+			/>,
+			document.body
+			)}
 		</div>
 	);
 };
