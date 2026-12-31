@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import FocusImage from '../components/common/FocusImage';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Clock, Users, Star, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { Clock, Users, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
 import courseService from '../services/courseService';
 import stripeService from '../services/stripeService';
 import guidedFeedbackService, {
@@ -12,7 +12,7 @@ import resourceService from '../services/resourceService';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
-import LessonViewer from '../components/course/LessonViewer';
+import CoursePlayer from '../components/course/CoursePlayer';
 import CourseCompletionModal from '../components/course/CourseCompletionModal';
 import StarRating from '../components/ui/StarRating';
 import LeaveReviewModal from '../components/reviews/LeaveReviewModal';
@@ -24,11 +24,12 @@ import LinkedArticles from '../components/blog/LinkedArticles';
 import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { formatDate, membershipError, membershipService } from '../services/membershipService';
+import SeriesPickButton from '../components/membership/SeriesPick';
+import { passOpen } from '../components/playlists/DashboardPlaylists';
+import { formatDate, formatPrice, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
 import type {
-	GuidedFeedbackQuestion,
 	GuidedFeedbackResponse,
 	FeedbackSession,
 } from '../services/guidedFeedbackService';
@@ -276,7 +277,7 @@ const CoursePage = () => {
 
 					// Check for feedback triggers at current progress
 					const trigger = await guidedFeedbackService.shouldTriggerFeedback(
-						parseInt(user.id),
+						parseInt(String(user.id)),
 						parseInt(courseId),
 						currentProgress
 					);
@@ -322,7 +323,6 @@ const CoursePage = () => {
 			}
 
 			// Check if current user is enrolled in this course
-			let userIsEnrolled = false;
 			if (user?.id && courseId) {
 				try {
 					setCheckingEnrollment(true);
@@ -335,11 +335,9 @@ const CoursePage = () => {
 						courseId
 					);
 					setIsEnrolled(enrollmentStatus);
-					userIsEnrolled = enrollmentStatus;
 				} catch (enrollmentError) {
 					console.error('Error checking user enrollment:', enrollmentError);
 					setIsEnrolled(false);
-					userIsEnrolled = false;
 				} finally {
 					setCheckingEnrollment(false);
 				}
@@ -394,7 +392,19 @@ const CoursePage = () => {
 	};
 
 	const thisChoice = passCourses?.choices.find((c) => String(c.course_id) === String(courseId));
-	const passChooser = passCourses && course?.isPublished && !course?.comingSoon && (
+	const passChooser = course?.isSeries ? (
+		course?.isPublished && !course?.comingSoon && (
+			<SeriesPickButton
+				className='mt-3'
+				series={{ id: courseId!, title: course.title }}
+				info={membership.info}
+				onPicked={() => {
+					membership.reload();
+					fetchCourse();
+				}}
+			/>
+		)
+	) : passCourses && course?.isPublished && !course?.comingSoon && (
 										<div className='mt-3'>
 											<button
 												type='button'
@@ -445,39 +455,43 @@ const CoursePage = () => {
 		});
 	};
 
+	// Leave the player for the full course page (and stay there)
 	const handleLessonClose = () => {
 		setCurrentLesson(null);
-		// Remove lesson parameter from URL
 		const newSearchParams = new URLSearchParams(searchParams);
 		newSearchParams.delete('lesson');
+		newSearchParams.set('view', 'overview');
 		setSearchParams(newSearchParams);
+		window.scrollTo({ top: 0 });
 	};
 
-	const handleNextLesson = () => {
-		if (!currentLesson) return;
-		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
-		if (currentIndex < allLessons.length - 1) {
-			const nextLesson = allLessons[currentIndex + 1];
-			setCurrentLesson(nextLesson);
-			// Update URL with next lesson parameter
-			const newSearchParams = new URLSearchParams(searchParams);
-			newSearchParams.set('lesson', nextLesson.id);
-			setSearchParams(newSearchParams);
-		}
-	};
+	// The lesson to pick up at: the first one not done yet
+	const nextLessonToTake = () => allLessons.find((l) => !l.completed) || allLessons[0];
 
-	const handlePreviousLesson = () => {
-		if (!currentLesson) return;
-		const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
-		if (currentIndex > 0) {
-			const previousLesson = allLessons[currentIndex - 1];
-			setCurrentLesson(previousLesson);
-			// Update URL with previous lesson parameter
-			const newSearchParams = new URLSearchParams(searchParams);
-			newSearchParams.set('lesson', previousLesson.id);
-			setSearchParams(newSearchParams);
+	// Enrolled members (and admins, previewing) go straight into the player
+	useEffect(() => {
+		if (loading || checkingEnrollment || !course || currentLesson) return;
+		if (searchParams.get('lesson') || searchParams.get('view') === 'overview') return;
+		if (!(user?.isAdmin || isEnrolled) || !(course.isPublished || user?.isAdmin)) return;
+		const target = nextLessonToTake();
+		if (!target) return;
+		setCurrentLesson(target);
+		const params = new URLSearchParams(searchParams);
+		params.set('lesson', target.id);
+		setSearchParams(params, { replace: true });
+	}, [loading, checkingEnrollment, course, isEnrolled, allLessons]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Browser back/forward between lessons
+	useEffect(() => {
+		const id = searchParams.get('lesson');
+		if (!id) {
+			if (currentLesson) setCurrentLesson(null);
+			return;
 		}
-	};
+		if (currentLesson?.id === id) return;
+		const target = allLessons.find((l) => l.id === id);
+		if (target) setCurrentLesson(target);
+	}, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleMarkComplete = async (lessonId: string) => {
 		// Update local state first (for UI experience)
@@ -651,11 +665,6 @@ const CoursePage = () => {
 		});
 	};
 
-	const getCurrentLessonIndex = () => {
-		if (!currentLesson) return -1;
-		return allLessons.findIndex((l) => l.id === currentLesson.id);
-	};
-
 	// Check if course is completed after marking a lesson complete
 	const checkCourseCompletion = (completedLessonId: string, courseData: any): boolean => {
 		if (!courseData?.modules || courseData.modules.length === 0) return false;
@@ -741,8 +750,6 @@ const CoursePage = () => {
 		);
 	}
 
-	// Use the actual authenticated user instead of a hardcoded one
-	const isCompleted = user?.completedCourses?.includes(course.id);
 	const isAdmin = user?.isAdmin || false;
 	// Student quotes are for people deciding whether to enroll; admins see them to preview
 	const showFeaturedFeedback =
@@ -757,22 +764,35 @@ const CoursePage = () => {
 				0
 		  )
 		: 0;
-	const completedLessons = hasModules
-		? course.modules.reduce(
-				(acc: number, module: any) =>
-					acc +
-					(module.lessons
-						? module.lessons.filter((lesson: any) => lesson.completed).length
-						: 0),
-				0
-		  )
-		: 0;
+
+	const canReview = course.isPublished && !isAdmin && isEnrolled && hasModules && totalLessons > 0;
+	const editCourse = () => {
+		localStorage.setItem('editCourseId', course.id);
+		navigate('/app/admin');
+	};
+	const continueLesson = allLessons.length > 0 && (isEnrolled || isAdmin) ? nextLessonToTake() : null;
 
 	return (
-		<div className='ml-0 pt-16 p-6'>
+		<div className={currentLesson && user?.id ? '' : 'ml-0 px-3 pt-4 pb-6 md:p-6 md:pt-16'}>
+			{currentLesson && user?.id ? (
+				<CoursePlayer
+					course={course}
+					lessons={allLessons}
+					lesson={currentLesson}
+					userId={user.id.toString()}
+					isAdmin={isAdmin}
+					resources={courseResources}
+					onSelect={handleLessonClick}
+					onMarkComplete={handleMarkComplete}
+					onCoursePage={handleLessonClose}
+					onEdit={isAdmin ? editCourse : undefined}
+					onReview={canReview ? () => setShowReviewModal(true) : undefined}
+					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} /> : undefined}
+				/>
+			) : (
 			<div className='max-w-screen-2xl mx-auto'>
 				<div className='bg-white rounded-lg border border-gray-200 overflow-hidden'>
-					<div className='h-64 relative'>
+					<div className='h-56 md:h-64 relative'>
 						<FocusImage
 							src={course.thumbnail || logo}
 							alt={course.title}
@@ -780,9 +800,14 @@ const CoursePage = () => {
 							focus={course.thumbnailFocus}
 						/>
 						<div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
-						<div className='absolute bottom-6 left-6 right-6 text-white'>
-							<h1 className='text-3xl font-bold mb-2'>{course.title}</h1>
-							<div className='flex items-center gap-6'>
+						<div className='absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 text-white'>
+							{course.isSeries && course.isCurrent && (
+								<span className='inline-block mb-2 px-2.5 py-0.5 rounded-full bg-secondary-500 text-white text-xs font-semibold uppercase tracking-wide'>
+									Now teaching
+								</span>
+							)}
+							<h1 className='text-2xl md:text-3xl font-bold mb-2'>{course.title}</h1>
+							<div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
 								<div className='flex items-center gap-2'>
 									{isEnrolled && hasModules && totalLessons > 0 ? (
 										<StarRating
@@ -801,7 +826,7 @@ const CoursePage = () => {
 										/>
 									)}
 									{isEnrolled && hasModules && totalLessons > 0 && (
-										<span className='text-sm ml-1'>
+										<span className='text-sm ml-1 whitespace-nowrap'>
 											{userRating > 0
 												? `Your rating: ${userRating}`
 												: 'Rate this course'}
@@ -820,7 +845,7 @@ const CoursePage = () => {
 						</div>
 					</div>
 
-					<div className='p-6'>
+					<div className='p-4 md:p-6'>
 						<div className='flex items-center justify-between mb-8'>
 							<div className='flex items-center gap-4 flex-1'>
 								<InstructorAvatar src={course.instructorAvatar} alt={course.instructor} className='w-16 h-16 shrink-0' />
@@ -840,10 +865,7 @@ const CoursePage = () => {
 							) : isAdmin ? (
 								<div className='text-center'>
 									<button
-										onClick={() => {
-											localStorage.setItem('editCourseId', course.id);
-											navigate('/app/admin');
-										}}
+										onClick={editCourse}
 										className='px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium'
 									>
 										Edit Course
@@ -852,6 +874,8 @@ const CoursePage = () => {
 							) : isEnrolled ? (
 								<div className='text-center space-y-3'>
 									{thisChoice && !thisChoice.is_current && passChooser}
+									{/* A Series they left: picking it again opens what came out since */}
+									{course.isSeries && membership.info?.series?.kept?.includes(Number(course.id)) && passChooser}
 									{/* Partly open with the monthly Pass: buy the whole course now */}
 									{course.membershipModules != null && (
 										<div>
@@ -882,19 +906,49 @@ const CoursePage = () => {
 								</div>
 							) : (
 								<div className='text-center'>
-									<div className='mb-2'>
-										<span className='text-2xl font-bold text-secondary-600'>
-											${course.regular_price || 'N/A'}
-										</span>
-									</div>
-									<button
-										onClick={handleEnrollment}
-										className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
-										disabled={checkingEnrollment}
-									>
-										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
-									</button>
-									{!thisChoice && passChooser}
+									{course.isSeries ? (
+										// A Series has no price of its own: it opens with the Series Pass
+										!membership.info?.membership?.has_access && (
+											<div className='mb-3'>
+												<p className='m-0 mb-2 text-gray-700'>This Series opens with the Series Pass.</p>
+												{passOpen(membership.info) && (
+													<Link
+														to='/app/series-pass'
+														className='inline-flex items-center gap-2 px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium no-underline'
+													>
+														<Crown className='w-5 h-5' />
+														Get the Series Pass
+													</Link>
+												)}
+											</div>
+										)
+									) : (
+										<>
+											<div className='mb-2'>
+												<span className='text-2xl font-bold text-secondary-600'>
+													${course.regular_price || 'N/A'}
+												</span>
+											</div>
+											<button
+												onClick={handleEnrollment}
+												className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
+												disabled={checkingEnrollment}
+											>
+												{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
+											</button>
+										</>
+									)}
+									{/* No Pass: the yearly Pass opens every course (admin switch in the Series Pass settings) */}
+									{!course.isSeries && membership.info?.yearly_on_courses && !membership.info.membership?.has_access && (
+										<p className='m-0 text-sm text-gray-700'>
+											or{' '}
+											<Link to='/app/series-pass' className='font-medium text-primary-700 hover:underline'>
+												get the yearly Series Pass
+											</Link>
+											{' '}for every course, in full ({formatPrice(membership.info.yearly_price_cents)} a year)
+										</p>
+									)}
+									{(course.isSeries || !thisChoice) && passChooser}
 									<div className='mt-3'>
 										<PassQAButton />
 									</div>
@@ -902,16 +956,16 @@ const CoursePage = () => {
 							)}
 						</div>
 
-						<div className='grid grid-cols-3 gap-6 mb-8'>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+						<div className='grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-6 mb-8'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Skill Level</h4>
 								<p className='text-gray-600'>{course.skillLevel}</p>
 							</div>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Language</h4>
 								<p className='text-gray-600'>{course.language}</p>
 							</div>
-							<div className='p-4 bg-gray-50 rounded-lg'>
+							<div className='px-4 py-2 sm:p-4 bg-gray-50 rounded-lg flex items-baseline justify-between gap-3 sm:block'>
 								<h4 className='font-medium mb-1'>Last Updated</h4>
 								<p className='text-gray-600'>{course.lastUpdated}</p>
 							</div>
@@ -956,7 +1010,7 @@ const CoursePage = () => {
 						<div className='mb-8'>
 							<h2 className='text-xl font-semibold mb-4'>Prerequisites</h2>
 							<ul className='list-disc list-inside space-y-2 text-gray-600'>
-								{course.prerequisites.map((prereq, index) => (
+								{course.prerequisites.map((prereq: string, index: number) => (
 									<li key={index}>{prereq}</li>
 								))}
 							</ul>
@@ -967,14 +1021,25 @@ const CoursePage = () => {
 								Learning Objectives
 							</h2>
 							<ul className='list-disc list-inside space-y-2 text-gray-600'>
-								{course.learningObjectives.map((objective, index) => (
+								{course.learningObjectives.map((objective: string, index: number) => (
 									<li key={index}>{objective}</li>
 								))}
 							</ul>
 						</div>
 
 						<div>
-							<h2 className='text-xl font-semibold mb-4'>Course Content</h2>
+							<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
+								<h2 className='text-xl font-semibold m-0'>Course Content</h2>
+								{continueLesson && (course.isPublished || isAdmin) && (
+									<button
+										onClick={() => handleLessonClick(continueLesson)}
+										className='inline-flex items-center gap-2 px-5 min-h-[44px] rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700'
+									>
+										<Play className='w-4 h-4' />
+										{allLessons.some((l) => l.completed) ? 'Continue learning' : 'Start the course'}
+									</button>
+								)}
+							</div>
 							{!course.isPublished && !isAdmin ? (
 								<div className='bg-gray-50 border border-gray-200 rounded-lg p-8 text-center'>
 									<div className='text-gray-400 mb-4'>
@@ -1032,6 +1097,10 @@ const CoursePage = () => {
 																		? `${lesson.duration} • `
 																		: ''}
 																	{lesson.type}
+																	{lesson.locked && lesson.opensAt
+																		? ` • Opens ${new Date(lesson.opensAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+																		: ''}
+																	{lesson.locked && lesson.afterSwitch ? ' • New since you switched' : ''}
 																</p>
 															</div>
 														</div>
@@ -1072,20 +1141,6 @@ const CoursePage = () => {
 					</div>
 				</div>
 			</div>
-
-			{/* Lesson Viewer Modal */}
-			{currentLesson && user?.id && (
-				<LessonViewer
-					lesson={currentLesson}
-					userId={user.id.toString()}
-					onClose={handleLessonClose}
-					onNext={handleNextLesson}
-					onPrevious={handlePreviousLesson}
-					onMarkComplete={handleMarkComplete}
-					hasNext={getCurrentLessonIndex() < allLessons.length - 1}
-					hasPrevious={getCurrentLessonIndex() > 0}
-					isAdmin={isAdmin}
-				/>
 			)}
 
 			{/* Leave Review Modal */}

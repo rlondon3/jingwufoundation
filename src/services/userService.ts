@@ -93,6 +93,11 @@ export const userService = {
 
 	updateUser: async (id: string, userData: any): Promise<any> => {
 		const response = await api.put(`/user/${id}`, userData);
+		// Saving your own profile returns a fresh sign-in (a new password cancels
+		// the old one); keep it. Never when the admin edits someone else.
+		if (response.data?.token && String(localStorage.getItem('userId')) === String(id)) {
+			localStorage.setItem('authToken', response.data.token);
+		}
 		return response.data;
 	},
 

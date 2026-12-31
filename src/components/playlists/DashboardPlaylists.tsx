@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { monthlyPick } from '../membership/SeriesPick';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, ChevronDown, Copy, Crown, FileText, ListVideo, Lock, Mail, Play, Share2, Unlock, UserPlus, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -14,14 +15,15 @@ import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
 import VideoLightbox from '../media/VideoLightbox';
+import { safeHref } from '../../utils/safeHtml';
 
 
 /** "Dec 17, 2026" */
-const uploadedOn = (date: string) =>
+export const uploadedOn = (date: string) =>
 	new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** The video in the big player: an upload plays in place; YouTube loads when pressed */
-const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: boolean }) => {
+export const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: boolean }) => {
 	const [started, setStarted] = useState(autoPlay);
 	useEffect(() => setStarted(autoPlay), [video.id, autoPlay]);
 
@@ -72,13 +74,16 @@ const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: 
 };
 
 /** The Series Pass is open to new members (either plan) */
-const passOpen = (m?: MembershipInfo | null) => !!(m && (m.available || m.yearly_available));
+export const passOpen = (m?: MembershipInfo | null) => !!(m && (m.available || m.yearly_available));
 
 /** Where a student gets the Series Pass */
-const PASS_PATH = '/app/series';
+export const PASS_PATH = '/app/series-pass';
+
+/** A monthly member looking at a Series they haven't picked: it opens by picking it, not by buying a Pass */
+export const opensByPicking = (playlist: StudentPlaylist, m?: MembershipInfo | null) => !!(playlist.series && monthlyPick(m));
 
 /** A locked video in the big player: its still, dimmed, with the way to unlock it */
-const LockedPlayer = ({
+export const LockedPlayer = ({
 	video,
 	playlist,
 	onInvite,
@@ -101,15 +106,15 @@ const LockedPlayer = ({
 				<p className='mt-2 mb-5 text-white/80 text-sm sm:text-base max-w-md'>
 					{playlist.series ? (
 						<>
-							This video continues in <span className='font-semibold text-white'>{playlist.series.title}</span>, with
-							the Series Pass.
+							This video continues in <span className='font-semibold text-white'>{playlist.series.title}</span>,{' '}
+							{opensByPicking(playlist, membership) ? 'open when it is your Series.' : 'with the Series Pass.'}
 						</>
 					) : (
 						'This video continues with the Series Pass.'
 					)}
 				</p>
 				<div className='flex flex-wrap justify-center gap-2'>
-					{passOpen(membership) && (
+					{passOpen(membership) && !opensByPicking(playlist, membership) && (
 						<Link
 							to={PASS_PATH}
 							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white font-semibold no-underline'
@@ -123,7 +128,7 @@ const LockedPlayer = ({
 							to={`/app/course/${playlist.series.id}`}
 							className='inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold no-underline'
 						>
-							See the Series
+							{opensByPicking(playlist, membership) ? 'Make it my Series' : 'See the Series'}
 						</Link>
 					)}
 				</div>
@@ -152,7 +157,7 @@ const LockedPlayer = ({
 );
 
 /** The invite window: the student's personal link, to copy or share */
-const InviteModal = ({ playlist, onClose }: { playlist: StudentPlaylist; onClose: () => void }) => {
+export const InviteModal = ({ playlist, onClose }: { playlist: StudentPlaylist; onClose: () => void }) => {
 	const { showToast } = useToast();
 	const [url, setUrl] = useState<string | null>(null);
 	const [copied, setCopied] = useState(false);
@@ -427,6 +432,13 @@ export const FeaturedPlaylistVideo = ({
 					)}
 				</p>
 				<h3 className='m-0 text-lg font-semibold text-gray-900'>{video.title}</h3>
+				<Link
+					to={`/app/playlist/${playlist.id}?video=${video.id}`}
+					className='mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline'
+				>
+					<ListVideo className='w-4 h-4' />
+					Watch the whole playlist
+				</Link>
 				{playlist.description && (
 					<p className='mt-1 mb-0 text-gray-700 whitespace-pre-line'>
 						<Linked text={playlist.description} />
@@ -439,7 +451,7 @@ export const FeaturedPlaylistVideo = ({
 				)}
 				{video.link_url && (
 					<a
-						href={video.link_url}
+						href={safeHref(video.link_url)}
 						// Its own tab, so the video stays open behind it
 						target='_blank'
 						rel='noopener noreferrer'
@@ -467,15 +479,24 @@ export const FeaturedPlaylistVideo = ({
 								,
 							</>
 						)}{' '}
-						with the Series Pass.
+						{opensByPicking(playlist, membership) ? 'open when it is your Series.' : 'with the Series Pass.'}
 					</p>
-					{passOpen(membership) && (
+					{passOpen(membership) && !opensByPicking(playlist, membership) && (
 						<Link
 							to={PASS_PATH}
 							className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 						>
 							<Crown className='w-4 h-4' />
 							Get the Series Pass
+						</Link>
+					)}
+					{opensByPicking(playlist, membership) && playlist.series && (
+						<Link
+							to={`/app/course/${playlist.series.id}`}
+							className='inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
+						>
+							<Crown className='w-4 h-4' />
+							Make it my Series
 						</Link>
 					)}
 				</div>
@@ -534,7 +555,7 @@ export const FeaturedPlaylistVideo = ({
 				>
 					<span>
 						<Crown className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
-						Want to go deeper? Get every Series with the Series Pass, {formatPrice(membership.price_cents)} a month.
+						Want to go deeper? Open a full Series of your choice with the Series Pass, {formatPrice(membership.price_cents)} a month.
 					</span>
 					<span className='inline-flex items-center gap-1 font-semibold'>
 						See the Series <ArrowRight className='w-4 h-4' />
@@ -687,16 +708,31 @@ export const PlaylistsCard = ({
 					const lockedCount = p.videos.filter((v) => v.locked).length;
 					return (
 						<div key={p.id}>
-							<button
-								type='button'
-								onClick={() => setOpen(isOpen ? null : p.id)}
-								aria-expanded={isOpen}
-								aria-controls={`playlist-${p.id}-videos`}
-								className='sticky top-0 z-10 w-full flex items-center gap-3 px-4 py-3 text-left bg-white hover:bg-gray-50 border-b border-gray-100'
-							>
-								<span className='flex-1 min-w-0'>
-									<span className='block font-medium text-gray-900'>{p.title}</span>
-									<span className='flex items-center gap-1 text-xs text-gray-500 mt-0.5'>
+							<div className='sticky top-0 z-10 flex items-center gap-3 px-4 py-2 bg-white border-b border-gray-100'>
+								<div className='flex-1 min-w-0'>
+									<button
+										type='button'
+										onClick={() => setOpen(isOpen ? null : p.id)}
+										aria-expanded={isOpen}
+										aria-controls={`playlist-${p.id}-videos`}
+										className='block w-full text-left font-medium text-gray-900 hover:text-primary-800 min-h-[32px]'
+									>
+										{p.title}
+										{p.series?.is_current && (
+											<span className='ml-2 align-middle px-2 py-0.5 rounded-full bg-secondary-500 text-white text-[11px] font-semibold uppercase tracking-wide'>
+												Now teaching
+											</span>
+										)}
+									</button>
+									<span className='flex flex-wrap items-center gap-1 text-xs text-gray-500'>
+										<Link
+											to={`/app/playlist/${p.id}`}
+											className='inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline'
+										>
+											<ListVideo className='w-3 h-3' />
+											Open playlist
+										</Link>
+										{' · '}
 										{p.videos.length} {p.videos.length === 1 ? 'video' : 'videos'}
 										{!!p.articles?.length && (
 											<>
@@ -714,10 +750,18 @@ export const PlaylistsCard = ({
 												<Unlock className='w-3 h-3' /> All unlocked
 											</>
 										)}
-									</span>
-								</span>
-								<ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-							</button>
+																		</span>
+								</div>
+								<button
+									type='button'
+									onClick={() => setOpen(isOpen ? null : p.id)}
+									tabIndex={-1}
+									aria-hidden='true'
+									className='shrink-0 w-11 h-11 -mr-2 flex items-center justify-center text-gray-400 hover:text-gray-600'
+								>
+									<ChevronDown className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+								</button>
+							</div>
 							<AnimatePresence initial={false}>
 								{isOpen && (
 									<motion.div
@@ -782,14 +826,14 @@ export const PlaylistsCard = ({
 												);
 											}).flatMap((row, i) => [row, ...articlesAfter(p, p.videos[i].id)])}
 										</ol>
-										{lockedCount > 0 && !p.invites && passOpen(membership) && (
+										{lockedCount > 0 && !p.invites && (passOpen(membership) || opensByPicking(p, membership)) && (
 											<div className='px-4 pb-4'>
 												<Link
-													to={PASS_PATH}
+													to={opensByPicking(p, membership) && p.series ? `/app/course/${p.series.id}` : PASS_PATH}
 													className='w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold no-underline'
 												>
 													<Crown className='w-4 h-4' />
-													Continue with the Series Pass
+													{opensByPicking(p, membership) ? 'Make it my Series' : 'Continue with the Series Pass'}
 												</Link>
 											</div>
 										)}
@@ -855,7 +899,7 @@ export const PlaylistsCard = ({
 						)}
 						{viewingVideo.link_url && !viewingVideo.locked && (
 							<a
-								href={viewingVideo.link_url}
+								href={safeHref(viewingVideo.link_url)}
 								target='_blank'
 								rel='noopener noreferrer'
 								className='mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-medium no-underline'

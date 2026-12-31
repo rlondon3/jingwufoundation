@@ -3,17 +3,21 @@ import { createPortal } from 'react-dom';
 import { CheckCircle, Loader2, MessageCircleQuestion, X } from 'lucide-react';
 import api from '../../services/api';
 import { membershipError } from '../../services/membershipService';
+import FeedbackScope from './FeedbackScope';
 
 import FeedbackNotice from '../feedbackLicense/FeedbackNotice';
 /** The Series Pass's monthly Q&A session (Written Guidance) */
 export interface PassQaStatus {
 	eligible: boolean;
+	plan?: 'monthly' | 'yearly' | null;
+	/** Not a member: whether the Series Pass is open to join (off = free period) */
+	pass_open?: boolean;
 	used?: boolean;
 	/** 'YYYY-MM-DD': when the next one opens */
 	next_on?: string;
 }
 
-const nextOn = (day?: string) =>
+export const nextOn = (day?: string) =>
 	day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : 'next month';
 
 export const usePassQa = () => {
@@ -31,9 +35,20 @@ export const usePassQa = () => {
 const FIELD = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500';
 
 /** The questions form: up to 5 written questions, answered in Messages */
-const PassQAModal = ({ onClose, onSent }: { onClose: () => void; onSent: (s: PassQaStatus) => void }) => {
+export const PassQAModal = ({
+	onClose,
+	onSent,
+	initialQuestion,
+	fromMessageId,
+}: {
+	onClose: () => void;
+	onSent: (s: PassQaStatus) => void;
+	/** A message flagged as a feedback request: it becomes question 1 */
+	initialQuestion?: string;
+	fromMessageId?: number;
+}) => {
 	const [form, setForm] = useState({ current_level: '', practice_duration: '', main_challenges: '', additional_context: '' });
-	const [questions, setQuestions] = useState(['', '', '', '', '']);
+	const [questions, setQuestions] = useState([(initialQuestion || '').slice(0, 2000), '', '', '', '']);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [sent, setSent] = useState(false);
@@ -45,7 +60,11 @@ const PassQAModal = ({ onClose, onSent }: { onClose: () => void; onSent: (s: Pas
 		setBusy(true);
 		setError(null);
 		try {
-			const { data } = await api.post('/membership/qa', { ...form, questions });
+			const { data } = await api.post('/membership/qa', {
+				...form,
+				questions,
+				...(fromMessageId ? { from_message_id: fromMessageId } : {}),
+			});
 			setSent(true);
 			onSent(data);
 		} catch (err) {
@@ -111,7 +130,7 @@ const PassQAModal = ({ onClose, onSent }: { onClose: () => void; onSent: (s: Pas
 							<label key={i} className='block text-sm'>
 								<span className='mb-1 block font-medium text-gray-700'>
 									Question {i + 1}
-									{i === 0 ? '' : ' (optional)'}
+									{i === 0 ? (fromMessageId ? ' (from your message)' : '') : ' (optional)'}
 								</span>
 								<textarea
 									rows={2}
@@ -126,6 +145,7 @@ const PassQAModal = ({ onClose, onSent }: { onClose: () => void; onSent: (s: Pas
 							<textarea rows={2} className={FIELD} value={form.additional_context} onChange={(e) => setForm({ ...form, additional_context: e.target.value })} />
 							<FeedbackNotice className='mt-1' />
 						</label>
+						<FeedbackScope />
 						{error && <p className='m-0 text-sm text-red-600'>{error}</p>}
 						<div className='flex justify-end gap-2'>
 							<button type='button' onClick={onClose} className='px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50'>

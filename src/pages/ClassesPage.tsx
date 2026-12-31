@@ -28,6 +28,7 @@ import TestimonialsSlider from '../components/testimonials/TestimonialsSlider';
 import OnlineCourses from '../components/courses/OnlineCourses';
 import InternalArts from '../components/lineage/InternalArts';
 import LearningJourney from '../components/lineage/LearningJourney';
+import { safeHref } from '../utils/safeHtml';
 const visionImg =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
 
@@ -607,9 +608,9 @@ const ClassesPage: React.FC = () => {
 																{classItem.video_embed_url ? (
 																	<div className='aspect-video w-full'>
 																		<iframe
-																			src={`${convertToEmbedUrl(
+																			src={safeHref(`${convertToEmbedUrl(
 																				classItem.video_embed_url
-																			)}?autoplay=1&mute=1`}
+																			)}?autoplay=1&mute=1`)}
 																			className='w-full h-full'
 																			allowFullScreen
 																			title={`${classItem.class_name} Video`}

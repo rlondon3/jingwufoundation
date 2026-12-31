@@ -1,23 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import FocusImage, { CoverFocus } from '../../components/common/FocusImage';
-import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, ShoppingCart, BookOpen, X, Download, CreditCard } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { CoverFocus } from '../../components/common/FocusImage';
+import { FileText, Video, Music, ChevronLeft, ChevronRight, Lock, BookOpen, X, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import resourceService, { Resource } from '../../services/resourceService';
-import courseService from '../../services/courseService';
 import stripeService from '../../services/stripeService';
 import paypalService from '../../services/paypalService';
-import { Course } from '../../types';
 import AudioPlayer from '../../components/resources/AudioPlayer';
-import MembersArticles from '../../components/resources/MembersArticles';
 import { recordOpened } from '../../components/membership/ContinueLearning';
 import { Link } from 'react-router-dom';
 import EbookReader from '../../components/resources/EbookReader';
 import { trackEvent } from '../../utils/analytics';
+import { safeHtml } from '../../utils/safeHtml';
+import { escapeHtml } from '../../utils/richText';
+import PassResourcesNote from '../../components/membership/PassResourcesNote';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const StudentResourcesPage = () => {
   const [resources, setResources] = useState<Resource[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,13 +32,8 @@ const StudentResourcesPage = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch both resources and courses simultaneously
-        const [resourcesData, coursesData] = await Promise.all([
-          resourceService.getResources(),
-          courseService.getAllCourses()
-        ]);
+        const resourcesData = await resourceService.getResources();
         setResources(resourcesData);
-        setCourses(coursesData);
         
         // ?open=<id>: open that resource (from the Series Pass card)
         const openId = new URLSearchParams(window.location.search).get('open');
@@ -76,18 +70,6 @@ const StudentResourcesPage = () => {
 
     fetchData();
   }, []);
-
-  const getCourseTitles = (courseIds: number[] | undefined) => {
-    if (!courseIds || courseIds.length === 0) return 'No related courses';
-    
-    // Look up actual course names from the courses data
-    const courseNames = courseIds.map(id => {
-      const course = courses.find(c => parseInt(c.id) === id);
-      return course ? course.title : `Course ${id}`;
-    });
-    
-    return courseNames.join(', ');
-  };
 
   // Pagination calculations
   const indexOfLastResource = currentPage * resourcesPerPage;
@@ -142,11 +124,6 @@ const StudentResourcesPage = () => {
   const closeResourceModal = () => {
     setSelectedResource(null);
     setShowModal(false);
-  };
-
-  const truncateText = (text: string, maxLength: number = 120) => {
-    if (text.length <= maxLength) return text;
-    return text.substring(0, maxLength).trimEnd() + '...';
   };
 
   const downloadAsPDF = async (resource: Resource) => {
@@ -228,15 +205,15 @@ const StudentResourcesPage = () => {
           </style>
         </head>
         <body>
-          <h1>${resource.title}</h1>
+          <h1>${escapeHtml(resource.title || '')}</h1>
           <div class="meta">
-            <strong>Author:</strong> ${resource.author}<br>
+            <strong>Author:</strong> ${escapeHtml(resource.author || '')}<br>
             <strong>Type:</strong> ${resource.type === 'manual' ? 'Manual (eBook)' : 'Article'}<br>
             <strong>Created:</strong> ${new Date(resource.created_at).toLocaleDateString()}
-            ${resource.description ? `<br><strong>Description:</strong> ${resource.description}` : ''}
+            ${resource.description ? `<br><strong>Description:</strong> ${escapeHtml(resource.description)}` : ''}
           </div>
           <div class="content">
-            ${content || 'No content available'}
+            ${safeHtml(content) || 'No content available'}
           </div>
         </body>
         </html>
@@ -259,25 +236,15 @@ const StudentResourcesPage = () => {
   const handlePurchaseAddOn = async (resource: Resource, paymentMethod: 'stripe' | 'paypal' = 'stripe') => {
     if (!resource.price) return;
     
-    // Get the first related course ID for the add-on purchase
-    const courseId = resource.related_courses && resource.related_courses.length > 0 
-      ? resource.related_courses[0] 
-      : null;
-    
-    if (!courseId) {
-      setError('This resource is not linked to a course. Please contact support.');
-      return;
-    }
-    
     try {
       setPurchasingResource({resourceId: resource.id, method: paymentMethod});
       // Store the resource to auto-open after purchase
       localStorage.setItem('autoOpenResourceId', resource.id.toString());
       
       if (paymentMethod === 'paypal') {
-        await paypalService.purchaseAddOn(resource.id, resource.price, courseId);
+        await paypalService.purchaseAddOn(resource.id, resource.price);
       } else {
-        await stripeService.purchaseAddOn(resource.id, resource.price, courseId);
+        await stripeService.purchaseAddOn(resource.id, resource.price);
       }
     } catch (error) {
       console.error('Failed to purchase add-on:', error);
@@ -376,7 +343,7 @@ const StudentResourcesPage = () => {
               style={{
                 lineHeight: '1.7',
               }}
-              dangerouslySetInnerHTML={{ __html: resource.content || '' }}
+              dangerouslySetInnerHTML={{ __html: safeHtml(resource.content) }}
             />
           </div>
         );
@@ -406,119 +373,6 @@ const StudentResourcesPage = () => {
             />
             {resource.description && (
               <p className="text-gray-600 leading-relaxed mt-4">{resource.description}</p>
-            )}
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
-
-  // Card preview content (truncated)
-  const renderCardPreview = (resource: Resource) => {
-    if (resource.is_add_on && !resource.user_has_access) {
-      return (
-        <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Lock className="w-4 h-4 text-amber-600" />
-            <span className="text-sm font-medium text-amber-800">Premium Content</span>
-          </div>
-          <p className="text-sm text-gray-600 mb-4 leading-relaxed">
-            {resource.description || 'This premium resource contains exclusive content that requires purchase to access.'}
-          </p>
-          <div className="flex justify-center">
-            <div className="flex gap-2">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePurchaseAddOn(resource, 'stripe');
-                }}
-                disabled={purchasingResource?.resourceId === resource.id}
-                className="flex items-center gap-1 px-3 py-1.5 bg-secondary-500 text-white text-xs rounded-md hover:bg-secondary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-secondary-400 focus:ring-opacity-50"
-              >
-                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'stripe' ? (
-                  <>Purchasing...</>
-                ) : (
-                  <>
-                    <CreditCard className="w-3 h-3" />
-                    ${resource.price}
-                  </>
-                )}
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePurchaseAddOn(resource, 'paypal');
-                }}
-                disabled={purchasingResource?.resourceId === resource.id}
-                className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-xs rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50"
-              >
-                {purchasingResource?.resourceId === resource.id && purchasingResource?.method === 'paypal' ? (
-                  <>Purchasing...</>
-                ) : (
-                  <>
-                    <div className="w-3 h-3 bg-white rounded flex items-center justify-center">
-                      <span className="text-blue-600 font-bold text-xs">PP</span>
-                    </div>
-                    ${resource.price}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    switch (resource.type) {
-      case 'blog':
-        return (
-          <p className="text-gray-600 text-sm leading-relaxed">
-            {truncateText(resource.content || 'No content available', 100)}
-          </p>
-        );
-      case 'manual':
-        return (
-          <div>
-            <div className="bg-amber-50 border border-amber-200 rounded p-2 mb-2">
-              <span className="text-xs text-amber-700 font-medium">📖 Manual</span>
-            </div>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              {truncateText(resource.content?.replace(/<[^>]*>/g, '') || 'No content available', 80)}
-            </p>
-          </div>
-        );
-      case 'video':
-        return (
-          <div>
-            <div className="aspect-video bg-gray-100 rounded mb-2 overflow-hidden relative">
-              <FocusImage
-                src={resource.thumbnail || logo}
-                alt={resource.title}
-                className="w-full h-full object-cover"
-                focus={resource.thumbnail_focus}
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20">
-                <Video className="w-8 h-8 text-white" />
-              </div>
-            </div>
-            {resource.description && (
-              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
-            )}
-          </div>
-        );
-      case 'audio':
-        return (
-          <div>
-            <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg mb-2">
-              <Music className="w-5 h-5 text-purple-500" />
-              <span className="text-sm font-medium text-purple-700">Audio Content</span>
-              {resource.duration && (
-                <span className="text-xs text-purple-600 ml-auto">{resource.duration}</span>
-              )}
-            </div>
-            {resource.description && (
-              <p className="text-gray-600 text-sm">{truncateText(resource.description, 80)}</p>
             )}
           </div>
         );
@@ -581,8 +435,11 @@ const StudentResourcesPage = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          Learning Resources
+          Publications
         </motion.h1>
+
+        {/* What the Series Pass opens here, beside buying on its own */}
+        <PassResourcesNote />
 
         {resources.length === 0 ? (
           <div className='flex flex-col items-center justify-center h-64 text-center'>
@@ -602,7 +459,7 @@ const StudentResourcesPage = () => {
             animate="show"
           >
             <AnimatePresence>
-              {currentResources.map((resource, index) => (
+              {currentResources.map((resource) => (
                 <CoverFocus<HTMLDivElement>
                   key={resource.id}
                   src={resource.thumbnail || logo}
@@ -711,14 +568,6 @@ const StudentResourcesPage = () => {
                       )}
                     </div>
 
-                    {/* Course Relationship */}
-                    {resource.related_courses && resource.related_courses.length > 0 && (
-                      <div className="mb-4">
-                        <p className="text-xs text-white/70 font-medium line-clamp-1">
-                          Resource is beneficial to {getCourseTitles(resource.related_courses)}
-                        </p>
-                      </div>
-                    )}
 
                     {/* Footer - Price or Access Button - Always at bottom */}
                     <div className="pt-4 border-t border-white/20 mt-auto">
@@ -829,7 +678,7 @@ const StudentResourcesPage = () => {
         {/* Pagination Controls */}
         {totalPages > 1 && (
           <motion.div 
-            className="flex items-center justify-between mt-8 px-4 py-3 bg-white border border-gray-200 rounded-lg"
+            className="flex flex-wrap items-center justify-between gap-3 mt-8 px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
@@ -840,7 +689,7 @@ const StudentResourcesPage = () => {
               </span>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               {/* Previous Button */}
               <motion.button
                 onClick={handlePrevPage}
@@ -894,9 +743,6 @@ const StudentResourcesPage = () => {
             </div>
           </motion.div>
         )}
-
-        {/* Articles for members (and Series Pass holders) */}
-        <MembersArticles />
 
         {/* Resource Modal */}
         <AnimatePresence>
@@ -986,12 +832,6 @@ const StudentResourcesPage = () => {
                     {renderFullResourceContent(selectedResource)}
                   </div>
 
-                  {selectedResource.related_courses && selectedResource.related_courses.length > 0 && (
-                    <div className="pt-4 border-t border-gray-100">
-                      <h3 className="font-semibold text-gray-800 mb-2">Related Courses</h3>
-                      <p className="text-sm text-gray-600">{getCourseTitles(selectedResource.related_courses)}</p>
-                    </div>
-                  )}
                 </div>
               </motion.div>
             </motion.div>

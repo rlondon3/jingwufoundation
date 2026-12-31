@@ -11,6 +11,7 @@ import CourseReviewsPage from './pages/CourseReviewsPage';
 import SeriesPage from './pages/SeriesPage';
 import MembershipWelcomePage from './pages/MembershipWelcomePage';
 import CoursePage from './pages/CoursePage';
+import PlaylistPlayerPage from './pages/PlaylistPlayerPage';
 import AdminCommunityPage from './pages/community/AdminCommunityPage';
 import StudentCommunityPage from './pages/community/StudentCommunityPage';
 import AdminResourcesPage from './pages/resources/AdminResourcesPage';
@@ -23,6 +24,9 @@ import SupportPage from './pages/SupportPage';
 import NewsPage from './pages/NewsPage';
 import LoginPage from './pages/LoginPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import AppArticlesPage from './pages/AppArticlesPage';
+import SeriesPassPage from './pages/SeriesPassPage';
 import LandingPage from './pages/LandingPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import PaymentFailedPage from './pages/PaymentFailedPage';
@@ -38,6 +42,7 @@ import AdminBlogPage from './pages/AdminBlogPage';
 import AdminMediaPage from './pages/AdminMediaPage';
 import AdminPlaylistsPage from './pages/AdminPlaylistsPage';
 import AdminSyllabiPage from './pages/AdminSyllabiPage';
+import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import MediaPage from './pages/MediaPage';
 import LineagePage from './pages/LineagePage';
 import LiYujiePage from './pages/LiYujiePage';
@@ -46,6 +51,8 @@ import RaphaelSmithPage from './pages/RaphaelSmithPage';
 import PressArchivePage from './pages/PressArchivePage';
 import CurriculumPage from './pages/CurriculumPage';
 import ProtectedSyllabusPage from './pages/ProtectedSyllabusPage';
+import DisciplesPage from './pages/DisciplesPage';
+import DiscipleSyllabusPage from './pages/DiscipleSyllabusPage';
 import ReaderFeedbackPage from './pages/ReaderFeedbackPage';
 import ChenLineagePage from './pages/ChenLineagePage';
 import ShopPage from './pages/ShopPage';
@@ -110,6 +117,17 @@ const AppLayout = () => {
 	const { user, logout } = useAuth();
 	const location = useLocation();
 	const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+	// Phones (under 768px, Tailwind's md): the sidebar is a slide-out menu
+	const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia('(max-width: 767px)');
+		const update = () => setIsMobile(mq.matches);
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	}, []);
+	// Picking a page closes the menu
+	useEffect(() => setMobileMenuOpen(false), [location.pathname]);
 
 	// Auto-close sidebar when entering individual course or series pages (not listing pages)
 	useEffect(() => {
@@ -140,20 +158,29 @@ const AppLayout = () => {
 								currentPage={
 									window.location.pathname.split('/')[2] || 'dashboard'
 								}
-								isCollapsed={isSidebarCollapsed}
+								isCollapsed={isSidebarCollapsed && !isMobile}
+								mobileOpen={mobileMenuOpen}
 							/>
+							{isMobile && mobileMenuOpen && (
+								<div
+									className='fixed inset-0 z-[55] bg-black/40'
+									onClick={() => setMobileMenuOpen(false)}
+									aria-hidden='true'
+								/>
+							)}
 							<Header
 								user={user}
 								onLogout={logout}
 								onToggleSidebar={() =>
-									setIsSidebarCollapsed(!isSidebarCollapsed)
+									isMobile ? setMobileMenuOpen(!mobileMenuOpen) : setIsSidebarCollapsed(!isSidebarCollapsed)
 								}
 								isSidebarCollapsed={isSidebarCollapsed}
+								isMobile={isMobile}
 							/>
 							<main
 								className={`transition-all duration-300 ${
-									isSidebarCollapsed ? 'ml-20' : 'ml-64'
-								} pt-16`}
+									isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
+								} pt-16 min-w-0 overflow-x-clip`}
 							>
 								{/* Render the matched route component */}
 								<Outlet />
@@ -222,6 +249,14 @@ function App() {
 								<Route
 									path='curriculum/:stage'
 									element={<ProtectedSyllabusPage />}
+								/>
+								<Route
+									path='disciples'
+									element={<DisciplesPage />}
+								/>
+								<Route
+									path='disciples/syllabus/:stage'
+									element={<DiscipleSyllabusPage />}
 								/>
 								<Route
 									path='lineage/chen-taijiquan-practical-method'
@@ -328,6 +363,10 @@ function App() {
 								path='/app/verify-email'
 								element={<VerifyEmailPage />}
 							/>
+							<Route
+								path='/app/reset-password'
+								element={<ResetPasswordPage />}
+							/>
 
 							{/* Payment routes - no shared layout */}
 							<Route
@@ -366,12 +405,20 @@ function App() {
 										element={<SeriesPage />}
 									/>
 									<Route
+										path='series-pass'
+										element={<SeriesPassPage />}
+									/>
+									<Route
 										path='membership/welcome'
 										element={<MembershipWelcomePage />}
 									/>
 									<Route
 										path='course/:courseId'
 										element={<CoursePage />}
+									/>
+									<Route
+										path='playlist/:playlistId'
+										element={<PlaylistPlayerPage />}
 									/>
 									<Route
 										path='community'
@@ -400,6 +447,7 @@ function App() {
 										element={<SettingsPage />}
 									/>
 									{/* Articles inside the e-learning, including private ones */}
+									<Route path='articles' element={<AppArticlesPage />} />
 									<Route
 										path='articles/:slug'
 										element={<BlogPostPage members />}
@@ -436,6 +484,10 @@ function App() {
 									<Route
 										path='syllabi'
 										element={<AdminSyllabiPage />}
+									/>
+									<Route
+										path='feedback'
+										element={<AdminFeedbackPage />}
 									/>
 									{/* Other admin-specific routes can go here */}
 								</Route>

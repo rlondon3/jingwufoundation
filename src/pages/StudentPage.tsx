@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import NewsBody from '../components/news/NewsBody';
+import { X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import CourseCard from '../components/dashboard/CourseCard';
@@ -8,6 +9,7 @@ import ConfirmEmailBanner from '../components/playlists/ConfirmEmailBanner';
 import ConsultationCard from '../components/dashboard/ConsultationCard';
 import SubscriptionCard from '../components/dashboard/SubscriptionCard';
 import MembershipPanel, { useMembership } from '../components/membership/MembershipPanel';
+import { PENDING_JOIN_KEY } from '../services/membershipService';
 import type { Course } from '../types';
 import newsService, { NewsItem } from '../services/newsService';
 import quotesData from '../data/quotes.json';
@@ -21,6 +23,8 @@ import coursePreviewService, { CoursePreview } from '../services/coursePreviewSe
 import VideoFeedback from '../components/membership/VideoFeedback';
 import PlatformReviewPrompt from '../components/elearning/PlatformReviewPrompt';
 import couponService, { Coupon } from '../services/couponService';
+import RichContent from '../components/common/RichContent';
+import OrnamentDivider from '../components/common/OrnamentDivider';
 
 // Utility functions for video URL handling
 const getYouTubeVideoId = (url: string): string | null => {
@@ -67,6 +71,17 @@ const StudentPage = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const membership = useMembership();
+	// The Series Pass has its own page: old /app#series-pass links, and a plan
+	// picked before signing up (PENDING_JOIN_KEY), open it
+	useEffect(() => {
+		let pending = false;
+		try {
+			pending = !!localStorage.getItem(PENDING_JOIN_KEY);
+		} catch {
+			pending = false;
+		}
+		if (window.location.hash === '#series-pass' || pending) navigate('/app/series-pass', { replace: true });
+	}, [navigate]);
 	const [currentQuote, setCurrentQuote] = useState(quotesData.quotes[0]);
 	const [loginTime] = useState(new Date());
 
@@ -75,7 +90,7 @@ const StudentPage = () => {
 	// Announcements state
 	const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
 	const announcements = [
-		'Be sure to check out resources for supplementary materials such as manuals, videos, and articles.',
+		'Be sure to check out Publications for supplementary materials such as manuals, ebooks and audio.',
 		'Enroll in a class today, and start your practice!',
 	];
 	const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
@@ -100,7 +115,7 @@ const StudentPage = () => {
 
 	// Coupon state
 	const [activeCoupons, setActiveCoupons] = useState<Coupon[]>([]);
-	const [loadingCoupons, setLoadingCoupons] = useState(true);
+	const [, setLoadingCoupons] = useState(true);
 
 	// Fetch active course previews
 	const fetchCoursePreviews = async () => {
@@ -170,7 +185,7 @@ const StudentPage = () => {
 
 		try {
 			setLoadingBookings(true);
-			const bookings = await bookingService.getUserBookings(parseInt(user.id));
+			const bookings = await bookingService.getUserBookings(parseInt(String(user.id)));
 
 			// Filter for Q&A bookings (not workshop/private_class)
 			const qaBookings = bookings.filter((booking) => {
@@ -376,10 +391,24 @@ const StudentPage = () => {
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
 					<div className='lg:col-span-2'>
 						{/* Series Pass: the member's Pass, or the offer to join (under the quote) */}
-						{(membership.info?.membership?.has_access || (membership.info?.price_cents ?? 0) > 0 || (membership.info?.yearly_price_cents ?? 0) > 0) && (
+						{membership.info?.membership?.has_access ? (
 							<div className='mb-8'>
 								<MembershipPanel info={membership.info} onMembership={membership.setMembership} variant='dashboard' />
 							</div>
+						) : (
+							// Not a member: the plans are on their own page
+							(membership.info?.available || membership.info?.yearly_available) && (
+								<Link
+									to='/app/series-pass'
+									className='mb-8 flex items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm no-underline hover:border-secondary-400'
+								>
+									<span>
+										<span className='block text-sm font-semibold uppercase tracking-wide text-secondary-700'>Series Pass</span>
+										<span className='mt-1 block text-gray-700'>A full Series of your choice, Q&amp;A with the instructor, ebooks and courses.</span>
+									</span>
+									<span className='shrink-0 rounded-lg bg-secondary-600 px-4 py-2 text-sm font-medium text-white'>See the plans</span>
+								</Link>
+							)
 						)}
 						{/* Yearly Series Pass: video feedback (nothing for others) */}
 						<VideoFeedback />
@@ -472,78 +501,67 @@ const StudentPage = () => {
 							)}
 
 							{!loading && !error && userCourses.length === 0 ? (
-								<div className='space-y-6'>
+								<div className='space-y-10'>
 									{loadingPreviews ? (
 										<div className='bg-white rounded-lg border border-gray-200 p-6 text-center'>
 											<div className='animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500 mx-auto mb-4'></div>
 											<p className='text-gray-500'>Loading course previews...</p>
 										</div>
 									) : coursePreviews.length > 0 ? (
-										coursePreviews.map((preview) => {
+										coursePreviews.map((preview, i) => {
 											const videoType = getVideoType(preview.url);
 											const youtubeId = videoType === 'youtube' ? getYouTubeVideoId(preview.url) : null;
 											
 											return (
-												<div key={preview.id} className='bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm'>
-													{/* Video Embed Section */}
-													{videoType === 'youtube' && youtubeId && (
-														<div className='relative' style={{ paddingBottom: '56.25%', height: 0 }}>
-															<iframe
-																src={`https://www.youtube.com/embed/${youtubeId}`}
-																title={preview.name}
-																style={{ border: 0 }}
-																allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-																allowFullScreen
-																className='absolute top-0 left-0 w-full h-full'
-															/>
+												// Same look as the playlist's featured video
+												<article key={preview.id} aria-label={preview.name}>
+													{i > 0 && <OrnamentDivider className='mb-10' />}
+													{(videoType === 'youtube' && youtubeId) || videoType === 'direct' ? (
+														<div className='rounded-xl overflow-hidden bg-black shadow-lg aspect-video'>
+															{videoType === 'youtube' && youtubeId ? (
+																<iframe
+																	src={`https://www.youtube.com/embed/${youtubeId}`}
+																	title={preview.name}
+																	style={{ border: 0 }}
+																	allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+																	allowFullScreen
+																	className='w-full h-full'
+																/>
+															) : (
+																<video controls className='w-full h-full' preload='metadata'>
+																	<source src={preview.url} type='video/mp4' />
+																	<source src={preview.url} type='video/webm' />
+																	<source src={preview.url} type='video/ogg' />
+																	Your browser does not support the video tag.
+																</video>
+															)}
 														</div>
-													)}
-													
-													{videoType === 'direct' && (
-														<div className='relative'>
-															<video
-																controls
-																className='w-full h-auto max-h-96'
-																preload='metadata'
-															>
-																<source src={preview.url} type="video/mp4" />
-																<source src={preview.url} type="video/webm" />
-																<source src={preview.url} type="video/ogg" />
-																Your browser does not support the video tag.
-															</video>
-														</div>
-													)}
-													
-													<div className='p-6'>
-														<div className='flex items-start justify-between mb-4'>
-															<div className='flex-1'>
-																<h3 className='text-lg font-semibold text-gray-900 mb-2'>
-																	{preview.name}
-																</h3>
-																{preview.description && (
-																	<p className='text-gray-600 mb-4'>
-																		{preview.description}
-																	</p>
+													) : null}
+
+													<div className='mt-4'>
+														<h3 className='m-0 text-lg font-semibold text-gray-900'>{preview.name}</h3>
+														{preview.description && (
+															<RichContent html={preview.description} className='mt-1 text-gray-700' />
+														)}
+														{/* Not published yet: an ad only, nothing to open or buy */}
+														{preview.course_published && (
+															<div className='mt-3 flex flex-wrap items-center gap-3'>
+																<button
+																	onClick={() => handleEnrollClick(preview.course_id)}
+																	className='inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium'
+																>
+																	{preview.cta || 'View the course'}
+																	<ArrowRight className='w-4 h-4' />
+																</button>
+																{activeCoupons.length > 0 && (
+																	<span className='bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm font-medium'>
+																		Use code: {activeCoupons[0].code}
+																	</span>
 																)}
 															</div>
-														</div>
-														
-														<div className='flex flex-col sm:flex-row gap-4 items-start sm:items-center'>
-															{activeCoupons.length > 0 && (
-																<div className='bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm font-medium'>
-																	Use code: {activeCoupons[0].code}
-																</div>
-															)}
-															{/* CTA Button - Navigate to course enrollment */}
-															<button
-																onClick={() => handleEnrollClick(preview.course_id)}
-																className='inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium'
-															>
-																{preview.cta}
-															</button>
-														</div>
+														)}
 													</div>
-												</div>
+												</article>
 											);
 										})
 									) : (
@@ -572,6 +590,10 @@ const StudentPage = () => {
 							)}
 						</div>
 
+						{/* A line between the course videos and the playlist's featured video */}
+						{playlists.loaded && playlists.playlist && playlists.video && (
+							<OrnamentDivider className='mb-8' />
+						)}
 						<FeaturedPlaylistVideo state={playlists} membership={membership.info} />
 					</div>
 
@@ -764,9 +786,11 @@ const StudentPage = () => {
 									<p className='text-gray-700 mb-3'>
 										{selectedNews.description}
 									</p>
-									<div className='text-gray-600 whitespace-pre-wrap'>
-										{selectedNews.body}
-									</div>
+									<NewsBody
+										body={selectedNews.body}
+										className='text-gray-700'
+										plain={(body) => <div className='text-gray-600 whitespace-pre-wrap'>{body}</div>}
+									/>
 								</div>
 								{selectedNews.tags && selectedNews.tags.length > 0 && (
 									<div className='mb-4'>

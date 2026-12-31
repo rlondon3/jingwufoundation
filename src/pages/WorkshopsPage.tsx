@@ -77,10 +77,6 @@ const WorkshopsPage = () => {
 		'December',
 	];
 
-	const formatDay = (day: string) => {
-		return day.charAt(0).toUpperCase() + day.slice(1);
-	};
-
 	const formatTime = (time: string) => {
 		const [hours, minutes] = time.split(':');
 		const hour = parseInt(hours);
@@ -135,7 +131,7 @@ const WorkshopsPage = () => {
 				startDate,
 				endDate
 			);
-			let publishedClasses = [];
+			let publishedClasses: Class[] = [];
 
 			try {
 				publishedClasses = await classService.getPublishedClasses();
@@ -340,7 +336,7 @@ const WorkshopsPage = () => {
 					start_time: startDateTime.toISOString(),
 					end_time: endDateTime.toISOString(),
 					notes: formData.notes || undefined,
-					user_id: user?.id ? parseInt(user.id) : undefined,
+					user_id: user?.id ? parseInt(String(user.id)) : undefined,
 				};
 
 				bookingsToCreate.push(bookingData);

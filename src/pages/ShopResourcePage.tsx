@@ -3,7 +3,6 @@ import FocusImage from '../components/common/FocusImage';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-	ShoppingCart,
 	ArrowLeft,
 	FileText,
 	Video,

@@ -12,6 +12,8 @@ export interface CoursePreview {
 	created_at: string;
 	updated_at: string;
 	course_title?: string;
+	/** Not published: the preview is only an ad, with no button */
+	course_published?: boolean;
 }
 
 class CoursePreviewService {

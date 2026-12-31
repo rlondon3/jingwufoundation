@@ -37,6 +37,7 @@ export const JoinButtons = ({
 	plan = 'monthly',
 	stacked = false,
 	closed = false,
+	terms,
 }: {
 	busy: string | null;
 	join: (p: 'stripe' | 'paypal', plan: Plan) => void;
@@ -44,28 +45,50 @@ export const JoinButtons = ({
 	stacked?: boolean;
 	/** Sign-ups switched off in the admin: shown, but can't be pressed */
 	closed?: boolean;
-}) => (
-	<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
-		<button
-			type='button'
-			onClick={() => join('stripe', plan)}
-			disabled={busy !== null || closed}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary-600'
-		>
-			{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
-			Join with card
-		</button>
-		<button
-			type='button'
-			onClick={() => join('paypal', plan)}
-			disabled={busy !== null || closed}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#ffc439]'
-		>
-			{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
-			Join with PayPal
-		</button>
-	</div>
-);
+	/** The automatic renewal terms (from the server): shown above the buttons and agreed to first */
+	terms?: string | null;
+}) => {
+	const [agreed, setAgreed] = useState(false);
+	const off = busy !== null || closed || !terms || !agreed;
+	return (
+		<div className='grid gap-3'>
+			{terms && !closed && (
+				<div className='rounded-lg border border-gray-200 bg-gray-50 p-3 text-left text-xs leading-relaxed text-gray-700'>
+					<p className='m-0'>{terms}</p>
+					<label className='mt-2 flex cursor-pointer items-start gap-2 font-medium text-gray-900'>
+						<input
+							type='checkbox'
+							checked={agreed}
+							onChange={(e) => setAgreed(e.target.checked)}
+							className='mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-secondary-600 focus:ring-secondary-500'
+						/>
+						<span>I agree that my Series Pass renews automatically on these terms until I cancel.</span>
+					</label>
+				</div>
+			)}
+			<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
+				<button
+					type='button'
+					onClick={() => join('stripe', plan)}
+					disabled={off}
+					className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary-600'
+				>
+					{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
+					Join with card
+				</button>
+				<button
+					type='button'
+					onClick={() => join('paypal', plan)}
+					disabled={off}
+					className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#ffc439]'
+				>
+					{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
+					Join with PayPal
+				</button>
+			</div>
+		</div>
+	);
+};
 
 /**
  * The Series membership: an offer to join, or the member's status with
@@ -127,7 +150,7 @@ const MembershipPanel = ({
 			onMembership(updated);
 			showToast(
 				what === 'cancel'
-					? `Series Pass cancelled. You keep every Series until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
+					? `Series Pass cancelled. You keep your Series Pass until ${formatDate(updated?.current_period_end || m!.current_period_end)}.`
 					: 'Your Series Pass will renew as usual.',
 				'success'
 			);
@@ -146,7 +169,7 @@ const MembershipPanel = ({
 		const yearly = m.plan === 'yearly';
 		const course = info.courses?.choices.find((c) => c.is_current);
 		return (
-			<section className='rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
+			<section id='series-pass' className='scroll-mt-24 rounded-xl border border-primary-200 bg-primary-50/60 p-5'>
 				<div className='flex flex-wrap items-start justify-between gap-4'>
 					<div>
 						<p className='m-0 flex items-center gap-2 font-semibold text-primary-900'>
@@ -156,8 +179,29 @@ const MembershipPanel = ({
 						<p className='m-0 mt-1 text-gray-700'>
 							{yearly
 								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
-								: 'Open to you: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
+								: 'Open to you: one Series of your choice (switch once a month), Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
+						{!yearly && info.series && (
+							<p className='m-0 mt-1 text-sm text-gray-700'>
+								{info.series.course_id ? (
+									<>
+										Your Series:{' '}
+										<Link to={`/app/course/${info.series.course_id}`} className='font-medium text-primary-700 hover:underline'>
+											{info.series.title}
+										</Link>
+										{info.series.next_switch_at ? ` (you can switch on ${formatDate(info.series.next_switch_at)})` : ''}.
+									</>
+								) : (
+									<>
+										Choose your Series from{' '}
+										<Link to='/app/series' className='font-medium text-primary-700 hover:underline'>
+											Series
+										</Link>
+										.
+									</>
+								)}
+							</p>
+						)}
 						{!yearly && !course && (
 							<p className='m-0 mt-1 text-sm text-gray-700'>
 								Choose your course from{' '}
@@ -180,11 +224,16 @@ const MembershipPanel = ({
 					</div>
 					<div className='flex flex-wrap items-center gap-2'>
 						{variant === 'dashboard' && (
-							<Link to='/app/series' className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'>
-								Go to Series
-							</Link>
+							<>
+								<Link to='/app/series' className='px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium no-underline'>
+									Go to Series
+								</Link>
+								<Link to='/app/series-pass' className='px-4 py-2 rounded-lg border border-primary-300 bg-white text-primary-800 text-sm font-medium no-underline hover:bg-primary-50'>
+									Manage my Pass
+								</Link>
+							</>
 						)}
-						{!yearly && !given && !ending && info.yearly_available && (
+						{variant !== 'dashboard' && !yearly && !given && !ending && info.yearly_available && (
 							<button
 								type='button'
 								onClick={() => setConfirmYearly(true)}
@@ -195,7 +244,7 @@ const MembershipPanel = ({
 								Go yearly · {formatPrice(info.yearly_price_cents)}
 							</button>
 						)}
-						{ending && m.provider === 'stripe' && m.status !== 'cancelled' ? (
+						{variant === 'dashboard' ? null : ending && m.provider === 'stripe' && m.status !== 'cancelled' ? (
 							<button
 								type='button'
 								onClick={() => act('resume')}
@@ -232,21 +281,29 @@ const MembershipPanel = ({
 					onCancel={() => setConfirmCancel(false)}
 				/>
 				{/* A given Pass, or a cancelled one that can't be resumed: subscribe to keep going */}
-				{(given || (ending && !(m.provider === 'stripe' && m.status !== 'cancelled'))) &&
+				{variant !== 'dashboard' &&
+					(given || (ending && !(m.provider === 'stripe' && m.status !== 'cancelled'))) &&
 					(info.available || info.yearly_available) && (
 						<div className='mt-4 rounded-lg border border-gray-200 bg-white p-4'>
-							<p className='m-0 font-medium text-gray-900'>Keep your Pass after {formatDate(m.current_period_end)}</p>
+							<p className='m-0 font-medium text-gray-900'>
+								{given
+									? `Your Pass was given to you and ends on ${formatDate(m.current_period_end)}.`
+									: `Your Pass ends on ${formatDate(m.current_period_end)} and won't renew.`}
+							</p>
+							<p className='m-0 mt-1 text-sm text-gray-600'>
+								To keep it after that, subscribe to one of the plans below. Nothing is charged until you choose one.
+							</p>
 							<div className='mt-3 flex flex-wrap gap-x-6 gap-y-3'>
 								{info.available && (
 									<div>
 										<p className='m-0 mb-2 text-sm text-gray-600'>Monthly · {formatPrice(info.price_cents)} a month</p>
-										<JoinButtons busy={busy} join={join} plan='monthly' />
+										<JoinButtons busy={busy} join={join} plan='monthly' terms={info.renewal_terms?.monthly} />
 									</div>
 								)}
 								{info.yearly_available && (
 									<div>
 										<p className='m-0 mb-2 text-sm text-gray-600'>Yearly · {formatPrice(info.yearly_price_cents)} a year</p>
-										<JoinButtons busy={busy} join={join} plan='yearly' />
+										<JoinButtons busy={busy} join={join} plan='yearly' terms={info.renewal_terms?.yearly} />
 									</div>
 								)}
 							</div>
@@ -261,7 +318,7 @@ const MembershipPanel = ({
 							Every course and ebook opens at once. Your monthly Pass stops when the yearly payment goes through.
 						</p>
 						<div className='flex flex-wrap items-center gap-3'>
-							<JoinButtons busy={busy} join={join} plan='yearly' />
+							<JoinButtons busy={busy} join={join} plan='yearly' terms={info.renewal_terms?.yearly} />
 							<button type='button' onClick={() => setConfirmYearly(false)} className='text-sm text-gray-600 hover:underline'>
 								Not now
 							</button>
@@ -283,8 +340,8 @@ const MembershipPanel = ({
 			per: 'month',
 			note: null as string | null,
 			perks: [
-				'Every playlist and Series',
-				'Series Pass articles',
+				'One Series of your choice, in full (switch once a month)',
+				'Series Pass articles, including up to two from each course',
 				'One Q&A session a month',
 				'The first chapters of every ebook',
 				'One course of your choice, a module a month',
@@ -296,12 +353,12 @@ const MembershipPanel = ({
 			price: perPrice(info.yearly_price_cents),
 			per: 'year',
 			note: `About ${perPrice(Math.round(info.yearly_price_cents / 12))} a month`,
-			perks: [info.price_cents > 0 ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
+			perks: [...(info.price_cents > 0 ? ['Everything in Monthly'] : []), 'Every Series, in full', 'Every course, in full', 'Every ebook, in full', 'One video review a month'],
 		},
 	].filter(Boolean) as { plan: Plan; name: string; price: string; per: string; note: string | null; perks: string[] }[];
 
 	return (
-		<section className='rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
+		<section id='series-pass' className='scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm'>
 			<p className='m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-secondary-700'>
 				<Crown className='w-4 h-4' />
 				Series Pass
@@ -347,6 +404,7 @@ const MembershipPanel = ({
 									join={join}
 									plan={p.plan}
 									stacked
+									terms={info.renewal_terms?.[p.plan]}
 									closed={!(p.plan === 'yearly' ? info.yearly_available : info.available)}
 								/>
 							</div>

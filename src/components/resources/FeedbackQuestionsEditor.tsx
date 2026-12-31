@@ -38,7 +38,7 @@ const FeedbackQuestionsEditor = ({
 		<div className='border border-gray-200 rounded-lg p-4'>
 			<h3 className='text-sm font-medium text-gray-900'>Reader feedback questions</h3>
 			<p className='text-xs text-gray-500 mb-3'>
-				Asked when you invite readers of this ebook (Reader feedback on the Resources page, or Ask for feedback on
+				Asked when you invite readers of this ebook (Reader feedback on the Publications page, or Ask for feedback on
 				the dashboard). Answering earns them a one-time discount code. Saved with the ebook.
 			</p>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Star, Users, Award, Sparkles } from 'lucide-react';
 import PassQAButton, { usePassQa } from '../membership/PassQA';
 import { motion, AnimatePresence } from 'framer-motion';

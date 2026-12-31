@@ -210,7 +210,7 @@ const ViewReviewsModal: React.FC<ViewReviewsModalProps> = ({
                         <div className="ml-13 mb-3">
                           <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                             <p className="text-xs text-blue-600 font-medium mb-2">Course Feedback:</p>
-                            {review.guided_feedback_responses.map((response, index) => (
+                            {review.guided_feedback_responses.map((response) => (
                               <div key={response.id} className="space-y-1">
                                 <p className="text-sm font-medium text-gray-700">
                                   {response.question_text}

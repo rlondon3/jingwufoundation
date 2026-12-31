@@ -4,6 +4,9 @@ import coursePreviewService, { CoursePreview } from '../../services/coursePrevie
 import courseService from '../../services/courseService';
 import { useToast } from '../../contexts/ToastContext';
 import type { Course } from '../../types';
+import RichTextEditor from '../common/LazyRichTextEditor';
+import RichContent from '../common/RichContent';
+import { toRichHtml, isEmptyRichHtml } from '../../utils/richText';
 
 interface CoursePreviewManagerProps {
 	selectedCourseId?: string;
@@ -54,7 +57,7 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 		setFormData({
 			course_id: preview.course_id.toString(),
 			name: preview.name,
-			description: preview.description || '',
+			description: toRichHtml(preview.description),
 			cta: preview.cta,
 			coupon: preview.coupon || '',
 			url: preview.url,
@@ -77,15 +80,21 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 		setShowEditor(true);
 	};
 
+	// A course that isn't published can't be bought yet: its preview is only an ad, with no button
+	const chosenCourse = courses.find((c) => String(c.id) === String(formData.course_id));
+	const adOnly = !!chosenCourse && chosenCourse.isPublished === false;
+
 	const handleSave = async () => {
 		try {
-			if (!formData.course_id || !formData.name || !formData.cta || !formData.url) {
+			if (!formData.course_id || !formData.name || (!adOnly && !formData.cta.trim()) || !formData.url) {
 				showToast('Please fill in all required fields', 'error');
 				return;
 			}
 
 			const previewData = {
 				...formData,
+				cta: adOnly ? '' : formData.cta.trim(),
+				description: isEmptyRichHtml(formData.description) ? '' : formData.description,
 				course_id: parseInt(formData.course_id)
 			};
 
@@ -238,18 +247,20 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 							</div>
 
 							<div>
-								<label className='block text-sm font-medium text-gray-700 mb-1'>
-									Description
-								</label>
-								<textarea
+								<RichTextEditor
 									value={formData.description}
-									onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-									className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
-									rows={3}
+									onChange={(description) => setFormData((f) => ({ ...f, description }))}
+									label='Description'
 									placeholder='Brief description of the preview'
 								/>
 							</div>
 
+							{adOnly ? (
+								<p className='text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2'>
+									This course isn't published, so the preview shows as an ad with no button. Once the course is
+									published, edit the preview to add a button.
+								</p>
+							) : (
 							<div>
 								<label className='block text-sm font-medium text-gray-700 mb-1'>
 									Call to Action *
@@ -262,6 +273,7 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 									placeholder='e.g., Watch Preview, Enroll Now'
 								/>
 							</div>
+							)}
 
 							<div>
 								<label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -373,10 +385,10 @@ const CoursePreviewManager: React.FC<CoursePreviewManagerProps> = ({ selectedCou
 											Course: {preview.course_title}
 										</p>
 										{preview.description && (
-											<p className='text-sm text-gray-500 mb-2'>{preview.description}</p>
+											<RichContent html={preview.description} className='text-sm text-gray-500 mb-2' />
 										)}
 										<div className='flex items-center gap-4 text-xs text-gray-500'>
-											<span>CTA: {preview.cta}</span>
+											<span>{preview.course_published === false ? 'Ad only: course not published' : `CTA: ${preview.cta || 'View the course'}`}</span>
 											{preview.coupon && <span>Coupon: {preview.coupon}</span>}
 										</div>
 									</div>

@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CardName } from '../common/Named';
 import { motion, MotionConfig } from 'framer-motion';
+import discipleService, { type Disciple } from '../../services/discipleService';
+import { DiscipleCard, DiscipleModal, DiscipleName } from './Disciples';
 
 interface Ancestor {
 	name: string;
@@ -72,24 +74,6 @@ const ANCESTORS: Ancestor[] = [
 	},
 ];
 
-const XINGYI = 'Song Style Xingyiquan';
-const NEIGONG = 'Neigong';
-
-const SIXTH_GENERATION: {
-	name: string;
-	chineseName?: string;
-	pinyin?: string;
-	focus: string;
-}[] = [
-	{ name: 'Paul Holcomb', focus: XINGYI },
-	{ name: 'Li Xiangyuan', chineseName: '李翔远', pinyin: 'Lǐ Xiángyuǎn', focus: XINGYI },
-	{ name: 'Gene K. Fong', focus: NEIGONG },
-	{ name: 'John A. Heilbron', focus: NEIGONG },
-	{ name: 'Richard Hicks Jr.', focus: XINGYI },
-	{ name: 'Steven W. Kregger', focus: NEIGONG },
-	{ name: 'Kwong Shuet Yiu', focus: NEIGONG },
-];
-
 const fadeInUp = {
 	hidden: { opacity: 0, y: 20 },
 	visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
@@ -132,7 +116,8 @@ const Connector = () => (
 const inView = {
 	initial: 'hidden',
 	whileInView: 'visible',
-	viewport: { once: true, amount: 0.8 },
+	// Plays again each time it comes back into view
+	viewport: { once: false, amount: 0.8 },
 } as const;
 
 interface LineageChartProps {
@@ -145,6 +130,16 @@ interface LineageChartProps {
 const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 	// Index of the generation card being hovered or focused, if any
 	const [active, setActive] = useState<number | null>(null);
+	// The 6th generation (managed on the disciples' page); null until loaded
+	const [disciples, setDisciples] = useState<Disciple[] | null>(null);
+	const [open, setOpen] = useState<Disciple | null>(null);
+
+	useEffect(() => {
+		discipleService
+			.list()
+			.then(setDisciples)
+			.catch(() => setDisciples([]));
+	}, []);
 
 	return (
 		<MotionConfig reducedMotion='user'>
@@ -152,7 +147,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 				className='max-w-7xl mx-auto mt-16'
 				initial='hidden'
 				whileInView='visible'
-				viewport={{ once: true, amount: 0.05 }}
+				viewport={{ once: false, amount: 0.05 }}
 				variants={fadeInUp}
 			>
 				{/* Inheritors: styled like 宗师 (Ancestral Teachers) above */}
@@ -271,7 +266,7 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 				<motion.div
 					variants={generation}
 					{...inView}
-					viewport={{ once: true, amount: 0.3 }}
+					viewport={{ once: false, amount: 0.3 }}
 				>
 					<div className='max-w-xl mx-auto'>
 						<Connector />
@@ -280,44 +275,62 @@ const LineageChart: React.FC<LineageChartProps> = ({ onSelect }) => {
 						className='h-0.5 bg-secondary-300 origin-center'
 						variants={drawAcross}
 					/>
-					<motion.div
-						className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 pt-6'
-						variants={sixthGeneration}
-					>
-						{SIXTH_GENERATION.map((s, i) => (
-							<motion.div
-								key={s.name}
-								variants={appear}
-								// Center the odd one out when the names wrap two to a row
-								className={`${
-									i === SIXTH_GENERATION.length - 1 &&
-									SIXTH_GENERATION.length % 2
-										? 'col-span-2 sm:col-span-1 justify-self-center w-1/2 sm:w-auto'
-										: ''
-								} flex flex-col justify-center text-center p-3 rounded-lg border border-gray-200 bg-white shadow-sm min-h-[4.5rem]`}
-							>
-								<CardName
-									en={s.name}
-									py={s.pinyin}
-									zh={s.chineseName}
-									nameClass='text-sm font-medium text-gray-900 leading-snug'
-									subClass='text-xs text-gray-700'
-									zhClass='text-sm'
-								/>
-								<p className='text-[11px] uppercase tracking-wide text-secondary-600 mt-1 leading-tight'>
-									{s.focus}
-								</p>
-							</motion.div>
-						))}
-					</motion.div>
 					<motion.p
 						variants={appear}
-						className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-4'
+						className='text-center text-xs uppercase tracking-[0.3em] text-secondary-600 mt-6'
 					>
 						6th Generation
 					</motion.p>
+					{disciples === null ? (
+						// In the build-time page, the server fills this with the disciples (server/index.ts)
+						<div id='disciples-ssr' />
+					) : (
+						// Up to four square cards a row; a part-filled last row is centered
+						<motion.div
+							className='max-w-4xl mx-auto flex flex-wrap justify-center gap-3 pt-6'
+							variants={sixthGeneration}
+							// Its own trigger: the cards arrive from the API, often after the
+							// section is already in view, and would otherwise stay hidden
+							initial='hidden'
+							whileInView='visible'
+							viewport={{ once: false, amount: 0.1 }}
+						>
+							{disciples.filter((d) => d.rank !== 'jiming').map((d) => (
+								<motion.div
+									key={d.id}
+									variants={appear}
+									className='w-[calc(50%-0.375rem)] sm:w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-2.25rem)/4)]'
+								>
+									<DiscipleCard d={d} onOpen={setOpen} />
+								</motion.div>
+							))}
+						</motion.div>
+					)}
+					{/* Jìmíng dìzǐ: names only, under the cards */}
+					{disciples && disciples.some((d) => d.rank === 'jiming') && (
+						<motion.div
+							variants={appear}
+							initial='hidden'
+							whileInView='visible'
+							viewport={{ once: false, amount: 0.3 }}
+							className='mt-12 text-center'
+						>
+							<h4 lang='zh' className='font-chinese text-3xl md:text-5xl text-secondary-600 mb-1'>
+								记名弟子
+							</h4>
+							<p className='text-base md:text-lg text-gray-600'>Registered Disciples</p>
+							<div className='max-w-3xl mx-auto mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3 px-4'>
+								{disciples
+									.filter((d) => d.rank === 'jiming')
+									.map((d) => (
+										<DiscipleName key={d.id} d={d} onOpen={setOpen} />
+									))}
+							</div>
+						</motion.div>
+					)}
 				</motion.div>
 			</motion.div>
+			{open && <DiscipleModal d={open} onClose={() => setOpen(null)} />}
 		</MotionConfig>
 	);
 };

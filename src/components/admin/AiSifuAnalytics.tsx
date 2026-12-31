@@ -1,8 +1,8 @@
 // NOTE: Not shown on the admin dashboard for now, kept for future use.
 // To re-enable it, uncomment its import and section in pages/AdminPage.tsx.
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, Users, DollarSign, Clock, TrendingUp, RefreshCw } from 'lucide-react';
+import { Bot, Users, DollarSign, TrendingUp, RefreshCw } from 'lucide-react';
 import aiSifuService, { AISifuAnalytics } from '../../services/aiSifuService';
 
 const AiSifuAnalyticsComponent = () => {
@@ -96,7 +96,12 @@ const AiSifuAnalyticsComponent = () => {
     );
   }
 
-  const { overview, popular_questions, cache_stats, daily_costs } = analytics;
+  const { overview: rawOverview, popular_questions, cache_stats, daily_costs } = analytics;
+  // The page reads two fields the AISifuAnalytics type does not declare.
+  const overview = rawOverview as typeof rawOverview & {
+    active_users?: number;
+    cached_responses: number;
+  };
 
   return (
     <div>

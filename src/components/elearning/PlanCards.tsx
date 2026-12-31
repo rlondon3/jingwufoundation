@@ -13,7 +13,13 @@ import {
 	SIGNUPS_CLOSED_NOTE,
 } from '../../services/membershipService';
 
-type Offer = { available: boolean; price_cents: number; yearly_available: boolean; yearly_price_cents: number };
+type Offer = {
+	available: boolean;
+	price_cents: number;
+	yearly_available: boolean;
+	yearly_price_cents: number;
+	renewal_terms?: { monthly: string | null; yearly: string | null };
+};
 
 /** "2 months free": what the yearly price saves against twelve monthly payments */
 const monthsFree = (o: Offer) => {
@@ -102,7 +108,7 @@ const PlanCards = () => {
 	const closed = !!offer && !offer.available && !offer.yearly_available;
 	const buttons = (plan: 'monthly' | 'yearly', off: boolean) =>
 		isAuthenticated ? (
-			<JoinButtons busy={busy} join={join} plan={plan} stacked closed={off} />
+			<JoinButtons busy={busy} join={join} plan={plan} stacked closed={off} terms={offer?.renewal_terms?.[plan]} />
 		) : (
 			<button
 				type='button'
@@ -144,8 +150,8 @@ const PlanCards = () => {
 						name='Monthly Series Pass'
 						price={`${perMonth(offer.price_cents)}/month`}
 						items={[
-							'Every playlist and Series',
-							'Series Pass articles',
+							'One Series of your choice, in full (switch once a month)',
+							'Series Pass articles, including up to two from each course',
 							'One Q&A session a month',
 							'The first chapters of every ebook',
 							'One course of your choice, a module a month',
@@ -161,7 +167,7 @@ const PlanCards = () => {
 						name='Yearly Series Pass'
 						price={`${perMonth(offer.yearly_price_cents)}/year`}
 						note={monthsFree(offer)}
-						items={[monthly ? 'Everything in Monthly' : 'Every playlist and Series', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
+						items={[...(monthly ? ['Everything in Monthly'] : []), 'Every Series, in full', 'Every course, whole', 'Every ebook, in full', 'One video review a month']}
 					>
 						{buttons('yearly', !offer.yearly_available)}
 					</Tier>

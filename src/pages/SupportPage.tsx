@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { Send, AlertCircle, CheckCircle, HelpCircle } from 'lucide-react';
+import { Send, AlertCircle, CheckCircle, HelpCircle, MessageCircleQuestion } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useAuth } from '../contexts/AuthContext';
-import messageService from '../services/messageService';
-import { userService } from '../services/userService';
+import api from '../services/api';
 
 const SupportPage = () => {
-	const { user } = useAuth();
 	const [formData, setFormData] = useState({
 		subject: '',
 		category: 'bug',
@@ -38,7 +36,7 @@ const SupportPage = () => {
 		{
 			value: 'content',
 			label: 'Content Issue',
-			description: 'Problems with course content or materials',
+			description: 'A broken video, a missing lesson, or an error in the material',
 		},
 		{
 			value: 'account',
@@ -46,9 +44,9 @@ const SupportPage = () => {
 			description: 'Info, settings, deletion or enrollment problems',
 		},
 		{
-			value: 'other',
-			label: 'Other',
-			description: 'General questions or other concerns',
+			value: 'billing',
+			label: 'Billing & Series Pass',
+			description: 'Charges, receipts, cancelling, refunds',
 		},
 	];
 
@@ -73,43 +71,15 @@ const SupportPage = () => {
 		setError('');
 
 		try {
-			// Find admin user by username
-			const allUsers = await userService.getAllUsers();
-			const adminUser = allUsers.find((u: any) => u.username === 'admin');
-
-			if (!adminUser) {
-				throw new Error('Admin user not found');
-			}
-
-			// Format the support request message
-			const supportMessage = `
-**Support Request**
-
-**Category:** ${categories.find((c) => c.value === formData.category)?.label}
-**Priority:** ${priorities.find((p) => p.value === formData.priority)?.label}
-**Subject:** ${formData.subject}
-
-**Description:**
-${formData.description}
-
-${
-	formData.stepsToReproduce
-		? `**Steps to Reproduce:**
-${formData.stepsToReproduce}`
-		: ''
-}
-
-**User Information:**
-- Name: ${user?.name}
-- Email: ${user?.email}
-- User ID: ${user?.id}
-- Browser: ${formData.browserInfo}
-
-**Submitted:** ${new Date().toLocaleString()}
-      `.trim();
-
-			// Send message to admin user
-			await messageService.sendMessage(adminUser.id, supportMessage);
+			// The server delivers it to the instructor's Messages as a support request
+			await api.post('/support', {
+				category: formData.category,
+				priority: formData.priority,
+				subject: formData.subject,
+				description: formData.description,
+				steps_to_reproduce: formData.stepsToReproduce,
+				browser: formData.browserInfo,
+			});
 
 			setSubmitted(true);
 			setFormData({
@@ -122,7 +92,7 @@ ${formData.stepsToReproduce}`
 			});
 		} catch (err) {
 			console.error('Error submitting support request:', err);
-			setError('Failed to submit support request. Please try again.');
+			setError((err as any)?.response?.data?.error || 'Failed to submit support request. Please try again.');
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -149,8 +119,8 @@ ${formData.stepsToReproduce}`
 						</h2>
 						<p className='text-gray-600 mb-6'>
 							Thank you for your report! Our admin team has been notified and
-							will review your request. You'll receive a response through the
-							messaging system.
+							will review your request. Your request and the answer are in the
+							Support folder of Messages.
 						</p>
 						<button
 							onClick={() => setSubmitted(false)}
@@ -184,6 +154,21 @@ ${formData.stepsToReproduce}`
 								Report issues or request help with the app
 							</p>
 						</div>
+					</div>
+
+					{/* Support is for the site, account and billing only */}
+					<div className='mb-6 p-4 rounded-lg border border-secondary-200 bg-secondary-50/50 flex flex-col sm:flex-row sm:items-center gap-3'>
+						<MessageCircleQuestion className='w-5 h-5 text-secondary-600 shrink-0' />
+						<p className='m-0 flex-1 text-sm text-gray-700'>
+							Support is for the site, your account and billing. Questions about practice or the course
+							material go to Feedback.
+						</p>
+						<Link
+							to='/app/messages?folder=feedback'
+							className='shrink-0 rounded-lg border border-secondary-600 px-3 py-1.5 text-sm font-medium text-secondary-700 hover:bg-secondary-50'
+						>
+							Go to Feedback
+						</Link>
 					</div>
 
 					{error && (

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Outlet } from 'react-router-dom';
 import PublicNavigation from './PublicNavigation';
 import PublicFooter from './PublicFooter';

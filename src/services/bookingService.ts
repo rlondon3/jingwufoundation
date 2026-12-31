@@ -117,7 +117,7 @@ class BookingService {
 		try {
 			const response = await api.get('/admin/bookings');
 			return response.data; // Backend returns bookings directly, not wrapped
-		} catch (error) {
+		} catch (error: any) {
 			console.error('Error fetching all bookings:', error);
 			console.error('Error details:', error.response?.data || error.message);
 			// Return empty array if can't fetch bookings
@@ -135,7 +135,7 @@ class BookingService {
 				`/bookings/calendar?start=${startDate}&end=${endDate}`
 			);
 			return response.data.bookings;
-		} catch (error) {
+		} catch (error: any) {
 			console.error('Error fetching bookings by date range:', error);
 			console.error('Error details:', error.response?.data || error.message);
 			// Return empty array if can't fetch bookings

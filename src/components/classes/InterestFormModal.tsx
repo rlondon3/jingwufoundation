@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Class } from '../../services/classService';
 import bookingService from '../../services/bookingService';
@@ -21,7 +21,7 @@ const InterestFormModal: React.FC<InterestFormModalProps> = ({
 	isOpen,
 	onClose,
 	classItem,
-	onSubmit,
+	onSubmit: _onSubmit,
 }) => {
 	const { user } = useAuth();
 	const [formData, setFormData] = useState({

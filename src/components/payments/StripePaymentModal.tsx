@@ -18,7 +18,7 @@ export const StripePaymentModal: React.FC<PaymentComponentProps> = ({
 	const [error, setError] = useState<string | null>(null);
 	const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
-	const handlePaymentSubmit = async (paymentData: any) => {
+	const handlePaymentSubmit = async (_paymentData: any) => {
 		setIsLoading(true);
 		setError(null);
 

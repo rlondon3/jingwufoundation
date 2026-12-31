@@ -9,16 +9,15 @@ type PaymentStep = 'payment' | 'success' | 'error';
 export const PayPalPaymentModal: React.FC<PaymentComponentProps> = ({
 	course,
 	user,
-	onPaymentSuccess,
 	onPaymentError,
 	onClose,
 }) => {
-	const [currentStep, setCurrentStep] = useState<PaymentStep>('payment');
+	const [currentStep] = useState<PaymentStep>('payment');
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+	const [completedOrder] = useState<Order | null>(null);
 
-	const handlePaymentSubmit = async (paymentData: any) => {
+	const handlePaymentSubmit = async (_paymentData: any) => {
 		setIsLoading(true);
 		setError(null);
 

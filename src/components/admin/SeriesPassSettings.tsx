@@ -28,7 +28,7 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 			});
 	}, []);
 
-	const save = async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number }) => {
+	const save = async (changes: { enabled?: boolean; price_cents?: number; yearly_price_cents?: number; yearly_on_courses?: boolean }) => {
 		setSaving(true);
 		try {
 			const saved = await membershipService.adminSave(changes);
@@ -83,9 +83,9 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 				</label>
 			</div>
 			<p className='text-sm text-gray-600 mb-4'>
-				Monthly: every playlist and Series, Series Pass articles, one Q&A session a month, the first chapters of every
+				Monthly: one Series of the member's choice in full (one switch a month; the Series they leave keeps what was out, new lessons wait until they pick it again), Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every
 				ebook, and one course of the member's choice, a module a month (3 course switches a year). Yearly: all of that,
-				with every course and ebook in full and one video review a month. Card or PayPal. When a pass ends, access
+				with every Series, course and ebook in full and one video review a month. Card or PayPal. When a pass ends, access
 				pauses and progress is kept. A new price applies to new passes only; a plan with no price isn't offered.
 			</p>
 			<div className='flex flex-wrap items-end gap-3'>
@@ -139,6 +139,22 @@ const SeriesPassSettings = ({ className = 'mb-8' }: { className?: string }) => {
 					{holders} {holders === 1 ? 'student has' : 'students have'} a pass →
 				</Link>
 			</div>
+			<label className='mt-4 flex items-start gap-2 text-sm text-gray-700 cursor-pointer'>
+				<input
+					type='checkbox'
+					checked={data.yearly_on_courses}
+					disabled={saving}
+					onChange={(e) => save({ yearly_on_courses: e.target.checked })}
+					className='mt-0.5 rounded text-primary-600'
+				/>
+				<span>
+					Offer the yearly Pass on course pages
+					<span className='block text-gray-500'>
+						Students without a Pass see it next to Purchase Course: every course, in full.
+						{!data.yearly_available && ' Shows once the yearly plan is offered.'}
+					</span>
+				</span>
+			</label>
 			<p className='mt-2 mb-0 text-sm text-gray-500'>
 				{data.available || data.yearly_available
 					? `Students see ${[

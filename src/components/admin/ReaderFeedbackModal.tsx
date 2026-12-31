@@ -208,7 +208,7 @@ export const ReaderFeedbackModal = ({
 								<Pencil className='w-3.5 h-3.5' /> Edit questions
 							</button>
 						) : (
-							<span className='text-gray-500'>Edit them in the ebook's editor (Resources)</span>
+							<span className='text-gray-500'>Edit them in the ebook's editor (Publications)</span>
 						)}
 					</div>
 					{questions.length ? (

@@ -129,6 +129,29 @@ class PasswordResetService {
 	}
 
 	/**
+	 * Forgot password: email a one-time reset link. Resolves with the message
+	 * to show (the same whether or not the email has an account).
+	 */
+	async requestResetLink(email: string): Promise<string> {
+		try {
+			const response = await api.post('/user/forgot-password', { email });
+			return response.data.message;
+		} catch (error: any) {
+			throw new Error(error.response?.data?.error || 'Could not send the email. Please try again.');
+		}
+	}
+
+	/** Set a new password with the code from the emailed link. */
+	async resetWithLink(token: string, password: string): Promise<string> {
+		try {
+			const response = await api.post('/user/reset-password', { token, password });
+			return response.data.message;
+		} catch (error: any) {
+			throw new Error(error.response?.data?.error || 'Could not change the password. Please try again.');
+		}
+	}
+
+	/**
 	 * Check password status for authenticated user
 	 */
 	async getPasswordStatus(): Promise<{

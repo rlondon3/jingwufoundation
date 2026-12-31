@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -170,34 +170,6 @@ const AboutPage: React.FC = () => {
 			},
 		},
 	});
-
-	const fadeInUp = {
-		hidden: {
-			opacity: 0,
-			y: 60,
-			scale: 0.95,
-		},
-		visible: {
-			opacity: 1,
-			y: 0,
-			scale: 1,
-			transition: {
-				duration: 0.8,
-				ease: 'easeOut',
-			},
-		},
-	};
-
-	const staggerContainer = {
-		hidden: { opacity: 0 },
-		visible: {
-			opacity: 1,
-			transition: {
-				staggerChildren: 0.2,
-				delayChildren: 0.1,
-			},
-		},
-	};
 
 	const togglePodcastExpanded = (index: number) => {
 		setExpandedPodcasts((prev) => {

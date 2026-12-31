@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { CheckCircle, XCircle, ArrowRight, RotateCcw, ChevronLeft } from 'lucide-react';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import { useToast } from '../../contexts/ToastContext';

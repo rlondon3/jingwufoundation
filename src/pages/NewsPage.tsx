@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import NewsBody from '../components/news/NewsBody';
 import { useParams } from 'react-router-dom';
 import { Clock, User, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import newsService, { NewsItem } from '../services/newsService';
 import { motion } from 'framer-motion';
+import { safeHref } from '../utils/safeHtml';
 
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -135,18 +137,24 @@ const NewsPage = () => {
 						)}
 
 						{/* Main content */}
-						<div className="prose prose-lg max-w-none">
-							{newsItem.body.split('\n').map((paragraph, index) => (
-								<p key={index} className="mb-4 text-gray-800 leading-relaxed">
-									{paragraph}
-								</p>
-							))}
-						</div>
+						<NewsBody
+							body={newsItem.body}
+							className="max-w-none"
+							plain={(body) => (
+								<div className="prose prose-lg max-w-none">
+									{body.split('\n').map((paragraph, index) => (
+										<p key={index} className="mb-4 text-gray-800 leading-relaxed">
+											{paragraph}
+										</p>
+									))}
+								</div>
+							)}
+						/>
 
 						{newsItem.button_text && newsItem.button_url && (
 							<div className="mt-6">
 								<a
-									href={newsItem.button_url}
+									href={safeHref(newsItem.button_url)}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="inline-block px-6 py-3 bg-primary-700 text-white font-semibold rounded-lg hover:bg-primary-800 transition-colors"

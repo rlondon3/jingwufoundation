@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import NewsletterCard from '../components/newsletter/NewsletterCard';
 import FocusImage from '../components/common/FocusImage';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Calendar, Tag, Share2, Lock, Crown, ArrowRight, ListVideo } from 'lucide-react';
+import { Calendar, Tag, Share2, Lock, Crown, ArrowRight, ListVideo, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { blogService, BlogPost, MembersArticleRefusal, linkPath } from '../services/blogService';
 import { useToast } from '../contexts/ToastContext';
@@ -11,6 +11,7 @@ import Seo from '../components/seo/Seo';
 import { isSongStylePost } from '../content/songLineage';
 import { blogPostSeo, notFoundSeo, noindexSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
+import { safeHtml, safeHref } from '../utils/safeHtml';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -138,7 +139,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 				});
 			} catch (error) {
 				// Fallback to copying URL if share fails or is cancelled
-				if (error.name !== 'AbortError') {
+				if ((error as Error).name !== 'AbortError') {
 					copyToClipboard();
 				}
 			}
@@ -167,7 +168,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 	const renderContent = (content: string) => {
 		// Posts saved as whole HTML documents carry their own <title>/<meta>;
 		// drop those so the page has one set of metadata, in <head>.
-		return { __html: stripDocumentHead(content) };
+		return { __html: safeHtml(stripDocumentHead(content)) };
 	};
 
 	const renderMedia = () => {
@@ -192,7 +193,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 										className='aspect-video'
 									>
 										<iframe
-											src={url}
+											src={safeHref(url)}
 											className='w-full h-full rounded-lg'
 											allowFullScreen
 											title={`Video ${index + 1}`}
@@ -266,7 +267,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 							<Lock className='w-5 h-5' /> This article is for Series Pass members
 						</p>
 						<p className='mt-2 mb-4 text-gray-700'>
-							The Series Pass gives you every Series and the members' articles that go with them.
+							The Series Pass opens a full Series of your choice and the members' articles that go with them.
 						</p>
 						<Link
 							to='/app/series'
@@ -337,6 +338,16 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 									Part of the {post.linked.kind === 'playlist' ? 'playlist' : 'Series'}{' '}
 									<Link to={linkPath(post.linked)} className='font-medium text-primary-700 hover:underline'>
 										{post.linked.title}
+									</Link>
+								</p>
+							)}
+
+							{members && post.from_course && (
+								<p className='mt-4 mb-0 text-sm text-gray-600'>
+									<BookOpen className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
+									From the course{' '}
+									<Link to={`/app/course/${post.from_course.id}`} className='font-medium text-primary-700 hover:underline'>
+										{post.from_course.title}
 									</Link>
 								</p>
 							)}

@@ -24,6 +24,8 @@ export interface PlaylistVideo {
 	thumbnail_url: string;
 	locked?: boolean;
 	is_featured?: boolean;
+	/** Admin only: hidden from students until this time */
+	publish_at?: string | null;
 	position?: number;
 	created_at?: string;
 }
@@ -40,7 +42,7 @@ export interface StudentPlaylist {
 	/** After the free videos: invite a friend to unlock (true), or a preview of the Series Pass (false) */
 	invites: boolean;
 	/** The published Series this playlist previews, if any */
-	series: { id: number; title: string } | null;
+	series: { id: number; title: string; is_current?: boolean } | null;
 	videos: PlaylistVideo[];
 	/** Articles placed in the playlist, each after a video (null: at the start) */
 	articles: PlaylistArticle[];
@@ -95,6 +97,8 @@ export interface NewPlaylistVideo {
 	description?: string;
 	link_url?: string;
 	link_label?: string;
+	/** Hidden from students until this time (null: shown now) */
+	publish_at?: string | null;
 }
 
 /** A video uploaded since the student last opened the bell */
@@ -168,6 +172,14 @@ export const playlistService = {
 	unlinkArticle: async (playlistId: number, articleId: number): Promise<void> => {
 		await api.delete(`/admin/playlists/${playlistId}/articles/${articleId}`);
 	},
+	/** "Turn into a Series": a new unpublished Series made from the playlist (marked Now teaching) */
+	makeSeries: async (playlistId: number): Promise<{ course_id: number; module_id: number; lessons: number }> =>
+		(await api.post(`/admin/playlists/${playlistId}/make-series`)).data,
+
+	/** "Make a playlist" from a Series: a draft playlist that follows it */
+	makeForSeries: async (courseId: number | string): Promise<{ id: number; title: string }> =>
+		(await api.post(`/admin/courses/${courseId}/playlist`)).data,
+
 	/** "Start from a playlist": its videos become lessons of the Series, which it then follows */
 	toSeries: async (playlistId: number, courseId: number | string): Promise<{ module_id: number; lessons: number }> =>
 		(await api.post(`/admin/playlists/${playlistId}/series`, { course_id: Number(courseId) })).data,

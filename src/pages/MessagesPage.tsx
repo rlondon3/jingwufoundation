@@ -12,12 +12,35 @@ import {
 	ChevronDown,
 	Plus,
 	X,
+	Reply,
 } from 'lucide-react';
-import { Message, Conversation } from '../services/messageService';
+import { Message, Conversation, type MessageFolder } from '../services/messageService';
 import { userService } from '../services/userService';
 import courseService from '../services/courseService';
 import PassQAButton from '../components/membership/PassQA';
 import Alert from '../components/ui/Alert';
+import api from '../services/api';
+import { usePassQa } from '../components/membership/PassQA';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import messageService from '../services/messageService';
+import {
+	AttachButton,
+	AttachmentView,
+	ComposerHint,
+	composerKeyDown,
+	MessageMenu,
+	PendingAttachment,
+	PendingAttachmentChip,
+	uploadAttachment,
+} from '../components/messages/MessageParts';
+import {
+	FeedbackFlagControl,
+	FeedbackFlagNotice,
+	FeedbackFlagStatus,
+	FlagFields,
+} from '../components/messages/FeedbackFlagNotice';
+import ContactPanel, { loadInstructorStatus, type InstructorStatus } from '../components/messages/ContactPanel';
+import MessagingSwitch, { SourceChip } from '../components/messages/MessagingSwitch';
 
 import FeedbackNotice from '../components/feedbackLicense/FeedbackNotice';
 import MessageTestimonialBar from '../components/feedbackLicense/MessageTestimonialBar';
@@ -37,10 +60,46 @@ const MessagesPage = () => {
 	const { user } = useAuth();
 	// Admin: per message, sent before/after consent and "Publish as testimonial"
 	const [testimonialStatus, setTestimonialStatus] = useState<Record<number, MessageTestimonialStatus>>({});
+	// Admin: read receipts on your own messages (message id -> read time, or '' if read before times were kept)
+	const [seen, setSeen] = useState<Record<number, string>>({});
 	const [selectedConversation, setSelectedConversation] =
 		useState<Conversation | null>(null);
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [messageText, setMessageText] = useState('');
+	// The message being replied to (shown above the box until sent or cancelled)
+	const [replyTo, setReplyTo] = useState<Message | null>(null);
+	// Members: their Series Pass Q&A, for notices under messages flagged as feedback requests
+	const { status: passQa, setStatus: setPassQa } = usePassQa();
+	const navigate = useNavigate();
+	// Folders: Messages (direct), Feedback (practice questions, Q&A), Support (?folder=)
+	const [searchParams, setSearchParams] = useSearchParams();
+	const folderParam = searchParams.get('folder');
+	const folder: MessageFolder = folderParam === 'feedback' || folderParam === 'support' ? folderParam : 'direct';
+	const openFolder = (f: MessageFolder) => {
+		setSearchParams(f === 'direct' ? {} : { folder: f }, { replace: true });
+		setSelectedConversation(null);
+	};
+	// Members: whether direct messaging with Jing Wu Pai is off, and until when
+	const [myDirect, setMyDirect] = useState<InstructorStatus['direct'] | null>(null);
+
+	// Members: how they can reach the instructor (Messages is for help; see ContactPanel)
+	const [instructor, setInstructor] = useState<InstructorStatus | null>(null);
+	const [showContact, setShowContact] = useState(false);
+	// The Contact panel opened from the Feedback or Support folder shows only that part
+	const [contactOnly, setContactOnly] = useState<'practice' | 'support' | undefined>(undefined);
+	const updateMessage = (id: number, fields: Partial<FlagFields>) =>
+		setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...fields } : m)));
+	const composerRef = React.useRef<HTMLTextAreaElement>(null);
+	useEffect(() => setReplyTo(null), [selectedConversation?.id]);
+	const senderLabel = (senderId?: number | null, name?: string | null) =>
+		senderId === user?.id ? 'You' : name || selectedConversation?.other_user?.name || 'Them';
+	const jumpTo = (id?: number | null) => {
+		const el = id ? document.getElementById(`msg-${id}`) : null;
+		if (!el) return;
+		el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		el.classList.add('ring-2', 'ring-secondary-400');
+		window.setTimeout(() => el.classList.remove('ring-2', 'ring-secondary-400'), 1500);
+	};
 	const [loadingMessages, setLoadingMessages] = useState(false);
 	const [searchQuery, setSearchQuery] = useState('');
 	const [showHideAlert, setShowHideAlert] = useState(false);
@@ -53,9 +112,19 @@ const MessagesPage = () => {
 	const [allCommunityUsers, setAllCommunityUsers] = useState<any[]>([]);
 	const [searchingUsers, setSearchingUsers] = useState(false);
 	const messagesEndRef = React.useRef<HTMLDivElement>(null);
+	const PAGE = 50;
+	const [hasOlder, setHasOlder] = useState(false);
+	const [loadingOlder, setLoadingOlder] = useState(false);
+	const [editingId, setEditingId] = useState<number | null>(null);
+	const [editText, setEditText] = useState('');
+	const [pending, setPending] = useState<PendingAttachment | null>(null);
+	const [sending, setSending] = useState(false);
 
+	// Scroll the message list only (scrollIntoView also moved the page, which
+	// pushed the conversation header under the top bar on phones)
 	const scrollToBottom = () => {
-		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+		const box = messagesEndRef.current?.parentElement;
+		if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
 	};
 
 	// Load community users (same logic as community page)
@@ -122,7 +191,9 @@ const MessagesPage = () => {
 					});
 				});
 
-				communityUsers = [...adminUsers, ...fellowStudents];
+				// Admins aren't listed: members reach the instructor through "Contact Jing Wu Pai"
+				void adminUsers;
+				communityUsers = fellowStudents;
 			}
 
 			setAllCommunityUsers(communityUsers);
@@ -204,6 +275,7 @@ const MessagesPage = () => {
 				setLoadingMessages(true);
 				const conversationMessages = await getConversation(conversationId);
 				setMessages(conversationMessages);
+				setHasOlder(conversationMessages.length >= PAGE);
 			} catch (error) {
 				console.error('Failed to load messages:', error);
 			} finally {
@@ -241,13 +313,83 @@ const MessagesPage = () => {
 		loadTestimonialStatus();
 	}, [loadTestimonialStatus, messages.length]);
 
-	// Auto-scroll to bottom when messages change
+	// Read receipts: check now and every 20 seconds while a conversation is open (admins only)
+	useEffect(() => {
+		if (!user?.isAdmin || !selectedConversation?.id) {
+			setSeen({});
+			return;
+		}
+		let cancelled = false;
+		const check = async () => {
+			if (document.visibilityState !== 'visible') return;
+			try {
+				const { data } = await api.get(`/conversations/${selectedConversation.id}/read-status`);
+				if (cancelled) return;
+				const next: Record<number, string> = {};
+				for (const m of data as { id: number; message_status: string; read_at: string | null }[]) {
+					if (m.message_status === 'read') next[m.id] = m.read_at || '';
+				}
+				setSeen(next);
+			} catch {
+				/* receipts are a nicety: keep what we have */
+			}
+		};
+		check();
+		const timer = window.setInterval(check, 20000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [user?.isAdmin, selectedConversation?.id, messages.length]);
+
+	// Scroll to the bottom when a newer message arrives (not when older ones load above)
+	const lastId = messages.length ? messages[messages.length - 1].id : null;
+
+	// Members: what they can send the person in this conversation (and the
+	// Contact panel's options). Rechecked as messages come and go.
+	const otherId = selectedConversation?.other_user?.id;
+	const refreshInstructor = useCallback(() => {
+		if (!user || user.isAdmin) return;
+		loadInstructorStatus(otherId)
+			.then(setInstructor)
+			.catch(() => setInstructor(null));
+	}, [user, otherId]);
+	useEffect(() => {
+		refreshInstructor();
+	}, [refreshInstructor, lastId]);
+	useEffect(() => {
+		if (!user || user.isAdmin) return;
+		loadInstructorStatus()
+			.then((s) => setMyDirect(s.direct ?? null))
+			.catch(() => setMyDirect(null));
+	}, [user]);
+	// The open conversation's folder; members write in Feedback and Support through their forms
+	const openFolderOf = selectedConversation?.folder ?? 'direct';
+	const memberFolderForm = !user?.isAdmin && openFolderOf !== 'direct';
+	// Writing to the instructor: closed unless replying to their message
+	// Series Pass members ask practice questions with their Q&A button, so
+	// their contact button is plain Support
+	const passMember = instructor?.practice === 'qa';
+	const contactLabel = passMember ? 'Support' : 'Contact Jing Wu Pai';
+	const openContact = () => {
+		setContactOnly(undefined);
+		return passMember ? navigate('/app/support') : setShowContact(true);
+	};
+	// Members, in the Feedback or Support folder: that folder's way to write
+	const openFolderForm = (f: MessageFolder) => {
+		if (f === 'support') return navigate('/app/support');
+		setContactOnly('practice');
+		setShowContact(true);
+	};
+	const composerClosed = !user?.isAdmin && !!instructor?.with_instructor && !instructor.direct?.allowed;
 	useEffect(() => {
 		scrollToBottom();
-	}, [messages]);
+	}, [lastId]);
 
 	const handleSendMessage = async () => {
-		if (!messageText.trim()) return;
+		if (sending) return;
+		if (pending && !pending.id) return; // still uploading (or failed)
+		if (!messageText.trim() && !pending?.id) return;
 
 		if (!selectedConversation?.other_user) {
 			setErrorMessage(
@@ -257,16 +399,126 @@ const MessagesPage = () => {
 			return;
 		}
 
+		setSending(true);
 		try {
 			const newMessage = await sendMessage(
 				selectedConversation.other_user.id,
-				messageText.trim()
+				messageText.trim(),
+				replyTo?.id,
+				pending?.id ? { id: pending.id, kind: pending.kind, name: pending.file.name } : null,
+				openFolderOf
 			);
-			setMessages((prev) => [...prev, newMessage]);
+			setMessages((prev) => (prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage]));
 			setMessageText('');
-		} catch (error) {
+			setReplyTo(null);
+			setPending(null);
+		} catch (error: any) {
 			console.error('Failed to send message:', error);
-			setErrorMessage('Failed to send message. Please try again.');
+			setErrorMessage(error?.response?.data?.error || 'Failed to send message. Please try again.');
+			// Not allowed to write to the instructor: show the ways to reach them instead
+			if (error?.response?.status === 403) refreshInstructor();
+			setShowErrorAlert(true);
+		} finally {
+			setSending(false);
+		}
+	};
+
+	// Attach: upload straight to private storage, then it goes with the next send
+	const pickAttachment = async (file: File) => {
+		const isImage = file.type.startsWith('image/');
+		const preview = isImage && !/heic/i.test(file.type) ? URL.createObjectURL(file) : undefined;
+		const base: PendingAttachment = { file, kind: isImage ? 'image' : 'file', progress: 0, preview };
+		setPending(base);
+		try {
+			const { id, kind } = await uploadAttachment(file, (progress) =>
+				setPending((p) => (p && p.file === file ? { ...p, progress } : p))
+			);
+			setPending((p) => (p && p.file === file ? { ...p, id, kind, progress: 100 } : p));
+		} catch (err: any) {
+			setPending((p) => (p && p.file === file ? { ...p, error: err?.message || 'The upload failed.' } : p));
+		}
+	};
+
+	// Older messages, 50 at a time, keeping your place in the thread
+	const loadOlder = async () => {
+		if (!selectedConversation || !messages.length || loadingOlder) return;
+		const box = messagesEndRef.current?.parentElement;
+		const before = box ? box.scrollHeight - box.scrollTop : 0;
+		setLoadingOlder(true);
+		try {
+			const older = await messageService.getConversationMessages(selectedConversation.id, PAGE, 0, {
+				beforeId: messages[0].id,
+			});
+			setMessages((prev) => [...older.filter((o) => !prev.some((m) => m.id === o.id)), ...prev]);
+			setHasOlder(older.length >= PAGE);
+			requestAnimationFrame(() => {
+				if (box) box.scrollTop = box.scrollHeight - before;
+			});
+		} catch (err) {
+			console.error('Failed to load older messages:', err);
+		} finally {
+			setLoadingOlder(false);
+		}
+	};
+
+	// New messages in the open conversation: check every 5 seconds while the tab is in view
+	useEffect(() => {
+		const id = selectedConversation?.id;
+		if (!id) return;
+		let cancelled = false;
+		const check = async () => {
+			if (document.visibilityState !== 'visible') return;
+			const last = [...messages].reverse().find((m) => typeof m.id === 'number');
+			if (!last) return;
+			try {
+				const fresh = await messageService.getConversationMessages(id, PAGE, 0, { afterId: last.id });
+				if (cancelled || !fresh.length) return;
+				setMessages((prev) => [...prev, ...fresh.filter((f) => !prev.some((m) => m.id === f.id))]);
+				if (fresh.some((m) => m.sender_id !== user?.id)) markConversationRead(id);
+			} catch {
+				/* try again next time */
+			}
+		};
+		const timer = window.setInterval(check, 5000);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
+	}, [selectedConversation?.id, lastId]);
+
+	const saveEdit = async (id: number) => {
+		const text = editText.trim();
+		if (!text) return;
+		try {
+			const updated = await messageService.editMessage(id, text);
+			setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...updated } : m)));
+			setEditingId(null);
+		} catch (error: any) {
+			setErrorMessage(error?.response?.data?.error || 'Could not edit the message.');
+			setShowErrorAlert(true);
+		}
+	};
+
+	const deleteForEveryone = async (id: number) => {
+		try {
+			await messageService.deleteMessage(id);
+			setMessages((prev) =>
+				prev.map((m) =>
+					m.id === id ? { ...m, text: '[Message deleted]', attachment_id: null, attachment_url: null } : m
+				)
+			);
+		} catch {
+			setErrorMessage('Could not delete the message.');
+			setShowErrorAlert(true);
+		}
+	};
+
+	const deleteForMe = async (id: number) => {
+		try {
+			await messageService.deleteMessageForMe(id);
+			setMessages((prev) => prev.filter((m) => m.id !== id));
+		} catch {
+			setErrorMessage('Could not delete the message.');
 			setShowErrorAlert(true);
 		}
 	};
@@ -320,12 +572,7 @@ const MessagesPage = () => {
 		}
 	};
 
-	const handleKeyPress = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && !e.shiftKey) {
-			e.preventDefault();
-			handleSendMessage();
-		}
-	};
+	const handleKeyPress = (e: React.KeyboardEvent) => composerKeyDown(e, handleSendMessage);
 
 	const formatTime = (timestamp: string) => {
 		const date = new Date(timestamp);
@@ -333,25 +580,37 @@ const MessagesPage = () => {
 		const diff = now.getTime() - date.getTime();
 		const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-		if (days === 0) {
-			return date.toLocaleTimeString([], {
-				hour: '2-digit',
-				minute: '2-digit',
-			});
-		} else if (days === 1) {
-			return 'Yesterday';
-		} else if (days < 7) {
-			return date.toLocaleDateString([], { weekday: 'short' });
-		} else {
-			return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-		}
+		const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+		const yesterday = new Date(now);
+		yesterday.setDate(now.getDate() - 1);
+		if (date.toDateString() === now.toDateString()) return time;
+		if (date.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`;
+		if (days < 7) return `${date.toLocaleDateString([], { weekday: 'short' })} ${time}`;
+		return `${date.toLocaleDateString([], {
+			month: 'short',
+			day: 'numeric',
+			...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+		})}, ${time}`;
 	};
 
-	const filteredConversations = conversations.filter((conv) =>
-		conv.other_user?.name.toLowerCase().includes(searchQuery.toLowerCase())
+	const filteredConversations = conversations.filter(
+		(conv) =>
+			(conv.folder ?? 'direct') === folder &&
+			conv.other_user?.name.toLowerCase().includes(searchQuery.toLowerCase())
 	);
+	const folderUnread = (f: MessageFolder) =>
+		conversations
+			.filter((c) => (c.folder ?? 'direct') === f)
+			.reduce((n, c) => n + (Number(c.unread_count) || 0), 0);
+	const FOLDERS: { key: MessageFolder; label: string }[] = [
+		{ key: 'direct', label: 'Messages' },
+		{ key: 'feedback', label: 'Feedback' },
+		{ key: 'support', label: 'Support' },
+	];
 
-	if (loading) {
+	// Full-page spinner only before anything has loaded: swapping the page out
+	// later rebuilt the open thread and threw the reader back to the top
+	if (loading && conversations.length === 0) {
 		return (
 			<div className='h-screen flex items-center justify-center'>
 				<div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600'></div>
@@ -360,7 +619,7 @@ const MessagesPage = () => {
 	}
 
 	return (
-		<div className='h-screen flex bg-gray-50 overflow-hidden'>
+		<div className='h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] flex bg-gray-50 overflow-hidden'>
 			{/* Conversations List */}
 			<div
 				className={`${
@@ -369,7 +628,50 @@ const MessagesPage = () => {
 			>
 				{/* Header */}
 				<div className='p-4 border-b border-gray-200'>
-					<h1 className='text-xl font-semibold text-gray-900 mb-4'>Messages</h1>
+					<h1 className='text-xl font-semibold text-gray-900 mb-3'>Messages</h1>
+
+					{/* Folders */}
+					<div role='tablist' aria-label='Folders' className='grid grid-cols-3 gap-1 p-1 mb-3 rounded-lg bg-gray-100'>
+						{FOLDERS.map((f) => {
+							const n = folderUnread(f.key);
+							return (
+								<button
+									key={f.key}
+									type='button'
+									role='tab'
+									aria-selected={folder === f.key}
+									onClick={() => openFolder(f.key)}
+									className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors ${
+										folder === f.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+									}`}
+								>
+									{f.label}
+									{n > 0 && (
+										<span className='min-w-[1.25rem] rounded-full bg-secondary-600 px-1.5 text-xs leading-5 text-white'>{n}</span>
+									)}
+								</button>
+							);
+						})}
+					</div>
+
+					{/* Members: direct messaging with Jing Wu Pai is off for now */}
+					{!user?.isAdmin && folder === 'direct' && myDirect?.restricted && (
+						<p className='m-0 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900'>
+							Direct messages with Jing Wu Pai are off
+							{myDirect.restricted_until
+								? ` until ${new Date(myDirect.restricted_until).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`
+								: ''}
+							. Ask practice questions in{' '}
+							<button type='button' onClick={() => openFolder('feedback')} className='underline font-medium'>
+								Feedback
+							</button>
+							, and the site, your account or billing in{' '}
+							<button type='button' onClick={() => openFolder('support')} className='underline font-medium'>
+								Support
+							</button>
+							.
+						</p>
+					)}
 
 					{/* Search */}
 					<div className='relative mb-3'>
@@ -383,7 +685,27 @@ const MessagesPage = () => {
 						/>
 					</div>
 
-					{/* Start New Conversation Button */}
+					{/* Members: the ways to reach the instructor */}
+					{!user?.isAdmin && folder !== 'direct' && (
+						<button
+							type='button'
+							onClick={() => openFolderForm(folder)}
+							className='w-full mb-2 flex items-center justify-center gap-2 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-secondary-600 transition-colors'
+						>
+							<Plus className='w-4 h-4' />
+							{folder === 'feedback' ? 'Ask a question' : 'New support request'}
+						</button>
+					)}
+					{!user?.isAdmin && folder === 'direct' && (
+						<button
+							onClick={() => openContact()}
+							className='w-full mb-2 flex items-center justify-center py-2 px-4 border border-secondary-600 text-secondary-700 rounded-lg hover:bg-secondary-50 transition-colors'
+						>
+							{contactLabel}
+						</button>
+					)}
+					{/* Start New Conversation Button (direct messages only) */}
+					{folder === 'direct' && (
 					<button
 						onClick={() => setShowUserSearch(true)}
 						className='w-full flex items-center justify-center space-x-2 py-2 px-4 bg-primary-600 text-white rounded-lg hover:bg-secondary-600 transition-colors'
@@ -391,6 +713,7 @@ const MessagesPage = () => {
 						<Plus className='w-4 h-4' />
 						<span>New Conversation</span>
 					</button>
+					)}
 					{/* Series Pass members: the monthly Q&A session, answered here */}
 					<PassQAButton className='w-full mt-2' />
 				</div>
@@ -403,9 +726,13 @@ const MessagesPage = () => {
 							<p className='text-center px-4'>
 								{searchQuery
 									? 'No conversations found'
+									: folder === 'feedback'
+									? 'No feedback yet'
+									: folder === 'support'
+									? 'No support requests yet'
 									: 'No conversations yet'}
 							</p>
-							{!searchQuery && (
+							{!searchQuery && folder === 'direct' && (
 								<p className='text-sm text-center px-4 mt-2'>
 									Start a conversation from the Community page
 								</p>
@@ -461,7 +788,7 @@ const MessagesPage = () => {
 											{conversation.last_message?.text || 'No messages yet'}
 										</p>
 									</div>
-									{conversation.unread_count > 0 && (
+									{(conversation.unread_count ?? 0) > 0 && (
 										<div className='bg-primary-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center'>
 											{conversation.unread_count}
 										</div>
@@ -517,6 +844,9 @@ const MessagesPage = () => {
 									<h2 className='font-medium text-gray-900'>
 										{selectedConversation.other_user?.name}
 									</h2>
+									{user?.isAdmin && selectedConversation.other_user?.id && (
+										<MessagingSwitch userId={selectedConversation.other_user.id} refreshKey={lastId} />
+									)}
 								</div>
 							</div>
 						</div>
@@ -586,7 +916,20 @@ const MessagesPage = () => {
 									<p>No messages in this conversation yet</p>
 								</div>
 							) : (
-								messages.map((message) => (
+								<>
+								{hasOlder && (
+									<div className='text-center'>
+										<button
+											type='button'
+											onClick={loadOlder}
+											disabled={loadingOlder}
+											className='text-sm text-secondary-700 hover:underline disabled:opacity-50'
+										>
+											{loadingOlder ? 'Loading…' : 'Load earlier messages'}
+										</button>
+									</div>
+								)}
+								{messages.map((message) => (
 									<div
 										key={message.id}
 										className={`flex flex-col ${
@@ -595,7 +938,8 @@ const MessagesPage = () => {
 												: 'items-start'
 										}`}
 									>
-										<div className='mb-1'>
+										<div className='mb-1 flex items-center gap-1.5'>
+											{user?.isAdmin && <SourceChip source={message.source} />}
 											<p className='text-xs text-gray-500 px-1'>
 												{message.sender_id === user?.id
 													? 'You'
@@ -604,16 +948,66 @@ const MessagesPage = () => {
 											</p>
 										</div>
 										<div
-											className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+											className={`flex items-center gap-1 ${
+												message.sender_id === user?.id ? 'flex-row-reverse' : ''
+											}`}
+										>
+										<div
+											id={`msg-${message.id}`}
+											className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg transition-shadow ${
 												message.sender_id === user?.id
 													? 'bg-primary-600 text-white'
 													: 'bg-gray-200 text-gray-900'
 											}`}
 										>
-											<FormattedMessage
-												text={message.text}
-												className='text-sm'
-											/>
+											{message.reply_to_id && (
+												<button
+													type='button'
+													onClick={() => jumpTo(message.reply_to_id)}
+													className={`block w-full text-left mb-1.5 pl-2 border-l-2 text-xs rounded-sm ${
+														message.sender_id === user?.id
+															? 'border-white/60 text-blue-100'
+															: 'border-gray-500 text-gray-600'
+													}`}
+												>
+													<span className='font-medium'>
+														{senderLabel(message.reply_to_sender_id, message.reply_to_sender_name)}
+													</span>
+													<span className='block line-clamp-2'>
+														{message.reply_to_text === '[Message deleted]' || message.reply_to_text == null
+															? 'Message deleted'
+															: message.reply_to_text || 'Attachment'}
+													</span>
+												</button>
+											)}
+											<AttachmentView message={message} mine={message.sender_id === user?.id} />
+											{message.text === '[Message deleted]' ? (
+												<p className='text-sm italic opacity-70'>Message deleted</p>
+											) : editingId === message.id ? (
+												<div className='min-w-[14rem]'>
+													<textarea
+														value={editText}
+														onChange={(e) => setEditText(e.target.value)}
+														onKeyDown={(e) => {
+															if (e.key === 'Escape') setEditingId(null);
+															else composerKeyDown(e, () => saveEdit(message.id));
+														}}
+														rows={3}
+														autoFocus
+														className='w-full rounded-md px-2 py-1 text-sm text-gray-900'
+													/>
+													<div className='mt-1 flex justify-end gap-2 text-xs'>
+														<button type='button' onClick={() => setEditingId(null)} className='underline opacity-80'>
+															Cancel
+														</button>
+														<button type='button' onClick={() => saveEdit(message.id)} className='font-semibold underline'>
+															Save
+														</button>
+													</div>
+												</div>
+											) : (
+												message.text && <FormattedMessage text={message.text} className='text-sm' />
+											)}
 											<p
 												className={`text-xs mt-1 ${
 													message.sender_id === user?.id
@@ -622,8 +1016,63 @@ const MessagesPage = () => {
 												}`}
 											>
 												{formatTime(message.sent_at)}
+												{message.edited_at && message.text !== '[Message deleted]' && ' · edited'}
+												{user?.isAdmin && message.sender_id === user?.id && typeof message.id === 'number' && (
+													<>
+														{' · '}
+														{message.id in seen
+															? seen[message.id]
+																? `Seen ${formatTime(seen[message.id])}`
+																: 'Seen'
+															: 'Not seen yet'}
+													</>
+												)}
 											</p>
 										</div>
+										{typeof message.id === 'number' && (
+											<button
+												type='button'
+												onClick={() => {
+													setReplyTo(message);
+													composerRef.current?.focus();
+												}}
+												className='p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100'
+												title='Reply to this message'
+												aria-label='Reply to this message'
+											>
+												<Reply className='w-4 h-4' />
+											</button>
+										)}
+										{/* Flags ("should have been feedback") are for direct messages only */}
+										{user?.isAdmin && openFolderOf === 'direct' && message.sender_id !== user?.id && typeof message.id === 'number' && (
+											<FeedbackFlagControl message={message} onUpdate={(f) => updateMessage(message.id, f)} />
+										)}
+										{typeof message.id === 'number' && (
+											<MessageMenu
+												mine={message.sender_id === user?.id}
+												canEdit={message.text !== '[Message deleted]' && !!message.text}
+												onEdit={() => {
+													setEditingId(message.id);
+													setEditText(message.text);
+												}}
+												onDeleteForEveryone={() => deleteForEveryone(message.id)}
+												onDeleteForMe={() => deleteForMe(message.id)}
+											/>
+										)}
+										</div>
+										{user?.isAdmin ? (
+											<FeedbackFlagStatus message={message} onUpdate={(f) => updateMessage(message.id, f)} />
+										) : (
+											message.sender_id === user?.id &&
+											message.feedback_flagged_at && (
+												<FeedbackFlagNotice
+													message={message}
+													qa={passQa}
+													onQaSent={setPassQa}
+													onUpdate={(f) => updateMessage(message.id, f)}
+												/>
+											)
+										)}
 										{user?.isAdmin && message.sender_id !== user?.id && (
 											<MessageTestimonialBar
 												text={message.text}
@@ -632,16 +1081,82 @@ const MessagesPage = () => {
 											/>
 										)}
 									</div>
-								))
+								))}
+								</>
 							)}
 							<div ref={messagesEndRef} />
 						</div>
 
 						{/* Message Input */}
-						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+						{memberFolderForm && instructor ? (
+							<div className='bg-gray-50 border-t border-gray-200 p-3 md:p-4 flex-shrink-0 max-h-[50vh] overflow-y-auto'>
+								<ContactPanel
+									status={instructor}
+									only={openFolderOf === 'feedback' ? 'practice' : 'support'}
+									onQaChange={setPassQa}
+									onSent={() => {
+										refreshConversations();
+										if (selectedConversation) loadMessages(selectedConversation.id);
+									}}
+								/>
+							</div>
+						) : composerClosed && instructor ? (
+							<>
+								{/* Phones: one button, so the messages keep the screen */}
+								<div className='md:hidden bg-gray-50 border-t border-gray-200 p-3 flex-shrink-0'>
+									<button
+										type='button'
+										onClick={() => openContact()}
+										className='w-full rounded-lg border border-secondary-600 bg-white py-2.5 font-medium text-secondary-700'
+									>
+										{passMember ? 'Support' : 'How to reach Jing Wu Pai'}
+									</button>
+								</div>
+								<div className='hidden md:block bg-gray-50 border-t border-gray-200 p-4 flex-shrink-0 max-h-[60vh] overflow-y-auto'>
+									<ContactPanel
+										status={instructor}
+										onQaChange={setPassQa}
+										onSent={() => selectedConversation && loadMessages(selectedConversation.id)}
+									/>
+								</div>
+							</>
+						) : (
+						<div className='bg-white border-t border-gray-200 p-3 md:p-4 flex-shrink-0'>
+							{!user?.isAdmin && instructor?.with_instructor && instructor.direct?.reply_until && (
+								<p className='m-0 mb-2 text-xs text-gray-500'>
+									You can reply to Jing Wu Pai's message until{' '}
+									{new Date(instructor.direct.reply_until).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.{' '}
+									<button type='button' onClick={() => openContact()} className='text-secondary-700 underline'>
+										Other ways to get help
+									</button>
+								</p>
+							)}
+							{replyTo && (
+								<div className='flex items-start gap-2 mb-2 pl-3 pr-1 py-1.5 border-l-4 border-secondary-500 bg-gray-50 rounded-r-lg text-sm'>
+									<button type='button' onClick={() => jumpTo(replyTo.id)} className='flex-1 min-w-0 text-left'>
+										<span className='text-xs font-medium text-secondary-700'>
+											Replying to {senderLabel(replyTo.sender_id, replyTo.sender_name)}
+										</span>
+										<span className='block text-gray-600 truncate'>
+											{replyTo.text || replyTo.attachment_name || 'Attachment'}
+										</span>
+									</button>
+									<button
+										type='button'
+										onClick={() => setReplyTo(null)}
+										className='p-1 text-gray-400 hover:text-gray-700'
+										aria-label='Cancel reply'
+									>
+										<X className='w-4 h-4' />
+									</button>
+								</div>
+							)}
+							{pending && <PendingAttachmentChip a={pending} onRemove={() => setPending(null)} />}
 							<div className='flex items-end space-x-2'>
+								<AttachButton onPick={pickAttachment} disabled={sending} />
 								<div className='flex-1'>
 									<textarea
+										ref={composerRef}
 										value={messageText}
 										onChange={(e) => setMessageText(e.target.value)}
 										onKeyDown={handleKeyPress}
@@ -650,18 +1165,38 @@ const MessagesPage = () => {
 										className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary-500 focus:border-secondary-500 resize-y'
 										style={{ minHeight: '80px', maxHeight: '300px' }}
 									/>
+									<ComposerHint />
 									{!user?.isAdmin && <FeedbackNotice className='mt-1' />}
 								</div>
 								<button
 									onClick={handleSendMessage}
-									disabled={!messageText.trim()}
+									disabled={sending || (pending ? !pending.id : !messageText.trim())}
+									aria-label='Send'
 									className='btn-primary p-2 mb-[5px] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 								>
 									<Send className='w-5 h-5' />
 								</button>
 							</div>
 						</div>
+						)}
 					</>
+				) : !user?.isAdmin && folder !== 'direct' && instructor ? (
+					<div className='flex-1 min-h-0 overflow-y-auto bg-gray-50 p-6'>
+						<div className='max-w-lg mx-auto'>
+							<h2 className='text-lg font-semibold text-gray-900 mb-1'>{folder === 'feedback' ? 'Feedback' : 'Support'}</h2>
+							<p className='text-sm text-gray-600 mb-4'>
+								{folder === 'feedback'
+									? 'Questions about practice or the course material, and the answers. Pick one on the left, or ask a new one.'
+									: 'Your support requests and the answers. Pick one on the left, or send a new request.'}
+							</p>
+							<ContactPanel
+								status={instructor}
+								only={folder === 'feedback' ? 'practice' : 'support'}
+								onQaChange={setPassQa}
+								onSent={() => refreshConversations()}
+							/>
+						</div>
+					</div>
 				) : (
 					<div className='flex-1 flex flex-col min-h-0'>
 						<div className='flex-1 flex items-center justify-center min-h-0 bg-gray-50'>
@@ -670,6 +1205,15 @@ const MessagesPage = () => {
 								<h3 className='text-lg font-medium text-gray-900 mb-2'>
 									Select a conversation
 								</h3>
+								{!user?.isAdmin && (
+									<button
+										type='button'
+										onClick={() => openContact()}
+										className='mb-2 text-secondary-700 underline'
+									>
+										{contactLabel}
+									</button>
+								)}
 								<p className='text-gray-500'>
 									Choose a conversation from the sidebar to start messaging
 								</p>
@@ -677,7 +1221,7 @@ const MessagesPage = () => {
 						</div>
 
 						{/* Always available message input */}
-						<div className='bg-white border-t border-gray-200 p-4 pb-32 flex-shrink-0'>
+						<div className='bg-white border-t border-gray-200 p-3 md:p-4 flex-shrink-0'>
 							<div className='flex items-end space-x-2'>
 								<div className='flex-1'>
 									<textarea
@@ -707,6 +1251,29 @@ const MessagesPage = () => {
 					</div>
 				)}
 			</div>
+
+			{/* Members: the ways to reach the instructor */}
+			{showContact && instructor && (
+				<div
+					className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
+					onClick={(e) => e.target === e.currentTarget && setShowContact(false)}
+				>
+					<div className='w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-gray-50 p-5 shadow-2xl'>
+						<ContactPanel
+							status={instructor}
+							only={contactOnly}
+							onQaChange={setPassQa}
+							onSent={() => {
+								refreshConversations();
+								if (selectedConversation) loadMessages(selectedConversation.id);
+							}}
+						/>
+						<button type='button' onClick={() => setShowContact(false)} className='mt-4 w-full rounded-lg border border-gray-300 bg-white py-2 text-gray-700 hover:bg-gray-100'>
+							Close
+						</button>
+					</div>
+				</div>
+			)}
 
 			{/* Error Alert */}
 			{showErrorAlert && (

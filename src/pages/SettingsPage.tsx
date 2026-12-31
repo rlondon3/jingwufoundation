@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
 	User,
 	Bell,
 	Shield,
 	ChevronRight,
-	BookOpen,
 	Eye,
 	EyeOff,
 	X,
@@ -13,11 +12,16 @@ import {
 	Trash2,
 } from 'lucide-react';
 import ProfileEditor from '../components/settings/ProfileEditor';
-import coursesData from '../data/courses.json';
+import SubscriptionSettings from '../components/settings/SubscriptionSettings';
+import NewsletterSettings from '../components/settings/NewsletterSettings';
 import { useAuth } from '../contexts/AuthContext';
+import type { User as AuthUser } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { userService } from '../services/userService';
 import PasswordInput from '../components/common/PasswordInput';
+
+// Backend user objects can still carry the snake_case admin flag
+type UserWithLegacyAdmin = AuthUser & { is_admin?: boolean };
 
 const SettingsPage = () => {
 	const { user, updateUserData, logout } = useAuth();
@@ -70,8 +74,9 @@ const SettingsPage = () => {
 
 						// Update the user context with complete data
 						if (completeUserData) {
-							updateUserData(completeUserData);
-							setLocalUser(completeUserData);
+							// The profile endpoint's data is used as the user object here
+							updateUserData(completeUserData as unknown as Partial<AuthUser>);
+							setLocalUser(completeUserData as unknown as AuthUser);
 						}
 
 						// Now open the security modal
@@ -130,7 +135,9 @@ const SettingsPage = () => {
 					password: updates.password, // Use the password provided in the form
 					avatar: updates.avatar || '',
 					is_admin:
-						typeof user.is_admin === 'boolean' ? user.is_admin : user.isAdmin, // Preserve admin status exactly as is
+						typeof (user as UserWithLegacyAdmin).is_admin === 'boolean'
+							? (user as UserWithLegacyAdmin).is_admin
+							: user.isAdmin, // Preserve admin status exactly as is
 					city: updates.city,
 					country: updates.country,
 					martial_art: updates.martialArt, // Note: Converting camelCase to snake_case
@@ -277,7 +284,7 @@ const SettingsPage = () => {
 		if (user?.id) {
 			try {
 				// Use localUser which should have complete data from backend fetch
-				const userData = localUser || user;
+				const userData: UserWithLegacyAdmin = localUser || user;
 
 				// Validate that we have all required user data before attempting update
 				if (
@@ -344,6 +351,9 @@ const SettingsPage = () => {
 		<div className='p-6'>
 			<div className='max-w-2xl mx-auto'>
 				<h1 className='text-2xl font-bold mb-8'>Settings</h1>
+
+				{!user?.isAdmin && <SubscriptionSettings />}
+				<NewsletterSettings />
 
 				<div className=''>
 					{/* Account Settings */}
@@ -650,7 +660,8 @@ const SettingsPage = () => {
 												<h3 className='font-medium text-yellow-800 mb-2'>Deactivate Account</h3>
 												<p className='text-sm text-yellow-700 mb-3'>
 													Temporarily disable your account. You can contact support to reactivate later. 
-													Your data, courses, and progress will be preserved.
+													Your data, courses, and progress will be preserved. A Series Pass stops renewing, and
+													you're unsubscribed from the newsletter.
 												</p>
 												<button
 													onClick={() => {
@@ -803,6 +814,8 @@ const SettingsPage = () => {
 												<li>• You will be immediately logged out</li>
 												<li>• You will not be able to sign in</li>
 												<li>• Your data will be preserved</li>
+												<li>• A Series Pass stops renewing; you keep it to the end of the period you paid for</li>
+												<li>• You're unsubscribed from the newsletter</li>
 												<li>• Contact support to reactivate your account</li>
 											</ul>
 										</div>

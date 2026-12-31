@@ -1,10 +1,13 @@
 import { comingSoonLabel, releaseDateValue } from '../../utils/releaseDate';
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, Plus, Trash2, Camera, Eye, Code } from 'lucide-react';
-import type { Course, SelectedFeature } from '../../types';
-import { AdminPlaylist, playlistService } from '../../services/playlistService';
+import type { Course } from '../../types';
+import { AdminPlaylist, playlistError, playlistService } from '../../services/playlistService';
 import ThumbnailFocusPicker from './ThumbnailFocusPicker';
 import RichTextEditor from '../common/LazyRichTextEditor';
+import { safeHtml } from '../../utils/safeHtml';
+import { signUploadForm } from '../../utils/cloudinaryUpload';
 
 // Component to handle both HTML and plain text content for description preview (admin)
 const DescriptionPreview = ({ content }: { content: string }) => {
@@ -16,7 +19,7 @@ const DescriptionPreview = ({ content }: { content: string }) => {
     return (
       <div 
         className="article-content prose prose-sm max-w-none text-gray-700 p-4 border border-gray-300 rounded-lg bg-gray-50 min-h-[120px]"
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   } else {
@@ -39,7 +42,7 @@ export const CourseDescription = ({ content, className = '' }: { content: string
     return (
       <div 
         className={`article-content prose prose-sm max-w-none ${className}`}
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   } else {
@@ -154,6 +157,7 @@ const CourseEditor = ({
 			uploadData.append('folder', 'course-thumbnails');
 
 			// Upload to Cloudinary
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
@@ -274,7 +278,7 @@ const CourseEditor = ({
 			pricing: {
 				...(prev.pricing || {}),
 				features: updatedFeatures,
-			},
+			} as Course['pricing'],
 		}));
 
 		// Reset the dropdown
@@ -288,9 +292,6 @@ const CourseEditor = ({
 		// Create a copy of the current features array
 		const currentFeatures = [...course.pricing.features];
 
-		// Get the feature being removed (for logging)
-		const removedFeature = currentFeatures.find((f) => f.id === featureId);
-
 		// Remove the feature with the specified id
 		const updatedFeatures = currentFeatures.filter(
 			(feature) => feature.id !== featureId
@@ -302,7 +303,7 @@ const CourseEditor = ({
 			pricing: {
 				...(prev.pricing || {}),
 				features: updatedFeatures,
-			},
+			} as Course['pricing'],
 		}));
 	};
 
@@ -316,6 +317,22 @@ const CourseEditor = ({
 			.catch(() => setPlaylists([]));
 	}, []);
 	const ownPlaylist = playlists?.find((p) => p.course_id != null && String(p.course_id) === String(course.id));
+	// "Make a playlist": a saved Series without one gets a draft playlist that follows it (its free preview)
+	const [makingPlaylist, setMakingPlaylist] = useState(false);
+	const [playlistNote, setPlaylistNote] = useState<string | null>(null);
+	const makePlaylist = async () => {
+		if (!course.id) return;
+		setMakingPlaylist(true);
+		setPlaylistNote(null);
+		try {
+			await playlistService.makeForSeries(course.id);
+			setPlaylists(await playlistService.getAll());
+		} catch (err) {
+			setPlaylistNote(playlistError(err, 'Could not make the playlist.'));
+		} finally {
+			setMakingPlaylist(false);
+		}
+	};
 	const freePlaylists = (playlists ?? []).filter((p) => p.course_id == null);
 
 	const handleSubmit = (e: React.FormEvent) => {
@@ -636,10 +653,33 @@ const CourseEditor = ({
 							<div className='rounded-lg border border-gray-200 bg-gray-50 p-3'>
 								{ownPlaylist ? (
 									<p className='m-0 text-sm text-gray-700'>
-										Playlist: <span className='font-medium'>{ownPlaylist.title}</span>. It shows this Series&apos; videos,
-										in order. Add and edit them here.
+										Playlist: <span className='font-medium'>{ownPlaylist.title}</span>
+										{ownPlaylist.status !== 'published' && ' (draft)'}. It shows this Series&apos; videos, in order. Add and
+										edit them here. Set how many are free, and publish it, on{' '}
+										<Link to='/app/admin/playlists' className='font-medium text-primary-700 hover:underline'>
+											Playlists
+										</Link>
+										.
 									</p>
 								) : (
+									<>
+									{course.id && (
+										<div className='mb-3'>
+											<button
+												type='button'
+												onClick={makePlaylist}
+												disabled={makingPlaylist}
+												className='px-3 py-1.5 rounded-lg border border-primary-300 bg-white text-sm text-primary-800 hover:bg-primary-50 disabled:opacity-50'
+											>
+												{makingPlaylist ? 'Making the playlist…' : 'Make a playlist from this Series'}
+											</button>
+											<span className='block mt-1 text-xs text-gray-500'>
+												A draft playlist of this Series&apos; videos, in order, for members to preview. The first
+												video is free; you choose how many on Playlists.
+											</span>
+											{playlistNote && <span className='block mt-1 text-xs text-red-700'>{playlistNote}</span>}
+										</div>
+									)}
 									<label className='block'>
 										<span className='block text-sm font-medium text-gray-700 mb-1'>Start from a playlist</span>
 										<select
@@ -662,6 +702,7 @@ const CourseEditor = ({
 											on the playlist shows this Series&apos; videos: you add and edit them here.
 										</span>
 									</label>
+									</>
 								)}
 							</div>
 						)}
@@ -756,6 +797,9 @@ const CourseEditor = ({
 						</div>
 					)}
 
+					{course.isSeries ? (
+						<p className='m-0 text-sm text-gray-600'>A Series has no price of its own: it opens with the Series Pass.</p>
+					) : (
 					<div className='grid grid-cols-1 md:grid-cols-1 gap-4'>
 						<div>
 							<label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -776,7 +820,7 @@ const CourseEditor = ({
 											pricing: {
 												...(course.pricing || {}),
 												regular: parseFloat(e.target.value) || 0,
-											},
+											} as Course['pricing'],
 										})
 									}
 									className='w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent'
@@ -784,6 +828,7 @@ const CourseEditor = ({
 							</div>
 						</div>
 					</div>
+					)}
 
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>

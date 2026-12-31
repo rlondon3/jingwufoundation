@@ -441,9 +441,9 @@ const LineagePage = () => {
 												<iframe
 													src='//player.bilibili.com/player.html?isOutside=true&aid=968866485&bvid=BV11p4y1S71K&cid=212030991&p=1&muted=1&autoplay=1'
 													scrolling='no'
-													border='0'
+													// Legacy embed attributes not in React's iframe types.
+													{...({ border: '0', framespacing: '0' } as Record<string, string>)}
 													frameBorder='no'
-													framespacing='0'
 													allowFullScreen={true}
 													className='w-full h-full'
 												></iframe>

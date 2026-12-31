@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { releaseDateValue } from '../utils/releaseDate';
-import api, { ApiResponse } from './api';
+import api from './api';
 import {
 	ApiCourse,
 	Course,
@@ -48,17 +48,17 @@ const getAdminAvatar = async (): Promise<string | null> => {
 const transformApiCourseToFrontend = (apiCourse: any): Course => {
 	// Parse learning objectives and prerequisites from strings to arrays
 	const learningObjectives = apiCourse.learning_objectives
-		? apiCourse.learning_objectives.split('\n').filter((item) => item.trim())
+		? apiCourse.learning_objectives.split('\n').filter((item: string) => item.trim())
 		: [];
 
 	const prerequisites = apiCourse.prerequisites
-		? apiCourse.prerequisites.split('\n').filter((item) => item.trim())
+		? apiCourse.prerequisites.split('\n').filter((item: string) => item.trim())
 		: [];
 
 	// Calculate total lessons count - handle missing modules or lessons
 	let totalLessons = 0;
 	if (apiCourse.modules && Array.isArray(apiCourse.modules)) {
-		totalLessons = apiCourse.modules.reduce((total, module) => {
+		totalLessons = apiCourse.modules.reduce((total: number, module: any) => {
 			if (module.lessons && Array.isArray(module.lessons)) {
 				return total + module.lessons.length;
 			}
@@ -78,7 +78,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 	// Transform features to SelectedFeature objects
 
 	const features: SelectedFeature[] = Array.isArray(apiCourse.features)
-		? apiCourse.features.map((feature) => ({
+		? apiCourse.features.map((feature: any) => ({
 				id: feature.id,
 				name: feature.name,
 		  }))
@@ -118,6 +118,9 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 												: '0 min',
 											completed: false,
 											locked: !!lesson.locked,
+											opensAt: lesson.opens_at || null,
+											afterSwitch: !!lesson.after_switch,
+											publishAt: lesson.publish_at || null,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
 												videoUrl: lesson.content_url || '',
@@ -158,6 +161,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 		isPublished:
 			apiCourse.is_published !== undefined ? apiCourse.is_published : true,
 		isSeries: apiCourse.is_series || false,
+		isCurrent: !!apiCourse.is_current,
 		comingSoon: apiCourse.coming_soon || false,
 		membershipModules: apiCourse.membership_modules ?? null,
 		releaseDate: releaseDateValue(apiCourse.release_date) || null,
@@ -468,6 +472,11 @@ export const courseService = {
 	},
 
 	// Update a lesson
+	/** Admin: mark a Series as the one being taught now (or not) */
+	setCurrentSeries: async (courseId: string, current: boolean): Promise<void> => {
+		await api.put(`/admin/courses/${courseId}/current`, { current });
+	},
+
 	updateLesson: async (lessonId: string, updates: any): Promise<any> => {
 		try {
 			const response = await api.put(`/lessons/${lessonId}`, updates);

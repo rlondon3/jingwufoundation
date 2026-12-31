@@ -174,7 +174,8 @@ const CourseCard: React.FC<CourseCardProps> = ({
 				</div>
 				<div className='text-right'>
 					<div className='text-sm font-bold text-secondary-600'>
-						{priceLabel ??
+						{/* A Series has no price of its own: it comes with the Series Pass */}
+						{priceLabel ?? (course.isSeries ? 'Series Pass' : undefined) ??
 							formatCoursePrice(
 								course.pricing.regular,
 								course.pricing.currency,

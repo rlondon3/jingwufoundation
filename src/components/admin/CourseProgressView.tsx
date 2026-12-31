@@ -11,7 +11,7 @@ interface CourseProgressViewProps {
 }
 
 const CourseProgressView = ({ course, onClose }: CourseProgressViewProps) => {
-	const { fetchCourseReviews, reviews } = useReviews();
+	const { reviews } = useReviews();
 	const [studentRatings, setStudentRatings] = useState<{ [userId: number]: Review | null }>({});
 	const [showDetailsModal, setShowDetailsModal] = useState(false);
 	const [selectedStudent, setSelectedStudent] = useState<any>(null);

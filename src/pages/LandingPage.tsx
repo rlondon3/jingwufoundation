@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import Seo from '../components/seo/Seo';
 import {
 	Scroll,
-	BookOpen,
 	Users,
 	Brain,
 	ArrowRight,
@@ -17,9 +16,6 @@ import { trackEvent } from '../utils/analytics';
 const bannerImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240644/bannerImg_evpbgm.jpg';
 const aboutImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240646/aboutImg_rhshqt.jpg';
 const visionImg = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240657/visionImg_t4nyaj.png';
-const raphael = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240661/raphael_sjmirm.jpg';
-const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
-const lily = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240652/lily_yvxeok.jpg';
 const xingyi = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240654/xingyi_n5wj01.jpg';
 const taijiquan = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240651/taijiquan_ic2qtd.jpg';
 const backgrounds = [visionImg, bannerImg, aboutImg];
@@ -30,24 +26,7 @@ const LandingPage = () => {
 	const [expandedLeaderCard, setExpandedLeaderCard] = useState<number | null>(
 		null
 	);
-	const [isMobile, setIsMobile] = useState(false);
-
-	const leadershipVariants = {
-		hidden: {
-			opacity: 0,
-			scale: 0.8,
-			y: 50,
-		},
-		visible: {
-			opacity: 1,
-			scale: 1,
-			y: 0,
-			transition: {
-				duration: 0.8,
-				ease: 'easeOut',
-			},
-		},
-	};
+	const [, setIsMobile] = useState(false);
 
 	useEffect(() => {
 		const unsubscribe = scrollYProgress.onChange((latest) => {

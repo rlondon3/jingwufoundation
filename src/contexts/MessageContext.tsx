@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import messageService, {
 	Message,
 	Conversation,
-	SearchableUser,
+	type MessageFolder,
 } from '../services/messageService';
 import { useAuth } from './AuthContext';
 
@@ -10,7 +10,13 @@ interface MessageContextType {
 	conversations: Conversation[];
 	unreadCount: number;
 	loading: boolean;
-	sendMessage: (recipientId: number, text: string) => Promise<Message>;
+	sendMessage: (
+		recipientId: number,
+		text: string,
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder?: MessageFolder
+	) => Promise<Message>;
 	getConversation: (conversationId: number) => Promise<Message[]>;
 	getOrCreateConversation: (
 		user1Id: number,
@@ -37,10 +43,13 @@ export const MessageProvider = ({
 	const [loading, setLoading] = useState<boolean>(false);
 	const { user } = useAuth();
 	const userIdRef = useRef<number | undefined>(user?.id);
+	// Another person signing in gets the first-load spinner again
+	const loadedOnceRef = useRef(false);
 	
 	// Update ref when user changes
 	useEffect(() => {
 		userIdRef.current = user?.id;
+		loadedOnceRef.current = false;
 	}, [user?.id]);
 
 	// Fetch unread count for current user
@@ -62,11 +71,14 @@ export const MessageProvider = ({
 		if (!userId) return;
 
 		try {
-			setLoading(true);
+			// Spinner only for the first load; later refreshes (every 30 seconds,
+			// after reading) happen quietly, so an open thread isn't rebuilt
+			if (!loadedOnceRef.current) setLoading(true);
 			const userConversations = await messageService.getUserConversations(
 				userId
 			);
 			setConversations(userConversations);
+			loadedOnceRef.current = true;
 		} catch (error) {
 			console.error('Failed to fetch conversations:', error);
 		} finally {
@@ -77,10 +89,16 @@ export const MessageProvider = ({
 	// Send a new message with optimistic updates
 	const sendMessage = async (
 		recipientId: number,
-		text: string
+		text: string,
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder: MessageFolder = 'direct'
 	): Promise<Message> => {
+		// One person can have a conversation in each folder
+		const isTarget = (c: Conversation) => c.other_user?.id === recipientId && (c.folder ?? 'direct') === folder;
 		// Optimistic update - immediately add message to UI
-		const optimisticMessage: Message = {
+		// Placeholder until the server responds (no recipient_id / is_read yet)
+		const optimisticMessage = {
 			id: Date.now(), // Temporary ID
 			conversation_id: 0, // Will be updated when server responds
 			sender_id: user!.id,
@@ -88,23 +106,23 @@ export const MessageProvider = ({
 			text,
 			sent_at: new Date().toISOString(),
 			message_status: 'sending',
-		};
+		} as Message & { message_status: string };
 
 		// Update conversations optimistically
 		setConversations(prev => prev.map(c => {
 			// Find conversation with this recipient
-			if (c.other_user?.id === recipientId) {
+			if (isTarget(c)) {
 				return { ...c, last_message: optimisticMessage };
 			}
 			return c;
 		}));
 
 		try {
-			const message = await messageService.sendMessage(recipientId, text);
+			const message = await messageService.sendMessage(recipientId, text, replyToId, attachment, folder);
 			
 			// Update with real message from server
 			setConversations(prev => prev.map(c => {
-				if (c.other_user?.id === recipientId) {
+				if (isTarget(c)) {
 					return { ...c, last_message: message };
 				}
 				return c;
@@ -114,7 +132,7 @@ export const MessageProvider = ({
 		} catch (error) {
 			// Revert optimistic update on error  
 			setConversations(prev => prev.map(c => {
-				if (c.other_user?.id === recipientId) {
+				if (isTarget(c)) {
 					return { ...c, last_message: c.last_message?.id === optimisticMessage.id ? undefined : c.last_message };
 				}
 				return c;
@@ -237,51 +255,20 @@ export const MessageProvider = ({
 		}
 	}, [user?.id]);
 
-	// Server-Sent Events for real-time updates
+	// New messages: check the unread count and conversation list every 30 seconds
+	// while the tab is in view (the old live-update stream is switched off)
 	useEffect(() => {
 		if (!user?.id) return;
-
-		const eventSource = new EventSource(`/api/messages/events/${user.id}`);
-
-		eventSource.addEventListener('new-message', (event) => {
-			const data = JSON.parse(event.data);
-			// Update conversations with new message
-			setConversations(prev => {
-				const existingConv = prev.find(c => c.id === data.conversationId);
-				if (existingConv) {
-					// Update existing conversation
-					return prev.map(c => 
-						c.id === data.conversationId 
-							? { ...c, last_message: data.message, unread_count: c.unread_count + 1 }
-							: c
-					);
-				} else {
-					// Add new conversation
-					return [data.conversation, ...prev];
-				}
-			});
-			// Update unread count
-			setUnreadCount(prev => prev + 1);
-		});
-
-		eventSource.addEventListener('message-read', (event) => {
-			const data = JSON.parse(event.data);
-			// Update conversation unread count
-			setConversations(prev => prev.map(c => 
-				c.id === data.conversationId 
-					? { ...c, unread_count: 0 }
-					: c
-			));
-			// Update total unread count
-			setUnreadCount(prev => Math.max(0, prev - data.readCount));
-		});
-
-		eventSource.onerror = (error) => {
-			console.error('SSE connection error:', error);
+		const tick = () => {
+			if (document.visibilityState !== 'visible') return;
+			refreshUnreadCount();
+			refreshConversations();
 		};
-
+		const timer = window.setInterval(tick, 30000);
+		document.addEventListener('visibilitychange', tick);
 		return () => {
-			eventSource.close();
+			window.clearInterval(timer);
+			document.removeEventListener('visibilitychange', tick);
 		};
 	}, [user?.id]);
 

@@ -48,6 +48,8 @@ import { mediaVideoIdFromParam, mediaVideoPath } from '../src/content/media';
 import {
 	articleBody,
 	articlesBody,
+	disciplesBody,
+	type DiscipleBody,
 	elearningBody,
 	type ElearningOffer,
 	type PlatformReviewBody,
@@ -170,8 +172,9 @@ interface Resolved {
 // code, and the header/footer shell that API-built pages are placed in.
 let prerendered: Record<string, string> = {};
 const SHELL_SLOT = '<div id="ssr-slot"></div>';
+const DISCIPLES_SSR_SLOT = '<div id="disciples-ssr"></div>';
 const inShell = (content: string) =>
-	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, content) : content;
+	prerendered.__shell ? prerendered.__shell.replace(SHELL_SLOT, () => content) : content;
 
 /** Content for the listing pages. Optional: without it the page still serves. */
 const listingBody = async (path: string): Promise<string | undefined> => {
@@ -183,6 +186,11 @@ const listingBody = async (path: string): Promise<string | undefined> => {
 				apiGet<{ reviews: PlatformReviewBody[] }>('/platform-reviews'),
 			]);
 			return inShell(elearningBody(offer, reviews?.reviews ?? []));
+		}
+		if (path === '/lineage' && prerendered[path]) {
+			// The disciples come from the API (the app's LineageChart renders this slot until they load)
+			const disciples = (await apiGet<DiscipleBody[]>('/disciples')) ?? [];
+			return prerendered[path].replace(DISCIPLES_SSR_SLOT, () => disciplesBody(disciples));
 		}
 		if (path === '/media') return inShell(mediaBody((await apiGet<VideoBody[]>('/media/videos')) ?? []));
 		if (path === '/publications')
@@ -211,6 +219,9 @@ const resolveRoute = async (path: string): Promise<Resolved> => {
 	if (path === PRESS_ARCHIVE_PATH) return { status: 200, seo: pressArchiveSeo() };
 	if (path === '/curriculum') return { status: 200, seo: curriculumSeo() };
 	if (/^\/curriculum\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Curriculum | Jing Wu Pai') };
+	// Opened with the disciples' code; never indexed
+	if (path === '/disciples') return { status: 200, seo: noindexSeo('For disciples | Jing Wu Pai') };
+	if (/^\/disciples\/syllabus\/[a-z0-9-]+$/.test(path)) return { status: 200, seo: noindexSeo('Syllabus | Jing Wu Pai') };
 	if (isPrivatePath(path)) return { status: 200, seo: noindexSeo() };
 
 	const blog = /^\/articles\/([^/]+)$/.exec(path);
@@ -357,6 +368,12 @@ const send = (
 	const out: Record<string, string> = {
 		'content-type': type,
 		'x-content-type-options': 'nosniff',
+		// Browser rules that can't break the site's own scripts: no plugins, no
+		// <base> pointing elsewhere, and no framing by other sites (clickjacking).
+		// Reset links carry a code, so other sites only ever see our origin.
+		'content-security-policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+		'x-frame-options': 'SAMEORIGIN',
+		'referrer-policy': 'strict-origin-when-cross-origin',
 		vary: 'Accept-Encoding',
 		...headers,
 	};
@@ -447,6 +464,13 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
 					: null;
 	if (moved) {
 		res.writeHead(301, { location: moved + reqUrl.search, 'cache-control': 'public, max-age=86400' });
+		return res.end();
+	}
+
+	// "//other.site" or "/\other.site" would make the redirect below leave the
+	// site (browsers read both as another host). Collapse leading slashes first.
+	if (/^[/\\]{2,}/.test(path)) {
+		res.writeHead(301, { location: encodeURI(path.replace(/^[/\\]+/, '/').replace(/\\/g, '/')) + reqUrl.search });
 		return res.end();
 	}
 

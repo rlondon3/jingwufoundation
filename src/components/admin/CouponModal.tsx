@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Tag, Percent, DollarSign, Calendar, Users, Clock } from 'lucide-react';
+import { X, Tag, Percent, DollarSign, Calendar, Users } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import couponService, { Coupon, CreateCouponData } from '../../services/couponService';
-import stripeService from '../../services/stripeService';
 
 interface CouponModalProps {
   isOpen: boolean;

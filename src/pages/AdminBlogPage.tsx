@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { formatScheduled } from '../utils/schedule';
 import {
 	Plus,
 	Search,
@@ -22,7 +23,6 @@ import BlogEditor from '../components/blog/BlogEditor';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useToast } from '../contexts/ToastContext';
 import {
-	deleteCloudinaryImage,
 	deleteMultipleCloudinaryImages,
 } from '../utils/cloudinaryUtils';
 
@@ -191,7 +191,7 @@ const AdminBlogPage = () => {
 		setDeleteDialog({ isOpen: false, postId: 0, postTitle: '' });
 	};
 
-	const handleSavePost = (savedPost: BlogPost) => {
+	const handleSavePost = (_savedPost: BlogPost) => {
 		setShowEditor(false);
 		setEditingPost(null);
 		showToast(
@@ -246,15 +246,15 @@ const AdminBlogPage = () => {
 		<div className='min-h-screen bg-gray-50'>
 			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
 				{/* Header */}
-				<div className='bg-white rounded-lg shadow-sm p-6 mb-6'>
-					<div className='flex items-center justify-between mb-4'>
+				<div className='bg-white rounded-lg shadow-sm p-4 sm:p-6 mb-6'>
+					<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
 						<div>
 							<h1 className='text-2xl font-bold text-gray-900'>
 								Articles
 							</h1>
 							<p className='text-gray-600'>Create and manage articles</p>
 						</div>
-						<div className='flex gap-3'>
+						<div className='flex flex-wrap gap-2 sm:gap-3'>
 							<Link
 								to='/articles'
 								target='_blank'
@@ -263,6 +263,12 @@ const AdminBlogPage = () => {
 							>
 								<ExternalLink className='w-4 h-4' />
 								View Public Articles
+							</Link>
+							<Link
+								to='/app/articles'
+								className='flex items-center gap-2 px-4 py-2 text-primary-600 border border-primary-600 rounded-lg hover:bg-primary-50 transition-colors'
+							>
+								View Series Articles
 							</Link>
 							<button
 								onClick={handleCreatePost}
@@ -482,6 +488,11 @@ const AdminBlogPage = () => {
 												>
 													{post.status}
 												</span>
+												{post.status === 'draft' && post.scheduled_at && (
+													<span className='ml-1 mt-1 inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-800 whitespace-nowrap'>
+														Publishes {formatScheduled(post.scheduled_at)}
+													</span>
+												)}
 												{post.visibility && post.visibility !== 'public' && (
 													<span
 														className='ml-1 mt-1 inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 whitespace-nowrap'

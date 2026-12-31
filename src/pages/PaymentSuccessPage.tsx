@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, Clock, BookOpen, FileText, Bot, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -338,7 +338,7 @@ const PaymentSuccessPage = () => {
 									: aiSifuSubscription 
 										? (courseId ? 'course' : 'dashboard')
 										: resourceId 
-											? 'resources' 
+											? 'Publications' 
 											: 'course'
 						} in:
 					</p>
@@ -381,7 +381,7 @@ const PaymentSuccessPage = () => {
 								: aiSifuSubscription 
 									? (courseId ? 'Continue with Course' : 'Go to Dashboard')
 									: resourceId 
-										? 'Go to Resources Now' 
+										? 'Go to Publications Now' 
 										: 'Go to Course Now'
 						}
 					</button>

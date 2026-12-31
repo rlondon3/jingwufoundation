@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Lesson, Question } from '../../types';
 
@@ -43,26 +43,6 @@ const QuizEditor = ({ content, onChange }: QuizEditorProps) => {
 				return {
 					...q,
 					options: [...q.options, ''],
-				};
-			}
-			return q;
-		});
-		setQuestions(updatedQuestions);
-		onChange({ ...content, questions: updatedQuestions });
-	};
-
-	const updateOption = (
-		questionIndex: number,
-		optionIndex: number,
-		value: string
-	) => {
-		const updatedQuestions = questions.map((q, i) => {
-			if (i === questionIndex) {
-				const newOptions = [...q.options];
-				newOptions[optionIndex] = value;
-				return {
-					...q,
-					options: newOptions,
 				};
 			}
 			return q;

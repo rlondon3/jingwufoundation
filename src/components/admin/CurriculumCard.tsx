@@ -8,16 +8,16 @@ import { CLASS_DOCUMENTS, classDocumentPath } from '../../utils/classDocuments';
 import curriculumService, {
 	CURRICULUM_PATH,
 	curriculumError,
-	protectedStagePath,
 	type AdminCurriculumStage,
 } from '../../services/curriculumService';
 import { ADMIN_SYLLABI_PATH, adminSyllabusPath } from '../../services/syllabusService';
+import { DISCIPLES_PATH } from '../../services/discipleService';
 
 /**
  * Admin: the curriculum page's boxes. Each has a title, a line under it,
  * text, and a link (any page). A box's syllabus is linked in admin >
  * Syllabus; when it has one, its link goes to that syllabus. The two focus
- * tracks' syllabi open with an access code, set here.
+ * tracks' syllabi are on the disciples' page (its code is set there).
  */
 
 interface Draft {
@@ -50,8 +50,6 @@ const StageEditor = ({
 	const { showToast } = useToast();
 	const [draft, setDraft] = useState<Draft>(() => draftOf(stage));
 	const [saving, setSaving] = useState(false);
-	const [code, setCode] = useState('');
-	const [codeSetAt, setCodeSetAt] = useState(stage.code_set_at);
 	const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(stage));
 	const set = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
 	const known = documents.some((d) => d.url === draft.link_url);
@@ -66,18 +64,6 @@ const StageEditor = ({
 			showToast(curriculumError(error, 'Could not save'), 'error');
 		} finally {
 			setSaving(false);
-		}
-	};
-
-	const saveCode = async () => {
-		try {
-			const { code_set_at } = await curriculumService.setCode(stage.stage_key, code.trim());
-			setCodeSetAt(code_set_at);
-			onSaved({ ...stage, has_code: true, code_set_at });
-			setCode('');
-			showToast(codeSetAt ? 'New code set: the old one no longer works' : 'Code set', 'success');
-		} catch (error) {
-			showToast(curriculumError(error, 'Could not set the code'), 'error');
 		}
 	};
 
@@ -168,46 +154,16 @@ const StageEditor = ({
 			</div>
 
 			{stage.is_protected && (
-				<div className='rounded-lg border border-amber-200 bg-amber-50/50 p-3 space-y-3'>
-					<p className='text-sm font-medium text-amber-800 flex items-center gap-1.5'>
-						<Lock className='w-4 h-4' /> Disciples only: the syllabus opens with the access code
-					</p>
-					<div className='flex flex-wrap items-end gap-2'>
-						<label className='text-sm flex-1 min-w-[12rem]'>
-							<span className='block font-medium text-gray-700 mb-1'>
-								{codeSetAt ? 'Change the access code' : 'Set the access code'}
-							</span>
-							<input
-								value={code}
-								onChange={(e) => setCode(e.target.value)}
-								placeholder='At least 4 characters'
-								autoComplete='off'
-								className={input}
-							/>
-						</label>
-						<button
-							type='button'
-							onClick={saveCode}
-							disabled={code.trim().length < 4}
-							className='px-3 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium disabled:opacity-50'
-						>
-							{codeSetAt ? 'Change code' : 'Set code'}
-						</button>
-					</div>
-					<p className='text-xs text-gray-600'>
-						{codeSetAt
-							? `Code set ${new Date(codeSetAt).toLocaleDateString()}. It isn't shown again; changing it locks out everyone who used the old one.`
-							: 'No code yet: no one can open this syllabus until you set one.'}{' '}
-						<a
-							href={protectedStagePath(stage.stage_key)}
-							target='_blank'
-							rel='noopener noreferrer'
-							className='text-secondary-700 underline'
-						>
-							Open the disciples' page
+				<p className='rounded-lg border border-amber-200 bg-amber-50/50 p-3 text-sm text-amber-800 flex items-start gap-1.5'>
+					<Lock className='w-4 h-4 shrink-0 mt-0.5' />
+					<span>
+						Disciples only: this syllabus is on the{' '}
+						<a href={DISCIPLES_PATH} target='_blank' rel='noopener noreferrer' className='underline'>
+							disciples' page
 						</a>
-					</p>
-				</div>
+						, which opens with one code for everything there. Set the code on that page.
+					</span>
+				</p>
 			)}
 
 			<div className='flex justify-end gap-2'>

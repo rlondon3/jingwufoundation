@@ -23,10 +23,15 @@ export interface BlogPost {
 	playlist_after_video_id?: number | null;
 	/** Members' route: what it's linked to, to link back */
 	linked?: ArticleLink | null;
+	/** Members' route: the course it was shared from (made from one of its lessons) */
+	from_course?: { id: number; title: string } | null;
+	source_lesson_id?: number | null;
 	tags?: string[];
 	media_urls?: string[];
 	media_types?: string[];
 	published_at?: string;
+	/** A draft set to publish at this time */
+	scheduled_at?: string | null;
 	created_at: string;
 	updated_at: string;
 }
@@ -55,7 +60,7 @@ export interface ArticleLink {
 }
 
 /** Where to go back to from an article */
-export const linkPath = (l: ArticleLink) => (l.kind === 'playlist' ? `/app?playlist=${l.id}` : `/app/course/${l.id}`);
+export const linkPath = (l: ArticleLink) => (l.kind === 'playlist' ? `/app/playlist/${l.id}` : `/app/course/${l.id}`);
 
 /** A playlist or Series the editor can link an article to */
 export interface LinkOption {
@@ -84,9 +89,11 @@ export interface MembersArticle {
 	excerpt: string;
 	banner_image: string | null;
 	banner_focus: string | null;
-	visibility: 'signed_in' | 'series_pass';
+	visibility: 'public' | 'signed_in' | 'series_pass';
 	published_at: string | null;
 	created_at: string;
+	/** In the full library: a Series Pass article this member can't open yet */
+	locked?: boolean;
 }
 
 /** What the members' route answers when the reader can't open the article */
@@ -117,8 +124,24 @@ export interface CreateBlogPost {
 	linked_playlist_id?: number | null;
 	linked_course_id?: number | null;
 	playlist_after_video_id?: number | null;
+	/** Made from this course article lesson (its text comes from the lesson); null: not */
+	source_lesson_id?: number | null;
 	tags?: string[];
 	media?: MediaItem[];
+}
+
+/** A course's article lesson an article can be made from (at most `per_course` per course, drafts count) */
+export interface LessonOption {
+	id: number;
+	title: string;
+	course_id: number;
+	course_title: string;
+	course_published: boolean;
+	/** The article already made from it, if any */
+	shared_post_id: number | null;
+	shared_post_title: string | null;
+	/** Articles made from this lesson's course so far */
+	shared_in_course: number;
 }
 
 export interface MediaItem {
@@ -162,6 +185,10 @@ export const blogService = {
 	getMembersArticles: async (): Promise<{ articles: MembersArticle[]; has_pass: boolean }> =>
 		(await api.get('/members/articles')).data,
 
+	/** The in-app Articles library: every published article, Series Pass ones marked locked without the Pass */
+	getArticleLibrary: async (): Promise<{ articles: MembersArticle[]; has_pass: boolean }> =>
+		(await api.get('/members/articles', { params: { all: 1 } })).data,
+
 	/** An article inside the e-learning (signed in). { moved } when the slug changed. */
 	getMembersPost: async (slug: string): Promise<BlogPost | { moved: string }> =>
 		(await api.get(`/members/articles/${encodeURIComponent(slug)}`)).data,
@@ -169,6 +196,16 @@ export const blogService = {
 	/** Admin: the playlists and Series an article can be linked to */
 	getLinkOptions: async (): Promise<{ playlists: LinkOption[]; series: LinkOption[] }> =>
 		(await api.get('/admin/blog/link-options')).data,
+
+	/** Course article lessons an article can be made from */
+	getLessonOptions: async (): Promise<{ per_course: number; lessons: LessonOption[] }> =>
+		(await api.get('/admin/blog/lesson-options')).data,
+
+	/** One lesson's text, as the article will show it */
+	getLessonText: async (
+		id: number
+	): Promise<{ id: number; title: string; course_id: number; course_title: string; content: string }> =>
+		(await api.get(`/admin/blog/lesson-options/${id}`)).data,
 
 	/** The articles linked to a playlist or a Series */
 	getLinkedArticles: async (to: { playlist: number } | { series: number }): Promise<LinkedArticle[]> =>
@@ -234,6 +271,16 @@ export const blogService = {
 		return response.data;
 	},
 
+	/** Publish a draft at a set time */
+	schedule: async (id: number, at: string): Promise<{ scheduled_at: string }> => {
+		const response = await api.put(`/admin/blog/post/${id}/schedule`, { at });
+		return response.data;
+	},
+
+	unschedule: async (id: number): Promise<void> => {
+		await api.delete(`/admin/blog/post/${id}/schedule`);
+	},
+
 	deletePost: async (id: number): Promise<any> => {
 		const response = await api.delete(`/admin/blog/post/${id}`);
 		return response.data;
@@ -265,7 +312,6 @@ export const blogService = {
 			return response.data.posts;
 		} else {
 			// Default to getting all published posts
-			const params = filters.limit ? `?limit=${filters.limit}` : '';
 			return await blogService.getPublishedPosts(filters.limit);
 		}
 	}

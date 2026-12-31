@@ -4,7 +4,7 @@ import { ExternalLink, FileText, Lock, Pencil, Plus, Trash2 } from 'lucide-react
 import RichTextEditor from '../components/common/LazyRichTextEditor';
 import { useToast } from '../contexts/ToastContext';
 import { classDocumentPath } from '../utils/classDocuments';
-import { protectedStagePath, type StageKey } from '../services/curriculumService';
+import { disciplesSyllabusPath, protectedStagePath, type StageKey } from '../services/curriculumService';
 import syllabusService, {
 	syllabusError,
 	type ClassTarget,
@@ -209,7 +209,7 @@ const Shown = ({ s }: { s: SyllabusSummary }) => {
 		...s.stages.map((st) => ({
 			key: st.stage_key,
 			label: `Curriculum: ${st.title}`,
-			href: protectedStagePath(st.stage_key),
+			href: st.is_protected ? disciplesSyllabusPath(st.stage_key) : protectedStagePath(st.stage_key),
 			locked: st.is_protected,
 		})),
 	];

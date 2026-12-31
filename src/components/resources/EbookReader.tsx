@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { BookOpen, CreditCard, Crown, Loader2, X } from 'lucide-react';
 import api from '../../services/api';
+import { safeHtml } from '../../utils/safeHtml';
 
 export type EbookRead = {
 	id?: number;
@@ -53,7 +54,7 @@ const EbookReader = ({
 		const el = host.current;
 		if (!el || !book) return;
 		const root = el.shadowRoot || el.attachShadow({ mode: 'open' });
-		root.innerHTML = `<style>:host{all:initial;display:block}.reader{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.reader img{pointer-events:none}</style><div class="reader">${book.html}</div>`;
+		root.innerHTML = `<style>:host{all:initial;display:block}.reader{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.reader img{pointer-events:none}</style><div class="reader">${safeHtml(book.html)}</div>`;
 		const events = ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'];
 		events.forEach((ev) => root.addEventListener(ev, stop));
 		return () => events.forEach((ev) => root.removeEventListener(ev, stop));

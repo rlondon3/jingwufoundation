@@ -12,6 +12,28 @@ export interface Message {
 	sender_avatar?: string;
 	recipient_name?: string;
 	recipient_avatar?: string;
+	// Reply to a specific message
+	reply_to_id?: number | null;
+	reply_to_text?: string | null;
+	reply_to_sender_id?: number | null;
+	reply_to_sender_name?: string | null;
+	// Admin flagged it as a request for personal feedback (the member sees an automated notice)
+	/** Where it came from; null = typed in Messages (see the server's messaging-topics migration) */
+	source?: 'welcome' | 'automated' | 'support' | 'qa' | 'feedback' | null;
+	feedback_flagged_at?: string | null;
+	feedback_flag_case?: 'free_period' | 'no_pass' | 'offer_qa' | 'quota_used' | null;
+	feedback_flag_plan?: string | null;
+	feedback_flag_renews_on?: string | null;
+	feedback_flag_response?: 'used_qa' | 'declined' | null;
+	feedback_flag_responded_at?: string | null;
+	edited_at?: string | null;
+	// One photo or file (private; the link expires after a few hours)
+	attachment_id?: string | null;
+	attachment_kind?: 'image' | 'file' | null;
+	attachment_format?: string | null;
+	attachment_name?: string | null;
+	attachment_bytes?: number | null;
+	attachment_url?: string | null;
 }
 
 export interface Conversation {
@@ -27,7 +49,11 @@ export interface Conversation {
 		avatar: string;
 	};
 	unread_count?: number;
+	/** Messages (direct), Feedback (practice questions, Q&A) or Support */
+	folder?: MessageFolder;
 }
+
+export type MessageFolder = 'direct' | 'feedback' | 'support';
 
 export interface MessageStats {
 	total_messages: number;
@@ -94,12 +120,14 @@ class MessageService {
 	async getConversationMessages(
 		conversationId: number, 
 		limit: number = 50, 
-		offset: number = 0
+		offset: number = 0,
+		{ beforeId, afterId }: { beforeId?: number; afterId?: number } = {}
 	): Promise<Message[]> {
 		try {
-			const response = await api.get(
-				`/conversations/${conversationId}/messages?limit=${limit}&offset=${offset}`
-			);
+			// The newest messages; before_id pages back, after_id gets only what's new
+			const response = await api.get(`/conversations/${conversationId}/messages`, {
+				params: { limit, offset, before_id: beforeId, after_id: afterId },
+			});
 			return response.data;
 		} catch (error) {
 			console.error('Error fetching conversation messages:', error);
@@ -110,17 +138,32 @@ class MessageService {
 	/**
 	 * Send a new message
 	 */
-	async sendMessage(recipientId: number, text: string): Promise<Message> {
+	async sendMessage(
+		recipientId: number,
+		text: string,
+		replyToId?: number | null,
+		attachment?: { id: string; kind: 'image' | 'file'; name: string } | null,
+		folder: MessageFolder = 'direct'
+	): Promise<Message> {
 		try {
 			const response = await api.post('/messages', {
 				recipient_id: recipientId,
-				text: text
+				text: text,
+				...(folder !== 'direct' ? { folder } : {}),
+				...(replyToId ? { reply_to_id: replyToId } : {}),
+				...(attachment ? { attachment } : {}),
 			});
 			return response.data;
 		} catch (error) {
 			console.error('Error sending message:', error);
 			throw error;
 		}
+	}
+
+	/** Edit your own message */
+	async editMessage(messageId: number, text: string): Promise<Message> {
+		const response = await api.put(`/messages/${messageId}`, { text });
+		return response.data;
 	}
 
 	/**

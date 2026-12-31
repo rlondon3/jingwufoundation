@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
 	Users,
@@ -12,7 +12,6 @@ import {
 	Check,
 	X,
 	UserX,
-	UserPlus,
 	Copy,
 	Star,
 	MailMinus,
@@ -173,12 +172,11 @@ const StudentList = ({
 	onEditUser,
 	onDeleteUser,
 	onDeleteRequest,
-	onCancelDeleteRequest,
 }: StudentListProps) => {
 	const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 	const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
 	const [termsStatus, setTermsStatus] = useState<Record<string, boolean>>({});
-	const [reactivatingUsers, setReactivatingUsers] = useState<Set<string>>(
+	const [, setReactivatingUsers] = useState<Set<string>>(
 		new Set()
 	);
 	const [copySuccess, setCopySuccess] = useState(false);
@@ -527,12 +525,12 @@ const StudentList = ({
 		);
 	};
 
+	// Members reach the instructor through Messages' "Contact Jing Wu Pai",
+	// not a new chat, so there's no chat button on an admin for them
 	const canStartChat = (student: Student) => {
-		return (
-			student.role === 'admin' ||
-			student.privacy.profile === 'public' ||
-			isAdminView
-		);
+		if (isAdminView) return true;
+		if (student.role === 'admin') return false;
+		return student.privacy.profile === 'public';
 	};
 
 

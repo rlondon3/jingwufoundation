@@ -25,6 +25,7 @@ import { IN_PERSON_AREAS, classPriceLabel, sortedSessions } from '../src/utils/c
 import { CLASS_DOCUMENTS, classDocumentPath, type ClassDocumentDef } from '../src/utils/classDocuments';
 import { MEDIA_CATEGORIES, mediaCategoryLabel, mediaVideoPath, videoWatchUrl } from '../src/content/media';
 import { CHEN_LINEAGE_PATH, isSongStylePost } from '../src/content/songLineage';
+import sanitizeHtml from 'sanitize-html';
 
 const esc = (s: unknown) =>
 	String(s ?? '')
@@ -35,9 +36,27 @@ const esc = (s: unknown) =>
 
 /** Stored HTML without document chrome, styles, scripts or embeds. */
 const contentHtml = (html: string) =>
-	stripDocumentHead(html)
-		.replace(/<(head|style|script|iframe|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-		.replace(/<\/?(html|body)\b[^>]*>/gi, '');
+	sanitizeHtml(stripDocumentHead(html), {
+		// Every ordinary tag and attribute (formatting stays as written) except
+		// what can run code: scripts, event handlers, javascript: links, embeds
+		allowedTags: false,
+		allowedAttributes: false,
+		allowVulnerableTags: true,
+		exclusiveFilter: (frame) =>
+			/^(head|style|script|iframe|noscript|object|embed|form|base|meta|link|title)$/i.test(frame.tag),
+		transformTags: {
+			'*': (tagName, attribs) => ({
+				tagName,
+				attribs: Object.fromEntries(
+					Object.entries(attribs).filter(
+						([k, v]) =>
+							!/^on/i.test(k) &&
+							!(/^(href|src|xlink:href|action|formaction|srcset)$/i.test(k) && !/^\s*(https?:|mailto:|tel:|\/(?![/\\])|#)/i.test(v)),
+					),
+				),
+			}),
+		},
+	}).replace(/<\/?(html|body)\b[^>]*>/gi, '');
 
 /** Plain text with blank lines between paragraphs, as written in the admin. */
 /** Web addresses in already-escaped text as links (same rule as LinkedText) */
@@ -77,8 +96,8 @@ export const SSR_STYLE =
 /** Put `body` inside <div id="root"> of the built index.html. */
 export const injectBody = (template: string, body: string): string =>
 	template
-		.replace('</head>', `${SSR_STYLE}</head>`)
-		.replace('<div id="root"></div>', `<div id="root"><div data-ssr>${body}</div></div>`);
+		.replace('</head>', () => `${SSR_STYLE}</head>`)
+		.replace('<div id="root"></div>', () => `<div id="root"><div data-ssr>${body}</div></div>`);
 
 // ---------------------------------------------------------------------------
 // E-Learning
@@ -93,7 +112,7 @@ export interface ElearningOffer {
 export interface PlatformReviewBody {
 	name: string;
 	location: string | null;
-	rating: number;
+	rating: number | null;
 	text: string;
 	created_at: string;
 }
@@ -110,11 +129,11 @@ export const elearningBody = (offer: ElearningOffer | null, reviews: PlatformRev
 <section><h2>Free account</h2><p>No card needed.</p><ul><li>Free video playlists</li><li>The community</li><li>Our newsletter, with discounts and occasional giveaways*</li></ul></section>
 ${
 	offer && offer.price_cents > 0
-		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>Every playlist and Series</li><li>Series Pass articles</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
+		? `<section><h2>Monthly Series Pass · ${cents(offer.price_cents)}/month</h2><ul><li>One Series of your choice, in full (switch once a month)</li><li>Series Pass articles, including up to two from each course</li><li>One Q&amp;A session a month</li><li>The first chapters of every ebook</li><li>One course of your choice, a module a month</li></ul></section>`
 		: ''
 }${
 	offer && offer.yearly_price_cents > 0
-		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
+		? `<section><h2>Yearly Series Pass · ${cents(offer.yearly_price_cents)}/year</h2><ul><li>Everything in Monthly</li><li>Every Series, in full</li><li>Every course, whole</li><li>Every ebook, in full</li><li>One video review a month</li></ul></section>`
 		: ''
 }
 ${offer && !offer.available && !offer.yearly_available ? `<p>${SIGNUPS_CLOSED_NOTE}</p>` : ''}
@@ -124,7 +143,7 @@ ${
 		? `<section><h2>What members say</h2>${reviews
 				.map(
 					(r) =>
-						`<figure><p>${r.rating} out of 5 stars</p><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
+						`<figure>${r.rating ? `<p>${r.rating} out of 5 stars</p>` : ''}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
 							r.location ? ` · ${esc(r.location)}` : ''
 						} · ${date(r.created_at)}</figcaption></figure>`
 				)
@@ -464,4 +483,44 @@ ${schedule(k).length ? `<p>Schedule (Pacific Time): ${schedule(k).map(esc).join(
 ${others.map((d) => `<p><a href="${classDocumentPath(k.id, d.kind)}">${esc(d.linkText)} for this class</a></p>`).join('')}
 </article>
 <p><a href="/classes">All classes and courses</a></p>`);
+};
+
+export interface DiscipleBody {
+	name: string;
+	chinese_name: string | null;
+	pinyin: string | null;
+	focus: string;
+	bio: string | null;
+	rank?: 'rumen' | 'jiming';
+}
+
+/** A list of disciples with their biographies */
+const discipleList = (disciples: DiscipleBody[]) =>
+	disciples.length
+		? `<ul>${disciples
+				.map(
+					(d) =>
+						`<li><h4>${esc(d.name)}${d.pinyin && d.chinese_name ? ` (${esc(d.pinyin)}, <span lang="zh">${esc(d.chinese_name)}</span>)` : ''}</h4>${
+							d.focus ? `<p>${esc(d.focus)}</p>` : ''
+						}${
+							// Written in the text editor (HTML), or older plain text
+							/<[a-z][\s\S]*>/i.test(d.bio || '')
+								? contentHtml(d.bio || '')
+								: (d.bio || '')
+										.split('\n')
+										.filter((p) => p.trim())
+										.map((p) => `<p>${esc(p)}</p>`)
+										.join('')
+						}</li>`
+				)
+				.join('')}</ul>`
+		: '';
+
+/** Rùmén dìzǐ (the cards), then the jìmíng dìzǐ (记名弟子) listed under them */
+export const disciplesBody = (disciples: DiscipleBody[]) => {
+	const jiming = disciples.filter((d) => d.rank === 'jiming');
+	return (
+		discipleList(disciples.filter((d) => d.rank !== 'jiming')) +
+		(jiming.length ? `<h4><span lang="zh">记名弟子</span> Registered Disciples</h4>${discipleList(jiming)}` : '')
+	);
 };

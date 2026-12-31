@@ -11,10 +11,11 @@ import {
 	HelpCircle,
 	PlayCircle,
 	PenTool,
-	Clapperboard, ListVideo, ScrollText,
+	Clapperboard, ListVideo, ScrollText, Newspaper, Crown, MessageSquareHeart, Landmark,
 } from 'lucide-react';
 import { useMessages } from '../../contexts/MessageContext';
 import { useBadge } from '../../contexts/BadgeContext';
+import { useMembership } from '../membership/MembershipPanel';
 import { AI_SIFU_ENABLED } from '../../constants/features';
 
 interface SidebarProps {
@@ -22,29 +23,37 @@ interface SidebarProps {
 	onLogout: () => void;
 	currentPage: string;
 	isCollapsed: boolean;
+	/** Phones: the slide-out menu is open */
+	mobileOpen?: boolean;
 }
 
 const Sidebar = ({
 	user,
 	onLogout,
-	currentPage,
 	isCollapsed,
+	mobileOpen = false,
 }: SidebarProps) => {
 	const { unreadCount } = useMessages();
 	const { sifuNotesUnreadCount, refreshSifuNotesBadge } = useBadge();
 	const location = useLocation();
 	const [searchParams] = useSearchParams();
+	// Series Pass item: once the Pass is open to join, or for a member who has one
+	const { info: pass } = useMembership();
+	const showPass = !user?.isAdmin && !!(pass?.available || pass?.yearly_available || pass?.membership?.has_access);
 
 	return (
 		<aside
-			className={`fixed left-0 top-0 h-screen bg-primary-50 border-r border-primary-200 p-4 transition-all duration-300 ${
-				isCollapsed ? 'w-20' : 'w-64'
-			}`}
+			className={`fixed left-0 top-0 h-screen bg-primary-50 border-r border-primary-200 p-4 transition-all duration-300 z-[60] md:z-auto overflow-y-auto md:translate-x-0 ${
+				mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+			} ${isCollapsed ? 'w-20' : 'w-64'}`}
 		>
 			<div className={`mb-8 ${isCollapsed ? 'text-center' : ''}`}>
 				{!isCollapsed && (
 					<h1 className='text-xl font-bold text-primary-800'>
-						Jing Wu Method Online
+						{/* Leaves the e-learning for the public home page */}
+						<Link to='/' className='hover:text-primary-600 transition-colors' title='Go to the home page'>
+							Jing Wu Method Online
+						</Link>
 					</h1>
 				)}
 			</div>
@@ -92,10 +101,29 @@ const Sidebar = ({
 					badge={unreadCount > 0 ? unreadCount : undefined}
 					isCollapsed={isCollapsed}
 				/>
+				{/* Members' article library; admins open it from their Articles page */}
+				{!user?.isAdmin && (
+					<NavItem
+						to='/app/articles'
+						icon={<Newspaper />}
+						label='Articles'
+						active={location.pathname.startsWith('/app/articles')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{showPass && (
+					<NavItem
+						to='/app/series-pass'
+						icon={<Crown />}
+						label='Series Pass'
+						active={location.pathname === '/app/series-pass'}
+						isCollapsed={isCollapsed}
+					/>
+				)}
 				<NavItem
 					to='/app/resources'
 					icon={<FileText />}
-					label='Resources'
+					label='Publications'
 					active={location.pathname === '/app/resources'}
 					isCollapsed={isCollapsed}
 				/>
@@ -172,6 +200,25 @@ const Sidebar = ({
 						icon={<ScrollText />}
 						label='Syllabus'
 						active={location.pathname.startsWith('/app/admin/syllabi')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					<NavItem
+						to='/app/admin/feedback'
+						icon={<MessageSquareHeart />}
+						label='Feedback'
+						active={location.pathname.startsWith('/app/admin/feedback')}
+						isCollapsed={isCollapsed}
+					/>
+				)}
+				{user?.isAdmin && (
+					// The disciples' page (/disciples): shared items, syllabi, lineage cards
+					<NavItem
+						to='/disciples'
+						icon={<Landmark />}
+						label='Disciples'
+						active={false}
 						isCollapsed={isCollapsed}
 					/>
 				)}

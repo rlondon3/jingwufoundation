@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+	CalendarClock,
 	ArrowDown,
 	ArrowUp,
 	ChevronDown,
@@ -19,8 +20,11 @@ import {
 	Youtube,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
-import { Link } from 'react-router-dom';
+import { formatScheduled, toLocalInput } from '../utils/schedule';
+import { Link, useNavigate } from 'react-router-dom';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { AdminPlaylist, AdminPlaylistArticle, playlistError, playlistService, PlaylistVideo } from '../services/playlistService';
+import { widgetSigning } from '../utils/cloudinaryUpload';
 
 const inputClass =
 	'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
@@ -91,7 +95,7 @@ const VideoSourceInput = ({
 		if (mode !== 'youtube' && value.includes('res.cloudinary.com')) onTitleHint(titleFromUrl(value.trim()));
 	};
 
-	const upload = () => {
+	const upload = async () => {
 		if (!window.cloudinary) {
 			showToast('The uploader is still loading. Please try again in a moment.', 'error');
 			return;
@@ -102,6 +106,8 @@ const VideoSourceInput = ({
 				{
 					cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME,
 					uploadPreset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET,
+					// Signed by our server; unsigned uploads are turned off
+					...(await widgetSigning().catch(() => ({}))),
 					folder: 'playlists',
 					sources: ['local'],
 					multiple: false,
@@ -179,6 +185,34 @@ const VideoSourceInput = ({
 };
 
 /** A link students see as a button under the video, e.g. to the article it goes with */
+/** A video set to appear later: its publish time is still ahead */
+const isScheduled = (v: PlaylistVideo) => !!v.publish_at && new Date(v.publish_at).getTime() > Date.now();
+
+/** When students first see the video ("" = right away), in the admin's time zone */
+const PublishAtField = ({ value, setValue }: { value: string; setValue: (v: string) => void }) => (
+	<div className='flex flex-wrap items-center gap-2 text-sm'>
+		<CalendarClock className='w-4 h-4 text-gray-500' />
+		<span className='text-gray-700'>Show to students</span>
+		<input
+			type='datetime-local'
+			value={value}
+			onChange={(e) => setValue(e.target.value)}
+			aria-label='Show to students at'
+			className='px-2 py-1 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-red-500 focus:border-transparent'
+		/>
+		{value ? (
+			<button type='button' onClick={() => setValue('')} className='text-secondary-600 hover:underline'>
+				Show now instead
+			</button>
+		) : (
+			<span className='text-gray-500'>now (or pick a date and time)</span>
+		)}
+	</div>
+);
+
+/** A datetime-local value as the API's time (null: now) */
+const publishAtValue = (local: string) => (local ? new Date(local).toISOString() : null);
+
 const LinkFields = ({
 	url,
 	setUrl,
@@ -222,6 +256,7 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 	const [description, setDescription] = useState('');
 	const [linkUrl, setLinkUrl] = useState('');
 	const [linkLabel, setLinkLabel] = useState('');
+	const [publishAt, setPublishAt] = useState('');
 	const [saving, setSaving] = useState(false);
 
 	const save = async (e: React.FormEvent) => {
@@ -239,15 +274,17 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 				description: description.trim() || undefined,
 				link_url: linkUrl.trim() || undefined,
 				link_label: linkLabel.trim() || undefined,
+				publish_at: publishAtValue(publishAt),
 			});
 			onAdded(video);
+			setPublishAt('');
 			setLinkUrl('');
 			setLinkLabel('');
 			setLink('');
 			setTitle('');
 			setTitleTouched(false);
 			setDescription('');
-			showToast('Video added', 'success');
+			showToast(isScheduled(video) ? `Video added: students see it ${formatScheduled(video.publish_at!)}` : 'Video added', 'success');
 		} catch (err) {
 			showToast(playlistError(err, 'Could not add the video.'), 'error');
 		} finally {
@@ -288,6 +325,9 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 			<div className='mt-3'>
 				<LinkFields url={linkUrl} setUrl={setLinkUrl} label={linkLabel} setLabel={setLinkLabel} />
 			</div>
+			<div className='mt-3'>
+				<PublishAtField value={publishAt} setValue={setPublishAt} />
+			</div>
 			<button
 				type='submit'
 				disabled={saving || !link.trim() || !title.trim()}
@@ -304,7 +344,9 @@ const AddVideo = ({ playlistId, onAdded }: { playlistId: number; onAdded: (v: Pl
 const PrivacyNote = ({ mode }: { mode: Mode }) => (
 	<p className='mt-2 mb-0 text-xs text-gray-500'>
 		Students play a private copy through links that expire, so the video can't be opened outside the dashboard.{' '}
-		{mode === 'upload' ? 'An upload is moved into private storage.' : 'The address you paste stays as it is (for example in an article).'}
+		{mode === 'upload'
+			? 'An upload is moved into private storage.'
+			: 'The address you paste is removed once its private copy is saved, unless the site uses it elsewhere (for example in an article).'}
 	</p>
 );
 
@@ -407,6 +449,8 @@ const VideoEditor = ({
 	const [playlistId, setPlaylistId] = useState(video.playlist_id);
 	const [linkUrl, setLinkUrl] = useState(video.link_url ?? '');
 	const [linkLabel, setLinkLabel] = useState(video.link_label ?? '');
+	const startPublishAt = isScheduled(video) ? toLocalInput(new Date(video.publish_at!)) : '';
+	const [publishAt, setPublishAt] = useState(startPublishAt);
 	const [replacing, setReplacing] = useState(false);
 	const [mode, setMode] = useState<Mode>(video.source === 'youtube' ? 'youtube' : 'cloudinary');
 	const [link, setLink] = useState('');
@@ -419,6 +463,7 @@ const VideoEditor = ({
 		playlistId !== video.playlist_id ||
 		linkUrl.trim() !== (video.link_url ?? '') ||
 		linkLabel.trim() !== (video.link_label ?? '') ||
+		publishAt !== startPublishAt ||
 		newSource;
 
 	const save = async (e: React.FormEvent) => {
@@ -438,6 +483,7 @@ const VideoEditor = ({
 				description: description.trim(),
 				link_url: linkUrl.trim(),
 				link_label: linkLabel.trim(),
+				...(publishAt !== startPublishAt ? { publish_at: publishAtValue(publishAt) } : {}),
 				...(playlistId !== video.playlist_id ? { playlist_id: playlistId } : {}),
 				...(newSource ? sourceFields(mode, link) : {}),
 			});
@@ -498,6 +544,8 @@ const VideoEditor = ({
 						description are clickable too.
 					</p>
 				</div>
+
+				<PublishAtField value={publishAt} setValue={setPublishAt} />
 
 				<div>
 					<span className='block text-sm font-medium text-gray-700 mb-1'>Video</span>
@@ -580,6 +628,22 @@ const PlaylistEditor = ({
 	const [invites, setInvites] = useState(!!playlist.invites_enabled);
 	const [editingVideo, setEditingVideo] = useState<number | null>(null);
 	const [busy, setBusy] = useState(false);
+	const navigate = useNavigate();
+	const [confirmSeries, setConfirmSeries] = useState(false);
+
+	/** "Turn into a Series": a weekly playlist becomes an unpublished Series; then review its details */
+	const makeSeries = async () => {
+		setBusy(true);
+		try {
+			const made = await playlistService.makeSeries(playlist.id);
+			showToast(`"${playlist.title}" is now an unpublished Series. Check its details, then publish it.`, 'success');
+			navigate(`/app/admin?edit=${made.course_id}`);
+		} catch (err) {
+			showToast(playlistError(err, 'Could not turn the playlist into a Series.'), 'error');
+			setBusy(false);
+			setConfirmSeries(false);
+		}
+	};
 
 	const dirty =
 		title.trim() !== playlist.title ||
@@ -799,6 +863,29 @@ const PlaylistEditor = ({
 					{published ? <EyeOff className='w-4 h-4' /> : <Eye className='w-4 h-4' />}
 					{published ? 'Unpublish' : 'Publish'}
 				</button>
+				{fromSeries ? (
+					playlist.series_title && <span className='text-sm text-gray-600'>Series: {playlist.series_title}</span>
+				) : (
+					<button
+						type='button'
+						onClick={() => setConfirmSeries(true)}
+						disabled={busy || playlist.videos.length === 0}
+						title={playlist.videos.length === 0 ? 'Add a video first' : undefined}
+						className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-300 text-sm text-primary-800 hover:bg-primary-50 disabled:opacity-50'
+					>
+						Turn into a Series
+					</button>
+				)}
+				<ConfirmDialog
+					isOpen={confirmSeries}
+					title='Turn this playlist into a Series?'
+					message={`A new Series, "${playlist.title}", is made from its ${playlist.videos.length} ${playlist.videos.length === 1 ? 'video' : 'videos'}, unpublished and marked Now teaching. The playlist stays as it is for students and from then on shows the Series' videos: add next week's video as a lesson of the Series, with its "Opens to students" date. You'll check the Series' details (description, level, image) before publishing it.`}
+					confirmText={busy ? 'Making the Series…' : 'Turn into a Series'}
+					cancelText='Not now'
+					variant='info'
+					onConfirm={makeSeries}
+					onCancel={() => setConfirmSeries(false)}
+				/>
 				<button
 					type='button'
 					onClick={remove}
@@ -891,6 +978,11 @@ const PlaylistEditor = ({
 											{' · '}
 											{v.source === 'youtube' ? 'YouTube' : 'Uploaded'}
 										</p>
+										{isScheduled(v) && (
+											<p className='m-0 mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 text-xs'>
+												<CalendarClock className='w-3 h-3' /> Students see it {formatScheduled(v.publish_at!)}
+											</p>
+										)}
 									</div>
 									<button
 										type='button'

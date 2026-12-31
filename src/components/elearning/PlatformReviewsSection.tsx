@@ -39,7 +39,7 @@ const PlatformReviewsSection = () => {
 			<div className='mt-6 grid gap-5 md:grid-cols-2'>
 				{data.reviews.map((r) => (
 					<figure key={r.id} className='m-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'>
-						<Stars value={r.rating} />
+						{r.rating ? <Stars value={r.rating} /> : null}
 						<blockquote className='m-0 mt-3 whitespace-pre-line text-gray-800'>{r.text}</blockquote>
 						<figcaption className='mt-4 text-sm text-gray-600'>
 							<span className='font-semibold text-gray-900'>{r.name}</span>

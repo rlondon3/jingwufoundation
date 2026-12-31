@@ -3,6 +3,7 @@ import { X, Camera } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import PasswordInput from '../common/PasswordInput';
 import { artError, MAX_YEARS, nameError, yearsError } from '../../services/feedbackLicenseService';
+import { signUploadForm } from '../../utils/cloudinaryUpload';
 
 interface ProfileEditorProps {
 	user: any;
@@ -130,6 +131,7 @@ const ProfileEditor = ({
 			);
 			uploadData.append('folder', 'avatars'); // Optional: organize uploads
 
+			await signUploadForm(uploadData);
 			const response = await fetch(
 				`https://api.cloudinary.com/v1_1/${
 					import.meta.env.VITE_CLOUDINARY_CLOUD_NAME

@@ -18,6 +18,9 @@ export interface NewsItem {
   button_text?: string | null;
   button_url?: string | null;
   newsletter_recipient_count?: number | null;
+  /** Set to publish (and email, if scheduled_email) at this time */
+  scheduled_at?: string | null;
+  scheduled_email?: boolean;
   created_at: string;
   updated_at: string;
   // Backwards compatibility aliases
@@ -164,7 +167,17 @@ export const newsService = {
   sendNewsletter: async (id: number): Promise<{ message: string; recipient_count: number }> => {
     const response = await api.post(`/admin/news/${id}/newsletter/send`);
     return response.data;
-  }
+  },
+
+  /** Publish at a set time, and email it as a newsletter then if `email` */
+  schedule: async (id: number, at: string, email: boolean): Promise<{ scheduled_at: string; scheduled_email: boolean }> => {
+    const response = await api.put(`/admin/news/${id}/schedule`, { at, email });
+    return response.data;
+  },
+
+  unschedule: async (id: number): Promise<void> => {
+    await api.delete(`/admin/news/${id}/schedule`);
+  },
 };
 
 export default newsService;

@@ -1,5 +1,5 @@
 import { comingSoonLabel } from '../utils/releaseDate';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Clock, Users, Star, X, Check, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -43,7 +43,7 @@ const CoursesPage = () => {
 	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
 	const [purchasing, setPurchasing] = useState<string | null>(null);
 	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
-	const [userCouponCode, setUserCouponCode] = useState<string>('');
+	const [, setUserCouponCode] = useState<string>('');
 
 	const fetchCourses = async () => {
 		try {

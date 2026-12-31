@@ -1,4 +1,3 @@
-import React from 'react';
 import { CheckCircle, Circle, PlayCircle, FileText, HelpCircle } from 'lucide-react';
 import type { Module, Lesson } from '../../types';
 
