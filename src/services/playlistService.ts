@@ -123,6 +123,10 @@ export interface InviteStatus {
 
 export const playlistService = {
 	// Students
+	/** A fresh play link for a private video (the one sent runs out after 20 minutes) */
+	freshPlayUrl: async (videoId: number): Promise<string | null> =>
+		((await api.get(`/playlist-videos/${videoId}/play-url`)).data as { play_url?: string }).play_url ?? null,
+
 	getForStudent: async (): Promise<{ playlists: StudentPlaylist[]; featured_video_id: number | null }> => {
 		const data = (await api.get('/playlists')).data;
 		// Locked YouTube stills come from the API itself, as a path

@@ -13,6 +13,7 @@ import {
 	StudentPlaylist,
 } from '../../services/playlistService';
 import FocusImage from '../common/FocusImage';
+import { useRefreshingVideo } from '../media/useRefreshingVideo';
 import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
@@ -28,12 +29,14 @@ export const uploadedOn = (date: string) =>
 export const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; autoPlay?: boolean }) => {
 	const [started, setStarted] = useState(autoPlay);
 	useEffect(() => setStarted(autoPlay), [video.id, autoPlay]);
+	const refreshing = useRefreshingVideo(video.play_url ?? undefined, () => playlistService.freshPlayUrl(video.id));
 
 	if (video.source === 'cloudinary' && video.play_url) {
-		// play_url is a private, expiring link from the server
+		// play_url is a private link from the server that runs out after 20 minutes: refreshed as needed
 		return (
 			<video
 				key={video.id}
+				{...refreshing}
 				controls
 				controlsList='nodownload'
 				onContextMenu={(e) => e.preventDefault()}
@@ -42,9 +45,7 @@ export const Player = ({ video, autoPlay = false }: { video: PlaylistVideo; auto
 				preload='metadata'
 				poster={video.poster_url ?? undefined}
 				className='w-full h-full bg-black'
-			>
-				<source src={video.play_url} type='video/mp4' />
-			</video>
+			/>
 		);
 	}
 	if (video.youtube_id) {

@@ -5,6 +5,8 @@ import QuizPlayer from '../lessons/QuizPlayer';
 import { youtubeIdFrom } from '../../content/media';
 import courseService from '../../services/courseService';
 import { safeHtml } from '../../utils/safeHtml';
+import api from '../../services/api';
+import { useRefreshingVideo } from '../media/useRefreshingVideo';
 
 // Component to handle both HTML and plain text content for articles
 const ArticleContent = ({ content }: { content: string }) => {
@@ -116,6 +118,18 @@ const LessonViewer = ({
 			onMarkComplete(lesson.id);
 		}
 	};
+
+	// A private video's play link runs out after 20 minutes: the player gets a fresh one
+	// (students get the link as the video's address; admins also get it as playUrl)
+	const privateLink = /^https:\/\/api\.cloudinary\.com\/v1_1\/[^/]+\/video\/download\?/.test(
+		lesson.content.playUrl || lesson.content.videoUrl || ''
+	);
+	const video = useRefreshingVideo(
+		lesson.content.playUrl || lesson.content.videoUrl,
+		privateLink
+			? async () => ((await api.get(`/lessons/${lesson.id}/play-url`)).data as { play_url?: string }).play_url
+			: undefined
+	);
 
 	// YouTube: its player reports its time to the page once asked to
 	const ytRef = useRef<HTMLIFrameElement>(null);
@@ -242,7 +256,7 @@ const LessonViewer = ({
 									onContextMenu={(e) => e.preventDefault()}
 									className='w-full h-full'
 									onTimeUpdate={(e) => onPlayedTo(e.currentTarget.currentTime, e.currentTarget.duration)}
-									src={lesson.content.playUrl || lesson.content.videoUrl}
+									{...video}
 								>
 									Your browser does not support the video tag.
 								</video>
