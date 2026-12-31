@@ -797,6 +797,9 @@ const CourseEditor = ({
 						</div>
 					)}
 
+					{course.isSeries ? (
+						<p className='m-0 text-sm text-gray-600'>A Series has no price of its own: it opens with the Series Pass.</p>
+					) : (
 					<div className='grid grid-cols-1 md:grid-cols-1 gap-4'>
 						<div>
 							<label className='block text-sm font-medium text-gray-700 mb-1'>
@@ -825,6 +828,7 @@ const CourseEditor = ({
 							</div>
 						</div>
 					</div>
+					)}
 
 					<div>
 						<label className='block text-sm font-medium text-gray-700 mb-1'>

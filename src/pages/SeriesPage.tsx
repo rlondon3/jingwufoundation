@@ -1,23 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Clock, Users, Star, X, Check, CreditCard } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Clock, Users, Star } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import type { Course } from '../types';
 import CourseProgressView from '../components/admin/CourseProgressView';
 import { useAuth } from '../contexts/AuthContext';
 import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
 import courseService from '../services/courseService';
-import stripeService from '../services/stripeService';
-import paypalService from '../services/paypalService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
 import { CourseDescription } from '../components/admin/CourseEditor';
-import CouponInput from '../components/payment/CouponInput';
-import type { CouponData } from '../services/stripeService';
-import couponService from '../services/couponService';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
 import { useMembership } from '../components/membership/MembershipPanel';
-import SeriesPickButton from '../components/membership/SeriesPick';
+import SeriesPickButton, { monthlyPick } from '../components/membership/SeriesPick';
+import { passOpen } from '../components/playlists/DashboardPlaylists';
 const logo = 'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
 const SeriesPage = () => {
@@ -37,13 +33,8 @@ const SeriesPage = () => {
 	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
 		null
 	);
-	const [, setShowCourseModal] = useState(false);
 	const [currentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
-	const [appliedCoupon, setAppliedCoupon] = useState<CouponData | null>(null);
-	const [purchasing, setPurchasing] = useState<string | null>(null);
-	const [paypalCouponApplied, setPaypalCouponApplied] = useState(false);
-	const [, setUserCouponCode] = useState<string>('');
 	const membership = useMembership();
 
 	/** Admin: mark a Series as the one being taught now, or not */
@@ -139,9 +130,8 @@ const SeriesPage = () => {
 		if (isEnrolled(course.id) || isCompleted(course.id)) {
 			navigate(`/app/course/${course.id}?from=series`);
 		} else {
-			// Show course modal for non-enrolled users
-			setSelectedCourse(course);
-			setShowCourseModal(true);
+			// A Series opens with the Series Pass: its page shows the outline and how to open it
+			navigate(`/app/course/${course.id}?from=series`);
 		}
 	};
 
@@ -150,117 +140,9 @@ const SeriesPage = () => {
 	const indexOfFirstCourse = indexOfLastCourse - coursesPerPage;
 	const currentCourses = courses.slice(indexOfFirstCourse, indexOfLastCourse);
 
-	const formatPrice = (price: number, currency: string) => {
-		if (price === 0 || price === 0.0) {
-			return 'Free';
-		}
-		return new Intl.NumberFormat('en-US', {
-			style: 'currency',
-			currency: currency,
-		}).format(price);
-	};
-
-	const isFree = (course: Course) => {
-		return course.pricing?.regular === 0;
-	};
-
-	const handleEnrollment = async () => {
-		if (!selectedCourse || !user?.id) {
-			alert('Please log in to enroll in this series.');
-			return;
-		}
-
-		if (selectedCourse.pricing?.regular === undefined) {
-			alert('Series pricing information is not available.');
-			return;
-		}
-
-		try {
-			if (isFree(selectedCourse)) {
-				// Free series - direct enrollment
-				await courseService.enrollInCourse(String(user.id), selectedCourse.id);
-				await refreshUserData();
-				setSelectedCourse(null);
-				alert('Successfully enrolled in the series!');
-			} else {
-				await stripeService.purchaseCourse(
-					parseInt(selectedCourse.id),
-					selectedCourse.pricing.regular,
-					appliedCoupon?.id
-				);
-				// Modal will close when user returns from Stripe
-			}
-		} catch (error) {
-			console.error('Error enrolling in series:', error);
-			alert('Failed to enroll in series. Please try again.');
-		}
-	};
-
-	const handlePurchase = async (paymentMethod: 'stripe' | 'paypal') => {
-		if (!selectedCourse || !user?.id) {
-			alert('Please log in to enroll in this series.');
-			return;
-		}
-
-		if (selectedCourse.pricing?.regular === undefined) {
-			alert('Series pricing information is not available.');
-			return;
-		}
-
-		try {
-			setPurchasing(paymentMethod);
-
-			if (paymentMethod === 'paypal') {
-				// The server applies the coupon to the course's own price
-				await paypalService.purchaseCourse(
-					parseInt(selectedCourse.id),
-					selectedCourse.pricing.regular,
-					paypalCouponApplied && appliedCoupon ? appliedCoupon.id : undefined
-				);
-			} else {
-				await stripeService.purchaseCourse(
-					parseInt(selectedCourse.id),
-					selectedCourse.pricing.regular,
-					appliedCoupon?.id
-				);
-			}
-		} catch (error) {
-			console.error(`Error initiating ${paymentMethod} purchase:`, error);
-			alert(`Failed to start ${paymentMethod.toUpperCase()} payment. Please try again.`);
-		} finally {
-			setPurchasing(null);
-		}
-	};
-
 	const handleViewReviews = (course: Course) => {
 		setReviewModalCourse(course);
 		setShowReviewsModal(true);
-	};
-
-	const handleCouponApply = (couponData: CouponData | null, userInput?: string) => {
-		setAppliedCoupon(couponData);
-		
-		if (userInput) {
-			setUserCouponCode(userInput);
-		}
-		
-		if (couponData && couponData.valid && userInput) {
-			couponService.validateCoupon(userInput)
-				.then(validation => {
-					if (validation.valid) {
-						setPaypalCouponApplied(true);
-					} else {
-						setPaypalCouponApplied(false);
-						showToast('Invalid coupon code detected.', 'error');
-					}
-				})
-				.catch(() => {
-					setPaypalCouponApplied(false);
-				});
-		} else {
-			setPaypalCouponApplied(false);
-			setUserCouponCode('');
-		}
 	};
 
 	const container = {
@@ -502,27 +384,21 @@ const SeriesPage = () => {
 																		fetchCourses();
 																	}}
 																/>
-																<div className='mb-2'>
-																	<span className='text-lg font-bold text-secondary-500'>
-																		{isEnrolled(course.id) || isCompleted(course.id) 
-																			? 'Purchased' 
-																			: formatPrice(
-																				course.pricing.regular,
-																				course.pricing.currency
-																			)}
-																	</span>
-																</div>
-																<button
-																	className='px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setSelectedCourse(course);
-																	}}
-																>
-																	{isFree(course)
-																		? 'Enroll for Free'
-																		: 'Enroll Now'}
-																</button>
+																{/* A Series has no price of its own: it opens with the Series Pass */}
+																{!monthlyPick(membership.info) && (
+																	<>
+																		<p className='m-0 mb-2 text-sm text-gray-600'>With the Series Pass</p>
+																		{passOpen(membership.info) && (
+																			<Link
+																				to='/app/series-pass'
+																				onClick={(e) => e.stopPropagation()}
+																				className='inline-block px-4 py-2 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors font-medium no-underline'
+																			>
+																				Get the Series Pass
+																			</Link>
+																		)}
+																	</>
+																)}
 															</div>
 														)
 													)}
@@ -536,184 +412,6 @@ const SeriesPage = () => {
 					</>
 				)}
 
-				{/* Purchase Modal */}
-				<AnimatePresence>
-					{selectedCourse && !isAdmin && (
-						<motion.div
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							exit={{ opacity: 0 }}
-							className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-6 overflow-y-auto'
-							onClick={(e) => {
-								if (e.target === e.currentTarget) {
-									setSelectedCourse(null);
-								}
-							}}
-						>
-							<motion.div
-								initial={{ scale: 0.95, opacity: 0 }}
-								animate={{ scale: 1, opacity: 1 }}
-								exit={{ scale: 0.95, opacity: 0 }}
-								className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto'
-								onClick={(e) => e.stopPropagation()}
-							>
-								<div className='sticky top-0 bg-white p-6 border-b border-gray-200 z-10'>
-									<div className='flex items-center justify-between'>
-										<h2 className='text-2xl font-bold'>
-											{selectedCourse && isFree(selectedCourse)
-												? 'Enroll in Free Series'
-												: 'Enroll in Series'}
-										</h2>
-										<button
-											onClick={() => setSelectedCourse(null)}
-											className='text-gray-400 hover:text-gray-600'
-										>
-											<X className='w-6 h-6' />
-										</button>
-									</div>
-								</div>
-
-								<div className='p-6'>
-									<div className='flex items-center gap-4 mb-6'>
-										<img
-											src={selectedCourse.thumbnail || logo}
-											alt={selectedCourse.title}
-											className='w-24 h-24 rounded-lg object-cover'
-										/>
-										<div>
-											<h3 className='text-xl font-semibold'>
-												{selectedCourse.title}
-											</h3>
-											<p className='text-gray-600'>
-												{selectedCourse.instructor}
-											</p>
-										</div>
-									</div>
-
-									<div className='mb-8'>
-										<h4 className='font-medium mb-3'>What's included:</h4>
-										<ul className='space-y-2'>
-											{selectedCourse.pricing.features.map((feature, index) => (
-												<li
-													key={index}
-													className='flex items-center gap-2 text-gray-600'
-												>
-													<Check className='w-5 h-5 text-green-500' />
-													{typeof feature === 'string' ? feature : feature.name}
-												</li>
-											))}
-										</ul>
-									</div>
-
-									{selectedCourse && !isFree(selectedCourse) && (
-										<div className='mb-8'>
-											<div className='text-center p-6 bg-gray-50 rounded-lg'>
-												<div className='mb-4'>
-													{appliedCoupon && appliedCoupon.valid ? (
-														<div className="space-y-2">
-															<div className='text-lg text-gray-500 line-through'>
-																{formatPrice(
-																	selectedCourse.pricing.regular,
-																	selectedCourse.pricing.currency
-																)}
-															</div>
-															<span className='text-3xl font-bold text-green-600'>
-																{(() => {
-																	const originalPrice = selectedCourse.pricing.regular;
-																	let discountedPrice = originalPrice;
-																	
-																	if (appliedCoupon.percent_off) {
-																		discountedPrice = originalPrice * (1 - appliedCoupon.percent_off / 100);
-																	} else if (appliedCoupon.amount_off) {
-																		discountedPrice = Math.max(0, originalPrice - (appliedCoupon.amount_off / 100));
-																	}
-																	
-																	return formatPrice(
-																		discountedPrice,
-																		selectedCourse.pricing.currency
-																	);
-																})()}
-															</span>
-															<div className='text-sm text-green-600 font-medium'>
-																Coupon applied!
-															</div>
-														</div>
-													) : (
-														<span className='text-3xl font-bold text-secondary-500'>
-															{formatPrice(
-																selectedCourse.pricing.regular,
-																selectedCourse.pricing.currency
-															)}
-														</span>
-													)}
-												</div>
-												<p className='text-gray-600'>
-													One-time payment, lifetime access
-												</p>
-											</div>
-											
-											{/* Original Stripe Coupon Input - RESTORED */}
-											{selectedCourse.pricing?.regular && (
-												<div className='mt-6'>
-													<CouponInput
-														onCouponApply={handleCouponApply}
-														originalPrice={selectedCourse.pricing.regular}
-														className="max-w-md mx-auto"
-													/>
-												</div>
-											)}
-										</div>
-									)}
-
-									{selectedCourse && isFree(selectedCourse) ? (
-										<button
-											onClick={handleEnrollment}
-											className='w-full flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium'
-										>
-											Enroll for Free
-										</button>
-									) : (
-										<div className='flex gap-3'>
-											<button
-												onClick={() => handlePurchase('stripe')}
-												disabled={purchasing !== null}
-												className='flex-1 flex items-center justify-center gap-2 bg-secondary-500 text-white py-3 rounded-lg hover:bg-secondary-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
-											>
-												{purchasing === 'stripe' ? (
-													<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-												) : (
-													<CreditCard className='w-5 h-5' />
-												)}
-												{purchasing === 'stripe' ? 'Processing...' : 'Credit Card'}
-											</button>
-											
-											<button
-												onClick={() => handlePurchase('paypal')}
-												disabled={purchasing !== null}
-												className='flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed'
-											>
-												{purchasing === 'paypal' ? (
-													<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-												) : (
-													<div className='w-5 h-5 bg-white rounded flex items-center justify-center'>
-														<span className='text-blue-600 font-bold text-xs'>PP</span>
-													</div>
-												)}
-												{purchasing === 'paypal' ? 'Processing...' : 'PayPal'}
-											</button>
-										</div>
-									)}
-
-									{selectedCourse && !isFree(selectedCourse) && (
-										<p className='text-sm text-gray-500 text-center mt-4'>
-											30-day money-back guarantee • Secure payment
-										</p>
-									)}
-								</div>
-							</motion.div>
-						</motion.div>
-					)}
-				</AnimatePresence>
 
 				{/* Progress View Modal */}
 				{showProgressView && selectedCourse && (

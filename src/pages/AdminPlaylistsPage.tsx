@@ -879,7 +879,7 @@ const PlaylistEditor = ({
 				<ConfirmDialog
 					isOpen={confirmSeries}
 					title='Turn this playlist into a Series?'
-					message={`A new Series, "${playlist.title}", is made from its ${playlist.videos.length} ${playlist.videos.length === 1 ? 'video' : 'videos'}, unpublished and marked Now teaching. The playlist stays as it is for students and from then on shows the Series' videos: add next week's video as a lesson of the Series, with its "Opens to students" date. You'll check the Series' details (price, level) before publishing it.`}
+					message={`A new Series, "${playlist.title}", is made from its ${playlist.videos.length} ${playlist.videos.length === 1 ? 'video' : 'videos'}, unpublished and marked Now teaching. The playlist stays as it is for students and from then on shows the Series' videos: add next week's video as a lesson of the Series, with its "Opens to students" date. You'll check the Series' details (description, level, image) before publishing it.`}
 					confirmText={busy ? 'Making the Series…' : 'Turn into a Series'}
 					cancelText='Not now'
 					variant='info'

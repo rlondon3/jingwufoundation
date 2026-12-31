@@ -25,6 +25,7 @@ import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import SeriesPickButton from '../components/membership/SeriesPick';
+import { passOpen } from '../components/playlists/DashboardPlaylists';
 import { formatDate, formatPrice, membershipError, membershipService } from '../services/membershipService';
 import type { Lesson } from '../types';
 import type { RatingSummary } from '../services/ratingService';
@@ -904,20 +905,40 @@ const CoursePage = () => {
 								</div>
 							) : (
 								<div className='text-center'>
-									<div className='mb-2'>
-										<span className='text-2xl font-bold text-secondary-600'>
-											${course.regular_price || 'N/A'}
-										</span>
-									</div>
-									<button
-										onClick={handleEnrollment}
-										className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
-										disabled={checkingEnrollment}
-									>
-										{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
-									</button>
+									{course.isSeries ? (
+										// A Series has no price of its own: it opens with the Series Pass
+										!membership.info?.membership?.has_access && (
+											<div className='mb-3'>
+												<p className='m-0 mb-2 text-gray-700'>This Series opens with the Series Pass.</p>
+												{passOpen(membership.info) && (
+													<Link
+														to='/app/series-pass'
+														className='inline-flex items-center gap-2 px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium no-underline'
+													>
+														<Crown className='w-5 h-5' />
+														Get the Series Pass
+													</Link>
+												)}
+											</div>
+										)
+									) : (
+										<>
+											<div className='mb-2'>
+												<span className='text-2xl font-bold text-secondary-600'>
+													${course.regular_price || 'N/A'}
+												</span>
+											</div>
+											<button
+												onClick={handleEnrollment}
+												className='px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium'
+												disabled={checkingEnrollment}
+											>
+												{checkingEnrollment ? 'Checking...' : 'Purchase Course'}
+											</button>
+										</>
+									)}
 									{/* No Pass: the yearly Pass opens every course (admin switch in the Series Pass settings) */}
-									{membership.info?.yearly_on_courses && !membership.info.membership?.has_access && (
+									{!course.isSeries && membership.info?.yearly_on_courses && !membership.info.membership?.has_access && (
 										<p className='m-0 text-sm text-gray-700'>
 											or{' '}
 											<Link to='/app/series-pass' className='font-medium text-primary-700 hover:underline'>
