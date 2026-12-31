@@ -56,6 +56,9 @@ export interface PlaylistArticle {
 	title: string;
 	slug: string;
 	excerpt: string;
+	/** The article's banner, shown as its thumbnail */
+	banner_image?: string | null;
+	banner_focus?: string | null;
 	after_video_id: number | null;
 	/** A Series Pass article, for a student without the Pass */
 	locked: boolean;

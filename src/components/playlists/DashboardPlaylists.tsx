@@ -7,10 +7,12 @@ import { useToast } from '../../contexts/ToastContext';
 import { formatPrice, MembershipInfo } from '../../services/membershipService';
 import {
 	playlistError,
+	PlaylistArticle,
 	playlistService,
 	PlaylistVideo,
 	StudentPlaylist,
 } from '../../services/playlistService';
+import FocusImage from '../common/FocusImage';
 import { youtubeEmbedUrl } from '../../content/media';
 import Linked from '../common/LinkedText';
 import PassQAButton from '../membership/PassQA';
@@ -568,6 +570,35 @@ export const FeaturedPlaylistVideo = ({
 	);
 };
 
+/** An article's thumbnail in a playlist: its banner (dimmed with a lock when locked), or an icon without one */
+export const ArticleThumb = ({ article: a, className = '' }: { article: PlaylistArticle; className?: string }) =>
+	a.banner_image ? (
+		<span className={`relative shrink-0 aspect-video rounded overflow-hidden bg-gray-200 ${className}`}>
+			<FocusImage
+				src={a.banner_image}
+				focus={a.banner_focus}
+				alt=''
+				loading='lazy'
+				className={`w-full h-full object-cover ${a.locked ? 'brightness-50' : ''}`}
+			/>
+			{a.locked && (
+				<span className='absolute inset-0 flex items-center justify-center text-white'>
+					<Lock className='w-4 h-4' aria-label='Series Pass members' />
+				</span>
+			)}
+		</span>
+	) : (
+		<span
+			className={`shrink-0 aspect-video rounded flex items-center justify-center bg-secondary-50 border border-secondary-100 ${className}`}
+		>
+			{a.locked ? (
+				<Lock className='w-4 h-4 text-amber-600' aria-label='Series Pass members' />
+			) : (
+				<FileText className='w-4 h-4 text-secondary-600' aria-hidden='true' />
+			)}
+		</span>
+	);
+
 /** A playlist's articles placed after a video (or at the start: null), as rows among its videos */
 const articlesAfter = (p: StudentPlaylist, videoId: number | null) =>
 	(p.articles ?? [])
@@ -578,13 +609,7 @@ const articlesAfter = (p: StudentPlaylist, videoId: number | null) =>
 					to={`/app/articles/${a.slug}`}
 					className='w-full flex items-center gap-3 p-2 rounded-lg text-left no-underline hover:bg-gray-50'
 				>
-					<span className='shrink-0 w-24 aspect-video rounded flex items-center justify-center bg-secondary-50 border border-secondary-100'>
-						{a.locked ? (
-							<Lock className='w-5 h-5 text-amber-600' aria-label='Series Pass members' />
-						) : (
-							<FileText className='w-5 h-5 text-secondary-600' />
-						)}
-					</span>
+					<ArticleThumb article={a} className='w-24' />
 					<span className='min-w-0'>
 						<span className='block text-xs text-gray-500'>Article{a.locked ? ' · Series Pass' : ''}</span>
 						<span className='block text-sm leading-snug text-gray-800'>{a.title}</span>

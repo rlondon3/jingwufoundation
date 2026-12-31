@@ -7,6 +7,7 @@ import { useMembership } from '../components/membership/MembershipPanel';
 import { formatPrice } from '../services/membershipService';
 import {
 	InviteModal,
+	ArticleThumb,
 	LockedPlayer,
 	PASS_PATH,
 	opensByPicking,
@@ -27,13 +28,7 @@ const ArticleRows = ({ articles }: { articles: PlaylistArticle[] }) => (
 				to={`/app/articles/${a.slug}`}
 				className='flex items-center gap-3 pl-4 pr-4 py-2.5 min-h-[52px] border-l-[3px] border-transparent no-underline hover:bg-gray-50'
 			>
-				<span className='shrink-0 w-20 aspect-video rounded flex items-center justify-center bg-secondary-50 border border-secondary-100'>
-					{a.locked ? (
-						<Lock className='w-4 h-4 text-amber-600' aria-label='Series Pass members' />
-					) : (
-						<FileText className='w-4 h-4 text-secondary-600' aria-hidden='true' />
-					)}
-				</span>
+				<ArticleThumb article={a} className='w-20' />
 				<span className='min-w-0'>
 					<span className='block text-xs text-gray-500'>Article{a.locked ? ' · Series Pass' : ''}</span>
 					<span className='block text-sm text-gray-900 leading-snug'>{a.title}</span>

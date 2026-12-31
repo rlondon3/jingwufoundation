@@ -69,6 +69,8 @@ export interface LinkOption {
 	published: boolean;
 	/** A playlist's videos, in order: to choose the article's place among them */
 	videos?: { id: number; title: string }[];
+	/** A playlist's first N videos are free; an article after them is Series Pass only */
+	free_count?: number;
 }
 
 /** An article listed under its playlist or Series */

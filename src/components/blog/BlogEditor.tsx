@@ -78,6 +78,19 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 	}, []);
 	const sourceLesson = lessonOptions?.lessons.find((l) => l.id === sourceLessonId) ?? null;
 
+	// In a playlist, after all its free videos: Series Pass only
+	const pastFree = (() => {
+		const pl = formData.linked_playlist_id ? linkOptions?.playlists.find((o) => o.id === formData.linked_playlist_id) : null;
+		if (!pl) return false;
+		const before = formData.playlist_after_video_id
+			? (pl.videos ?? []).findIndex((v) => v.id === formData.playlist_after_video_id) + 1
+			: 0;
+		return before >= (pl.free_count ?? 0);
+	})();
+	useEffect(() => {
+		if (pastFree && formData.visibility !== 'series_pass') setFormData((f) => ({ ...f, visibility: 'series_pass' }));
+	}, [pastFree, formData.visibility]);
+
 	const chooseLesson = async (id: number | null) => {
 		if (!id) {
 			// The article keeps the lesson's text as its own, to edit here
@@ -207,6 +220,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 					? `scheduled to publish ${new Date(publishAt).toLocaleString()}`
 					: status === 'published'
 					? 'published'
+					: scheduledAt
+					? `saved; still publishes ${new Date(scheduledAt).toLocaleString()}`
 					: 'saved as draft';
 				showToast(
 					`Blog post ${action} and ${statusText} successfully!`,
@@ -786,8 +801,8 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 											name='visibility'
 											value={v}
 											checked={(formData.visibility || 'public') === v}
-											// Shared from a course: always for Series Pass members
-											disabled={!!sourceLessonId && v !== 'series_pass'}
+											// Shared from a course, or after a playlist's free videos: always for Series Pass members
+											disabled={(!!sourceLessonId || pastFree) && v !== 'series_pass'}
 											onChange={() => setFormData((f) => ({ ...f, visibility: v }))}
 											className='mt-1'
 										/>
@@ -804,6 +819,11 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 									</label>
 								))}
 							</div>
+							{pastFree && !sourceLessonId && (
+								<p className='mt-3 text-sm text-gray-600'>
+									It comes after the playlist's free videos, so it's for Series Pass members.
+								</p>
+							)}
 							{post?.slug && (formData.visibility || 'public') !== 'public' && (
 								<div className='mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm'>
 									<span className='text-gray-700'>Link for the e-learning:</span>
@@ -967,28 +987,52 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
 
 						{/* Actions */}
 						<div className='bg-white rounded-lg shadow-sm p-6'>
-							<div className='flex justify-between items-center'>
-								<div className='text-sm text-gray-600'>
-									Changes will be saved as {formData.status}
+							{scheduledAt && post?.status !== 'published' ? (
+								// Scheduled: saving keeps it a draft that publishes at its time
+								<div className='flex justify-between items-center gap-3 flex-wrap'>
+									<div className='text-sm text-gray-600'>Saving keeps the schedule.</div>
+									<div className='flex gap-3'>
+										<button
+											onClick={() => handleSubmit('published')}
+											disabled={isLoading}
+											className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50'
+										>
+											Publish now
+										</button>
+										<button
+											onClick={() => handleSubmit('draft')}
+											disabled={isLoading}
+											className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50'
+										>
+											<Save className='w-4 h-4' />
+											{isLoading ? 'Saving...' : 'Save changes'}
+										</button>
+									</div>
 								</div>
-								<div className='flex gap-3'>
-									<button
-										onClick={() => handleSubmit('draft')}
-										disabled={isLoading}
-										className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50'
-									>
-										Save as Draft
-									</button>
-									<button
-										onClick={() => handleSubmit('published')}
-										disabled={isLoading}
-										className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50'
-									>
-										<Save className='w-4 h-4' />
-										{isLoading ? 'Publishing...' : 'Publish'}
-									</button>
+							) : (
+								<div className='flex justify-between items-center'>
+									<div className='text-sm text-gray-600'>
+										Changes will be saved as {formData.status}
+									</div>
+									<div className='flex gap-3'>
+										<button
+											onClick={() => handleSubmit('draft')}
+											disabled={isLoading}
+											className='px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50'
+										>
+											Save as Draft
+										</button>
+										<button
+											onClick={() => handleSubmit('published')}
+											disabled={isLoading}
+											className='flex items-center gap-2 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50'
+										>
+											<Save className='w-4 h-4' />
+											{isLoading ? 'Publishing...' : 'Publish'}
+										</button>
+									</div>
 								</div>
-							</div>
+							)}
 							{post?.status !== 'published' && (
 								<div className='mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2'>
 									<span className='text-sm text-gray-600'>{scheduledAt ? 'Scheduled:' : 'Or publish later:'}</span>
