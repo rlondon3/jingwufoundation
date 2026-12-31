@@ -46,6 +46,8 @@ interface RichTextEditorProps {
 	 * pinned form header), in pixels
 	 */
 	stickyTop?: number;
+	/** Members writing: bold, italic, underline, lists and quotes only (no headings, links, videos, tables or HTML) */
+	simple?: boolean;
 }
 
 type Prompt = { kind: 'link' | 'video'; value: string } | null;
@@ -73,22 +75,26 @@ const ToolButton: React.FC<{
 	</button>
 );
 
-const Toolbar: React.FC<{ editor: Editor; onPrompt: (p: Prompt) => void }> = ({ editor, onPrompt }) => {
+const Toolbar: React.FC<{ editor: Editor; onPrompt: (p: Prompt) => void; simple?: boolean }> = ({ editor, onPrompt, simple }) => {
 	const is = (name: string, attrs?: Record<string, unknown>) => editor.isActive(name, attrs);
 	const chain = () => editor.chain().focus();
 	const sep = <span className='w-px h-5 bg-gray-300 mx-1' aria-hidden='true' />;
 	return (
 		<div className='flex flex-wrap items-center gap-0.5 border-b border-gray-200 bg-gray-50 px-2 py-1.5 rounded-t-lg'>
-			<ToolButton title='Normal text' active={is('paragraph')} onClick={() => chain().setParagraph().run()}>
-				<Type className='w-4 h-4' />
-			</ToolButton>
-			<ToolButton title='Heading' active={is('heading', { level: 2 })} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
-				<Heading2 className='w-4 h-4' />
-			</ToolButton>
-			<ToolButton title='Subheading' active={is('heading', { level: 3 })} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
-				<Heading3 className='w-4 h-4' />
-			</ToolButton>
-			{sep}
+			{!simple && (
+				<>
+					<ToolButton title='Normal text' active={is('paragraph')} onClick={() => chain().setParagraph().run()}>
+						<Type className='w-4 h-4' />
+					</ToolButton>
+					<ToolButton title='Heading' active={is('heading', { level: 2 })} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
+						<Heading2 className='w-4 h-4' />
+					</ToolButton>
+					<ToolButton title='Subheading' active={is('heading', { level: 3 })} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+						<Heading3 className='w-4 h-4' />
+					</ToolButton>
+					{sep}
+				</>
+			)}
 			<ToolButton title='Bold' active={is('bold')} onClick={() => chain().toggleBold().run()}>
 				<Bold className='w-4 h-4' />
 			</ToolButton>
@@ -111,32 +117,36 @@ const Toolbar: React.FC<{ editor: Editor; onPrompt: (p: Prompt) => void }> = ({ 
 			<ToolButton title='Quote' active={is('blockquote')} onClick={() => chain().toggleBlockquote().run()}>
 				<Quote className='w-4 h-4' />
 			</ToolButton>
-			<ToolButton title='Divider line' onClick={() => chain().setHorizontalRule().run()}>
-				<Minus className='w-4 h-4' />
-			</ToolButton>
-			{sep}
-			<ToolButton
-				title={is('link') ? 'Change link' : 'Add link'}
-				active={is('link')}
-				onClick={() => onPrompt({ kind: 'link', value: editor.getAttributes('link').href || '' })}
-			>
-				<LinkIcon className='w-4 h-4' />
-			</ToolButton>
-			<ToolButton title='Remove link' disabled={!is('link')} onClick={() => chain().extendMarkRange('link').unsetLink().run()}>
-				<Unlink className='w-4 h-4' />
-			</ToolButton>
-			<ToolButton title='Add a YouTube video' onClick={() => onPrompt({ kind: 'video', value: '' })}>
-				<Video className='w-4 h-4' />
-			</ToolButton>
-			<ToolButton
-				title='Add a table'
-				active={is('table')}
-				disabled={is('table')}
-				onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-			>
-				<TableIcon className='w-4 h-4' />
-			</ToolButton>
-			{sep}
+			{!simple && (
+				<>
+					<ToolButton title='Divider line' onClick={() => chain().setHorizontalRule().run()}>
+						<Minus className='w-4 h-4' />
+					</ToolButton>
+					{sep}
+					<ToolButton
+						title={is('link') ? 'Change link' : 'Add link'}
+						active={is('link')}
+						onClick={() => onPrompt({ kind: 'link', value: editor.getAttributes('link').href || '' })}
+					>
+						<LinkIcon className='w-4 h-4' />
+					</ToolButton>
+					<ToolButton title='Remove link' disabled={!is('link')} onClick={() => chain().extendMarkRange('link').unsetLink().run()}>
+						<Unlink className='w-4 h-4' />
+					</ToolButton>
+					<ToolButton title='Add a YouTube video' onClick={() => onPrompt({ kind: 'video', value: '' })}>
+						<Video className='w-4 h-4' />
+					</ToolButton>
+					<ToolButton
+						title='Add a table'
+						active={is('table')}
+						disabled={is('table')}
+						onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+					>
+						<TableIcon className='w-4 h-4' />
+					</ToolButton>
+					{sep}
+				</>
+			)}
 			<ToolButton title='Undo' disabled={!editor.can().undo()} onClick={() => chain().undo().run()}>
 				<Undo2 className='w-4 h-4' />
 			</ToolButton>
@@ -202,6 +212,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 	allowHtml = true,
 	label = 'Text',
 	stickyTop = 0,
+	simple = false,
 }) => {
 	const designed = isDesignedHtml(value);
 	const [mode, setMode] = useState<'editor' | 'html'>(designed ? 'html' : 'editor');
@@ -292,7 +303,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 		<div className='rich-text-editor border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-red-500 focus-within:border-transparent'>
 			{/* Tabs, toolbar and link box stay in view while scrolling a long document */}
 			<div className='sticky z-10 bg-white rounded-t-lg' style={{ top: stickyTop }}>
-				{allowHtml && (
+				{allowHtml && !simple && (
 					<div className='flex items-center justify-end gap-1 px-2 pt-1.5'>
 						<button
 							type='button'
@@ -321,6 +332,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 					<>
 						<Toolbar
 							editor={editor}
+							simple={simple}
 							onPrompt={(p) => {
 								setPromptError('');
 								setPrompt(p);

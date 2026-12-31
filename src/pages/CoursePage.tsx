@@ -36,8 +36,13 @@ import type {
 import { trackEvent } from '../utils/analytics';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
 import FeedbackNotice from '../components/feedbackLicense/FeedbackNotice';
+import LazyRichTextEditor from '../components/common/LazyRichTextEditor';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
+
+/** Characters a reader sees in an answer (tags and spacing not counted) */
+const visibleLength = (html?: string | null) =>
+	(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim().length;
 
 const CoursePage = () => {
 	const { courseId } = useParams();
@@ -86,6 +91,43 @@ const CoursePage = () => {
 	>([]);
 	const [submittingFeedback, setSubmittingFeedback] = useState<boolean>(false);
 	const [feedbackRating, setFeedbackRating] = useState<number>(0);
+	// Blocking feedback ("Block course progression"): the window can't be closed and lessons wait for it
+	const [feedbackBlocking, setFeedbackBlocking] = useState<boolean>(false);
+	// Blocking feedback whose form didn't load: show a retry instead of the course
+	const [feedbackRetry, setFeedbackRetry] = useState<number | null>(null);
+
+	// "Not now" on feedback that doesn't block: not asked again this browser session
+	const laterKey = (pct: number) => `feedback-later-${courseId}-${pct}`;
+
+	const openFeedback = async (pct: number, blocking: boolean) => {
+		try {
+			const session = await guidedFeedbackService.initiateFeedback(parseInt(courseId!), pct);
+			setFeedbackSession({ ...session, trigger_percentage: pct });
+			setFeedbackResponses([]);
+			setFeedbackRating(0);
+			setFeedbackBlocking(blocking);
+			setFeedbackRetry(null);
+			setShowFeedbackModal(true);
+		} catch (error) {
+			console.error('Could not open the course feedback:', error);
+			if (blocking) {
+				setFeedbackBlocking(true);
+				setFeedbackRetry(pct);
+			}
+		}
+	};
+
+	/** Blocking feedback reached mid-session: lessons not done yet close until it's given (as the server does) */
+	const lockForFeedback = (data: any) => ({
+		...data,
+		feedbackRequired: true,
+		modules: data.modules.map((m: any) => ({
+			...m,
+			lessons: m.lessons.map((l: any) =>
+				l.completed || l.locked ? l : { ...l, locked: true, feedbackRequired: true, content: { ...l.content, videoUrl: '', playUrl: undefined, description: '', text: '', questions: [] } }
+			),
+		})),
+	});
 
 	// Fetch course data from API
 	useEffect(() => {
@@ -246,56 +288,26 @@ const CoursePage = () => {
 			setCourse(courseData);
 			setError(null);
 
-			// Check for pending guided feedback triggers after course data is loaded
-			if (user?.id && courseId) {
-				try {
-					// Calculate current progress
-					const hasModules =
-						courseData.modules && courseData.modules.length > 0;
-					const totalLessons = hasModules
-						? courseData.modules.reduce(
-								(acc: number, module: any) =>
-									acc + (module.lessons ? module.lessons.length : 0),
-								0
-						  )
-						: 0;
-					const completedLessons = hasModules
-						? courseData.modules.reduce(
-								(acc: number, module: any) =>
-									acc +
-									(module.lessons
-										? module.lessons.filter((lesson: any) => lesson.completed)
-												.length
-										: 0),
-								0
-						  )
-						: 0;
-					const currentProgress =
-						totalLessons > 0
-							? Math.round((completedLessons / totalLessons) * 100)
-							: 0;
-
-					// Check for feedback triggers at current progress
-					const trigger = await guidedFeedbackService.shouldTriggerFeedback(
-						parseInt(String(user.id)),
-						parseInt(courseId),
-						currentProgress
-					);
-
-					if (trigger) {
-						// Initiate feedback session
-						const feedbackData = await guidedFeedbackService.initiateFeedback(
-							parseInt(courseId),
-							trigger.trigger_percentage
-						);
-						setFeedbackSession(feedbackData);
-						setShowFeedbackModal(true);
+			// Guided feedback: blocking feedback the server says is due opens a
+			// window that can't be closed (lessons stay locked until it's given);
+			// other feedback that's due can be put off for this session
+			if (user?.id && courseId && !user.isAdmin) {
+				if (courseData.feedbackRequired != null) {
+					await openFeedback(courseData.feedbackRequired, true);
+				} else {
+					try {
+						const lessonsAll = (courseData.modules || []).flatMap((m: any) => m.lessons || []);
+						const done = lessonsAll.filter((l: any) => l.completed).length;
+						const currentProgress = lessonsAll.length ? Math.round((done / lessonsAll.length) * 100) : 0;
+						const trigger = currentProgress
+							? await guidedFeedbackService.shouldTriggerFeedback(parseInt(String(user.id)), parseInt(courseId), currentProgress)
+							: null;
+						if (trigger && !sessionStorage.getItem(laterKey(trigger.trigger_percentage))) {
+							await openFeedback(trigger.trigger_percentage, false);
+						}
+					} catch (error) {
+						console.error('Error checking for feedback triggers on course entry:', error);
 					}
-				} catch (error) {
-					console.error(
-						'Error checking for feedback triggers on course entry:',
-						error
-					);
 				}
 			}
 
@@ -554,16 +566,19 @@ const CoursePage = () => {
 					);
 
 					// Check if feedback was triggered by the progress calculation
-					if (progressResult.feedbackTrigger) {
-						// Initiate feedback session
-						const session = await guidedFeedbackService.initiateFeedback(
-							parseInt(courseId),
-							progressResult.feedbackTrigger.trigger_percentage
-						);
-						setFeedbackSession(session);
-						setShowFeedbackModal(true);
-						showToast('Please provide your feedback to continue!', 'info');
-						return; // Don't show success toast yet
+					const trigger = progressResult.feedbackTrigger;
+					if (trigger?.is_blocking) {
+						// Lessons not done yet close until the feedback is given
+						const locked = lockForFeedback(updatedCourse);
+						setCourse(locked);
+						setAllLessons(locked.modules.flatMap((m: any) => (m.lessons || []).filter((l: Lesson) => !l.locked)));
+						await openFeedback(trigger.trigger_percentage, true);
+						showToast('Please share your feedback to continue the course.', 'info');
+						return false; // stay on this lesson
+					}
+					if (trigger && !sessionStorage.getItem(laterKey(trigger.trigger_percentage))) {
+						await openFeedback(trigger.trigger_percentage, false);
+						return;
 					}
 
 					// Check for course completion after marking lesson complete
@@ -578,7 +593,12 @@ const CoursePage = () => {
 				}
 			}
 			showToast('Lesson completed successfully!', 'success');
-		} catch (error) {
+		} catch (error: any) {
+			// Course feedback is due first (the server checks): reload to show it and lock what waits
+			if (error?.response?.data?.feedback_required) {
+				await fetchCourse();
+				return false;
+			}
 			console.error('Error marking lesson complete:', error);
 			showToast(
 				'Failed to mark lesson as complete. Please try again.',
@@ -590,13 +610,21 @@ const CoursePage = () => {
 	const handleFeedbackSubmit = async () => {
 		if (!feedbackSession || !user?.id || feedbackRating === 0) return;
 
-		// Validate text responses have minimum character count
+		// Required questions answered; written answers at least 10 characters (formatting not counted)
 		for (const question of feedbackSession.questions) {
 			const response = feedbackResponses.find(
 				(r) => r.question_id === question.id
 			);
+			const answered =
+				question.question_type === 'text'
+					? visibleLength(response?.response_text) > 0
+					: typeof response?.response_boolean === 'boolean';
+			if (question.is_required && !answered) {
+				showToast(`Please answer: "${question.question_text}"`, 'error');
+				return;
+			}
 			if (question.question_type === 'text' && response?.response_text) {
-				if (response.response_text.trim().length < 10) {
+				if (visibleLength(response.response_text) < 10) {
 					showToast(
 						`Please provide at least 10 characters for: "${question.question_text}"`,
 						'error'
@@ -616,18 +644,18 @@ const CoursePage = () => {
 				feedbackRating
 			);
 
-			// Close modal and show success message
+			const wasBlocking = feedbackBlocking;
 			setShowFeedbackModal(false);
 			setFeedbackSession(null);
 			setFeedbackResponses([]);
 			setFeedbackRating(0);
-			showToast(
-				'Thank you for your feedback! Lesson completed successfully!',
-				'success'
-			);
-		} catch (error) {
+			setFeedbackBlocking(false);
+			showToast('Thank you for your feedback!', 'success');
+			// The lessons that waited for it open again
+			if (wasBlocking) await fetchCourse();
+		} catch (error: any) {
 			console.error('Error submitting feedback:', error);
-			showToast('Failed to submit feedback. Please try again.', 'error');
+			showToast(error?.response?.data?.error || 'Failed to submit feedback. Please try again.', 'error');
 		} finally {
 			setSubmittingFeedback(false);
 		}
@@ -1101,6 +1129,7 @@ const CoursePage = () => {
 																		? ` • Opens ${new Date(lesson.opensAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 																		: ''}
 																	{lesson.locked && lesson.afterSwitch ? ' • New since you switched' : ''}
+																	{lesson.locked && lesson.feedbackRequired ? ' • After your course feedback' : ''}
 																</p>
 															</div>
 														</div>
@@ -1157,6 +1186,23 @@ const CoursePage = () => {
 			)}
 
 			{/* Guided Feedback Modal */}
+			{feedbackRetry !== null && !showFeedbackModal && (
+				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
+					<div className='bg-white rounded-lg w-full max-w-md p-6 text-center'>
+						<h2 className='text-xl font-semibold text-gray-900 m-0'>Course feedback</h2>
+						<p className='text-gray-600 mt-2'>
+							Please share your feedback to continue this course. The form didn't load.
+						</p>
+						<button
+							type='button'
+							onClick={() => openFeedback(feedbackRetry, true)}
+							className='mt-4 px-5 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700'
+						>
+							Try again
+						</button>
+					</div>
+				</div>
+			)}
 			{showFeedbackModal && feedbackSession && (
 				<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'>
 					<div className='bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden'>
@@ -1166,7 +1212,9 @@ const CoursePage = () => {
 								Course Feedback
 							</h2>
 							<p className='text-gray-600 mt-1'>
-								Please share your thoughts to help us improve this course.
+								{feedbackBlocking
+									? 'Please share your thoughts to continue the course.'
+									: 'Please share your thoughts to help us improve this course.'}
 							</p>
 						</div>
 
@@ -1210,24 +1258,19 @@ const CoursePage = () => {
 
 										{question.question_type === 'text' ? (
 											<div className='space-y-1'>
-												<textarea
-													rows={3}
-													className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
-													placeholder='Enter your feedback (minimum 10 characters)...'
-													onChange={(e) =>
-														handleFeedbackResponseChange(
-															question.id,
-															e.target.value
-														)
-													}
+												<LazyRichTextEditor
+													simple
+													label={question.question_text}
+													placeholder='Your answer (at least 10 characters)…'
+													value={feedbackResponses.find((r) => r.question_id === question.id)?.response_text || ''}
+													onChange={(html) => handleFeedbackResponseChange(question.id, html)}
 												/>
 												<FeedbackNotice className='mt-1' />
 												{(() => {
 													const response = feedbackResponses.find(
 														(r) => r.question_id === question.id
 													);
-													const charCount =
-														response?.response_text?.length || 0;
+													const charCount = visibleLength(response?.response_text);
 													return (
 														<div
 															className={`text-xs ${
@@ -1281,6 +1324,20 @@ const CoursePage = () => {
 							>
 								{submittingFeedback ? 'Submitting...' : 'Submit Feedback'}
 							</button>
+							{!feedbackBlocking && (
+								<button
+									type='button'
+									onClick={() => {
+										sessionStorage.setItem(laterKey(feedbackSession.trigger_percentage ?? 0), '1');
+										setShowFeedbackModal(false);
+										setFeedbackSession(null);
+									}}
+									disabled={submittingFeedback}
+									className='px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50'
+								>
+									Not now
+								</button>
+							)}
 						</div>
 					</div>
 				</div>

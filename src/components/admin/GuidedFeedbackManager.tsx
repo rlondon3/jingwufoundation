@@ -20,6 +20,7 @@ import guidedFeedbackService, {
 } from '../../services/guidedFeedbackService';
 import { useToast } from '../../contexts/ToastContext';
 import FeaturedFeedbackPicker from './FeaturedFeedbackPicker';
+import RichContent from '../common/RichContent';
 
 interface GuidedFeedbackManagerProps {
 	courseId: number;
@@ -678,9 +679,7 @@ const GuidedFeedbackManager: React.FC<GuidedFeedbackManagerProps> = ({
 													<h5 className="font-medium text-gray-700">Recent Responses:</h5>
 													<div className="max-h-40 overflow-y-auto space-y-2">
 														{item.text_responses.slice(0, 5).map((response, index) => (
-															<div key={index} className="p-2 bg-gray-50 rounded text-sm">
-																{response}
-															</div>
+															<RichContent key={index} html={response} className="p-2 bg-gray-50 rounded text-sm" />
 														))}
 													</div>
 													{item.text_responses.length > 5 && (

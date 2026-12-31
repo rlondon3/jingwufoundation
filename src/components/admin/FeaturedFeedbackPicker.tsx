@@ -5,6 +5,7 @@ import guidedFeedbackService, {
 	DEFAULT_FEATURED_HEADING,
 } from '../../services/guidedFeedbackService';
 import { useToast } from '../../contexts/ToastContext';
+import RichContent from '../common/RichContent';
 
 interface FeaturedFeedbackPickerProps {
 	courseId: number;
@@ -153,7 +154,7 @@ const FeaturedFeedbackPicker: React.FC<FeaturedFeedbackPickerProps> = ({ courseI
 										className='mt-1 rounded text-primary-600 focus:ring-primary-500'
 									/>
 									<div className='flex-1 min-w-0'>
-										<p className='text-sm text-gray-800 whitespace-pre-line'>{r.response_text}</p>
+										<RichContent html={r.response_text} className='text-sm text-gray-800' />
 										<p className='text-xs text-gray-500 mt-1'>
 											{r.user_name} · {new Date(r.created_at).toLocaleDateString()}
 										</p>

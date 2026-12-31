@@ -142,7 +142,20 @@ const PlaylistPlayerPage = () => {
 					<div className='max-w-5xl mx-auto space-y-4'>
 						<div className='rounded-xl overflow-hidden bg-black aspect-video relative'>
 							<div className='absolute inset-0'>
-								{video.locked ? (
+								{video.locked && video.feedback_required && playlist.series ? (
+									<div className='w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center text-white bg-black/80'>
+										<p className='m-0 text-lg font-semibold'>Your course feedback comes first</p>
+										<p className='m-0 text-sm text-gray-200 max-w-md'>
+											Share your thoughts on {playlist.series.title} to keep watching.
+										</p>
+										<Link
+											to={`/app/course/${playlist.series.id}`}
+											className='px-5 py-2.5 rounded-lg bg-secondary-500 text-white font-semibold hover:bg-secondary-600 no-underline'
+										>
+											Give your feedback
+										</Link>
+									</div>
+								) : video.locked ? (
 									<LockedPlayer video={video} playlist={playlist} membership={membership} onInvite={() => setInviting(true)} />
 								) : (
 									<Player video={video} />
@@ -172,7 +185,7 @@ const PlaylistPlayerPage = () => {
 									type='button'
 									onClick={() => go(next)}
 									disabled={!next}
-									className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-700 text-white font-medium hover:bg-secondary-800 disabled:opacity-40 disabled:cursor-not-allowed'
+									className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-500 text-white font-medium hover:bg-secondary-600 disabled:opacity-40 disabled:cursor-not-allowed'
 								>
 									Next
 									<ChevronRight className='w-4 h-4' />

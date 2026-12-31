@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ThumbsUp, User } from 'lucide-react';
 import StarRating from '../ui/StarRating';
 import { useReviews } from '../../contexts/ReviewContext';
+import RichContent from '../common/RichContent';
 
 interface ViewReviewsModalProps {
   isOpen: boolean;
@@ -217,9 +218,7 @@ const ViewReviewsModal: React.FC<ViewReviewsModalProps> = ({
                                 </p>
                                 <div className="text-sm text-gray-600">
                                   {response.question_type === 'text' ? (
-                                    <p className="bg-white p-2 rounded border italic">
-                                      "{response.response_text}"
-                                    </p>
+                                    <RichContent html={response.response_text} className="bg-white p-2 rounded border italic" />
                                   ) : (
                                     <span className={`px-2 py-1 rounded text-xs font-medium ${
                                       response.response_boolean 

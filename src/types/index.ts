@@ -83,6 +83,8 @@ export interface Course {
 	comingSoon?: boolean;
 	/** Monthly Series Pass: modules open so far (the course is only partly open) */
 	membershipModules?: number | null;
+	/** Guided feedback that blocks progress, reached and not given yet: its trigger percentage */
+	feedbackRequired?: number | null;
 	/** When a Coming soon course is expected out ("YYYY-MM-DD"), shown instead of "Coming soon" */
 	releaseDate?: string | null;
 	/** CSS object-position, "X% Y%": the part of the thumbnail kept in view */
@@ -151,6 +153,8 @@ export interface Lesson {
 	opensAt?: string | null;
 	/** Monthly Pass: came out after they switched away from this Series */
 	afterSwitch?: boolean;
+	/** Waiting for the course feedback the student has to give first */
+	feedbackRequired?: boolean;
 	/** Admins: when it opens to students (null = open now) */
 	publishAt?: string | null;
 	content: {

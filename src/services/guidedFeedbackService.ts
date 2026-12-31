@@ -37,6 +37,8 @@ export interface FeedbackTriggerCheck {
 export interface FeedbackSession {
 	review_id: number;
 	questions: GuidedFeedbackQuestion[];
+	/** The trigger it answers (set by the course page) */
+	trigger_percentage?: number;
 }
 
 export interface ProgressCheck {

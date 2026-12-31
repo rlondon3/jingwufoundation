@@ -120,6 +120,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 											locked: !!lesson.locked,
 											opensAt: lesson.opens_at || null,
 											afterSwitch: !!lesson.after_switch,
+											feedbackRequired: !!lesson.feedback_required,
 											publishAt: lesson.publish_at || null,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
@@ -164,6 +165,8 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 		isCurrent: !!apiCourse.is_current,
 		comingSoon: apiCourse.coming_soon || false,
 		membershipModules: apiCourse.membership_modules ?? null,
+		// Guided feedback that blocks progress, reached and not given yet
+		feedbackRequired: apiCourse.feedback_required?.trigger_percentage ?? null,
 		releaseDate: releaseDateValue(apiCourse.release_date) || null,
 		thumbnailFocus: apiCourse.thumbnail_focus,
 		launchCode: apiCourse.launch_code ?? undefined,

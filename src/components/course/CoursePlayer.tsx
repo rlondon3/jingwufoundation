@@ -9,6 +9,8 @@ import {
 	FileText,
 	HelpCircle,
 	ExternalLink,
+	BookOpen,
+	ChevronRight,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Lesson } from '../../types';
@@ -39,15 +41,16 @@ interface CoursePlayerProps {
 	isAdmin: boolean;
 	resources: { id: number | string; title: string; description?: string }[];
 	onSelect: (lesson: Lesson) => void;
-	onMarkComplete: (lessonId: string) => Promise<void> | void;
+	/** Resolves false when the student should stay on this lesson (e.g. course feedback is due) */
+	onMarkComplete: (lessonId: string) => Promise<boolean | void> | boolean | void;
 	onCoursePage: () => void;
 	onEdit?: () => void;
 	onReview?: () => void;
-	/** Extra content for the Course overview tab (e.g. Pass buttons) */
+	/** Extra content for the Overview (e.g. Pass buttons) */
 	overviewExtra?: ReactNode;
 }
 
-type Tab = 'lesson' | 'overview' | 'resources';
+type Tab = 'lesson' | 'resources';
 
 const TypeIcon = ({ type }: { type: Lesson['type'] }) =>
 	type === 'video' ? (
@@ -98,21 +101,28 @@ const CoursePlayer = ({
 	const description = lesson.type === 'video' ? lesson.content.description?.trim() : '';
 	const tabs: { id: Tab; label: string }[] = [
 		...(description ? [{ id: 'lesson' as Tab, label: 'This lesson' }] : []),
-		{ id: 'overview', label: 'Course overview' },
 		...(resources.length ? [{ id: 'resources' as Tab, label: 'Resources' }] : []),
 	];
 	const [picked, setPicked] = useState<Tab>('lesson');
-	const tab = tabs.some((t) => t.id === picked) ? picked : tabs[0].id;
+	const tab = tabs.some((t) => t.id === picked) ? picked : tabs[0]?.id;
+	// The Overview (first in the side nav) or the lesson
+	const [view, setView] = useState<'lesson' | 'overview'>('lesson');
+
+	const showOverview = () => {
+		setView('overview');
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	};
 
 	const go = (l: Lesson | null) => {
 		if (!l) return;
+		setView('lesson');
 		setPicked('lesson');
 		onSelect(l);
 		window.scrollTo({ top: 0, behavior: 'smooth' });
 	};
 
 	const completeAndContinue = async () => {
-		await onMarkComplete(lesson.id);
+		if ((await onMarkComplete(lesson.id)) === false) return;
 		go(next);
 	};
 
@@ -162,122 +172,137 @@ const CoursePlayer = ({
 			<div className='flex flex-col lg:flex-row-reverse'>
 				<main className='flex-1 min-w-0 p-3 md:p-6'>
 					<div className='max-w-5xl mx-auto space-y-6'>
-						<LessonViewer
-							key={lesson.id}
-							lesson={lesson}
-							userId={userId}
-							position={position}
-							nextTitle={next?.title}
-							onCompleteAndContinue={completeAndContinue}
-							onNext={() => go(next)}
-							onPrevious={() => go(previous)}
-							onMarkComplete={onMarkComplete}
-							hasNext={!!next}
-							hasPrevious={!!previous}
-							isAdmin={isAdmin}
-						/>
-
-						<div>
-							<div className='flex flex-wrap gap-1 border-b border-gray-200' role='tablist'>
-								{tabs.map((t) => (
+						{view === 'overview' ? (
+							<div className='bg-white border border-gray-200 rounded-xl p-5 sm:p-8 space-y-6'>
+								<h1 className='m-0 text-xl md:text-2xl font-semibold text-gray-900'>Overview</h1>
+								{course.description && (
+									<section>
+										<h2 className='text-lg font-semibold mb-2'>About this course</h2>
+										<CourseDescription content={course.description} className='text-gray-600' />
+									</section>
+								)}
+								<div className='grid gap-6 sm:grid-cols-2'>
+									{!!course.learningObjectives?.length && (
+										<section>
+											<h2 className='text-lg font-semibold mb-2'>What you'll learn</h2>
+											<ul className='list-disc list-inside space-y-1 text-gray-600'>
+												{course.learningObjectives.map((o, i) => (
+													<li key={i}>{o}</li>
+												))}
+											</ul>
+										</section>
+									)}
+									{!!course.prerequisites?.length && (
+										<section>
+											<h2 className='text-lg font-semibold mb-2'>Prerequisites</h2>
+											<ul className='list-disc list-inside space-y-1 text-gray-600'>
+												{course.prerequisites.map((p, i) => (
+													<li key={i}>{p}</li>
+												))}
+											</ul>
+										</section>
+									)}
+								</div>
+								{overviewExtra}
+								<div className='flex flex-wrap items-center gap-3 pt-2'>
 									<button
-										key={t.id}
 										type='button'
-										role='tab'
-										aria-selected={tab === t.id}
-										onClick={() => setPicked(t.id)}
-										className={`px-4 min-h-[44px] -mb-px border-b-[3px] text-[15px] ${
-											tab === t.id
-												? 'border-secondary-700 text-gray-900 font-semibold'
-												: 'border-transparent text-gray-600 hover:text-gray-900'
-										}`}
+										onClick={() => go(lesson)}
+										className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-500 text-white font-medium hover:bg-secondary-600'
 									>
-										{t.label}
+										Next
+										<ChevronRight className='w-4 h-4' />
 									</button>
-								))}
+									{onReview && (
+										<button
+											type='button'
+											onClick={onReview}
+											className='px-4 min-h-[44px] rounded-lg border border-primary-200 bg-white text-primary-800 hover:bg-primary-50'
+										>
+											Leave a review
+										</button>
+									)}
+									<button
+										type='button'
+										onClick={onCoursePage}
+										className='px-1 min-h-[44px] text-primary-700 underline hover:text-primary-900'
+									>
+										Full course page
+									</button>
+								</div>
+								<p className='m-0 text-sm text-gray-500'>Up next: {lesson.title}</p>
 							</div>
-							<div className='pt-5' role='tabpanel'>
-								{tab === 'lesson' && description && (
-									isHtml(description) ? (
-										<div
-											className='article-content prose max-w-none text-gray-700'
-											dangerouslySetInnerHTML={{ __html: safeHtml(description) }}
-										/>
-									) : (
-										<div className='whitespace-pre-wrap text-gray-700 leading-relaxed'>{description}</div>
-									)
-								)}
-								{tab === 'overview' && (
-									<div className='space-y-6'>
-										{course.description && (
-											<section>
-												<h2 className='text-lg font-semibold mb-2'>About this course</h2>
-												<CourseDescription content={course.description} className='text-gray-600' />
-											</section>
-										)}
-										<div className='grid gap-6 sm:grid-cols-2'>
-											{!!course.learningObjectives?.length && (
-												<section>
-													<h2 className='text-lg font-semibold mb-2'>What you'll learn</h2>
-													<ul className='list-disc list-inside space-y-1 text-gray-600'>
-														{course.learningObjectives.map((o, i) => (
-															<li key={i}>{o}</li>
-														))}
-													</ul>
-												</section>
-											)}
-											{!!course.prerequisites?.length && (
-												<section>
-													<h2 className='text-lg font-semibold mb-2'>Prerequisites</h2>
-													<ul className='list-disc list-inside space-y-1 text-gray-600'>
-														{course.prerequisites.map((p, i) => (
-															<li key={i}>{p}</li>
-														))}
-													</ul>
-												</section>
-											)}
-										</div>
-										<div className='flex flex-wrap items-center gap-3'>
-											{onReview && (
+						) : (
+							<>
+								<LessonViewer
+									key={lesson.id}
+									lesson={lesson}
+									userId={userId}
+									position={position}
+									nextTitle={next?.title}
+									onCompleteAndContinue={completeAndContinue}
+									onNext={() => go(next)}
+									onPrevious={() => (previous ? go(previous) : showOverview())}
+									onMarkComplete={onMarkComplete}
+									hasNext={!!next}
+									hasPrevious
+									isAdmin={isAdmin}
+								/>
+
+								{tabs.length > 0 && (
+									<div>
+										<div className='flex flex-wrap gap-1 border-b border-gray-200' role='tablist'>
+											{tabs.map((t) => (
 												<button
+													key={t.id}
 													type='button'
-													onClick={onReview}
-													className='px-4 min-h-[44px] rounded-lg border border-primary-200 bg-white text-primary-800 hover:bg-primary-50'
+													role='tab'
+													aria-selected={tab === t.id}
+													onClick={() => setPicked(t.id)}
+													className={`px-4 min-h-[44px] -mb-px border-b-[3px] text-[15px] ${
+														tab === t.id
+															? 'border-secondary-700 text-gray-900 font-semibold'
+															: 'border-transparent text-gray-600 hover:text-gray-900'
+													}`}
 												>
-													Leave a review
+													{t.label}
 												</button>
-											)}
-											<button
-												type='button'
-												onClick={onCoursePage}
-												className='px-1 min-h-[44px] text-primary-700 underline hover:text-primary-900'
-											>
-												Full course page
-											</button>
+											))}
 										</div>
-										{overviewExtra}
+										<div className='pt-5' role='tabpanel'>
+											{tab === 'lesson' && description && (
+												isHtml(description) ? (
+													<div
+														className='article-content prose max-w-none text-gray-700'
+														dangerouslySetInnerHTML={{ __html: safeHtml(description) }}
+													/>
+												) : (
+													<div className='whitespace-pre-wrap text-gray-700 leading-relaxed'>{description}</div>
+												)
+											)}
+											{tab === 'resources' && (
+												<div className='space-y-2'>
+													{resources.map((r) => (
+														<button
+															key={r.id}
+															type='button'
+															onClick={() => navigate(`/app/resources?resource=${r.id}`)}
+															className='w-full text-left flex items-start gap-3 p-3 rounded-lg border border-gray-200 bg-white hover:bg-primary-50'
+														>
+															<ExternalLink className='w-4 h-4 mt-1 text-primary-600 shrink-0' aria-hidden='true' />
+															<span>
+																<span className='block font-medium text-primary-800'>{r.title}</span>
+																{r.description && <span className='block text-sm text-gray-600'>{r.description}</span>}
+															</span>
+														</button>
+													))}
+												</div>
+											)}
+										</div>
 									</div>
 								)}
-								{tab === 'resources' && (
-									<div className='space-y-2'>
-										{resources.map((r) => (
-											<button
-												key={r.id}
-												type='button'
-												onClick={() => navigate(`/app/resources?resource=${r.id}`)}
-												className='w-full text-left flex items-start gap-3 p-3 rounded-lg border border-gray-200 bg-white hover:bg-primary-50'
-											>
-												<ExternalLink className='w-4 h-4 mt-1 text-primary-600 shrink-0' aria-hidden='true' />
-												<span>
-													<span className='block font-medium text-primary-800'>{r.title}</span>
-													{r.description && <span className='block text-sm text-gray-600'>{r.description}</span>}
-												</span>
-											</button>
-										))}
-									</div>
-								)}
-							</div>
-						</div>
+							</>
+						)}
 					</div>
 				</main>
 
@@ -289,6 +314,17 @@ const CoursePlayer = ({
 						<h2 className='m-0 text-base font-semibold'>Course content</h2>
 						<p className='m-0 mt-1 text-sm text-gray-500'>{pct}% complete</p>
 					</div>
+					<button
+						type='button'
+						onClick={showOverview}
+						aria-current={view === 'overview' ? 'step' : undefined}
+						className={`w-full flex items-center gap-2 px-5 py-3 min-h-[52px] text-left border-b border-gray-100 border-l-[3px] ${
+							view === 'overview' ? 'bg-secondary-50 border-l-secondary-700' : 'bg-primary-50 border-l-transparent hover:bg-primary-100'
+						}`}
+					>
+						<BookOpen className='w-4 h-4 text-primary-700 shrink-0' aria-hidden='true' />
+						<span className='text-sm font-semibold text-gray-900'>Overview</span>
+					</button>
 					{course.modules.map((m, mi) => {
 						const ls = m.lessons || [];
 						const open = !closed[m.id];
@@ -316,7 +352,7 @@ const CoursePlayer = ({
 								</button>
 								{open &&
 									ls.map((l) => {
-										const current = l.id === lesson.id;
+										const current = view === 'lesson' && l.id === lesson.id;
 										const n = allInCourse.findIndex((x) => x.id === l.id) + 1;
 										return (
 											<button
@@ -350,6 +386,7 @@ const CoursePlayer = ({
 														{l.type === 'video' && l.duration ? ` · ${l.duration}` : ''}
 														{l.locked && l.opensAt ? ` · Opens ${opensOn(l.opensAt)}` : ''}
 														{l.locked && l.afterSwitch ? ' · New since you switched' : ''}
+														{l.locked && l.feedbackRequired ? ' · After your course feedback' : ''}
 													</span>
 												</span>
 											</button>

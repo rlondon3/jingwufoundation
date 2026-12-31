@@ -6,6 +6,7 @@ import ConfirmDialog from '../ui/ConfirmDialog';
 import Alert from '../ui/Alert';
 import LeaveReviewModal from '../reviews/LeaveReviewModal';
 import { useReviews } from '../../contexts/ReviewContext';
+import RichContent from '../common/RichContent';
 
 const reviewsPerPage = 1; // For Reviews - one per page
 
@@ -208,13 +209,11 @@ const CourseReviewsCard = () => {
 														<p className='font-medium'>
 															{response.question_text}
 														</p>
-														<p className='text-gray-500'>
-															{response.question_type === 'text'
-																? `"${response.response_text}"`
-																: response.response_boolean
-																? 'Yes'
-																: 'No'}
-														</p>
+														{response.question_type === 'text' ? (
+															<RichContent html={response.response_text} className='text-gray-500 text-xs' />
+														) : (
+															<p className='text-gray-500'>{response.response_boolean ? 'Yes' : 'No'}</p>
+														)}
 													</div>
 												)
 											)}

@@ -23,6 +23,8 @@ export interface PlaylistVideo {
 	still_choices?: { at: number; url: string }[];
 	thumbnail_url: string;
 	locked?: boolean;
+	/** Locked until the student gives the course feedback that's due (a Series with blocking feedback) */
+	feedback_required?: boolean;
 	is_featured?: boolean;
 	/** Admin only: hidden from students until this time */
 	publish_at?: string | null;

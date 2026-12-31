@@ -302,7 +302,7 @@ ${
 				.map(
 					(q) =>
 						`<h3>${esc(q.question_text)}</h3>${q.responses
-							.map((r) => `<figure><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}</figcaption></figure>`)
+							.map((r) => `<figure><blockquote>${/<[a-z][\s\S]*>/i.test(r.text) ? contentHtml(r.text) : esc(r.text)}</blockquote><figcaption>${esc(r.name)}</figcaption></figure>`)
 							.join('')}`
 				)
 				.join('')}</section>`

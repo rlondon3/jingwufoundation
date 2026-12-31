@@ -333,7 +333,7 @@ const LessonViewer = ({
 					) : (
 						<button
 							onClick={onCompleteAndContinue}
-							className='px-4 min-h-[44px] rounded-lg bg-green-600 text-white font-medium hover:bg-green-700'
+							className='px-4 min-h-[44px] rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700'
 						>
 							{hasNext ? (
 								<>
@@ -348,7 +348,7 @@ const LessonViewer = ({
 					<button
 						onClick={onNext}
 						disabled={!hasNext}
-						className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-700 text-white font-medium hover:bg-secondary-800 disabled:opacity-40 disabled:cursor-not-allowed'
+						className='inline-flex items-center gap-1 px-4 min-h-[44px] rounded-lg bg-secondary-500 text-white font-medium hover:bg-secondary-600 disabled:opacity-40 disabled:cursor-not-allowed'
 					>
 						Next
 						<ChevronRight className='w-4 h-4' />
