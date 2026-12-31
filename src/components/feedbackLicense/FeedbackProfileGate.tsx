@@ -172,8 +172,9 @@ const FeedbackProfileGate = () => {
 					</button>
 					<button
 						type='submit'
-						disabled={saving || !loaded}
-						className='px-5 py-2 rounded-lg bg-secondary-500 text-white font-medium hover:bg-secondary-600 disabled:opacity-50'
+						// Both agreements first (the Terms are agreed in their window, after reading to the end)
+						disabled={saving || !loaded || !consent || !terms}
+						className='px-5 py-2 rounded-lg bg-secondary-500 text-white font-medium hover:bg-secondary-600 disabled:opacity-50 disabled:cursor-not-allowed'
 					>
 						{saving ? 'Saving…' : 'Continue'}
 					</button>
