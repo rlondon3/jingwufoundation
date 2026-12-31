@@ -31,8 +31,11 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 	};
 	useEffect(() => {
 		if (!isOpen) return;
+		// Opened again (e.g. after unticking the Terms box): start fresh
 		setReadToEnd(false);
 		setAccepted(false);
+		setLoading(false);
+		setError(null);
 		const t = setTimeout(checkEnd, 300); // short enough to fit: nothing to scroll
 		return () => clearTimeout(t);
 	}, [isOpen]);
@@ -56,6 +59,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 			if (userId) {
 				await termsOfServiceService.acceptTerms(userId);
 			}
+			setLoading(false);
 			onAccept(); // This will handle the toast and closing
 		} catch (err: any) {
 			setError(
