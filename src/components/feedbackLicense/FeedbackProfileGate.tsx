@@ -28,20 +28,31 @@ const FeedbackProfileGate = () => {
 	const [error, setError] = useState('');
 	const [saving, setSaving] = useState(false);
 	const [loaded, setLoaded] = useState(false);
+	const [effective, setEffective] = useState('');
 
 	// Prefill what is already known
 	useEffect(() => {
 		if (!user) return;
 		feedbackLicenseService
 			.profile(user.id)
-			.then((p) =>
+			.then((p) => {
 				setForm({
 					first_name: p.first_name || '',
 					last_name: p.last_name || '',
 					art: p.art || '',
 					years: p.years === null || p.years === undefined ? '' : String(p.years),
-				})
-			)
+				});
+				// e.g. "January 1, 2027"
+				if (p.effective_date)
+					setEffective(
+						new Date(`${p.effective_date}T12:00:00Z`).toLocaleDateString('en-US', {
+							year: 'numeric',
+							month: 'long',
+							day: 'numeric',
+							timeZone: 'UTC',
+						})
+					);
+			})
 			.catch(() => {})
 			.finally(() => setLoaded(true));
 	}, [user?.id]);
@@ -91,7 +102,11 @@ const FeedbackProfileGate = () => {
 				<div>
 					<h1 className='text-2xl font-bold text-gray-900'>Before you continue</h1>
 					<p className='text-sm text-gray-600 mt-1'>
-						We've updated our Terms of Service. Please confirm your details and agree to continue.
+						We've updated our Terms of Service{effective ? `, effective ${effective}` : ''}.{' '}
+						<button type='button' onClick={() => setShowTerms(true)} className='underline text-secondary-700'>
+							Please review them
+						</button>
+						.
 					</p>
 				</div>
 
@@ -134,7 +149,13 @@ const FeedbackProfileGate = () => {
 					<span>{FEEDBACK_CONSENT_TEXT}</span>
 				</label>
 				<label className='flex items-start gap-2 text-sm text-gray-700 cursor-pointer'>
-					<input type='checkbox' checked={terms} onChange={(e) => setTerms(e.target.checked)} className='mt-0.5 w-4 h-4 rounded' />
+					<input
+						type='checkbox'
+						checked={terms}
+						// Agreed in the Terms window, after reading to the end
+						onChange={(e) => (e.target.checked ? setShowTerms(true) : setTerms(false))}
+						className='mt-0.5 w-4 h-4 rounded'
+					/>
 					<span>
 						I have read and agree to the updated{' '}
 						<button type='button' onClick={() => setShowTerms(true)} className='underline text-secondary-700'>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FileText, Check, AlertTriangle } from 'lucide-react';
 import { termsOfServiceService } from '../../services/termsOfServiceService';
@@ -22,6 +22,20 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [accepted, setAccepted] = useState(false);
+	// Accepting unlocks once the reader has scrolled to the end of the Terms
+	const [readToEnd, setReadToEnd] = useState(false);
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const checkEnd = () => {
+		const el = scrollRef.current;
+		if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 24) setReadToEnd(true);
+	};
+	useEffect(() => {
+		if (!isOpen) return;
+		setReadToEnd(false);
+		setAccepted(false);
+		const t = setTimeout(checkEnd, 300); // short enough to fit: nothing to scroll
+		return () => clearTimeout(t);
+	}, [isOpen]);
 
 	const handleClose = () => {
 		if (!isRequired) {
@@ -97,7 +111,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 							)}
 						</div>
 
-						<div className='p-6 overflow-y-auto max-h-[60vh]'>
+						<div ref={scrollRef} onScroll={checkEnd} className='p-6 overflow-y-auto max-h-[60vh]'>
 							<div className='prose prose-sm max-w-none text-gray-700 leading-relaxed'>
 								<div className='text-center mb-6'>
 									<h1 className='text-2xl font-bold text-gray-900 mb-2'>
@@ -570,13 +584,15 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 									<input
 										type='checkbox'
 										checked={accepted}
+										disabled={!readToEnd}
 										onChange={(e) => setAccepted(e.target.checked)}
 										className='w-4 h-4 text-secondary-500 bg-gray-100 border-gray-300 rounded focus:ring-secondary-500 focus:ring-2'
 									/>
-									<span className='text-sm text-gray-700'>
+									<span className={`text-sm ${readToEnd ? 'text-gray-700' : 'text-gray-400'}`}>
 										I have read and agree to the Terms of Service
 									</span>
 								</label>
+								{!readToEnd && <span className='text-xs text-gray-500'>Scroll to the end to accept.</span>}
 							</div>
 
 							<div className='flex gap-3'>
@@ -593,7 +609,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 								<button
 									type='button'
 									onClick={handleAccept}
-									disabled={loading || !accepted}
+									disabled={loading || !accepted || !readToEnd}
 									className={`${
 										isRequired ? 'w-full' : 'flex-1'
 									} btn-secondary rounded-lg py-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2`}

@@ -78,7 +78,6 @@ import SeriesPassSettings from '../components/admin/SeriesPassSettings';
 import LearningInterestCard from '../components/admin/LearningInterestCard';
 import { ReaderFeedbackHost } from '../components/admin/ReaderFeedbackModal';
 import CurriculumCard from '../components/admin/CurriculumCard';
-import TermsUpdateEmailCard from '../components/feedbackLicense/TermsUpdateEmailCard';
 import GuidedFeedbackManager from '../components/admin/GuidedFeedbackManager';
 import CouponManagement from '../components/admin/CouponManagement';
 import guidedFeedbackService from '../services/guidedFeedbackService';
@@ -1676,8 +1675,6 @@ const AdminPage = () => {
 						{/* The /curriculum diagram: text, links, disciples' syllabi and codes */}
 						<CurriculumCard />
 
-						{/* Feedback license rollout (2027-01-01): the one-time updated Terms email */}
-						<TermsUpdateEmailCard />
 
 
 						{/* Two Column Layout (course reviews moved to /app/admin/feedback) */}

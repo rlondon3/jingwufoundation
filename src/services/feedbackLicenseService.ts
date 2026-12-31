@@ -113,21 +113,6 @@ const feedbackLicenseService = {
 	async setTestimonialPublic(id: number, isPublic: boolean) {
 		return (await api.put(`/admin/testimonials/${id}/public`, { is_public: isPublic })).data;
 	},
-	async termsEmailStatus() {
-		return (await api.get('/admin/terms-update-email')).data as {
-			terms_version: string;
-			effective_date: string;
-			pending: number;
-			sent: number;
-			last_sent_at: string | null;
-			failed: number;
-			email_configured: boolean;
-			preview: { subject: string; text: string };
-		};
-	},
-	async sendTermsEmail() {
-		return (await api.post('/admin/terms-update-email/send', { confirm: true })).data as { sent: number; failed: number };
-	},
 };
 
 export default feedbackLicenseService;
