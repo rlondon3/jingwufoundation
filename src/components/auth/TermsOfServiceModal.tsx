@@ -133,7 +133,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										</p>
 										<p className='font-bold text-red-600'>
 											IMPORTANT: These Terms include a binding arbitration
-											clause and class action waiver in Section 15. Please read
+											clause and class action waiver in Section 11. Please read
 											carefully.
 										</p>
 									</section>
@@ -250,7 +250,11 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										</h3>
 										<h4 className='font-bold mb-2'>6.1 You May:</h4>
 										<ul className='list-disc list-inside space-y-1 ml-4 mb-3'>
-											<li>Access purchased courses for personal learning</li>
+											<li>
+												Access the courses you purchased, and the Series and courses
+												your Series Pass opens while it is active, for personal
+												learning
+											</li>
 											<li>
 												Download materials designated as downloadable for
 												offline study
@@ -394,19 +398,19 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										<h3 className='text-lg font-bold text-gray-900 mb-3'>
 											9. PAYMENT TERMS & ALL SALES FINAL POLICY
 										</h3>
-										<h4 className='font-bold mb-2'>9.1 Course Pricing</h4>
+										<h4 className='font-bold mb-2'>9.1 Pricing</h4>
 										<p className='mb-3'>
-											Course prices are displayed in US dollars and reflect our
-											mission-driven approach to education. As a 501(c)(3)
-											organization, our pricing supports cultural preservation
-											and educational research rather than profit maximization.
-											Prices may change without notice, with current pricing
-											applying at the time of purchase.
+											Prices are displayed in US dollars and reflect our mission-driven
+											approach to education. As a 501(c)(3) organization,
+											our pricing supports cultural preservation and educational
+											research rather than profit maximization. Prices may change
+											without notice, with current pricing applying at the time of
+											purchase. Subscription price changes are covered in 9.4.
 										</p>
 										<h4 className='font-bold mb-2'>9.2 Payment Processing</h4>
 										<p className='mb-3'>
-											Payments are processed through Stripe. By making a
-											purchase, you agree to Stripe's terms of service and
+											Payments are processed through Stripe or PayPal. By paying
+											through either, you agree to its terms of service and
 											privacy policy.
 										</p>
 										<h4 className='font-bold mb-2'>
@@ -415,10 +419,14 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 										<div className='bg-amber-50 border-l-4 border-amber-400 p-4 mb-3'>
 											<p className='font-bold text-amber-800 flex items-center gap-2 mb-2'>
 												<AlertTriangle className='w-5 h-5' />
-												IMPORTANT NOTICE: ALL PURCHASES, INCLUDING COURSES AND
-												PUBLICATIONS, ARE FINAL. NO REFUNDS WILL BE PROVIDED.
+												IMPORTANT NOTICE: ALL PAYMENTS ARE FINAL. NO REFUNDS WILL BE PROVIDED.
 											</p>
-											<p className='text-amber-700 mb-2'>This policy:</p>
+											<p className='text-amber-700 mb-2'>
+												This includes courses, publications, shop items, Q&amp;A
+												sessions, class fees, deposits, and every subscription
+												payment, including any unused part of a month or year. This
+												policy:
+											</p>
 											<ul className='list-disc list-inside space-y-1 ml-4 text-amber-700'>
 												<li>Protects our educational content from abuse</li>
 												<li>Ensures fair access for all students</li>
@@ -429,25 +437,73 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 												</li>
 											</ul>
 										</div>
+										<h4 className='font-bold mb-2'>9.4 Subscriptions</h4>
+										<p className='mb-3'>
+											Subscriptions, including the Series Pass and mentorship,
+											renew automatically at the end of each month or year, and
+											you are charged the price shown when you subscribed until
+											you cancel. You can cancel at any time from your account or
+											by contacting admin@jingwupai.org. Cancelling stops future
+											renewals; you keep access until the end of the month or year
+											you paid for. If we change a subscription's price, the new
+											price applies to new subscriptions; we will not change the
+											price of your existing subscription without notifying you in
+											advance.
+										</p>
 									</section>
 
 									<section>
 										<h3 className='text-lg font-bold text-gray-900 mb-3'>
-											15. DISPUTE RESOLUTION
+											10. THE SERIES PASS
 										</h3>
-										<h4 className='font-bold mb-2'>15.1 Informal Resolution</h4>
+										<h4 className='font-bold mb-2'>10.1 What It Opens</h4>
+										<p className='mb-3'>
+											A Series is offered only through the Series Pass; it has no
+											price of its own and is not sold separately. The yearly Pass
+											opens every published Series and course. The monthly Pass
+											opens one Series of your choice, which you may switch once a
+											month, and one course, which opens one module a month, with
+											up to three course switches a year. A Series you switch away
+											from keeps the lessons released while it was yours; lessons
+											released after you switched open if you pick it again.
+										</p>
+										<h4 className='font-bold mb-2'>10.2 Moving to Yearly</h4>
+										<p className='mb-3'>
+											If you move from the monthly to the yearly Pass, your
+											monthly Pass ends when the yearly payment goes through. No
+											refund or credit is given for the rest of that month.
+										</p>
+										<h4 className='font-bold mb-2'>10.3 When a Pass Ends</h4>
+										<p className='mb-3'>
+											When your Pass ends, whether you cancelled or a payment
+											failed, the Series and courses it opened close. Your
+											progress is kept, and they open again if you rejoin. Courses
+											you purchased outright are not affected.
+										</p>
+										<h4 className='font-bold mb-2'>10.4 Changes to the Pass</h4>
+										<p className='mb-3'>
+											The Series and courses offered, and their release schedule,
+											may change over time as we add, revise or retire content.
+										</p>
+									</section>
+
+									<section>
+										<h3 className='text-lg font-bold text-gray-900 mb-3'>
+											11. DISPUTE RESOLUTION
+										</h3>
+										<h4 className='font-bold mb-2'>11.1 Informal Resolution</h4>
 										<p className='mb-3'>
 											Before filing any claim, you agree to contact us at
 											admin@jingwupai.org to attempt informal resolution.
 										</p>
-										<h4 className='font-bold mb-2'>15.2 Binding Arbitration</h4>
+										<h4 className='font-bold mb-2'>11.2 Binding Arbitration</h4>
 										<p className='mb-3'>
 											Any dispute arising from these Terms or your use of the
 											Platform shall be resolved through binding arbitration
 											rather than in court, except for disputes that qualify for
 											small claims court.
 										</p>
-										<h4 className='font-bold mb-2'>15.4 Class Action Waiver</h4>
+										<h4 className='font-bold mb-2'>11.3 Class Action Waiver</h4>
 										<p className='font-bold text-red-600'>
 											YOU WAIVE ANY RIGHT TO PARTICIPATE IN A CLASS ACTION
 											LAWSUIT OR CLASS-WIDE ARBITRATION AGAINST THE FOUNDATION.
@@ -456,9 +512,9 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 
 									<section>
 										<h3 className='text-lg font-bold text-gray-900 mb-3'>
-											17. GENERAL PROVISIONS
+											12. GENERAL PROVISIONS
 										</h3>
-										<h4 className='font-bold mb-2'>17.6 Contact Information</h4>
+										<h4 className='font-bold mb-2'>12.1 Contact Information</h4>
 										<p className='mb-1'>
 											For questions about these Terms, contact us at:
 										</p>
@@ -482,7 +538,7 @@ const TermsOfServiceModal: React.FC<TermsOfServiceModalProps> = ({
 
 									<section>
 										<h3 className='text-lg font-bold text-gray-900 mb-3'>
-											18. EFFECTIVE DATE & ACCEPTANCE
+											13. EFFECTIVE DATE & ACCEPTANCE
 										</h3>
 										<p className='mb-3'>
 											These Terms (version 2.0) are effective as of 01/01/2027.
