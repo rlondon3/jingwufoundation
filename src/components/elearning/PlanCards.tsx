@@ -13,7 +13,13 @@ import {
 	SIGNUPS_CLOSED_NOTE,
 } from '../../services/membershipService';
 
-type Offer = { available: boolean; price_cents: number; yearly_available: boolean; yearly_price_cents: number };
+type Offer = {
+	available: boolean;
+	price_cents: number;
+	yearly_available: boolean;
+	yearly_price_cents: number;
+	renewal_terms?: { monthly: string | null; yearly: string | null };
+};
 
 /** "2 months free": what the yearly price saves against twelve monthly payments */
 const monthsFree = (o: Offer) => {
@@ -102,7 +108,7 @@ const PlanCards = () => {
 	const closed = !!offer && !offer.available && !offer.yearly_available;
 	const buttons = (plan: 'monthly' | 'yearly', off: boolean) =>
 		isAuthenticated ? (
-			<JoinButtons busy={busy} join={join} plan={plan} stacked closed={off} />
+			<JoinButtons busy={busy} join={join} plan={plan} stacked closed={off} terms={offer?.renewal_terms?.[plan]} />
 		) : (
 			<button
 				type='button'

@@ -37,6 +37,8 @@ export interface MembershipInfo {
 	yearly_price_cents: number;
 	/** Course pages offer the yearly Pass next to buying the course (admin switch, and yearly offered) */
 	yearly_on_courses?: boolean;
+	/** The automatic renewal terms shown next to the Join buttons, word for word what a member agrees to */
+	renewal_terms?: { monthly: string | null; yearly: string | null };
 	membership: Membership | null;
 	/** Monthly members only */
 	courses: PassCourses | null;
@@ -97,7 +99,8 @@ export const membershipService = {
 	get: async (): Promise<MembershipInfo> => (await api.get('/membership')).data,
 	/** Opens the provider's payment page */
 	checkout: async (provider: 'stripe' | 'paypal', plan: 'monthly' | 'yearly' = 'monthly'): Promise<void> => {
-		const { url } = (await api.post('/membership/checkout', { provider, plan })).data;
+		// Only the Join buttons call this, and they open once the renewal terms are agreed to
+		const { url } = (await api.post('/membership/checkout', { provider, plan, renewal_consent: true })).data;
 		window.location.href = url;
 	},
 	confirm: async (params: { session_id?: string; subscription_id?: string }): Promise<Membership | null> =>

@@ -37,6 +37,7 @@ export const JoinButtons = ({
 	plan = 'monthly',
 	stacked = false,
 	closed = false,
+	terms,
 }: {
 	busy: string | null;
 	join: (p: 'stripe' | 'paypal', plan: Plan) => void;
@@ -44,28 +45,50 @@ export const JoinButtons = ({
 	stacked?: boolean;
 	/** Sign-ups switched off in the admin: shown, but can't be pressed */
 	closed?: boolean;
-}) => (
-	<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
-		<button
-			type='button'
-			onClick={() => join('stripe', plan)}
-			disabled={busy !== null || closed}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary-600'
-		>
-			{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
-			Join with card
-		</button>
-		<button
-			type='button'
-			onClick={() => join('paypal', plan)}
-			disabled={busy !== null || closed}
-			className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#ffc439]'
-		>
-			{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
-			Join with PayPal
-		</button>
-	</div>
-);
+	/** The automatic renewal terms (from the server): shown above the buttons and agreed to first */
+	terms?: string | null;
+}) => {
+	const [agreed, setAgreed] = useState(false);
+	const off = busy !== null || closed || !terms || !agreed;
+	return (
+		<div className='grid gap-3'>
+			{terms && !closed && (
+				<div className='rounded-lg border border-gray-200 bg-gray-50 p-3 text-left text-xs leading-relaxed text-gray-700'>
+					<p className='m-0'>{terms}</p>
+					<label className='mt-2 flex cursor-pointer items-start gap-2 font-medium text-gray-900'>
+						<input
+							type='checkbox'
+							checked={agreed}
+							onChange={(e) => setAgreed(e.target.checked)}
+							className='mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-secondary-600 focus:ring-secondary-500'
+						/>
+						<span>I agree that my Series Pass renews automatically on these terms until I cancel.</span>
+					</label>
+				</div>
+			)}
+			<div className={stacked ? 'grid gap-2' : 'flex flex-wrap gap-2'}>
+				<button
+					type='button'
+					onClick={() => join('stripe', plan)}
+					disabled={off}
+					className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-primary-600'
+				>
+					{busy === 'stripe' ? <Loader2 className='w-4 h-4 animate-spin' /> : <CreditCard className='w-4 h-4' />}
+					Join with card
+				</button>
+				<button
+					type='button'
+					onClick={() => join('paypal', plan)}
+					disabled={off}
+					className='inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#ffc439] hover:bg-[#f2ba36] text-gray-900 font-semibold disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#ffc439]'
+				>
+					{busy === 'paypal' && <Loader2 className='w-4 h-4 animate-spin' />}
+					Join with PayPal
+				</button>
+			</div>
+		</div>
+	);
+};
 
 /**
  * The Series membership: an offer to join, or the member's status with
@@ -274,13 +297,13 @@ const MembershipPanel = ({
 								{info.available && (
 									<div>
 										<p className='m-0 mb-2 text-sm text-gray-600'>Monthly · {formatPrice(info.price_cents)} a month</p>
-										<JoinButtons busy={busy} join={join} plan='monthly' />
+										<JoinButtons busy={busy} join={join} plan='monthly' terms={info.renewal_terms?.monthly} />
 									</div>
 								)}
 								{info.yearly_available && (
 									<div>
 										<p className='m-0 mb-2 text-sm text-gray-600'>Yearly · {formatPrice(info.yearly_price_cents)} a year</p>
-										<JoinButtons busy={busy} join={join} plan='yearly' />
+										<JoinButtons busy={busy} join={join} plan='yearly' terms={info.renewal_terms?.yearly} />
 									</div>
 								)}
 							</div>
@@ -295,7 +318,7 @@ const MembershipPanel = ({
 							Every course and ebook opens at once. Your monthly Pass stops when the yearly payment goes through.
 						</p>
 						<div className='flex flex-wrap items-center gap-3'>
-							<JoinButtons busy={busy} join={join} plan='yearly' />
+							<JoinButtons busy={busy} join={join} plan='yearly' terms={info.renewal_terms?.yearly} />
 							<button type='button' onClick={() => setConfirmYearly(false)} className='text-sm text-gray-600 hover:underline'>
 								Not now
 							</button>
@@ -381,6 +404,7 @@ const MembershipPanel = ({
 									join={join}
 									plan={p.plan}
 									stacked
+									terms={info.renewal_terms?.[p.plan]}
 									closed={!(p.plan === 'yearly' ? info.yearly_available : info.available)}
 								/>
 							</div>
