@@ -144,10 +144,7 @@ const PlaylistPlayerPage = () => {
 							<div className='absolute inset-0'>
 								{video.locked && video.feedback_required && playlist.series ? (
 									<div className='w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center text-white bg-black/80'>
-										<p className='m-0 text-lg font-semibold'>Your course feedback comes first</p>
-										<p className='m-0 text-sm text-gray-200 max-w-md'>
-											Share your thoughts on {playlist.series.title} to keep watching.
-										</p>
+										<p className='m-0 text-lg font-semibold'>Please provide feedback to continue</p>
 										<Link
 											to={`/app/course/${playlist.series.id}`}
 											className='px-5 py-2.5 rounded-lg bg-secondary-500 text-white font-semibold hover:bg-secondary-600 no-underline'
