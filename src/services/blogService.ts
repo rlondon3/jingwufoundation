@@ -81,6 +81,7 @@ export interface LinkedArticle {
 	excerpt: string;
 	visibility: ArticleVisibility;
 	locked: boolean;
+	published_at?: string | null;
 	/** Placed in the Series' playlist */
 	linked_playlist_id?: number | null;
 	/** Comes after this lesson (null: at the start of the playlist, or not placed) */

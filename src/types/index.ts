@@ -159,6 +159,8 @@ export interface Lesson {
 	feedbackRequired?: boolean;
 	/** Admins: when it opens to students (null = open now) */
 	publishAt?: string | null;
+	/** When it came out: its publish date, or when it was added */
+	releasedAt?: string | null;
 	content: {
 		videoUrl?: string;
 		/** Admins: a play link when the video exists only as its private copy */

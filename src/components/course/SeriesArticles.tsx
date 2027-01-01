@@ -1,6 +1,14 @@
 import { FileText, Lock } from 'lucide-react';
 import type { LinkedArticle } from '../../services/blogService';
 
+/** "Jan 7, 2027": the date on each row of a Series' content, so its weekly rhythm shows */
+export const releasedOn = (iso?: string | null) =>
+	iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+/** A lesson's date for the list, unless it is still scheduled (that shows "Opens …" instead) */
+export const lessonDate = (l: { releasedAt?: string | null; locked?: boolean; opensAt?: string | null }) =>
+	l.locked && l.opensAt ? '' : releasedOn(l.releasedAt);
+
 /**
  * Where a Series' articles sit among its lessons: after the lesson they were
  * placed after in the playlist ("start": before the first lesson; "end":
@@ -44,7 +52,9 @@ export const SeriesArticleRow = ({
 		</span>
 		<span className='min-w-0'>
 			<span className={`block text-sm text-gray-900 ${current ? 'font-semibold' : 'font-medium'}`}>{article.title}</span>
-			<span className='block text-xs text-gray-500 mt-0.5'>Article{article.locked ? ' · Series Pass' : ''}</span>
+			<span className='block text-xs text-gray-500 mt-0.5'>
+				{article.published_at ? `${releasedOn(article.published_at)} · ` : ''}Article{article.locked ? ' · Series Pass' : ''}
+			</span>
 		</span>
 	</button>
 );

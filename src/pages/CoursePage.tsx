@@ -21,7 +21,7 @@ import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import PassQAButton from '../components/membership/PassQA';
 import ArticleReader from '../components/blog/ArticleReader';
-import { placeArticles, SeriesArticleRow, WeeklyNote } from '../components/course/SeriesArticles';
+import { lessonDate, placeArticles, SeriesArticleRow, WeeklyNote } from '../components/course/SeriesArticles';
 import { blogService, type LinkedArticle } from '../services/blogService';
 import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
@@ -879,6 +879,7 @@ const CoursePage = () => {
 					onReview={canReview ? () => setShowReviewModal(true) : undefined}
 					articles={seriesArticles}
 					weeklyNote={weekly}
+					showDates={!!course.isSeries}
 					startOnOverview={searchParams.get('start') === 'overview'}
 				/>
 			) : (
@@ -1194,6 +1195,7 @@ const CoursePage = () => {
 															<div className='flex-1'>
 																<h4 className='font-medium'>{lesson.title}</h4>
 																<p className='text-sm text-gray-500'>
+																	{course.isSeries && lessonDate(lesson) ? `${lessonDate(lesson)} • ` : ''}
 																	{lesson.type === 'video' && lesson.duration
 																		? `${lesson.duration} • `
 																		: ''}

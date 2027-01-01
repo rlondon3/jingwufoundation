@@ -19,7 +19,7 @@ import { CourseDescription } from '../admin/CourseEditor';
 import { safeHtml } from '../../utils/safeHtml';
 import type { LinkedArticle } from '../../services/blogService';
 import ArticleReader from '../blog/ArticleReader';
-import { placeArticles, SeriesArticleRow, WeeklyNote } from './SeriesArticles';
+import { lessonDate, placeArticles, SeriesArticleRow, WeeklyNote } from './SeriesArticles';
 
 interface PlayerModule {
 	id: string;
@@ -57,6 +57,8 @@ interface CoursePlayerProps {
 	articles?: LinkedArticle[];
 	/** A Series still being taught: say at the end that videos are added every week */
 	weeklyNote?: boolean;
+	/** A Series: each lesson shows the date it came out */
+	showDates?: boolean;
 }
 
 type Tab = 'lesson' | 'resources';
@@ -93,6 +95,7 @@ const CoursePlayer = ({
 	startOnOverview = false,
 	articles = [],
 	weeklyNote = false,
+	showDates = false,
 }: CoursePlayerProps) => {
 	const navigate = useNavigate();
 	const [closed, setClosed] = useState<Record<string, boolean>>({});
@@ -420,6 +423,7 @@ const CoursePlayer = ({
 														</span>
 														<span className='flex items-center gap-1.5 text-xs text-gray-500 mt-0.5'>
 															<TypeIcon type={l.type} />
+															{showDates && lessonDate(l) ? `${lessonDate(l)} · ` : ''}
 															{TYPE_LABEL[l.type] || l.type}
 															{l.type === 'video' && l.duration ? ` · ${l.duration}` : ''}
 															{l.locked && l.opensAt ? ` · Opens ${opensOn(l.opensAt)}` : ''}

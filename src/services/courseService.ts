@@ -124,6 +124,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 											afterSwitch: !!lesson.after_switch,
 											feedbackRequired: !!lesson.feedback_required,
 											publishAt: lesson.publish_at || null,
+											releasedAt: lesson.publish_at || lesson.created_at || null,
 											order_sequence: lesson.order_sequence, // Preserve order sequence from API
 											content: {
 												videoUrl: lesson.content_url || '',
