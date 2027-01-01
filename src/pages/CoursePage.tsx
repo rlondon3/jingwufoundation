@@ -450,9 +450,12 @@ const CoursePage = () => {
 										</div>
 	);
 
+	// Members the course (or Series) is open to, and the admin
+	const canOpenLessons = !!(user?.isAdmin || isEnrolled) && !!(course?.isPublished || user?.isAdmin);
+
 	const handleLessonClick = (lesson: Lesson) => {
 		if (lesson.locked) return;
-		if (!(user?.isAdmin || isEnrolled) || !(course?.isPublished || user?.isAdmin)) return;
+		if (!canOpenLessons) return;
 		setCurrentLesson(lesson);
 		// Update URL with lesson parameter
 		const newSearchParams = new URLSearchParams(searchParams);
@@ -1116,15 +1119,19 @@ const CoursePage = () => {
 											</div>
 											{module.lessons && module.lessons.length > 0 && (
 												<div className='divide-y divide-gray-200'>
-													{module.lessons.map((lesson: any) => (
+													{module.lessons.map((lesson: any) => {
+														// Locked: not released yet, or the course/Series isn't open to this member
+														const shut = lesson.locked || !canOpenLessons;
+														return (
 														<div
 															key={lesson.id}
-															onClick={() => handleLessonClick(lesson)}
+															onClick={shut ? undefined : () => handleLessonClick(lesson)}
+															aria-disabled={shut || undefined}
 															className={`p-4 flex items-center gap-4 transition-colors ${
-																lesson.locked ? 'opacity-60 cursor-default' : 'hover:bg-gray-50 cursor-pointer'
+																shut ? 'opacity-60 cursor-default' : 'hover:bg-gray-50 cursor-pointer'
 															}`}
 														>
-															{lesson.locked ? (
+															{shut ? (
 																<Lock className='w-5 h-5 text-gray-400' />
 															) : lesson.completed ? (
 																<CheckCircle className='w-5 h-5 text-green-500' />
@@ -1146,7 +1153,8 @@ const CoursePage = () => {
 																</p>
 															</div>
 														</div>
-													))}
+														);
+													})}
 												</div>
 											)}
 										</div>
