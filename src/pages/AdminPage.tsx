@@ -574,10 +574,13 @@ const AdminPage = () => {
 					return {
 						...enrollment,
 						course_title: course?.title || 'Unknown Course',
-						course_price:
-							course?.pricing?.regular ||
-							(course as (Course & { regular_price?: number }) | undefined)?.regular_price ||
-							0,
+						// What they paid (after any coupon); the Series Pass or an admin can also open a course
+						paid_label:
+							enrollment.amount_paid != null
+								? `$${Number(enrollment.amount_paid).toFixed(2)}`
+								: enrollment.granted_by_membership
+									? 'Series Pass'
+									: 'Not bought',
 					};
 				});
 
@@ -1813,7 +1816,7 @@ const AdminPage = () => {
 													Course
 												</th>
 												<th className='p-2 text-xs text-gray-500 font-medium'>
-													Price
+													Paid
 												</th>
 												<th className='p-2 text-xs text-gray-500 font-medium'>
 													Date
@@ -1838,7 +1841,7 @@ const AdminPage = () => {
 														{enrollment.course_title}
 													</td>
 													<td className='p-2 text-xs'>
-														${enrollment.course_price || 0}
+														{enrollment.paid_label}
 													</td>
 													<td className='p-2 text-xs'>
 														{new Date(

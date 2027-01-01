@@ -595,7 +595,7 @@ const CourseEditor = ({
 
 						<div>
 							<label className='block text-sm font-medium text-gray-700 mb-1'>
-								Estimated Hours
+								Estimated Hours{course.isSeries && <span className='font-normal text-gray-500'> (optional)</span>}
 							</label>
 							<input
 								type='number'

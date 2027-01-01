@@ -155,10 +155,12 @@ const CourseCard: React.FC<CourseCardProps> = ({
 			</div>
 
 			<div className='flex items-center gap-4 text-xs text-gray-500 mb-3'>
-				<div className='flex items-center gap-1'>
-					<Clock className='w-3 h-3' />
-					<span>{course.duration}</span>
-				</div>
+				{course.duration && (
+					<div className='flex items-center gap-1'>
+						<Clock className='w-3 h-3' />
+						<span>{course.duration}</span>
+					</div>
+				)}
 				{showStudents && (
 					<div className='flex items-center gap-1'>
 						<Users className='w-3 h-3' />

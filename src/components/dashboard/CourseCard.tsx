@@ -75,10 +75,12 @@ const CourseCard = ({ course }: CourseCardProps) => {
 				}}
 			>
 				<div className='flex items-center gap-4 mb-4'>
-					<div className='flex items-center gap-1 text-sm text-gray-600'>
-						<Clock className='w-4 h-4' />
-						<span>{course.duration}</span>
-					</div>
+					{course.duration && (
+						<div className='flex items-center gap-1 text-sm text-gray-600'>
+							<Clock className='w-4 h-4' />
+							<span>{course.duration}</span>
+						</div>
+					)}
 					<div className='text-sm text-gray-600'>
 						{course.completedLessons} / {course.totalLessons} lessons
 					</div>

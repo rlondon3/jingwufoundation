@@ -9,7 +9,7 @@ import { useReviews } from '../contexts/ReviewContext';
 import { useToast } from '../contexts/ToastContext';
 import courseService from '../services/courseService';
 import ViewReviewsModal from '../components/reviews/ViewReviewsModal';
-import { CourseDescription } from '../components/admin/CourseEditor';
+import { htmlToText } from '../seo/content';
 import InstructorAvatar from '../components/courses/InstructorAvatar';
 import { useMembership } from '../components/membership/MembershipPanel';
 import SeriesPickButton, { monthlyPick } from '../components/membership/SeriesPick';
@@ -33,6 +33,8 @@ const SeriesPage = () => {
 	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
 		null
 	);
+	// Series whose description is expanded on its card (two lines otherwise, like course cards)
+	const [expanded, setExpanded] = useState<Set<string>>(new Set());
 	const [currentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
 	const membership = useMembership();
@@ -218,7 +220,7 @@ const SeriesPage = () => {
 							</div>
 						) : (
 							<motion.div
-								className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
+								className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start'
 								variants={container}
 								initial='hidden'
 								animate='show'
@@ -268,13 +270,33 @@ const SeriesPage = () => {
 														<h2 className='text-xl font-semibold mb-2'>
 															{course.title}
 														</h2>
-														<div className='mb-4'>
-															{course.description && course.description.length > 100 
-																? (course.learningObjectives && course.learningObjectives.length > 0 
-																	? <p className="text-gray-600">{course.learningObjectives[0]}</p>
-																	: <CourseDescription content={course.description} className="text-gray-600" />)
-																: <CourseDescription content={course.description} className="text-gray-600" />}
-														</div>
+														{(() => {
+															const text = htmlToText(course.description || '');
+															if (!text) return null;
+															const open = expanded.has(course.id);
+															return (
+																<div className='mb-4'>
+																	<p className={`m-0 text-gray-600 ${open ? 'whitespace-pre-line' : 'line-clamp-2'}`}>{text}</p>
+																	{text.length > 90 && (
+																		<button
+																			type='button'
+																			aria-expanded={open}
+																			onClick={(e) => {
+																				e.stopPropagation();
+																				setExpanded((cur) => {
+																					const next = new Set(cur);
+																					if (!next.delete(course.id)) next.add(course.id);
+																					return next;
+																				});
+																			}}
+																			className='mt-1 text-sm font-medium text-secondary-600 hover:text-secondary-700'
+																		>
+																			{open ? 'Show less' : 'Read more'}
+																		</button>
+																	)}
+																</div>
+															);
+														})()}
 													</div>
 													<div className='flex flex-col items-end'>
 														<div className='flex items-center gap-1'>
@@ -300,10 +322,12 @@ const SeriesPage = () => {
 												</div>
 
 												<div className='flex items-center gap-6 text-sm text-gray-500 mb-6'>
-													<div className='flex items-center gap-1'>
-														<Clock className='w-4 h-4' />
-														<span>{course.duration}</span>
-													</div>
+													{course.duration && (
+														<div className='flex items-center gap-1'>
+															<Clock className='w-4 h-4' />
+															<span>{course.duration}</span>
+														</div>
+													)}
 													<div className='flex items-center gap-1'>
 														<Users className='w-4 h-4' />
 														<span>{course.enrolledStudents} students</span>

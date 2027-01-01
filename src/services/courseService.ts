@@ -71,9 +71,10 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 	const durationMinutes = Math.round(
 		((apiCourse.estimated_hours || 0) - durationHours) * 60
 	);
-	const duration = `${durationHours}h ${
-		durationMinutes > 0 ? `${durationMinutes}m` : ''
-	}`;
+	// Empty when no length is set (a Series may have none): the length isn't shown
+	const duration = durationHours || durationMinutes
+		? `${durationHours}h ${durationMinutes > 0 ? `${durationMinutes}m` : ''}`.trim()
+		: '';
 
 	// Transform features to SelectedFeature objects
 
