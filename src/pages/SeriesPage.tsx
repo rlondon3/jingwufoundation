@@ -410,7 +410,6 @@ const SeriesPage = () => {
 																{/* A Series has no price of its own: it opens with the Series Pass */}
 																{!monthlyPick(membership.info) && (
 																	<>
-																		<p className='m-0 mb-2 text-sm text-gray-600'>With the Series Pass</p>
 																		{passOpen(membership.info) && (
 																			<Link
 																				to='/app/series-pass'
