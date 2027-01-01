@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import FocusImage from '../components/common/FocusImage';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock, Users, CheckCircle, Play, ExternalLink, Lock, Crown } from 'lucide-react';
@@ -20,7 +20,9 @@ import AiSifu from '../components/ai/AiSifu';
 import { AI_SIFU_ENABLED } from '../constants/features';
 import { CourseDescription } from '../components/admin/CourseEditor';
 import PassQAButton from '../components/membership/PassQA';
-import LinkedArticles from '../components/blog/LinkedArticles';
+import ArticleReader from '../components/blog/ArticleReader';
+import { placeArticles, SeriesArticleRow, WeeklyNote } from '../components/course/SeriesArticles';
+import { blogService, type LinkedArticle } from '../services/blogService';
 import { useMembership } from '../components/membership/MembershipPanel';
 import { recordOpened } from '../components/membership/ContinueLearning';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -58,6 +60,9 @@ const CoursePage = () => {
 	} = useReviews();
 	const [course, setCourse] = useState<any>(null);
 	const [courseResources, setCourseResources] = useState<any[]>([]);
+	// A Series' articles, in place among its lessons, and the one being read on this page
+	const [seriesArticles, setSeriesArticles] = useState<LinkedArticle[]>([]);
+	const [readingArticle, setReadingArticle] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [currentLesson, setCurrentLesson] = useState<Lesson | null>(null);
@@ -522,6 +527,23 @@ const CoursePage = () => {
 		setCurrentLesson(target);
 	}, [searchParams, loading, checkingEnrollment, course, isEnrolled]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	// A Series' articles (signed-in members; a Series Pass one comes marked locked)
+	useEffect(() => {
+		setReadingArticle(null);
+		if (!course?.isSeries || !user?.id) {
+			setSeriesArticles([]);
+			return;
+		}
+		let live = true;
+		blogService
+			.getLinkedArticles({ series: Number(courseId) })
+			.then((a) => live && setSeriesArticles(a))
+			.catch(() => live && setSeriesArticles([]));
+		return () => {
+			live = false;
+		};
+	}, [course?.id, course?.isSeries, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
 	const handleMarkComplete = async (lessonId: string) => {
 		// Update local state first (for UI experience)
 		let updatedCourse: any;
@@ -816,12 +838,35 @@ const CoursePage = () => {
 		navigate('/app/admin');
 	};
 	const continueLesson = allLessons.length > 0 && (isEnrolled || isAdmin) ? nextLessonToTake() : null;
+	// In the player, lessons this member can't open show their lock (a Series past its free videos)
+	const playerCourse = canOpenLessons
+		? course
+		: {
+				...course,
+				modules: course.modules.map((m: any) => ({
+					...m,
+					lessons: (m.lessons || []).map((l: Lesson) => (mayOpen(l) ? l : { ...l, locked: true })),
+				})),
+			};
+	const articlesAt = placeArticles(
+		course.modules.flatMap((m: any) => (m.lessons || []).map((l: Lesson) => l.id)),
+		seriesArticles
+	);
+	const openArticle = (slug: string) => {
+		setReadingArticle(slug);
+		requestAnimationFrame(() => document.getElementById('course-content')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+	};
+	const pageArticleRow = (a: LinkedArticle) => (
+		<SeriesArticleRow key={`a${a.id}`} article={a} onOpen={openArticle} className='p-4 gap-4 hover:bg-gray-50' />
+	);
+	// A Series still being taught: more videos are coming every week
+	const weekly = !!course.isSeries && !!course.isCurrent;
 
 	return (
 		<div className={currentLesson && user?.id ? '' : 'ml-0 px-3 pt-4 pb-6 md:p-6 md:pt-16'}>
 			{currentLesson && user?.id ? (
 				<CoursePlayer
-					course={course}
+					course={playerCourse}
 					lessons={playerLessons}
 					lesson={currentLesson}
 					userId={user.id.toString()}
@@ -832,7 +877,8 @@ const CoursePage = () => {
 					onCoursePage={handleLessonClose}
 					onEdit={isAdmin ? editCourse : undefined}
 					onReview={canReview ? () => setShowReviewModal(true) : undefined}
-					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} inPlace /> : undefined}
+					articles={seriesArticles}
+					weeklyNote={weekly}
 					startOnOverview={searchParams.get('start') === 'overview'}
 				/>
 			) : (
@@ -1019,9 +1065,6 @@ const CoursePage = () => {
 							</div>
 						</div>
 
-						{/* A Series: the articles linked to it */}
-						{course.isSeries && <LinkedArticles to={{ series: Number(courseId) }} className='mb-8' inPlace />}
-
 						{/* Course Resources Section */}
 						{courseResources.length > 0 && (
 							<div className='mb-8'>
@@ -1075,9 +1118,9 @@ const CoursePage = () => {
 							</ul>
 						</div>
 
-						<div>
+						<div id='course-content' className='scroll-mt-20'>
 							<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
-								<h2 className='text-xl font-semibold m-0'>Course Content</h2>
+								<h2 className='text-xl font-semibold m-0'>{course.isSeries ? 'Series Content' : 'Course Content'}</h2>
 								{continueLesson && (course.isPublished || isAdmin) && (
 									<button
 										onClick={() => handleLessonClick(continueLesson)}
@@ -1101,6 +1144,11 @@ const CoursePage = () => {
 										check back later for updates.
 									</p>
 								</div>
+							) : readingArticle ? (
+								// A Series article, read right here
+								<div className='border border-gray-200 rounded-lg p-5 md:p-8'>
+									<ArticleReader key={readingArticle} slug={readingArticle} onBack={() => setReadingArticle(null)} />
+								</div>
 							) : (
 								<div className='space-y-4'>
 									{course.modules.map((module: any, index: number) => (
@@ -1123,12 +1171,13 @@ const CoursePage = () => {
 											</div>
 											{module.lessons && module.lessons.length > 0 && (
 												<div className='divide-y divide-gray-200'>
+													{index === 0 && articlesAt('start').map(pageArticleRow)}
 													{module.lessons.map((lesson: any) => {
 														// Locked: not released yet, or the course/Series isn't open to this member
 														const shut = !mayOpen(lesson);
 														return (
+														<Fragment key={lesson.id}>
 														<div
-															key={lesson.id}
 															onClick={shut ? undefined : () => handleLessonClick(lesson)}
 															aria-disabled={shut || undefined}
 															className={`p-4 flex items-center gap-4 transition-colors ${
@@ -1157,12 +1206,20 @@ const CoursePage = () => {
 																</p>
 															</div>
 														</div>
+														{articlesAt(lesson.id).map(pageArticleRow)}
+														</Fragment>
 														);
 													})}
 												</div>
 											)}
 										</div>
 									))}
+									{articlesAt('end').length > 0 && (
+										<div className='border border-gray-200 rounded-lg overflow-hidden divide-y divide-gray-200'>
+											{articlesAt('end').map(pageArticleRow)}
+										</div>
+									)}
+									{weekly && <WeeklyNote className='px-1' />}
 								</div>
 							)}
 							{!course.isPublished && isAdmin && (

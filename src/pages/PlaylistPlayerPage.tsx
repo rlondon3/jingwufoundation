@@ -19,6 +19,7 @@ import Linked from '../components/common/LinkedText';
 import PassQAButton from '../components/membership/PassQA';
 import { safeHref } from '../utils/safeHtml';
 import ArticleReader from '../components/blog/ArticleReader';
+import { WeeklyNote } from '../components/course/SeriesArticles';
 
 /** A playlist's articles placed after a video (null: at the start), as rows in the sidebar; they open in the page */
 const ArticleRows = ({
@@ -389,6 +390,8 @@ const PlaylistPlayerPage = () => {
 							</div>
 						);
 					})}
+					{/* A Series still being taught: more is coming, so it doesn't look finished */}
+					{playlist.series?.is_current && <WeeklyNote className='px-5 py-4 border-t border-gray-100' />}
 					{lockedCount > 0 && !playlist.invites && (passOpen(membership) || byPicking) && (
 						<div className='p-4 border-t border-gray-100'>
 							<Link
