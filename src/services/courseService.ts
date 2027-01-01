@@ -120,6 +120,7 @@ const transformApiCourseToFrontend = (apiCourse: any): Course => {
 											completed: false,
 											locked: !!lesson.locked,
 											opensAt: lesson.opens_at || null,
+											free: !!lesson.free,
 											afterSwitch: !!lesson.after_switch,
 											feedbackRequired: !!lesson.feedback_required,
 											publishAt: lesson.publish_at || null,

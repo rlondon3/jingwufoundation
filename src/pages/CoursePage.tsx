@@ -452,10 +452,13 @@ const CoursePage = () => {
 
 	// Members the course (or Series) is open to, and the admin
 	const canOpenLessons = !!(user?.isAdmin || isEnrolled) && !!(course?.isPublished || user?.isAdmin);
+	// A Series' free videos open for every signed-in member too
+	const mayOpen = (lesson: Lesson) => !lesson.locked && (canOpenLessons || (!!lesson.free && !!course?.isPublished && !!user?.id));
+	// The lessons the player moves between: all of them, or just the free videos
+	const playerLessons = canOpenLessons ? allLessons : allLessons.filter((l) => l.free);
 
 	const handleLessonClick = (lesson: Lesson) => {
-		if (lesson.locked) return;
-		if (!canOpenLessons) return;
+		if (!mayOpen(lesson)) return;
 		setCurrentLesson(lesson);
 		// Update URL with lesson parameter
 		const newSearchParams = new URLSearchParams(searchParams);
@@ -505,8 +508,10 @@ const CoursePage = () => {
 			return;
 		}
 		if (loading || checkingEnrollment || !course) return;
-		// A lesson link opens only for those the course (or Series) is open to; others get its page
-		if (!(user?.isAdmin || isEnrolled) || !(course.isPublished || user?.isAdmin)) {
+		// A lesson link opens only for those the lesson is open to (a Series' free
+		// videos: every signed-in member); others get the course or Series page
+		const target = allLessons.find((l) => l.id === id);
+		if (!target || !mayOpen(target)) {
 			setCurrentLesson(null);
 			const params = new URLSearchParams(searchParams);
 			params.delete('lesson');
@@ -514,8 +519,7 @@ const CoursePage = () => {
 			return;
 		}
 		if (currentLesson?.id === id) return;
-		const target = allLessons.find((l) => l.id === id);
-		if (target) setCurrentLesson(target);
+		setCurrentLesson(target);
 	}, [searchParams, loading, checkingEnrollment, course, isEnrolled]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleMarkComplete = async (lessonId: string) => {
@@ -818,7 +822,7 @@ const CoursePage = () => {
 			{currentLesson && user?.id ? (
 				<CoursePlayer
 					course={course}
-					lessons={allLessons}
+					lessons={playerLessons}
 					lesson={currentLesson}
 					userId={user.id.toString()}
 					isAdmin={isAdmin}
@@ -828,7 +832,7 @@ const CoursePage = () => {
 					onCoursePage={handleLessonClose}
 					onEdit={isAdmin ? editCourse : undefined}
 					onReview={canReview ? () => setShowReviewModal(true) : undefined}
-					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} /> : undefined}
+					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} inPlace /> : undefined}
 					startOnOverview={searchParams.get('start') === 'overview'}
 				/>
 			) : (
@@ -1016,7 +1020,7 @@ const CoursePage = () => {
 						</div>
 
 						{/* A Series: the articles linked to it */}
-						{course.isSeries && <LinkedArticles to={{ series: Number(courseId) }} className='mb-8' />}
+						{course.isSeries && <LinkedArticles to={{ series: Number(courseId) }} className='mb-8' inPlace />}
 
 						{/* Course Resources Section */}
 						{courseResources.length > 0 && (
@@ -1121,7 +1125,7 @@ const CoursePage = () => {
 												<div className='divide-y divide-gray-200'>
 													{module.lessons.map((lesson: any) => {
 														// Locked: not released yet, or the course/Series isn't open to this member
-														const shut = lesson.locked || !canOpenLessons;
+														const shut = !mayOpen(lesson);
 														return (
 														<div
 															key={lesson.id}

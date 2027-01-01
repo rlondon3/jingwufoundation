@@ -11,7 +11,8 @@ import Seo from '../components/seo/Seo';
 import { isSongStylePost } from '../content/songLineage';
 import { blogPostSeo, notFoundSeo, noindexSeo } from '../seo/routes';
 import { stripDocumentHead } from '../seo/content';
-import { safeHtml, safeHref } from '../utils/safeHtml';
+import { safeHtml } from '../utils/safeHtml';
+import ArticleMedia from '../components/blog/ArticleMedia';
 const logo =
 	'https://res.cloudinary.com/dvao1isqe/image/upload/v1753240648/logo_s8xpbi.png';
 
@@ -169,69 +170,6 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 		// Posts saved as whole HTML documents carry their own <title>/<meta>;
 		// drop those so the page has one set of metadata, in <head>.
 		return { __html: safeHtml(stripDocumentHead(content)) };
-	};
-
-	const renderMedia = () => {
-		if (!post?.media_urls || post.media_urls.length === 0) return null;
-
-		return (
-			<div className='my-8'>
-				<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-					{post.media_urls.map((url, index) => {
-						const mediaType = post.media_types?.[index] || 'image';
-
-						if (mediaType === 'video') {
-							// Check if it's a YouTube or Vimeo embed
-							if (
-								url.includes('youtube.com') ||
-								url.includes('youtu.be') ||
-								url.includes('vimeo.com')
-							) {
-								return (
-									<div
-										key={index}
-										className='aspect-video'
-									>
-										<iframe
-											src={safeHref(url)}
-											className='w-full h-full rounded-lg'
-											allowFullScreen
-											title={`Video ${index + 1}`}
-										/>
-									</div>
-								);
-							} else {
-								return (
-									<div
-										key={index}
-										className='aspect-video'
-									>
-										<video
-											src={url}
-											controls
-											className='w-full h-full rounded-lg object-cover'
-										/>
-									</div>
-								);
-							}
-						} else {
-							return (
-								<div
-									key={index}
-									className='aspect-video'
-								>
-									<img
-										src={url}
-										alt={`Media ${index + 1}`}
-										className='w-full h-full rounded-lg object-cover'
-									/>
-								</div>
-							);
-						}
-					})}
-				</div>
-			</div>
-		);
 	};
 
 	if (loading) {
@@ -426,7 +364,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 							/>
 
 							{/* Media */}
-							{renderMedia()}
+							<ArticleMedia post={post} />
 
 							{isSongStylePost(post) && (
 								<p className='mt-8 pt-6 border-t border-gray-200 text-lg'>

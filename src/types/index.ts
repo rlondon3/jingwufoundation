@@ -149,6 +149,8 @@ export interface Lesson {
 	order_sequence?: number; // Add order sequence from backend
 	/** Monthly Series Pass: its module isn't released yet (no content sent) */
 	locked?: boolean;
+	/** One of a Series' free videos: plays for every signed-in member */
+	free?: boolean;
 	/** Scheduled: closed to students until then (sent while locked) */
 	opensAt?: string | null;
 	/** Monthly Pass: came out after they switched away from this Series */
