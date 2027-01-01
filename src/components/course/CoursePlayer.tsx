@@ -48,6 +48,8 @@ interface CoursePlayerProps {
 	onReview?: () => void;
 	/** Extra content for the Overview (e.g. Pass buttons) */
 	overviewExtra?: ReactNode;
+	/** Open on the Overview instead of the lesson (the Series card's Read more) */
+	startOnOverview?: boolean;
 }
 
 type Tab = 'lesson' | 'resources';
@@ -81,6 +83,7 @@ const CoursePlayer = ({
 	onEdit,
 	onReview,
 	overviewExtra,
+	startOnOverview = false,
 }: CoursePlayerProps) => {
 	const navigate = useNavigate();
 	const [closed, setClosed] = useState<Record<string, boolean>>({});
@@ -106,7 +109,7 @@ const CoursePlayer = ({
 	const [picked, setPicked] = useState<Tab>('lesson');
 	const tab = tabs.some((t) => t.id === picked) ? picked : tabs[0]?.id;
 	// The Overview (first in the side nav) or the lesson
-	const [view, setView] = useState<'lesson' | 'overview'>('lesson');
+	const [view, setView] = useState<'lesson' | 'overview'>(startOnOverview ? 'overview' : 'lesson');
 
 	const showOverview = () => {
 		setView('overview');

@@ -816,6 +816,7 @@ const CoursePage = () => {
 					onEdit={isAdmin ? editCourse : undefined}
 					onReview={canReview ? () => setShowReviewModal(true) : undefined}
 					overviewExtra={course.isSeries ? <LinkedArticles to={{ series: Number(courseId) }} /> : undefined}
+					startOnOverview={searchParams.get('start') === 'overview'}
 				/>
 			) : (
 			<div className='max-w-screen-2xl mx-auto'>
@@ -1076,7 +1077,7 @@ const CoursePage = () => {
 										<Play className='w-16 h-16 mx-auto' />
 									</div>
 									<h3 className='text-lg font-medium text-gray-600 mb-2'>
-										Course Under Construction
+										{course.isSeries ? 'Series Under Construction' : 'Course Under Construction'}
 									</h3>
 									<p className='text-gray-500'>
 										This course content is currently being developed. Please
@@ -1145,9 +1146,10 @@ const CoursePage = () => {
 							{!course.isPublished && isAdmin && (
 								<div className='mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg'>
 									<p className='text-yellow-700 text-sm'>
-										<strong>Admin Preview:</strong> This course is unpublished.
-										Students will see "Under Construction" instead of this
-										content.
+										<strong>Admin Preview:</strong>{' '}
+										{course.isSeries
+											? 'This Series is unpublished. Members don\'t see it on the Series page until you publish it.'
+											: 'This course is unpublished. Students will see "Under Construction" instead of this content.'}
 									</p>
 								</div>
 							)}

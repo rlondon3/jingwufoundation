@@ -627,7 +627,7 @@ const CourseEditor = ({
 								htmlFor='is_published'
 								className='text-sm font-medium text-gray-700'
 							>
-								Publish Course
+								{course.isSeries ? 'Publish Series' : 'Publish Course'}
 							</label>
 						</div>
 

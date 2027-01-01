@@ -33,8 +33,6 @@ const SeriesPage = () => {
 	const [reviewModalCourse, setReviewModalCourse] = useState<Course | null>(
 		null
 	);
-	// Series whose description is expanded on its card (two lines otherwise, like course cards)
-	const [expanded, setExpanded] = useState<Set<string>>(new Set());
 	const [currentPage] = useState(1);
 	const [coursesPerPage] = useState(9);
 	const membership = useMembership();
@@ -58,8 +56,9 @@ const SeriesPage = () => {
 
 			const coursesData = await courseService.getAllCourses();
 			// Filter to show only series (isSeries = true)
+			// Members see published Series only (an unpublished one can't be opened); the admin sees all
 			const seriesData = coursesData.filter(
-				(course) => course.isSeries === true
+				(course) => course.isSeries === true && (isAdmin || course.isPublished)
 			);
 
 			setCourses(seriesData);
@@ -89,7 +88,7 @@ const SeriesPage = () => {
 
 	useEffect(() => {
 		fetchCourses();
-	}, []);
+	}, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Scroll to highlighted course when it loads
 	useEffect(() => {
@@ -256,7 +255,12 @@ const SeriesPage = () => {
 											>
 												<div className='flex items-start justify-between'>
 													<div className='flex-1 min-w-0 pr-3'>
-														<p className='m-0 mb-1'>
+														<p className='m-0 mb-1 flex flex-wrap gap-1.5'>
+															{!course.isPublished && (
+																<span className='inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold uppercase tracking-wide'>
+																	Unpublished
+																</span>
+															)}
 															{course.isCurrent ? (
 																<span className='inline-block px-2.5 py-0.5 rounded-full bg-secondary-500 text-white text-xs font-semibold uppercase tracking-wide'>
 																	Now teaching
@@ -273,25 +277,20 @@ const SeriesPage = () => {
 														{(() => {
 															const text = htmlToText(course.description || '');
 															if (!text) return null;
-															const open = expanded.has(course.id);
 															return (
 																<div className='mb-4'>
-																	<p className={`m-0 text-gray-600 ${open ? 'whitespace-pre-line' : 'line-clamp-2'}`}>{text}</p>
+																	<p className='m-0 text-gray-600 line-clamp-2'>{text}</p>
 																	{text.length > 90 && (
+																		// The whole description is on the Series' Overview
 																		<button
 																			type='button'
-																			aria-expanded={open}
 																			onClick={(e) => {
 																				e.stopPropagation();
-																				setExpanded((cur) => {
-																					const next = new Set(cur);
-																					if (!next.delete(course.id)) next.add(course.id);
-																					return next;
-																				});
+																				navigate(`/app/course/${course.id}?from=series&start=overview`);
 																			}}
 																			className='mt-1 text-sm font-medium text-secondary-600 hover:text-secondary-700'
 																		>
-																			{open ? 'Show less' : 'Read more'}
+																			Read more
 																		</button>
 																	)}
 																</div>
