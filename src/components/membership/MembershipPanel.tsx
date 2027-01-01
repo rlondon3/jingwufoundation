@@ -178,7 +178,7 @@ const MembershipPanel = ({
 						</p>
 						<p className='m-0 mt-1 text-gray-700'>
 							{yearly
-								? 'Every playlist, Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
+								? 'Every Series, Series Pass article, course and ebook is open to you, with one Q&A session and one video review a month.'
 								: 'Open to you: one Series of your choice (switch once a month), Series Pass articles, including up to two from each course, one Q&A session a month, the first chapters of every ebook, and one course of your choice, a module a month.'}
 						</p>
 						{!yearly && info.series && (

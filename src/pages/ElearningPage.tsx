@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const HIGHLIGHTS = [
 	{ icon: GraduationCap, title: 'Structured courses', text: 'Step-by-step courses, organized into modules and lessons you can follow at your own pace.' },
-	{ icon: PlayCircle, title: 'Video Series', text: 'Train along with video Series and playlists, from fundamentals onward.' },
+	{ icon: PlayCircle, title: 'Video Series', text: 'Weekly video lessons you train along with, from fundamentals onward. The first videos of every Series are free.' },
 	{ icon: BookOpen, title: 'Ebooks', text: 'Read the Jing Wu Pai ebooks online, wherever you train.' },
 	{ icon: MessageCircle, title: 'Feedback from your instructor', text: 'Ask your questions and send practice videos for review.' },
 ];

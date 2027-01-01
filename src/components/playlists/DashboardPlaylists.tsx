@@ -440,7 +440,7 @@ export const FeaturedPlaylistVideo = ({
 					className='mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline'
 				>
 					<ListVideo className='w-4 h-4' />
-					Watch the whole playlist
+					Watch all the videos
 				</Link>
 				{playlist.description && (
 					<p className='mt-1 mb-0 text-gray-700 whitespace-pre-line'>
@@ -676,7 +676,8 @@ export const PlaylistsCard = ({
 			<div className='flex items-center justify-between mb-6'>
 				<h2 id='playlists-heading' className='text-xl font-semibold flex items-center gap-2'>
 					<ListVideo className='w-5 h-5 text-primary-600' />
-					Playlists
+					{/* Members see the free opening videos of each Series; with every video open, just "Series videos" */}
+					{playlists.some((p) => p.locked_count > 0) ? 'Free Series videos' : 'Series videos'}
 				</h2>
 				{/* Anytime: a friend who joins unlocks the playlist of their choice for both (only while one is locked) */}
 				{lockedPlaylists.length > 0 && (
@@ -694,11 +695,11 @@ export const PlaylistsCard = ({
 						{choosing && (
 							<div
 								role='menu'
-								aria-label='Choose a playlist to unlock'
+								aria-label='Choose a Series to unlock'
 								className='absolute right-0 top-full mt-2 z-30 w-72 bg-white border border-gray-200 rounded-lg shadow-lg p-2'
 							>
 								<p className='m-0 px-2 pt-1 pb-2 text-xs text-gray-500'>
-									Choose the playlist to unlock. When your friend joins, it unlocks for you both.
+									Choose the Series to unlock. When your friend joins, it unlocks for you both.
 								</p>
 								{lockedPlaylists.map((p) => (
 									<button
@@ -726,7 +727,7 @@ export const PlaylistsCard = ({
 			<div
 				tabIndex={0}
 				role='region'
-				aria-label='Playlists'
+				aria-label='Series videos'
 				className='bg-white border border-primary-300 rounded-lg shadow-sm divide-y divide-gray-100 max-h-[32rem] overflow-y-auto overscroll-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
 			>
 				{playlists.map((p) => {
@@ -756,7 +757,7 @@ export const PlaylistsCard = ({
 											className='inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline'
 										>
 											<ListVideo className='w-3 h-3' />
-											Open playlist
+											Watch the videos
 										</Link>
 										{' · '}
 										{p.videos.length} {p.videos.length === 1 ? 'video' : 'videos'}

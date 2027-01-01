@@ -335,7 +335,7 @@ const BlogPostPage = ({ members = false }: { members?: boolean }) => {
 							{members && post.linked && (
 								<p className='mt-4 mb-0 text-sm text-gray-600'>
 									<ListVideo className='inline w-4 h-4 mr-1.5 -mt-0.5 text-secondary-600' />
-									Part of the {post.linked.kind === 'playlist' ? 'playlist' : 'Series'}{' '}
+									Part of the Series{' '}
 									<Link to={linkPath(post.linked)} className='font-medium text-primary-700 hover:underline'>
 										{post.linked.title}
 									</Link>

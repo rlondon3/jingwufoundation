@@ -71,7 +71,7 @@ const PlaylistPlayerPage = () => {
 	if (!playlist || playlist.videos.length === 0) {
 		return (
 			<div className='p-6 max-w-xl mx-auto text-center'>
-				<p className='text-gray-700'>This playlist isn't available.</p>
+				<p className='text-gray-700'>These videos aren't available.</p>
 				<Link to='/app' className='text-primary-700 underline'>
 					Back to the dashboard
 				</Link>
@@ -111,7 +111,7 @@ const PlaylistPlayerPage = () => {
 				</Link>
 				<div className='flex-1 min-w-[200px]'>
 					<p className='m-0 text-xs uppercase tracking-wide text-primary-100'>
-						Playlist
+						Series
 						{playlist.series?.is_current && (
 							<span className='ml-2 px-2 py-0.5 rounded-full bg-secondary-500 text-white font-semibold'>Now teaching</span>
 						)}
@@ -227,7 +227,7 @@ const PlaylistPlayerPage = () => {
 							)}
 							{playlist.description && (
 								<div>
-									<h2 className='m-0 mb-1 text-base font-semibold text-gray-900'>About this playlist</h2>
+									<h2 className='m-0 mb-1 text-base font-semibold text-gray-900'>About this Series</h2>
 									<p className='m-0 text-gray-700 whitespace-pre-line'>
 										<Linked text={playlist.description} />
 									</p>
@@ -275,10 +275,10 @@ const PlaylistPlayerPage = () => {
 
 				<aside
 					className='lg:w-80 shrink-0 bg-white border-t lg:border-t-0 lg:border-r border-gray-200 lg:sticky lg:top-16 lg:self-start lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto'
-					aria-label='Playlist videos'
+					aria-label='Series videos'
 				>
 					<div className='px-5 pt-5 pb-3 border-b border-gray-200'>
-						<h2 className='m-0 text-base font-semibold'>In this playlist</h2>
+						<h2 className='m-0 text-base font-semibold'>In this Series</h2>
 						<p className='m-0 mt-1 text-sm text-gray-500'>
 							{videos.length} {videos.length === 1 ? 'video' : 'videos'}
 							{!!articles.length && (
