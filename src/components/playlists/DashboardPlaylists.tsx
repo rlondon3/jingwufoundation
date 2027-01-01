@@ -746,7 +746,7 @@ export const PlaylistsCard = ({
 									>
 										{p.title}
 										{p.series?.is_current && (
-											<span className='ml-2 align-middle px-2 py-0.5 rounded-full bg-secondary-500 text-white text-[11px] font-semibold uppercase tracking-wide'>
+											<span className='ml-2 inline-block align-middle whitespace-nowrap px-2 py-0.5 rounded-full bg-secondary-500 text-white text-[11px] font-semibold uppercase tracking-wide'>
 												Now teaching
 											</span>
 										)}

@@ -452,6 +452,7 @@ const CoursePage = () => {
 
 	const handleLessonClick = (lesson: Lesson) => {
 		if (lesson.locked) return;
+		if (!(user?.isAdmin || isEnrolled) || !(course?.isPublished || user?.isAdmin)) return;
 		setCurrentLesson(lesson);
 		// Update URL with lesson parameter
 		const newSearchParams = new URLSearchParams(searchParams);
@@ -500,10 +501,19 @@ const CoursePage = () => {
 			if (currentLesson) setCurrentLesson(null);
 			return;
 		}
+		if (loading || checkingEnrollment || !course) return;
+		// A lesson link opens only for those the course (or Series) is open to; others get its page
+		if (!(user?.isAdmin || isEnrolled) || !(course.isPublished || user?.isAdmin)) {
+			setCurrentLesson(null);
+			const params = new URLSearchParams(searchParams);
+			params.delete('lesson');
+			setSearchParams(params, { replace: true });
+			return;
+		}
 		if (currentLesson?.id === id) return;
 		const target = allLessons.find((l) => l.id === id);
 		if (target) setCurrentLesson(target);
-	}, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [searchParams, loading, checkingEnrollment, course, isEnrolled]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const handleMarkComplete = async (lessonId: string) => {
 		// Update local state first (for UI experience)
